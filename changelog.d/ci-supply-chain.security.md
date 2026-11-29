@@ -1,1 +1,1 @@
-The benchmark sandbox image runs agents as an unprivileged user, also on hosts where the harness cannot pass your uid (Windows).
+The benchmark sandbox image now defaults to an unprivileged user, so agents no longer run as root on hosts where the harness cannot pass your uid (Windows). Where the harness passes --user, that user applies.
