@@ -91,8 +91,10 @@ computer, so the password never crosses a network in the clear.
   the value read alongside it, or the value that arrived just after it if only that moved while
   the `sample_on` variable read the same. Two values published at once over MQTT can arrive in
   either order, and this pairs them in either order as long as items are at least two polls
-  apart (the example's boxes are 2 s apart and it polls every 0.5 s). Closer than that, an order
-  cannot be told from arrival alone; poll faster. An unreadable `sample_on` confirms nothing, so
+  apart (the example's boxes are 2 s apart and it polls every 0.5 s) and the value arrives within
+  one poll of its `sample_on` change. Outside those limits a late value cannot be told from an
+  exact repeat, and the item carries the value read at its change, which may be the previous
+  item's; poll faster. An unreadable `sample_on` confirms nothing, so
   the value read with the item stands.
 - **Bad readings are skipped**: a value that is not a number, or that scales to infinity, is
   logged and left out without holding up the rest of the snapshot.

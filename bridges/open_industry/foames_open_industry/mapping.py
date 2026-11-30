@@ -39,8 +39,10 @@ Rules, which follow the FoaMES invariants:
 - A value is sent when it changes. A Measurement taken once per item, which may repeat exactly,
   names a `sample_on` tag that changes with every item (a sequence number); it is then sent when
   that tag changes. It is sent one snapshot later, with the value read alongside the change, or the
-  value that came after it when only the value moved, so the pair is right whatever order the two
-  arrived in.
+  value that came after it when only the value moved, so the pair is right in either order as long
+  as the value arrives within one poll of its sequence change. A value later than that cannot be
+  told from an exact repeat, so the item carries the value read at its change (the previous
+  item's, if the new one had not arrived); poll faster than the source publishes.
 - An Alarm is sent when its tag turns true (or non-zero), not while it stays so or when it clears.
 - Every event has an id built from the source name, the tag map entry and the snapshot time, so a
   replayed capture or a retried post never stores a value twice.

@@ -29,6 +29,7 @@
    In a second terminal, send the topology once:
 
    ```bash
+   cd bridges/open_industry
    export FOAMES_API_KEY=... FOAMES_API_SECRET=...
    python -m foames_open_industry topology --config examples/sorting-line.json --site https://foames.example.com
    ```

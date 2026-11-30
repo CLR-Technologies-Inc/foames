@@ -37,6 +37,7 @@ import sys
 import tempfile
 import threading
 import unittest
+import urllib.request
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -48,6 +49,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 
+from foames_open_industry import __main__ as cli_module
 from foames_open_industry import config as config_module
 from foames_open_industry import sender as sender_module
 from foames_open_industry.__main__ import main
@@ -128,7 +130,11 @@ class ConfigTests(unittest.TestCase):
 		self.assertIn("ns=1;s=Main.Strokes.CV", ids)
 		state = next((r for r in rows if r["event_type"] == "State"), None)
 		self.assertIsNotNone(state)
-		self.assertEqual(state["state_map"], "0=Idle\n1=Running\n2=Down", "an INT state is left as it is")
+		self.assertEqual(
+			state["state_map"],
+			"0=Idle\n1=Running\n2=Down\n0.0=Idle\n1.0=Running\n2.0=Down",
+			"an INT state, with the spelling a Float tag reads as",
+		)
 		self.assertEqual(sorted(cfg.skipped_node_map), ["Main.JamAlarm", "Main.LastGap"])
 		self.assertTrue(all(r["source"] == "OPC UA" for r in rows))
 
@@ -388,6 +394,20 @@ class ReplayTests(unittest.TestCase):
 		path.write_text('{"status": "running"}\n')
 		with self.assertRaises(SourceError):
 			list(ReplaySource(str(path)).snapshots())
+		path.write_text('{"t": "2026-11-30T14:00:00Z", "values": 42}\n')
+		with self.assertRaises(SourceError):
+			list(ReplaySource(str(path)).snapshots())
+
+	def test_replay_forgets_values_after_a_stop(self):
+		path = Path(self._tmp()) / "stop.jsonl"
+		path.write_text(
+			'{"t":"2026-11-30T14:00:00Z","status":"running","values":{"Main.N":40}}\n'
+			'{"t":"2026-11-30T14:00:01Z","status":"offline"}\n'
+			'{"t":"2026-11-30T14:00:02Z","status":"running","values":{"Main.X":1}}\n'
+			'{"t":"2026-11-30T14:00:03Z","status":"running"}\n'
+		)
+		values = [s.values for s in ReplaySource(str(path)).snapshots()]
+		self.assertEqual(values, [{"Main.N": 40}, {}, {"Main.X": 1}, {"Main.X": 1}])
 
 
 class FakeMqttClient:
@@ -467,7 +487,15 @@ class MqttTests(unittest.TestCase):
 		MqttSource("mqtts://broker.example.com:8883", username="u", password="p")
 		MqttSource("mqtt://broker.example.com:1883", username="u", password="p", tls=True)
 		MqttSource("mqtt://127.0.0.1:1883", username="u", password="p")
+		MqttSource("mqtt://[::1]:1883", username="u", password="p")
 		MqttSource("mqtt://broker.example.com:1883")
+		with self.assertRaises(SourceError, msg="a DNS name is not a loopback address"):
+			MqttSource("mqtt://127.example.com:1883", username="u", password="p")
+		with (
+			mock.patch.dict("os.environ", {"mqtt_proxy": "socks5://proxy.example.com:1080", "no_proxy": ""}),
+			self.assertRaises(SourceError, msg="not through a proxy"),
+		):
+			MqttSource("mqtt://127.0.0.1:1883", username="u", password="p")
 
 	def test_capture_keeps_microseconds(self):
 		when = T0 + timedelta(microseconds=125250)
@@ -715,7 +743,10 @@ class SenderAndCliTests(unittest.TestCase):
 			def opener(request, timeout=30):
 				events = json.loads(request.data)["events"]
 				rejected = [{"event": e, "reason": reason} for e in events[:1]]
-				return Response(json.dumps({"message": {"accepted": [], "rejected": rejected}}).encode())
+				accepted = [e["id"] for e in events[1:]]
+				return Response(
+					json.dumps({"message": {"accepted": accepted, "rejected": rejected}}).encode()
+				)
 
 			return opener
 
@@ -735,6 +766,52 @@ class SenderAndCliTests(unittest.TestCase):
 				mock.patch.object(sender_module._OPENER, "open", answer(reason)),
 				redirect_stderr(io.StringIO()),
 				self.assertLogs("foames_open_industry", level="INFO"),
+			):
+				self.assertEqual(main(args), code)
+
+	def test_every_event_needs_a_disposition(self):
+		class Response(io.BytesIO):
+			def __enter__(self):
+				return self
+
+			def __exit__(self, *a):
+				return False
+
+		bodies = (
+			{"accepted": [], "rejected": []},
+			{"accepted": [], "rejected": 42},
+			{"accepted": [], "rejected": ["x"]},
+		)
+		for message in bodies:
+			body = json.dumps({"message": message}).encode()
+			with self.subTest(message=message), self.assertRaises(SendError):
+				WebhookSender(
+					"https://mes.example.com", "s", opener=lambda r, timeout=30, b=body: Response(b)
+				).send([{"id": "x"}])
+
+	def test_local_http_goes_round_any_proxy(self):
+		self.assertEqual(
+			sender_module._default_open("http://127.0.0.1:8000"), sender_module._LOCAL_OPENER.open
+		)
+		self.assertEqual(sender_module._default_open("https://mes.example.com"), sender_module._OPENER.open)
+		with mock.patch.dict("os.environ", {"http_proxy": "http://proxy.example.com:3128", "no_proxy": ""}):
+			local = urllib.request.build_opener(urllib.request.ProxyHandler({}), sender_module._NoRedirect)
+			remote = urllib.request.build_opener(sender_module._NoRedirect)
+		names = [type(h).__name__ for h in local.handlers]
+		self.assertNotIn("ProxyHandler", names, "an empty ProxyHandler stands in for the environment's")
+		self.assertIn("ProxyHandler", [type(h).__name__ for h in remote.handlers])
+		self.assertIn("_NoRedirect", names)
+		self.assertNotIn("ProxyHandler", [type(h).__name__ for h in sender_module._LOCAL_OPENER.handlers])
+
+	def test_topology_exit_status_for_rejections(self):
+		args = ["topology", "--config", str(CONFIG), "--site", "https://mes.example.com"]
+		env = {"FOAMES_API_KEY": "k", "FOAMES_API_SECRET": "s"}
+		for result, code in (({"accepted": ["a"], "rejected": []}, 0), ({"rejected": [{"x": 1}]}, 1)):
+			with (
+				self.subTest(result=result),
+				mock.patch.dict("os.environ", env),
+				mock.patch.object(cli_module, "post_topology", return_value=result),
+				redirect_stdout(io.StringIO()),
 			):
 				self.assertEqual(main(args), code)
 

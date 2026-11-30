@@ -91,6 +91,12 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _OPENER = urllib.request.build_opener(_NoRedirect)
+# http:// is allowed only to this computer, so that request must not go through a proxy either.
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+
+
+def _default_open(url: str):
+	return (_LOCAL_OPENER if urlsplit(url).scheme == "http" else _OPENER).open
 
 
 def _answer(response, url: str) -> dict:
@@ -133,7 +139,7 @@ class WebhookSender:
 		self.timeout = timeout
 		self.retries = max(int(retries), 0)
 		self.backoff = backoff
-		self._open = opener or _OPENER.open
+		self._open = opener or _default_open(self.url)
 		self._clock = clock
 		self._sleep = sleep
 
@@ -163,12 +169,7 @@ class WebhookSender:
 			try:
 				with self._open(request, timeout=self.timeout) as response:
 					answer = _answer(response, self.url)
-				if not isinstance(answer.get("accepted"), list) and not isinstance(
-					answer.get("rejected"), list
-				):
-					raise SendError(
-						f"FoaMES at {self.url} answered without accepted or rejected events: {answer}"
-					)
+				_check_disposition(answer, len(batch), self.url)
 				return answer
 			except urllib.error.HTTPError as e:
 				if e.code < 500 or attempt >= self.retries:
@@ -180,6 +181,19 @@ class WebhookSender:
 			log.warning("posting to FoaMES failed, retrying in %.1f s", delay)
 			self._sleep(delay)
 			attempt += 1
+
+
+def _check_disposition(answer: dict, posted: int, url: str) -> None:
+	"""FoaMES puts every posted event in `accepted` or in `rejected` (as {"event", "reason"})."""
+	accepted, rejected = answer.get("accepted"), answer.get("rejected")
+	if not isinstance(accepted, list) or not isinstance(rejected, list):
+		raise SendError(f"FoaMES at {url} answered without accepted and rejected lists: {answer}")
+	if not all(isinstance(r, dict) and "reason" in r for r in rejected):
+		raise SendError(f"FoaMES at {url} answered with a malformed rejection: {rejected}")
+	if len(accepted) + len(rejected) != posted:
+		raise SendError(
+			f"FoaMES at {url} accounted for {len(accepted) + len(rejected)} of {posted} events posted"
+		)
 
 
 def _reason(error) -> str:
@@ -212,7 +226,7 @@ def post_topology(report: dict, site: str, api_key: str, api_secret: str, *, tim
 		},
 	)
 	try:
-		with (opener or _OPENER.open)(request, timeout=timeout) as response:
+		with (opener or _default_open(url))(request, timeout=timeout) as response:
 			return _answer(response, url)
 	except urllib.error.HTTPError as e:
 		raise SendError(f"FoaMES answered {e.code}: {_reason(e)}") from e

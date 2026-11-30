@@ -211,6 +211,9 @@ def _gateway_states(states: dict) -> dict:
 	"True" or "False" there, so a map of only 1 and 0 also gets those keys, as the bridge treats
 	them alike."""
 	out = dict(states)
+	for key, label in states.items():  # a Float tag reads "1.0" where an Int reads "1"
+		if key.lstrip("-").isdigit() and f"{key}.0" not in states:
+			out[f"{key}.0"] = label
 	if not set(states) <= {"0", "1"}:
 		return out  # not a BOOL: an INT or text state reads as itself
 	for key, alias in (("1", "True"), ("0", "False")):

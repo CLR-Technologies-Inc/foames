@@ -30,9 +30,11 @@ never reach `<prefix>/set/...`, where the simulator takes writes). A capture is 
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import logging
 import threading
+import urllib.request
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
@@ -82,8 +84,19 @@ def node_id(tag: str, namespace: int = 1) -> str:
 
 
 def is_loopback_host(host: str) -> bool:
-	"""True for a host name or address on this computer."""
-	return host in LOOPBACK or host.startswith("127.")
+	"""True for `localhost` or a loopback IP address; a DNS name that merely starts with 127. is not."""
+	host = (host or "").strip("[]")
+	if host == "localhost":
+		return True
+	try:
+		return ipaddress.ip_address(host).is_loopback
+	except ValueError:
+		return False
+
+
+def _mqtt_proxy_applies(host: str) -> bool:
+	"""True when paho-mqtt would reach `host` through a proxy named in the environment (mqtt_proxy)."""
+	return bool(urllib.request.getproxies().get("mqtt")) and not urllib.request.proxy_bypass(host)
 
 
 def is_loopback(url: str) -> bool:
@@ -119,10 +132,10 @@ class MqttSource:
 		self.tls = tls or url.scheme == "mqtts"
 		self.prefix = prefix
 		self.tags = set(tags)
-		if username and not self.tls and not is_loopback_host(self.host):
+		if username and not self.tls and (not is_loopback_host(self.host) or _mqtt_proxy_applies(self.host)):
 			raise SourceError(
 				'an MQTT username and password go only over TLS (mqtts:// or "tls": true), '
-				"or to a broker on this computer"
+				"or straight to a broker on this computer (not through an mqtt_proxy)"
 			)
 		self.username, self.password = username, password
 		self._clock = clock
@@ -346,7 +359,12 @@ class ReplaySource:
 					raise SourceError(f"{self.path}:{number}: not a capture line ({e})") from e
 				if status not in SIM_STATUSES:
 					raise SourceError(f"{self.path}:{number}: unknown status {status!r}")
-				values.update(row.get("values") or {})
+				changed = row.get("values")
+				if changed is not None and not isinstance(changed, dict):
+					raise SourceError(f"{self.path}:{number}: values must be an object, not {changed!r}")
+				if status != RUNNING:
+					values.clear()  # as the writer does: after a stop the next line holds every value
+				values.update(changed or {})
 				yield Snapshot(when, status, dict(values) if status == RUNNING else {})
 		except (OSError, UnicodeDecodeError) as e:
 			raise SourceError(f"cannot read the capture {self.path}: {e}") from e

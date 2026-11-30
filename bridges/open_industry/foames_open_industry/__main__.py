@@ -204,15 +204,24 @@ def _until(seconds):
 def cmd_run(cfg, args) -> int:
 	mapper, sender = cfg.mapper(), _sender(args)
 	totals = _new_totals()
+	posting = {"now": False}
 
 	def post(snapshot):
+		posting["now"] = True
 		_emit(mapper.events(snapshot), sender, totals)
+		posting["now"] = False
 		_flush_notes(mapper)
 
 	try:
 		_follow(cfg, post, _until(args.duration))
 	except KeyboardInterrupt:
-		pass  # the usual way to end a run: post what is still held, below
+		if posting["now"]:
+			_finish(totals)
+			log.error(
+				"interrupted while posting: FoaMES may not have stored the last batch; nothing more sent"
+			)
+			return 1
+		# otherwise the usual way to end a run: post what is still held, below
 	# Only after a normal end: after a failed post, posting more would hide that error.
 	_emit(mapper.flush(), sender, totals)
 	return _finish(totals)
@@ -265,7 +274,7 @@ def cmd_topology(cfg, args) -> int:
 		report, args.site, os.environ.get("FOAMES_API_KEY", ""), os.environ.get("FOAMES_API_SECRET", "")
 	)
 	print(json.dumps(result, indent=1, default=str))
-	return 0
+	return 1 if result.get("rejected") else 0
 
 
 COMMANDS = {
