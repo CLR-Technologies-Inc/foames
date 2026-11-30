@@ -394,9 +394,12 @@ class ReplayTests(unittest.TestCase):
 		path.write_text('{"status": "running"}\n')
 		with self.assertRaises(SourceError):
 			list(ReplaySource(str(path)).snapshots())
-		path.write_text('{"t": "2026-11-30T14:00:00Z", "values": 42}\n')
-		with self.assertRaises(SourceError):
-			list(ReplaySource(str(path)).snapshots())
+		for bad in ("42", "null", "[1]"):
+			path.write_text(f'{{"t": "2026-11-30T14:00:00Z", "values": {bad}}}\n')
+			with self.assertRaises(SourceError):
+				list(ReplaySource(str(path)).snapshots())
+		path.write_text('{"t": "2026-11-30T14:00:00Z"}\n')
+		self.assertEqual([s.values for s in ReplaySource(str(path)).snapshots()], [{}])
 
 	def test_replay_forgets_values_after_a_stop(self):
 		path = Path(self._tmp()) / "stop.jsonl"

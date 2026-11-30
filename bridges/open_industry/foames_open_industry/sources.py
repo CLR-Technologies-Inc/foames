@@ -359,12 +359,12 @@ class ReplaySource:
 					raise SourceError(f"{self.path}:{number}: not a capture line ({e})") from e
 				if status not in SIM_STATUSES:
 					raise SourceError(f"{self.path}:{number}: unknown status {status!r}")
-				changed = row.get("values")
-				if changed is not None and not isinstance(changed, dict):
+				changed = row.get("values", {})  # omitted: nothing changed; null is malformed
+				if not isinstance(changed, dict):
 					raise SourceError(f"{self.path}:{number}: values must be an object, not {changed!r}")
 				if status != RUNNING:
 					values.clear()  # as the writer does: after a stop the next line holds every value
-				values.update(changed or {})
+				values.update(changed)
 				yield Snapshot(when, status, dict(values) if status == RUNNING else {})
 		except (OSError, UnicodeDecodeError) as e:
 			raise SourceError(f"cannot read the capture {self.path}: {e}") from e
