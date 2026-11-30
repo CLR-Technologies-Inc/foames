@@ -674,14 +674,27 @@ class SenderAndCliTests(unittest.TestCase):
 
 		def topology_opener(request, timeout=30):
 			posted.append(request)
-			return Response(b'{"message": {"created": 3}}')
+			return Response(b'{"message": {"inserted": 3, "rejected": []}}')
 
 		cfg = config_module.load(str(CONFIG))
 		answer = post_topology(
 			cfg.topology_report(), "https://mes.example.com", "k", "s", opener=topology_opener
 		)
-		self.assertEqual(answer, {"created": 3})
+		self.assertEqual(answer, {"inserted": 3, "rejected": []})
 		self.assertEqual(posted[-1].headers["Authorization"], "token k:s")
+		for body in (
+			b'{"message": {}}',
+			b'{"message": {"rejected": 42}}',
+			b'{"message": {"rejected": ["x"]}}',
+		):
+			with self.subTest(body=body), self.assertRaises(SendError):
+				post_topology(
+					cfg.topology_report(),
+					"https://mes.example.com",
+					"k",
+					"s",
+					opener=lambda r, timeout=30, b=body: Response(b),
+				)
 
 	def test_sites_must_be_https_or_this_computer(self):
 		for site in ("http://mes.example.com", "ftp://mes.example.com", "mes.example.com", ""):

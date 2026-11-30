@@ -229,8 +229,12 @@ def post_topology(report: dict, site: str, api_key: str, api_secret: str, *, tim
 	)
 	try:
 		with (opener or _default_open(url))(request, timeout=timeout) as response:
-			return _answer(response, url)
+			answer = _answer(response, url)
 	except urllib.error.HTTPError as e:
 		raise SendError(f"FoaMES answered {e.code}: {_reason(e)}") from e
 	except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
 		raise SendError(f"cannot reach FoaMES at {url}: {e}") from e
+	rejected = answer.get("rejected")
+	if not isinstance(rejected, list) or not all(isinstance(r, dict) for r in rejected):
+		raise SendError(f"FoaMES at {url} answered without a list of rejected items: {answer}")
+	return answer
