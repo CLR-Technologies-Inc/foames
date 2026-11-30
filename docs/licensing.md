@@ -44,6 +44,7 @@ FoaMES bundles no third-party code. Everything below is installed separately (by
 | [asyncua](https://github.com/FreeOpcUa/opcua-asyncio) | LGPL-3.0 | Optional; OPC UA gateway, imported only when it runs | Yes, see below |
 | [cryptography](https://github.com/pyca/cryptography) | Apache-2.0 or BSD-3-Clause | Optional; OPC UA certificate trust and the site CBOM | Yes |
 | [Bluesky](https://github.com/bluesky/bluesky), [Tiled](https://github.com/bluesky/tiled), [ophyd](https://github.com/bluesky/ophyd) | BSD-3-Clause | Optional extras of `bridges/bluesky`; ophyd only in its tests | Yes |
+| [Open Industry Project](https://github.com/Open-Industry-Project/Open-Industry-Project) | MIT | Not a dependency: `bridges/open_industry` reads the simulator's OPC UA server or MQTT publisher at run time; credited in NOTICE; no code copied or bundled | Yes |
 | [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) | MIT | Tests only; the MCP server itself uses the standard library | Yes |
 | [CycloneDX Python](https://github.com/CycloneDX/cyclonedx-python) tools | Apache-2.0 | CI only, to build the SBOM | Yes |
 | [Frappe Semgrep Rules](https://github.com/frappe/semgrep-rules) | see that repository | CI only, fetched at run time, not distributed | Not distributed |

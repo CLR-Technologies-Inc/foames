@@ -56,6 +56,9 @@ jobs:
       - name: BMS gateway
         working-directory: bridges/bms
         run: python -m unittest discover -s tests -v
+      - name: Open Industry bridge
+        working-directory: bridges/open_industry
+        run: python -m unittest discover -s tests -v
 
   agent-skills:
     runs-on: ubuntu-latest

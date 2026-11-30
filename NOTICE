@@ -56,6 +56,13 @@ Prior art and credits
   document model and client API; it contains none of their code, and they are
   not bundled.
 
+- Open Industry Project (https://github.com/Open-Industry-Project/Open-Industry-Project),
+  MIT License, Copyright (c) 2024-present, Automation Standard LLC and Contributors.
+  The bridge in bridges/open_industry reads the simulator's OPC UA server and MQTT
+  publisher as its published guides describe; it contains none of its code, and the
+  simulator is not bundled. examples/open-industry-sorting-line holds a PLC program
+  written for FoaMES to run in it.
+
 - The Sparkplug B decoder in foames/foames_mes/gateway/sparkplug.py is written
   from the public Eclipse Sparkplug specification. It contains no Eclipse Tahu
   code.

@@ -14,6 +14,7 @@ Under Apache-2.0 you may use, modify and redistribute FoaMES, including commerci
 - [frappe/erpnext#50827](https://github.com/frappe/erpnext/issues/50827), the requirement list FoaMES takes up.
 - [Floorgraph](https://github.com/s1dharthpv/floorgraph) (MIT), an earlier, independent shop-floor app for ERPNext. FoaMES contains no Floorgraph code.
 - [Bluesky](https://github.com/bluesky/bluesky) and [Tiled](https://github.com/bluesky/tiled) (BSD-3-Clause), whose published document model and client API the Bluesky bridge reads. None of their code is bundled.
+- The [Open Industry Project](https://github.com/Open-Industry-Project/Open-Industry-Project) simulator (MIT), whose OPC UA server and MQTT publisher the Open Industry bridge reads. None of its code is bundled.
 
 ## Main dependencies
 
