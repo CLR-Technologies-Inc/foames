@@ -38,6 +38,7 @@ import json
 import logging
 import math
 import os
+import signal
 import sys
 import time
 
@@ -177,6 +178,10 @@ def _follow(cfg, on_snapshot, done) -> None:
 	if cfg.type == "opcua":
 
 		async def loop():
+			# asyncio.run turns Ctrl+C into a task cancel that waits for the next await, so a
+			# post (synchronous, with its retry waits) would run on. Raise it where it lands,
+			# as the synchronous loop below does; asyncio.run puts its own handler back after.
+			signal.signal(signal.SIGINT, signal.default_int_handler)
 			source = cfg.build_source()
 			try:
 				while not done():

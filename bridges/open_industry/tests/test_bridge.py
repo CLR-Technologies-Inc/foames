@@ -33,9 +33,12 @@ import hashlib
 import hmac
 import io
 import json
+import os
+import signal
 import sys
 import tempfile
 import threading
+import time as time_module
 import unittest
 import urllib.request
 from contextlib import redirect_stderr, redirect_stdout
@@ -819,6 +822,28 @@ class SenderAndCliTests(unittest.TestCase):
 		self.assertIn("ProxyHandler", [type(h).__name__ for h in remote.handlers])
 		self.assertIn("_NoRedirect", names)
 		self.assertNotIn("ProxyHandler", [type(h).__name__ for h in sender_module._LOCAL_OPENER.handlers])
+
+	def test_ctrl_c_stops_an_opcua_post_at_once(self):
+		"""asyncio.run would defer Ctrl+C to the next await; a post must stop where it is."""
+
+		class Source:
+			async def snapshot(self):
+				return Snapshot(datetime(2026, 11, 30, tzinfo=timezone.utc), "running", {})
+
+			async def close(self):
+				reached.append("closed")
+
+		reached = []
+
+		def post(_snapshot):
+			os.kill(os.getpid(), signal.SIGINT)
+			time_module.sleep(0.5)  # a retry wait inside the synchronous post
+			reached.append("post went on")
+
+		cfg = mock.Mock(type="opcua", poll_seconds=0.01, build_source=Source)
+		with self.assertRaises(KeyboardInterrupt):
+			cli_module._follow(cfg, post, lambda: False)
+		self.assertEqual(reached, ["closed"])
 
 	def test_topology_exit_status_for_rejections(self):
 		args = ["topology", "--config", str(CONFIG), "--site", "https://mes.example.com"]
