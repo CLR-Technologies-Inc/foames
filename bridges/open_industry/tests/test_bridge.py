@@ -845,6 +845,39 @@ class SenderAndCliTests(unittest.TestCase):
 			cli_module._follow(cfg, post, lambda: False)
 		self.assertEqual(reached, ["closed"])
 
+	def test_ctrl_c_during_a_retry_wait_fails_the_run(self):
+		"""Ctrl+C in a post's retry wait: exit 1, source closed, nothing held is flushed."""
+		reached = []
+
+		class Source:
+			async def snapshot(self):
+				return Snapshot(datetime(2026, 11, 30, tzinfo=timezone.utc), "running", {})
+
+			async def close(self):
+				reached.append("closed")
+
+		class Sender:
+			def send(self, events):
+				threading.Timer(0.1, os.kill, (os.getpid(), signal.SIGINT)).start()
+				time_module.sleep(1)  # the retry wait the Ctrl+C lands in
+				reached.append("post went on")
+				return {"accepted": events, "rejected": []}
+
+		mapper = mock.Mock()
+		mapper.events.return_value = [{"id": "e1"}]
+		mapper.notes = []
+		cfg = mock.Mock(type="opcua", poll_seconds=0.01, build_source=Source)
+		cfg.mapper.return_value = mapper
+		args = mock.Mock(duration=None)
+		with (
+			mock.patch.object(cli_module, "_sender", return_value=Sender()),
+			self.assertLogs("foames_open_industry", "ERROR"),
+		):
+			status = cli_module.cmd_run(cfg, args)
+		self.assertEqual(status, 1)
+		self.assertEqual(reached, ["closed"])
+		mapper.flush.assert_not_called()
+
 	def test_topology_exit_status_for_rejections(self):
 		args = ["topology", "--config", str(CONFIG), "--site", "https://mes.example.com"]
 		env = {"FOAMES_API_KEY": "k", "FOAMES_API_SECRET": "s"}
