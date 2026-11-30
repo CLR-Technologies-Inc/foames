@@ -81,9 +81,13 @@ def node_id(tag: str, namespace: int = 1) -> str:
 	return f"ns={namespace};s={tag}"
 
 
-def is_loopback(url: str) -> bool:
-	host = urlsplit(url).hostname or ""
+def is_loopback_host(host: str) -> bool:
+	"""True for a host name or address on this computer."""
 	return host in LOOPBACK or host.startswith("127.")
+
+
+def is_loopback(url: str) -> bool:
+	return is_loopback_host(urlsplit(url).hostname or "")
 
 
 class MqttSource:
@@ -115,7 +119,7 @@ class MqttSource:
 		self.tls = tls or url.scheme == "mqtts"
 		self.prefix = prefix
 		self.tags = set(tags)
-		if username and not self.tls and not is_loopback(f"mqtt://{self.host}"):
+		if username and not self.tls and not is_loopback_host(self.host):
 			raise SourceError(
 				'an MQTT username and password go only over TLS (mqtts:// or "tls": true), '
 				"or to a broker on this computer"
