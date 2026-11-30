@@ -87,7 +87,7 @@ class WebhookSender:
 		self._sleep = sleep
 
 	def send(self, events: list[dict]) -> dict:
-		result = {"accepted": [], "rejected": []}
+		result: dict[str, list] = {"accepted": [], "rejected": []}
 		for start in range(0, len(events), self.batch_size):
 			answer = self._post(events[start : start + self.batch_size])
 			result["accepted"].extend(answer.get("accepted") or [])

@@ -90,7 +90,7 @@ def main(out=sys.stdout, seed: int = 61131) -> None:
 			while pending_reject and pending_reject[0] <= t:
 				pending_reject.pop(0)
 				values["Main.RejectOut"] += 1
-		row = {
+		row: dict[str, object] = {
 			"t": (START + timedelta(seconds=t)).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
 			"status": status,
 		}

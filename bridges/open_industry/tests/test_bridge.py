@@ -327,10 +327,10 @@ class FakeMqttClient:
 				self.on_message(self, None, type("M", (), {"topic": topic, "payload": payload})())
 
 	def loop_stop(self):
-		pass
+		"""Nothing to stop: the fake delivers everything in loop_start."""
 
 	def disconnect(self):
-		pass
+		"""Nothing to close."""
 
 	def publish(self, *args, **kwargs):
 		raise AssertionError("the bridge must never publish")

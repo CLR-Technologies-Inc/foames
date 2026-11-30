@@ -334,7 +334,7 @@ def capture_line(snapshot: Snapshot, previous: dict | None) -> tuple[str, dict]:
 	"""One capture line for a snapshot, holding only what changed since `previous` values."""
 	values = snapshot.values if snapshot.status == RUNNING else {}
 	changed = {k: v for k, v in values.items() if previous is None or k not in previous or previous[k] != v}
-	row = {
+	row: dict[str, object] = {
 		"t": snapshot.time.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
 		"status": snapshot.status,
 	}
