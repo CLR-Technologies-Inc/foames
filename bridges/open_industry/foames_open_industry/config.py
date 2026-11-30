@@ -62,14 +62,15 @@ class Config:
 		if unknown:
 			raise MappingError(f"unknown source keys: {', '.join(sorted(unknown))}")
 		self.source = dict(source)
-		self.name = check_source_name(source.get("name"))
+		self.name = check_source_name(source.get("name") or "")
 		self.type = source.get("type", "opcua")
 		if self.type not in SOURCE_TYPES:
 			raise MappingError(f"source type must be one of {', '.join(SOURCE_TYPES)}")
 		self.poll_seconds = float(raw.get("poll_seconds", 1))
-		if not self.poll_seconds > 0:
+		if not math.isfinite(self.poll_seconds) or self.poll_seconds <= 0:
 			raise MappingError("poll_seconds must be more than 0")
 		self.on_stop = raw.get("on_stop", "Unknown")
+		self.skipped_node_map: list[str] = []
 		self.mappings = load_tag_map(raw.get("tags"))
 		self.namespace = int(source.get("namespace", 1))
 

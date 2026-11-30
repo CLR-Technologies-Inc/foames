@@ -91,7 +91,7 @@ def main(argv=None) -> int:
 		return 130
 
 
-def cmd_check(cfg, args) -> int:
+def cmd_check(cfg, _args) -> int:
 	print(f"source {cfg.name}: {cfg.type} at {cfg.endpoint}")
 	if not is_loopback(cfg.endpoint):
 		print(
@@ -201,7 +201,7 @@ def cmd_replay(cfg, args) -> int:
 	return 0
 
 
-def cmd_node_map(cfg, args) -> int:
+def cmd_node_map(cfg, _args) -> int:
 	print(json.dumps(cfg.node_map(), indent=1))
 	if cfg.skipped_node_map:
 		print(

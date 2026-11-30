@@ -151,14 +151,14 @@ class MqttSource:
 				self._client.tls_set()
 		client = self._client
 
-		def on_connect(c, *args):
+		def on_connect(c, *_rest):
 			for topic in self.subscriptions:
 				c.subscribe(topic, qos=0)
 
-		def on_message(c, userdata, message, *args):
+		def on_message(_client, _userdata, message, *_rest):
 			self.on_message(message.topic, message.payload)
 
-		def on_disconnect(c, *args):
+		def on_disconnect(*_args):
 			with self._lock:
 				self._status = OFFLINE
 
@@ -240,7 +240,7 @@ class OpcUaSource:
 		try:
 			if self._client is None:
 				await self._connect()
-			values, out_of_service = {}, 0
+			values, out_of_service, bad = {}, 0, 0
 			for tag, node in zip(self.tags, self._nodes, strict=True):
 				value, status = await _read(node)
 				if status == "good":
@@ -248,6 +248,7 @@ class OpcUaSource:
 				else:
 					values[tag] = None
 					out_of_service += status == "out_of_service"
+					bad += status == "bad"
 					if status == "bad" and tag not in self._reported:
 						self._reported.add(tag)
 						log.warning(
@@ -259,7 +260,9 @@ class OpcUaSource:
 		except Exception:  # NOSONAR -- any connection or protocol failure means the server is gone for now
 			await self.close()
 			return Snapshot(self._clock(), OFFLINE, {})
-		if self.tags and out_of_service == len(self.tags):
+		# A tag the running program lacks reads bad, not out of service, whether or not the
+		# simulation runs; leave those out so one wrong tag cannot hide a stop.
+		if out_of_service and out_of_service + bad == len(self.tags):
 			return Snapshot(self._clock(), STOPPED, {})
 		return Snapshot(self._clock(), RUNNING, values)
 

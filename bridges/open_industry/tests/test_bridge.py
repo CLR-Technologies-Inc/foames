@@ -119,7 +119,8 @@ class ConfigTests(unittest.TestCase):
 		ids = {r["node_id"] for r in rows}
 		self.assertIn("ns=1;s=Main.LineState", ids)
 		self.assertIn("ns=1;s=Main.Strokes.CV", ids)
-		state = next(r for r in rows if r["event_type"] == "State")
+		state = next((r for r in rows if r["event_type"] == "State"), None)
+		self.assertIsNotNone(state)
 		self.assertEqual(state["state_map"], "0=Idle\n1=Running\n2=Down")
 		self.assertEqual(sorted(cfg.skipped_node_map), ["Main.JamAlarm", "Main.LastGap"])
 		self.assertTrue(all(r["source"] == "OPC UA" for r in rows))
@@ -400,6 +401,8 @@ class FakeNode:
 		if self.server.fail:
 			raise ConnectionError("gone")
 		name = self.node_id.split(";s=", 1)[1]
+		if name in self.server.missing:
+			return type("DV", (), {"StatusCode": FakeStatus("BadNodeIdUnknown"), "Value": None})()
 		if not self.server.running:
 			return type("DV", (), {"StatusCode": FakeStatus("BadOutOfService"), "Value": None})()
 		value = type("V", (), {"Value": self.server.values[name]})()
@@ -412,6 +415,7 @@ class FakeNode:
 class FakeOpcServer:
 	def __init__(self):
 		self.running, self.fail, self.reads, self.connects = True, False, [], 0
+		self.missing = set()
 		self.values = {"Main.LineState": 1, "Main.GoodOut": 7}
 
 	def factory(self, endpoint):
@@ -459,6 +463,26 @@ class OpcUaTests(unittest.TestCase):
 		self.assertEqual(back.status, "running")
 		self.assertEqual(server.connects, 2, "reconnects after the server went away")
 		self.assertIn("ns=1;s=Main.GoodOut", server.reads)
+
+	def test_a_missing_tag_does_not_hide_a_stop(self):
+		server = FakeOpcServer()
+		server.missing = {"Main.Typo"}
+		source = OpcUaSource(
+			tags=["Main.LineState", "Main.Typo"], client_factory=server.factory, clock=lambda: T0
+		)
+
+		async def scenario():
+			running = await source.snapshot()
+			server.running = False
+			stopped = await source.snapshot()
+			await source.close()
+			return running, stopped
+
+		with self.assertLogs("foames_open_industry", level="WARNING"):
+			running, stopped = asyncio.run(scenario())
+		self.assertEqual(running.status, "running")
+		self.assertEqual(running.values, {"Main.LineState": 1, "Main.Typo": None})
+		self.assertEqual((stopped.status, stopped.values), ("stopped", {}))
 
 	def test_endpoint_must_be_opc_tcp(self):
 		with self.assertRaises(SourceError):
