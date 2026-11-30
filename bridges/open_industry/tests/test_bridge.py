@@ -379,8 +379,6 @@ class ReplayTests(unittest.TestCase):
 		self.assertEqual((back[2].status, back[2].values), ("stopped", {}))
 
 	def _tmp(self):
-		import tempfile
-
 		d = tempfile.mkdtemp()
 		self.addCleanup(__import__("shutil").rmtree, d)
 		return d
@@ -678,7 +676,7 @@ class SenderAndCliTests(unittest.TestCase):
 				self.end_headers()
 
 			def log_message(self, *args):
-				pass
+				"""Keep the test output quiet."""
 
 		server = HTTPServer(("127.0.0.1", 0), Handler)
 		threading.Thread(target=server.serve_forever, daemon=True).start()
