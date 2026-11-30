@@ -784,6 +784,7 @@ class SenderAndCliTests(unittest.TestCase):
 			{"accepted": [], "rejected": []},
 			{"accepted": [], "rejected": 42},
 			{"accepted": [], "rejected": ["x"]},
+			{"accepted": [], "rejected": [{"event": "bad", "reason": "unknown machine"}]},
 		)
 		for message in bodies:
 			body = json.dumps({"message": message}).encode()

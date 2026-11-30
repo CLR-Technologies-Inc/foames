@@ -188,7 +188,9 @@ def _check_disposition(answer: dict, posted: int, url: str) -> None:
 	accepted, rejected = answer.get("accepted"), answer.get("rejected")
 	if not isinstance(accepted, list) or not isinstance(rejected, list):
 		raise SendError(f"FoaMES at {url} answered without accepted and rejected lists: {answer}")
-	if not all(isinstance(r, dict) and "reason" in r for r in rejected):
+	if not all(
+		isinstance(r, dict) and "reason" in r and isinstance(r.get("event", {}), dict) for r in rejected
+	):
 		raise SendError(f"FoaMES at {url} answered with a malformed rejection: {rejected}")
 	if len(accepted) + len(rejected) != posted:
 		raise SendError(
