@@ -310,7 +310,7 @@ class ReplaySource:
 
 	def snapshots(self):
 		values: dict = {}
-		with open(self.path, encoding="utf-8") as f:
+		with open(self.path, encoding="utf-8") as f:  # NOSONAR -- the capture the operator named
 			for number, line in enumerate(f, 1):
 				line = line.strip()
 				if not line or line.startswith("//"):

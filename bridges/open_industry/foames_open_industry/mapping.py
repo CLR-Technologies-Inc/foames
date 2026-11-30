@@ -49,6 +49,7 @@ Rules, which follow the FoaMES invariants:
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -108,7 +109,7 @@ class TagMapping:
 
 	def validate(self):
 		where = f"tag map entry {self.tag!r}"
-		if not isinstance(self.tag, str) or not _TAG.match(self.tag):
+		if not isinstance(self.tag, str) or len(self.tag) > 200 or not _TAG.match(self.tag):
 			raise MappingError(f"{where}: tag must be a PLC variable name such as Main.GoodOut")
 		if not self.machine or not isinstance(self.machine, str):
 			raise MappingError(f"{where} needs a machine (the FoaMES Machine's Source ID)")
@@ -128,7 +129,11 @@ class TagMapping:
 		if self.sample_on is not None:
 			if self.type != "Measurement":
 				raise MappingError(f"{where}: only a Measurement can be sampled on another tag")
-			if not isinstance(self.sample_on, str) or not _TAG.match(self.sample_on):
+			if (
+				not isinstance(self.sample_on, str)
+				or len(self.sample_on) > 200
+				or not _TAG.match(self.sample_on)
+			):
 				raise MappingError(f"{where}: sample_on must be a PLC variable name")
 		for number in ("scale", "offset"):
 			value = getattr(self, number)
@@ -366,7 +371,7 @@ def _number(value) -> float | None:
 def _same(a, b) -> bool:
 	na, nb = _number(a), _number(b)
 	if na is not None and nb is not None:
-		return na == nb
+		return math.isclose(na, nb, rel_tol=1e-12, abs_tol=1e-12)
 	return a == b
 
 

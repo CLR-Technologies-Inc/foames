@@ -130,73 +130,63 @@ def _flush_notes(mapper) -> None:
 	mapper.notes.clear()
 
 
-def cmd_run(cfg, args) -> int:
-	mapper, sender = cfg.mapper(), _sender(args)
-	totals = {"events": 0, "accepted": 0, "rejected": 0}
-	deadline = time.monotonic() + args.duration if args.duration else None
-
-	def done():
-		return deadline is not None and time.monotonic() >= deadline
-
+def _follow(cfg, on_snapshot, done) -> None:
+	"""Take a snapshot every poll interval and hand it to `on_snapshot` until `done()`."""
 	if cfg.type == "opcua":
 
 		async def loop():
 			source = cfg.build_source()
 			try:
 				while not done():
-					_emit(mapper.events(await source.snapshot()), sender, totals)
-					_flush_notes(mapper)
+					on_snapshot(await source.snapshot())
 					await asyncio.sleep(cfg.poll_seconds)
 			finally:
 				await source.close()
 
 		asyncio.run(loop())
-	else:
-		source = cfg.build_source()
-		try:
-			while not done():
-				_emit(mapper.events(source.snapshot()), sender, totals)
-				_flush_notes(mapper)
-				time.sleep(cfg.poll_seconds)
-		finally:
-			source.close()
-	log.info("%(events)d events, %(accepted)d accepted, %(rejected)d rejected", totals)
+		return
+	source = cfg.build_source()
+	try:
+		while not done():
+			on_snapshot(source.snapshot())
+			time.sleep(cfg.poll_seconds)
+	finally:
+		source.close()
+
+
+def _until(seconds):
+	deadline = time.monotonic() + seconds if seconds else None
+	return lambda: deadline is not None and time.monotonic() >= deadline
+
+
+def cmd_run(cfg, args) -> int:
+	mapper, sender = cfg.mapper(), _sender(args)
+	totals = {"events": 0, "accepted": 0, "rejected": 0}
+
+	def post(snapshot):
+		_emit(mapper.events(snapshot), sender, totals)
+		_flush_notes(mapper)
+
+	try:
+		_follow(cfg, post, _until(args.duration))
+	finally:
+		_emit(mapper.flush(), sender, totals)
+		log.info("%(events)d events, %(accepted)d accepted, %(rejected)d rejected", totals)
 	return 0
 
 
 def cmd_capture(cfg, args) -> int:
-	deadline = time.monotonic() + args.duration
-	lines = 0
-	with open(args.out, "w", encoding="utf-8") as out:
-		previous = None
+	state = {"previous": None, "lines": 0}
+	path = args.out
+	with open(path, "w", encoding="utf-8") as out:  # NOSONAR -- the operator's own path
 
 		def write(snapshot):
-			nonlocal previous, lines
-			line, previous = capture_line(snapshot, previous)
+			line, state["previous"] = capture_line(snapshot, state["previous"])
 			out.write(line + "\n")
-			lines += 1
+			state["lines"] += 1
 
-		if cfg.type == "opcua":
-
-			async def loop():
-				source = cfg.build_source()
-				try:
-					while time.monotonic() < deadline:
-						write(await source.snapshot())
-						await asyncio.sleep(cfg.poll_seconds)
-				finally:
-					await source.close()
-
-			asyncio.run(loop())
-		else:
-			source = cfg.build_source()
-			try:
-				while time.monotonic() < deadline:
-					write(source.snapshot())
-					time.sleep(cfg.poll_seconds)
-			finally:
-				source.close()
-	log.info("%d snapshots written to %s", lines, args.out)
+		_follow(cfg, write, _until(args.duration))
+	log.info("%d snapshots written to %s", state["lines"], args.out)
 	return 0
 
 

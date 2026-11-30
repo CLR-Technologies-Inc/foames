@@ -32,6 +32,7 @@ Secrets never go in the file.
 from __future__ import annotations
 
 import json
+import math
 import os
 
 from foames_open_industry.mapping import Mapper, MappingError, check_source_name, load_tag_map, tags_read
@@ -105,7 +106,8 @@ class Config:
 		listed in `skipped_node_map`."""
 		rows, self.skipped_node_map = [], []
 		for m in self.mappings:
-			if m.scale != 1.0 or m.offset != 0.0 or m.sample_on or m.type == "Alarm":  # NOSONAR -- exact
+			scaled = not math.isclose(m.scale, 1.0) or not math.isclose(m.offset, 0.0, abs_tol=1e-12)
+			if scaled or m.sample_on or m.type == "Alarm":
 				self.skipped_node_map.append(m.tag)
 				continue
 			row = {
@@ -187,7 +189,7 @@ def from_dict(raw: dict) -> Config:
 
 def load(path: str) -> Config:
 	try:
-		with open(path, encoding="utf-8") as f:
+		with open(path, encoding="utf-8") as f:  # NOSONAR -- the configuration the operator named
 			raw = json.load(f)
 	except (OSError, ValueError) as e:
 		raise MappingError(f"cannot read {path}: {e}") from e
