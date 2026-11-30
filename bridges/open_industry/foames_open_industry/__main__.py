@@ -36,6 +36,7 @@ import argparse
 import asyncio
 import json
 import logging
+import math
 import os
 import sys
 import time
@@ -48,6 +49,20 @@ from foames_open_industry.sources import ReplaySource, SourceError, capture_line
 log = logging.getLogger("foames_open_industry")
 
 
+DUPLICATE = "duplicate event id"
+
+
+def _seconds(text: str) -> float:
+	"""A --duration: a finite number of seconds above 0."""
+	try:
+		value = float(text)
+	except ValueError:
+		raise argparse.ArgumentTypeError(f"not a number of seconds: {text!r}") from None
+	if not math.isfinite(value) or value <= 0:
+		raise argparse.ArgumentTypeError(f"must be a number of seconds above 0, not {text!r}")
+	return value
+
+
 def build_parser() -> argparse.ArgumentParser:
 	parser = argparse.ArgumentParser(
 		prog="python -m foames_open_industry", description=__doc__.splitlines()[0]
@@ -56,17 +71,25 @@ def build_parser() -> argparse.ArgumentParser:
 	check = sub.add_parser("check", help="check the configuration and list what is read")
 	run = sub.add_parser("run", help="follow the simulator and post events to FoaMES")
 	run.add_argument(
-		"--duration", type=float, metavar="SECONDS", help="stop after this long (default: run until stopped)"
+		"--duration",
+		type=_seconds,
+		metavar="SECONDS",
+		help="stop after this long (default: run until stopped)",
 	)
 	capture = sub.add_parser("capture", help="record the simulator's values to a JSON Lines capture")
 	capture.add_argument("--out", required=True)
-	capture.add_argument("--duration", type=float, default=600, metavar="SECONDS", help="default 600")
+	capture.add_argument("--duration", type=_seconds, default=600, metavar="SECONDS", help="default 600")
 	replay = sub.add_parser("replay", help="post the events a capture gives, as if live")
 	replay.add_argument("--capture", required=True)
 	node_map = sub.add_parser("node-map", help="print Node Map rows for FoaMES's own OPC UA gateway")
 	topology = sub.add_parser("topology", help="send (or print) the topology report")
 	topology.add_argument("--provider", help="default open-industry-<source name>")
 	topology.add_argument("--tenant", help="the topology tenant the simulator belongs to")
+	topology.add_argument(
+		"--retire-missing",
+		action="store_true",
+		help="retire what this provider reported before and no longer lists (off by default)",
+	)
 	for p in (run, replay, topology):
 		p.add_argument("--site", help="the FoaMES site URL; leave it out to print instead of posting")
 		p.add_argument("--dry-run", action="store_true", help="print what would be posted and post nothing")
@@ -119,9 +142,28 @@ def _emit(events, sender, totals) -> None:
 			print(json.dumps(e, separators=(",", ":")))
 	else:
 		result = sender.send(events)
+		rejected = result.get("rejected") or []
 		totals["accepted"] += len(result.get("accepted") or [])
-		totals["rejected"] += len(result.get("rejected") or [])
+		totals["rejected"] += len(rejected)
+		for r in rejected:
+			if (r or {}).get("reason") != DUPLICATE:
+				totals["failed"] += 1
+				log.warning(
+					"FoaMES rejected %s: %s",
+					((r or {}).get("event") or {}).get("id"),
+					(r or {}).get("reason"),
+				)
 	totals["events"] += len(events)
+
+
+def _new_totals() -> dict:
+	return {"events": 0, "accepted": 0, "rejected": 0, "failed": 0}
+
+
+def _finish(totals) -> int:
+	"""Log the totals; 1 when FoaMES rejected an event for a reason other than a duplicate id."""
+	log.info("%(events)d events, %(accepted)d accepted, %(rejected)d rejected", totals)
+	return 1 if totals["failed"] else 0
 
 
 def _flush_notes(mapper) -> None:
@@ -155,13 +197,13 @@ def _follow(cfg, on_snapshot, done) -> None:
 
 
 def _until(seconds):
-	deadline = time.monotonic() + seconds if seconds else None
+	deadline = time.monotonic() + seconds if seconds is not None else None
 	return lambda: deadline is not None and time.monotonic() >= deadline
 
 
 def cmd_run(cfg, args) -> int:
 	mapper, sender = cfg.mapper(), _sender(args)
-	totals = {"events": 0, "accepted": 0, "rejected": 0}
+	totals = _new_totals()
 
 	def post(snapshot):
 		_emit(mapper.events(snapshot), sender, totals)
@@ -169,10 +211,11 @@ def cmd_run(cfg, args) -> int:
 
 	try:
 		_follow(cfg, post, _until(args.duration))
-	finally:
-		_emit(mapper.flush(), sender, totals)
-		log.info("%(events)d events, %(accepted)d accepted, %(rejected)d rejected", totals)
-	return 0
+	except KeyboardInterrupt:
+		pass  # the usual way to end a run: post what is still held, below
+	# Only after a normal end: after a failed post, posting more would hide that error.
+	_emit(mapper.flush(), sender, totals)
+	return _finish(totals)
 
 
 def cmd_capture(cfg, args) -> int:
@@ -192,13 +235,12 @@ def cmd_capture(cfg, args) -> int:
 
 def cmd_replay(cfg, args) -> int:
 	mapper, sender = cfg.mapper(), _sender(args)
-	totals = {"events": 0, "accepted": 0, "rejected": 0}
+	totals = _new_totals()
 	for snapshot in ReplaySource(args.capture).snapshots():
 		_emit(mapper.events(snapshot), sender, totals)
 	_emit(mapper.flush(), sender, totals)
 	_flush_notes(mapper)
-	log.info("%(events)d events, %(accepted)d accepted, %(rejected)d rejected", totals)
-	return 0
+	return _finish(totals)
 
 
 def cmd_node_map(cfg, _args) -> int:
@@ -213,7 +255,9 @@ def cmd_node_map(cfg, _args) -> int:
 
 
 def cmd_topology(cfg, args) -> int:
-	report = cfg.topology_report(provider=args.provider, tenant=args.tenant)
+	report = cfg.topology_report(
+		provider=args.provider, tenant=args.tenant, retire_missing=args.retire_missing
+	)
 	if args.dry_run or not args.site:
 		print(json.dumps(report, indent=1))
 		return 0

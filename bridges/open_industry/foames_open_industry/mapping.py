@@ -240,7 +240,10 @@ class Mapper:
 			return None
 		value = snapshot.values[m.tag]
 		if value is None:
-			self._sent.pop(m.key, None)  # not good now: send it again once it is
+			# Not good now: send it again once it is. An alarm keeps its last good state, so a bad
+			# read between two true reads is not a new alarm.
+			if m.type != "Alarm":
+				self._sent.pop(m.key, None)
 			return None
 		previous = self._sent.get(m.key, _NOTHING)
 		if previous is not _NOTHING and _same(previous, value):
@@ -257,9 +260,11 @@ class Mapper:
 		event = None
 		if m.key in self._pending:
 			# The item was counted one snapshot ago. Take the value read with that count, unless the
-			# value has changed since while the count has not: then the value arrived late.
+			# value has changed since while the count is read and has not: then the value arrived late.
+			# An unreadable count confirms nothing, so the held value stands.
 			held, held_time = self._pending.pop(m.key)
-			if not moved and value is not None and (held is None or not _same(held, value)):
+			confirmed = trigger is not None and not moved
+			if confirmed and value is not None and (held is None or not _same(held, value)):
 				held = value
 			event = self._sample_event(m, held, held_time)
 		if trigger is not None:
@@ -294,6 +299,9 @@ class Mapper:
 				self._skip(m, when, f"not a number ({value!r})")
 				return None
 			number = round(number * m.scale + m.offset, 9)
+			if not math.isfinite(number):
+				self._skip(m, when, f"{value!r} scaled is not a finite number")
+				return None
 			if m.type == "Measurement":
 				return {"name": m.measurement_name, "value": number}
 			old = self._last_count.get(m.key)

@@ -10,17 +10,25 @@
 4. Install the bridge and check it:
 
    ```bash
-   pip install "./bridges/open_industry[opcua]"   # or [mqtt]
+   pip install "./bridges/open_industry[opcua]"
    cd bridges/open_industry
    python -m foames_open_industry check --config examples/sorting-line.json
    python -m foames_open_industry run   --config examples/sorting-line.json --dry-run --duration 30
    ```
 
-5. Run it against the site, and send the topology once:
+   For MQTT, install `"./bridges/open_industry[mqtt]"` and use `examples/sorting-line-mqtt.json` in
+   place of `examples/sorting-line.json` here and below.
+
+5. Run it against the site in its own terminal (it keeps going until stopped with Ctrl+C):
 
    ```bash
    export FOAMES_WEBHOOK_SECRET=...
    python -m foames_open_industry run --config examples/sorting-line.json --site https://foames.example.com
+   ```
+
+   In a second terminal, send the topology once:
+
+   ```bash
    export FOAMES_API_KEY=... FOAMES_API_SECRET=...
    python -m foames_open_industry topology --config examples/sorting-line.json --site https://foames.example.com
    ```

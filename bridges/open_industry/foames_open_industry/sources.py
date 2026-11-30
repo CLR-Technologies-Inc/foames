@@ -115,6 +115,11 @@ class MqttSource:
 		self.tls = tls or url.scheme == "mqtts"
 		self.prefix = prefix
 		self.tags = set(tags)
+		if username and not self.tls and not is_loopback(f"mqtt://{self.host}"):
+			raise SourceError(
+				'an MQTT username and password go only over TLS (mqtts:// or "tls": true), '
+				"or to a broker on this computer"
+			)
 		self.username, self.password = username, password
 		self._clock = clock
 		self._lock = threading.Lock()
@@ -161,11 +166,14 @@ class MqttSource:
 		def on_disconnect(*_args):
 			with self._lock:
 				self._status = OFFLINE
+				self._values.clear()  # values come again, retained, from the next connection
 
 		client.on_connect = on_connect
 		client.on_message = on_message
 		client.on_disconnect = on_disconnect
-		client.connect(self.host, self.port, keepalive=30)
+		# Connect in the background: a broker that is not up yet is retried, and reads as offline
+		# until it answers.
+		client.connect_async(self.host, self.port, keepalive=30)
 		client.loop_start()
 		self._started = True
 
@@ -312,8 +320,16 @@ class ReplaySource:
 		self.path = path
 
 	def snapshots(self):
+		try:
+			f = open(self.path, encoding="utf-8")  # NOSONAR -- the capture the operator named
+		except OSError as e:
+			raise SourceError(f"cannot read the capture {self.path}: {e.strerror or e}") from e
+		with f:
+			yield from self._lines(f)
+
+	def _lines(self, f):
 		values: dict = {}
-		with open(self.path, encoding="utf-8") as f:  # NOSONAR -- the capture the operator named
+		try:
 			for number, line in enumerate(f, 1):
 				line = line.strip()
 				if not line or line.startswith("//"):
@@ -328,6 +344,8 @@ class ReplaySource:
 					raise SourceError(f"{self.path}:{number}: unknown status {status!r}")
 				values.update(row.get("values") or {})
 				yield Snapshot(when, status, dict(values) if status == RUNNING else {})
+		except (OSError, UnicodeDecodeError) as e:
+			raise SourceError(f"cannot read the capture {self.path}: {e}") from e
 
 
 def capture_line(snapshot: Snapshot, previous: dict | None) -> tuple[str, dict]:
@@ -335,12 +353,19 @@ def capture_line(snapshot: Snapshot, previous: dict | None) -> tuple[str, dict]:
 	values = snapshot.values if snapshot.status == RUNNING else {}
 	changed = {k: v for k, v in values.items() if previous is None or k not in previous or previous[k] != v}
 	row: dict[str, object] = {
-		"t": snapshot.time.astimezone(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+		"t": _capture_time(snapshot.time),
 		"status": snapshot.status,
 	}
 	if changed:
 		row["values"] = changed
 	return json.dumps(row, separators=(",", ":")), dict(values)
+
+
+def _capture_time(when: datetime) -> str:
+	"""Milliseconds when that is exact, else microseconds, so a replay gives the live event ids."""
+	when = when.astimezone(timezone.utc)
+	spec = "milliseconds" if when.microsecond % 1000 == 0 else "microseconds"
+	return when.isoformat(timespec=spec).replace("+00:00", "Z")
 
 
 def _parse_time(text: str) -> datetime:

@@ -20,19 +20,22 @@ The signature is the one in foames.foames_mes.signing: hex HMAC-SHA256 of `<time
 with the webhook secret from Machine Data Settings, sent in `X-FoaMES-Signature`, with the Unix
 timestamp in `X-FoaMES-Timestamp`. Events carry ids derived from the source name, the tag map entry and the snapshot
 time, so a retry after an unclear answer or a replayed window cannot store a reading twice; FoaMES
-reports the repeat as a rejected duplicate. (Same code as the historian bridge's sender; each bridge
-is a standalone package, so it is copied rather than shared.)
+reports the repeat as a rejected duplicate. (Started from the historian bridge's sender; each bridge
+is a standalone package, so it is copied rather than shared. This one also refuses plain HTTP to
+anything but this computer, follows no redirects, and checks the shape of each answer.)
 """
 
 from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 INGEST_PATH = "/api/method/foames.foames_mes.api.ingest_machine_events"
 SIGNATURE_HEADER = "X-FoaMES-Signature"
@@ -49,10 +52,58 @@ def sign(secret: str, timestamp: int | str, body: bytes) -> str:
 	return hmac.new(secret.encode(), f"{timestamp}.".encode() + body, hashlib.sha256).hexdigest()
 
 
+def check_site(site: str) -> str:
+	"""The site URL, if it is HTTPS, or HTTP to this computer. Anything else would send the
+	webhook signature or the API token where the network could read it."""
+	site = (site or "").strip().rstrip("/")
+	parts = urlsplit(site)
+	if parts.scheme == "https" and parts.hostname:
+		return site
+	if parts.scheme == "http" and _is_local(parts.hostname):
+		return site
+	raise SendError(
+		f"the FoaMES site must be an https:// address (http:// only to this computer), not {site!r}"
+	)
+
+
+def _is_local(host: str | None) -> bool:
+	if host == "localhost":
+		return True
+	try:
+		return ipaddress.ip_address(host or "").is_loopback
+	except ValueError:
+		return False
+
+
 def ingest_url(site: str) -> str:
 	"""The webhook URL for a site URL (or the full webhook URL, unchanged)."""
-	site = site.rstrip("/")
+	site = check_site(site)
 	return site if site.endswith(INGEST_PATH) else site + INGEST_PATH
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+	"""Follow no redirect: a POST carrying a signature or a token goes only where it was sent."""
+
+	def redirect_request(self, req, fp, code, msg, headers, newurl):
+		raise urllib.error.HTTPError(
+			req.full_url, code, f"redirected to {newurl}; give the final address instead", headers, fp
+		)
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
+def _answer(response, url: str) -> dict:
+	"""The `message` of a Frappe JSON answer, which must be an object."""
+	raw = response.read()
+	try:
+		payload = json.loads(raw)
+	except ValueError:
+		raise SendError(f"FoaMES at {url} did not answer with JSON: {raw[:200]!r}") from None
+	message = payload.get("message", payload) if isinstance(payload, dict) else None
+	if not isinstance(message, dict):
+		raise SendError(f"FoaMES at {url} gave an answer of an unexpected shape: {raw[:200]!r}")
+	return message
 
 
 class WebhookSender:
@@ -82,7 +133,7 @@ class WebhookSender:
 		self.timeout = timeout
 		self.retries = max(int(retries), 0)
 		self.backoff = backoff
-		self._open = opener or urllib.request.urlopen
+		self._open = opener or _OPENER.open
 		self._clock = clock
 		self._sleep = sleep
 
@@ -111,8 +162,14 @@ class WebhookSender:
 			)
 			try:
 				with self._open(request, timeout=self.timeout) as response:
-					payload = json.loads(response.read() or b"{}")
-				return payload.get("message", payload) if isinstance(payload, dict) else {}
+					answer = _answer(response, self.url)
+				if not isinstance(answer.get("accepted"), list) and not isinstance(
+					answer.get("rejected"), list
+				):
+					raise SendError(
+						f"FoaMES at {self.url} answered without accepted or rejected events: {answer}"
+					)
+				return answer
 			except urllib.error.HTTPError as e:
 				if e.code < 500 or attempt >= self.retries:
 					raise SendError(f"FoaMES answered {e.code}: {_reason(e)}") from e
@@ -126,6 +183,8 @@ class WebhookSender:
 
 
 def _reason(error) -> str:
+	if 300 <= getattr(error, "code", 0) < 400:
+		return str(error.msg)
 	try:
 		return error.read().decode("utf-8", errors="replace")[:500]
 	except Exception:
@@ -140,7 +199,7 @@ def post_topology(report: dict, site: str, api_key: str, api_secret: str, *, tim
 	role (`Authorization: token <key>:<secret>`). A 4xx or 5xx answer raises SendError."""
 	if not (api_key and api_secret):
 		raise SendError("the topology report needs FOAMES_API_KEY and FOAMES_API_SECRET")
-	site = site.rstrip("/")
+	site = check_site(site)
 	url = site if site.endswith(TOPOLOGY_PATH) else site + TOPOLOGY_PATH
 	request = urllib.request.Request(
 		url,
@@ -153,8 +212,8 @@ def post_topology(report: dict, site: str, api_key: str, api_secret: str, *, tim
 		},
 	)
 	try:
-		with (opener or urllib.request.urlopen)(request, timeout=timeout) as response:
-			return json.loads(response.read() or b"{}").get("message") or {}
+		with (opener or _OPENER.open)(request, timeout=timeout) as response:
+			return _answer(response, url)
 	except urllib.error.HTTPError as e:
 		raise SendError(f"FoaMES answered {e.code}: {_reason(e)}") from e
 	except (urllib.error.URLError, TimeoutError, ConnectionError) as e:

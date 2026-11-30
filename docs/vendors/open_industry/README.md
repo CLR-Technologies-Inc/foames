@@ -60,6 +60,8 @@ variables). Keep it on loopback, or on a closed test network, never on a plant n
 
 For MQTT, the source is `{"name": ..., "type": "mqtt", "broker": "mqtt://127.0.0.1:1883", "prefix": "oip"}`,
 with an optional `username` and `"tls": true`; the password comes from `FOAMES_OIP_MQTT_PASSWORD`.
+A username is accepted only with TLS (`mqtts://` or `"tls": true`) or for a broker on this
+computer, so the password never crosses a network in the clear.
 
 | Key | Meaning |
 | --- | --- |
@@ -83,10 +85,17 @@ with an optional `username` and `"tls": true`; the password comes from `FOAMES_O
   0 on every Play; FoaMES counts a drop as zero, and the bridge logs it. Leave the Machine's
   Counter Rollover empty for a simulated machine, or FoaMES would count a restart as a wrap.
 - **States only from the map.** A value not in `states` is skipped and logged.
-- **On change.** A value is sent when it changes. An Alarm is sent when it turns true.
+- **On change.** A value is sent when it changes. An Alarm is sent when it turns true; a bad read
+  between two true reads is not a new alarm.
 - **Sampled measurements** are sent one snapshot after their `sample_on` variable changes, with
-  the value read alongside it, or the value that arrived just after it if only that moved. Two
-  values published at once over MQTT can arrive in either order; this pairs them either way.
+  the value read alongside it, or the value that arrived just after it if only that moved while
+  the `sample_on` variable read the same. Two values published at once over MQTT can arrive in
+  either order, and this pairs them in either order as long as items are at least two polls
+  apart (the example's boxes are 2 s apart and it polls every 0.5 s). Closer than that, an order
+  cannot be told from arrival alone; poll faster. An unreadable `sample_on` confirms nothing, so
+  the value read with the item stands.
+- **Bad readings are skipped**: a value that is not a number, or that scales to infinity, is
+  logged and left out without holding up the rest of the snapshot.
 - **Ids** are `oip:<source>:<entry>:<snapshot time>`, so a retried post or a replayed capture
   stores nothing twice.
 
@@ -106,11 +115,19 @@ python -m foames_open_industry topology --config line.json --site https://foames
 long demo. Secrets come from the environment: `FOAMES_WEBHOOK_SECRET` for events,
 `FOAMES_API_KEY` and `FOAMES_API_SECRET` (a FoaMES Integration user) for the topology report.
 
+The site must be `https://` (plain `http://` only to this computer), and the bridge follows no
+redirects: give it the final address. `run` and `replay` exit 1 when FoaMES rejects an event for a
+reason other than a duplicate id (an unknown or disabled Machine Source ID, for example), and log
+each such event; duplicates after a retry or a second replay are normal and exit 0.
+
 A **capture** is JSON Lines, one snapshot per line, holding only what changed:
 
 ```json
 {"t":"2026-11-30T14:00:05.000Z","status":"running","values":{"Main.LineState":1,"Main.GoodOut":0}}
 ```
+
+Times are kept to the microsecond when the snapshot had one (milliseconds otherwise), so a
+replayed capture gives the same event ids as the live run.
 
 Record one from a live run and replay it in tests, on a dev site, or in a demo where the simulator
 cannot run.
@@ -120,8 +137,10 @@ cannot run.
 `topology` sends a collector report: the simulator's server as a **Connector** on the data
 layer, each mapped variable as a **Signal** with a Data Flow link into it, and a **Read** binding
 from each signal to its Machine (`machine:<code>`). Nothing is bound Write. Use a provider of
-your own (the default is `open-industry-<source name>`); the report retires what it no longer
-lists. With the built-in gateway instead, FoaMES's own topology sync makes the signals from the
+your own (the default is `open-industry-<source name>`). With `--retire-missing`, the report
+also retires what that provider reported before and no longer lists; it is off by default,
+because FoaMES retires by provider, so two configurations sharing one would retire each other's
+signals. With the built-in gateway instead, FoaMES's own topology sync makes the signals from the
 Node Map.
 
 ## The built-in OPC UA gateway

@@ -29,23 +29,30 @@ every event is also passed through FoaMES's own `normalise_event`.
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import hmac
 import io
 import json
 import sys
+import tempfile
+import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime, timedelta, timezone
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import ClassVar
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 
 from foames_open_industry import config as config_module
+from foames_open_industry import sender as sender_module
 from foames_open_industry.__main__ import main
 from foames_open_industry.mapping import Mapper, MappingError, Snapshot, load_tag_map
-from foames_open_industry.sender import WebhookSender, post_topology, sign
+from foames_open_industry.sender import SendError, WebhookSender, post_topology, sign
 from foames_open_industry.sources import (
 	MqttSource,
 	OpcUaSource,
@@ -121,15 +128,63 @@ class ConfigTests(unittest.TestCase):
 		self.assertIn("ns=1;s=Main.Strokes.CV", ids)
 		state = next((r for r in rows if r["event_type"] == "State"), None)
 		self.assertIsNotNone(state)
-		self.assertEqual(state["state_map"], "0=Idle\n1=Running\n2=Down")
+		self.assertEqual(state["state_map"], "0=Idle\n1=Running\n2=Down", "an INT state is left as it is")
 		self.assertEqual(sorted(cfg.skipped_node_map), ["Main.JamAlarm", "Main.LastGap"])
 		self.assertTrue(all(r["source"] == "OPC UA" for r in rows))
+
+	def test_node_map_bool_state_and_any_scale(self):
+		cfg = config_module.from_dict(
+			{
+				"source": {"name": "s"},
+				"tags": [
+					{
+						"tag": "Main.Run",
+						"machine": "m",
+						"type": "State",
+						"states": {"1": "Running", "0": "Idle"},
+					},
+					{"tag": "Main.T", "machine": "m", "scale": 1.0000000005},
+					{"tag": "Main.U", "machine": "m", "scale": 1, "offset": 0},
+				],
+			}
+		)
+		rows = {r["node_id"]: r for r in cfg.node_map()}
+		state_map = dict(line.split("=") for line in rows["ns=1;s=Main.Run"]["state_map"].splitlines())
+		self.assertEqual(
+			(state_map["True"], state_map["False"]), ("Running", "Idle"), "str(bool) in the gateway"
+		)
+		self.assertEqual(cfg.skipped_node_map, ["Main.T"], "any scale at all is left out")
+		self.assertIn("ns=1;s=Main.U", rows)
+
+	def test_config_errors_are_reported_by_check(self):
+		base = {"source": {"name": "s"}, "tags": [{"tag": "Main.X", "machine": "m"}]}
+		for bad in (
+			{"on_stop": "Pause"},
+			{"poll_seconds": None},
+			{"poll_seconds": "fast"},
+			{"poll_seconds": 0},
+		):
+			with self.subTest(bad=bad), self.assertRaises(MappingError):
+				config_module.from_dict({**base, **bad})
+		self.assertIsNone(config_module.from_dict({**base, "on_stop": None}).on_stop)
+
+	def test_mqtt_prefix_is_one_spelling(self):
+		cfg = config_module.from_dict(
+			{
+				"source": {"name": "s", "type": "mqtt", "prefix": "/oip/"},
+				"tags": [{"tag": "Main.X", "machine": "m"}],
+			}
+		)
+		topics = [a["attributes"].get("topic") for a in cfg.topology_report()["assets"]]
+		self.assertIn("oip/tags/Main/X", topics)
+		self.assertEqual(cfg.build_source(client=FakeMqttClient([])).prefix, "oip")
 
 	def test_topology_report_reads_only(self):
 		cfg = config_module.load(str(CONFIG))
 		report = cfg.topology_report(tenant="Plant A")
 		self.assertEqual(report["provider"], "open-industry-oip-sorting-1")
-		self.assertTrue(report["retire_missing"])
+		self.assertFalse(report["retire_missing"], "retiring is asked for, never assumed")
+		self.assertTrue(cfg.topology_report(retire_missing=True)["retire_missing"])
 		kinds = {a["asset_id"]: a["kind"] for a in report["assets"]}
 		self.assertEqual(kinds["connector:oip:oip-sorting-1"], "Connector")
 		self.assertEqual(kinds["signal:oip:oip-sorting-1:Main.GoodOut"], "Signal")
@@ -202,6 +257,34 @@ class MapperTests(unittest.TestCase):
 		seq = [False, True, True, False, True]
 		sent = [len(m.events(Snapshot(at(i), "running", {"Main.Jam": v}))) for i, v in enumerate(seq)]
 		self.assertEqual(sent, [0, 1, 0, 0, 1])
+
+	def test_alarm_survives_a_bad_read(self):
+		m = self.mapper([{"tag": "Main.Jam", "machine": "m", "type": "Alarm", "text": "jam"}])
+		seq = [True, None, True, False, True]
+		sent = [len(m.events(Snapshot(at(i), "running", {"Main.Jam": v}))) for i, v in enumerate(seq)]
+		self.assertEqual(sent, [1, 0, 0, 0, 1])
+
+	def test_non_finite_reading_is_skipped(self):
+		m = self.mapper(
+			[
+				{"tag": "Main.Big", "machine": "m", "scale": 1e308},
+				{"tag": "Main.C", "machine": "m", "type": "Count", "counter": "good"},
+			]
+		)
+		events = m.events(Snapshot(at(0), "running", {"Main.Big": 2, "Main.C": 3}))
+		self.assertEqual([e.get("counter") for e in events], ["good"], "the finite reading still goes")
+		self.assertTrue(any("not a finite number" in n for n in m.notes))
+		json.dumps(events, allow_nan=False)
+
+	def test_sampled_unreadable_count_keeps_the_held_value(self):
+		m = self.mapper([{"tag": "Main.G", "machine": "m", "sample_on": "Main.N"}])
+		out = []
+		for i, (g, n) in enumerate([(1.0, 0), (60.0, 1), (2.0, None), (2.0, 2)]):
+			out += m.events(Snapshot(at(i), "running", {"Main.G": g, "Main.N": n}))
+		out += m.flush()
+		self.assertEqual(
+			[(e["value"], e["timestamp"][-10:]) for e in out], [(60.0, "00:01.000Z"), (2.0, "00:03.000Z")]
+		)
 
 	def test_scale_and_measurement_name(self):
 		m = self.mapper([{"tag": "Main.LastGap", "machine": "m", "scale": 0.001}])
@@ -314,7 +397,7 @@ class FakeMqttClient:
 		self.retained = retained
 		self.subscribed = []
 
-	def connect(self, host, port, keepalive=60):
+	def connect_async(self, host, port, keepalive=60):
 		self.address = (host, port)
 
 	def subscribe(self, topic, qos=0):
@@ -370,6 +453,33 @@ class MqttTests(unittest.TestCase):
 		client = FakeMqttClient([("oip/status", b"stopped"), ("oip/tags/Main/LineState", b"1")])
 		snap = MqttSource(client=client, clock=lambda: T0).snapshot()
 		self.assertEqual((snap.status, snap.values), ("stopped", {}))
+
+	def test_values_forgotten_on_disconnect(self):
+		client = FakeMqttClient(self.RETAINED)
+		source = MqttSource(tags=["Main.Strokes.CV"], client=client, clock=lambda: T0)
+		self.assertEqual(source.snapshot().values, {"Main.Strokes.CV": 12.0})
+		client.on_disconnect(client, None, 0)
+		source.on_message("oip/status", b"running")  # the new connection's status comes first
+		self.assertEqual(source.snapshot().values, {}, "no stale count from the last connection")
+		source.close()
+
+	def test_password_only_over_tls_or_locally(self):
+		with self.assertRaises(SourceError):
+			MqttSource("mqtt://broker.example.com:1883", username="u", password="p")
+		MqttSource("mqtts://broker.example.com:8883", username="u", password="p")
+		MqttSource("mqtt://broker.example.com:1883", username="u", password="p", tls=True)
+		MqttSource("mqtt://127.0.0.1:1883", username="u", password="p")
+		MqttSource("mqtt://broker.example.com:1883")
+
+	def test_capture_keeps_microseconds(self):
+		when = T0 + timedelta(microseconds=125250)
+		line, _ = capture_line(Snapshot(when, "running", {"Main.X": 1}), None)
+		self.assertIn('"t":"2026-11-30T14:00:00.125250Z"', line)
+		with tempfile.TemporaryDirectory() as tmp:
+			path = Path(tmp) / "c.jsonl"
+			path.write_text(line + "\n")
+			self.assertEqual(next(iter(ReplaySource(str(path)).snapshots())).time, when)
+		self.assertIn('"t":"2026-11-30T14:00:00.000Z"', capture_line(Snapshot(T0, "running", {}), None)[0])
 
 	def test_topics_and_payloads(self):
 		self.assertEqual(tag_of_topic("oip/tags/Main/T1/Q", "oip"), "Main.T1.Q")
@@ -529,7 +639,9 @@ class SenderAndCliTests(unittest.TestCase):
 		self.assertEqual(len(result["accepted"]), 5)
 		request = posted[0]
 		self.assertTrue(request.full_url.endswith("/api/method/foames.foames_mes.api.ingest_machine_events"))
-		self.assertEqual(request.headers["X-foames-signature"], sign("s3cret", "1700000000", request.data))
+		expected = hmac.new(b"s3cret", b"1700000000." + request.data, hashlib.sha256).hexdigest()
+		self.assertEqual(request.headers["X-foames-signature"], expected)
+		self.assertEqual(sign("s3cret", 1700000000, request.data), expected)
 
 		def topology_opener(request, timeout=30):
 			posted.append(request)
@@ -541,6 +653,105 @@ class SenderAndCliTests(unittest.TestCase):
 		)
 		self.assertEqual(answer, {"created": 3})
 		self.assertEqual(posted[-1].headers["Authorization"], "token k:s")
+
+	def test_sites_must_be_https_or_this_computer(self):
+		for site in ("http://mes.example.com", "ftp://mes.example.com", "mes.example.com", ""):
+			with self.subTest(site=site), self.assertRaises(SendError):
+				WebhookSender(site, "s")
+			with self.subTest(site=site), self.assertRaises(SendError):
+				post_topology({}, site, "k", "s")
+		for site in ("https://mes.example.com", "http://127.0.0.1:8000", "http://localhost:8000"):
+			WebhookSender(site, "s")
+
+	def test_no_redirects_and_answers_checked(self):
+		hits = []
+
+		class Handler(BaseHTTPRequestHandler):
+			def do_POST(self):
+				hits.append((self.path, self.headers.get("Authorization")))
+				if self.path.startswith("/api/"):
+					self.send_response(302)
+					self.send_header("Location", "/elsewhere")
+					self.end_headers()
+					return
+				self.send_response(200)
+				self.end_headers()
+
+			def log_message(self, *args):
+				pass
+
+		server = HTTPServer(("127.0.0.1", 0), Handler)
+		threading.Thread(target=server.serve_forever, daemon=True).start()
+		try:
+			site = f"http://127.0.0.1:{server.server_port}"
+			with self.assertRaises(SendError) as caught:
+				post_topology({"provider": "p"}, site, "k", "s")
+			self.assertIn("redirected", str(caught.exception))
+			self.assertEqual([h[0] for h in hits], ["/api/method/foames.foames_topology.api.ingest"])
+		finally:
+			server.shutdown()
+			server.server_close()
+
+		class Response(io.BytesIO):
+			def __enter__(self):
+				return self
+
+			def __exit__(self, *a):
+				return False
+
+		for body in (b"<html>proxy login</html>", b"", b"[]", b'{"message": {"something": 1}}'):
+			with self.subTest(body=body), self.assertRaises(SendError):
+				WebhookSender(
+					"https://mes.example.com", "s", opener=lambda r, timeout=30, b=body: Response(b)
+				).send([{"id": "x"}])
+
+	def test_cli_exit_status_for_rejections(self):
+		class Response(io.BytesIO):
+			def __enter__(self):
+				return self
+
+			def __exit__(self, *a):
+				return False
+
+		def answer(reason):
+			def opener(request, timeout=30):
+				events = json.loads(request.data)["events"]
+				rejected = [{"event": e, "reason": reason} for e in events[:1]]
+				return Response(json.dumps({"message": {"accepted": [], "rejected": rejected}}).encode())
+
+			return opener
+
+		args = [
+			"replay",
+			"--config",
+			str(CONFIG),
+			"--capture",
+			str(CAPTURE),
+			"--site",
+			"https://mes.example.com",
+		]
+		for reason, code in (("duplicate event id", 0), ("unknown machine", 1)):
+			with (
+				self.subTest(reason=reason),
+				mock.patch.dict("os.environ", {"FOAMES_WEBHOOK_SECRET": "s"}),
+				mock.patch.object(sender_module._OPENER, "open", answer(reason)),
+				redirect_stderr(io.StringIO()),
+				self.assertLogs("foames_open_industry", level="INFO"),
+			):
+				self.assertEqual(main(args), code)
+
+	def test_cli_duration_must_be_positive(self):
+		for value in ("0", "-5", "nan", "inf", "soon"):
+			with self.subTest(value=value), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+				main(["capture", "--config", str(CONFIG), "--out", "x.jsonl", "--duration", value])
+
+	def test_cli_missing_capture_is_an_error_not_a_traceback(self):
+		with redirect_stderr(io.StringIO()) as err:
+			code = main(
+				["replay", "--config", str(CONFIG), "--capture", str(EXAMPLES / "missing.jsonl"), "--dry-run"]
+			)
+		self.assertEqual(code, 2)
+		self.assertIn("cannot read the capture", err.getvalue())
 
 	def test_cli_replay_dry_run(self):
 		out, err = io.StringIO(), io.StringIO()

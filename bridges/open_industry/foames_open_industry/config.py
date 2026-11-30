@@ -35,7 +35,14 @@ import json
 import math
 import os
 
-from foames_open_industry.mapping import Mapper, MappingError, check_source_name, load_tag_map, tags_read
+from foames_open_industry.mapping import (
+	MACHINE_STATES,
+	Mapper,
+	MappingError,
+	check_source_name,
+	load_tag_map,
+	tags_read,
+)
 from foames_open_industry.sources import (
 	DEFAULT_MQTT_BROKER,
 	DEFAULT_MQTT_PREFIX,
@@ -66,10 +73,19 @@ class Config:
 		self.type = source.get("type", "opcua")
 		if self.type not in SOURCE_TYPES:
 			raise MappingError(f"source type must be one of {', '.join(SOURCE_TYPES)}")
-		self.poll_seconds = float(raw.get("poll_seconds", 1))
+		try:
+			self.poll_seconds = float(raw.get("poll_seconds", 1))
+		except (TypeError, ValueError):
+			raise MappingError(
+				f"poll_seconds must be a number of seconds, not {raw.get('poll_seconds')!r}"
+			) from None
 		if not math.isfinite(self.poll_seconds) or self.poll_seconds <= 0:
 			raise MappingError("poll_seconds must be more than 0")
 		self.on_stop = raw.get("on_stop", "Unknown")
+		if self.on_stop is not None and self.on_stop not in MACHINE_STATES:
+			raise MappingError(f"on_stop must be one of {', '.join(MACHINE_STATES)} or null")
+		# One spelling of the MQTT prefix, for reading and for the topology report alike.
+		self.prefix = str(source.get("prefix") or DEFAULT_MQTT_PREFIX).strip("/") or DEFAULT_MQTT_PREFIX
 		self.skipped_node_map: list[str] = []
 		self.mappings = load_tag_map(raw.get("tags"))
 		self.namespace = int(source.get("namespace", 1))
@@ -92,7 +108,7 @@ class Config:
 			return OpcUaSource(self.endpoint, tags=self.tags, namespace=self.namespace, **kwargs)
 		return MqttSource(
 			self.endpoint,
-			self.source.get("prefix") or DEFAULT_MQTT_PREFIX,
+			self.prefix,
 			tags=self.tags,
 			username=self.source.get("username"),
 			password=os.environ.get("FOAMES_OIP_MQTT_PASSWORD") or None,
@@ -107,7 +123,7 @@ class Config:
 		listed in `skipped_node_map`."""
 		rows, self.skipped_node_map = [], []
 		for m in self.mappings:
-			scaled = not math.isclose(m.scale, 1.0) or not math.isclose(m.offset, 0.0, abs_tol=1e-12)
+			scaled = (m.scale, m.offset) != (1, 0)  # any transform at all, however small
 			if scaled or m.sample_on or m.type == "Alarm":
 				self.skipped_node_map.append(m.tag)
 				continue
@@ -121,14 +137,20 @@ class Config:
 				else (m.measurement_name if m.type == "Measurement" else None),
 			}
 			if m.type == "State":
-				row["state_map"] = "\n".join(f"{k}={v}" for k, v in m.states.items())
+				row["state_map"] = "\n".join(f"{k}={v}" for k, v in _gateway_states(m.states).items())
 			rows.append({k: v for k, v in row.items() if v is not None})
 		return rows
 
-	def topology_report(self, *, provider: str | None = None, tenant: str | None = None) -> dict:
+	def topology_report(
+		self, *, provider: str | None = None, tenant: str | None = None, retire_missing: bool = False
+	) -> dict:
 		"""A collector report for FoaMES's topology graph: the simulator's server as a Connector on
 		the data layer, each mapped variable as a Signal flowing into it, bound (Read) to its
-		Machine. Nothing is bound Write: the bridge never acts on the simulator."""
+		Machine. Nothing is bound Write: the bridge never acts on the simulator.
+
+		`retire_missing` asks FoaMES to retire what this provider reported before and no longer lists.
+		It is off unless asked for, because FoaMES retires by provider: two configurations sharing a
+		provider, or a report cut short, would otherwise retire each other's signals."""
 		provider = provider or f"open-industry-{self.name}"
 		connector = f"connector:oip:{self.name}"
 		kind_label = "OPC UA server" if self.type == "opcua" else "MQTT publisher"
@@ -154,7 +176,7 @@ class Config:
 						"layer": "Data",
 						"attributes": {
 							"node_id": node_id(m.tag, self.namespace) if self.type == "opcua" else None,
-							"topic": f"{self.source.get('prefix') or DEFAULT_MQTT_PREFIX}/tags/{m.tag.replace('.', '/')}"
+							"topic": f"{self.prefix}/tags/{m.tag.replace('.', '/')}"
 							if self.type == "mqtt"
 							else None,
 							"event_type": m.type,
@@ -180,8 +202,21 @@ class Config:
 			"assets": assets,
 			"links": links,
 			"bindings": [{k: v for k, v in b.items() if v is not None} for b in bindings],
-			"retire_missing": True,
+			"retire_missing": bool(retire_missing),
 		}
+
+
+def _gateway_states(states: dict) -> dict:
+	"""The states map for the built-in gateway, which looks values up as `str(value)`: a BOOL reads
+	"True" or "False" there, so a map of only 1 and 0 also gets those keys, as the bridge treats
+	them alike."""
+	out = dict(states)
+	if not set(states) <= {"0", "1"}:
+		return out  # not a BOOL: an INT or text state reads as itself
+	for key, alias in (("1", "True"), ("0", "False")):
+		if key in states and alias not in states:
+			out[alias] = states[key]
+	return out
 
 
 def from_dict(raw: dict) -> Config:

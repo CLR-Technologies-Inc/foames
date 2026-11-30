@@ -71,10 +71,10 @@ VAR
   SeenOne : BOOL;
 END_VAR
 
-(* Jam: the eye blocked for 2 s while the belt runs. Reset is taken first, so it cannot clear a
-   jam that is still there. *)
+(* Jam: the eye blocked for 2 s while the belt runs. Reset clears it only once the eye is clear,
+   so the line cannot restart into the same obstruction. *)
 Blocked(IN := Eye AND BeltRun, PT := T#2s);
-IF Reset THEN
+IF Reset AND NOT Eye THEN
   JamAlarm := FALSE;
 END_IF;
 IF Blocked.Q THEN
@@ -99,15 +99,18 @@ Strokes(CU := Stroke.Q, R := FALSE, PV := 32767);
 
 (* The time between two boxes at the diverter eye, which sees every box: a measurement per box,
    for an SPC chart. GapSeq counts the gaps, so a reader can tell two equal gaps apart. The first
-   box after Play has no gap before it. *)
+   box after Play has no gap before it. The timer is brought up to this scan before it is read,
+   and restarted in the same scan, so a gap is edge to edge with no scan lost. *)
+GapTimer(IN := TRUE, PT := T#1h);
 IF AtDiverter.Q THEN
   IF SeenOne THEN
     LastGap := GapTimer.ET;
     GapSeq := GapSeq + 1;
   END_IF;
   SeenOne := TRUE;
+  GapTimer(IN := FALSE);
+  GapTimer(IN := TRUE, PT := T#1h);
 END_IF;
-GapTimer(IN := NOT AtDiverter.Q, PT := T#1h);
 
 (* One state for OEE: down on a jam, running while the belt really moves, idle otherwise. *)
 IF JamAlarm THEN
