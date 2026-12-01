@@ -67,11 +67,14 @@
 	function percent(value) {
 		return Number.isFinite(value) ? `${(value * 100).toFixed(1)}%` : "Not recorded";
 	}
-	function date(value) {
+	function date(value, includeSeconds = false) {
 		if (!value) return "No event recorded";
 		const parsed = new Date(value);
 		if (Number.isNaN(parsed.getTime())) return String(value);
-		return `${parsed.toISOString().slice(0, 16).replace("T", " ")} UTC`;
+		return `${parsed
+			.toISOString()
+			.slice(0, includeSeconds ? 19 : 16)
+			.replace("T", " ")} UTC`;
 	}
 	function badge(node, text, status = text) {
 		node.textContent = text;
@@ -996,7 +999,8 @@
 		const model = state.scenario.espresso;
 		const replay =
 			model?.asset_id === asset.id && model.samples?.length ? espressoReplay(model) : null;
-		if (replay) contents.splice(0, 1, replay.node);
+		if (replay)
+			contents.splice(0, 1, replay.node, element("p", asset.description, "sample-note"));
 		const instructions = element("div", null, "sample-actions");
 		for (const instructionId of asset.work_instruction_ids || []) {
 			const instruction = explorer().work_instructions?.find(
@@ -1292,7 +1296,7 @@
 		samples.forEach((sample) => {
 			const row = element("tr");
 			row.append(
-				element("td", timed ? date(sample.time) : sample.time),
+				element("td", timed ? date(sample.time, true) : sample.time),
 				element(
 					"td",
 					sample.value === null || sample.value === undefined
@@ -2004,6 +2008,6 @@
 		state.dialogOpener = null;
 		(opener?.isConnected ? opener : $("stage-title")).focus({ preventScroll: true });
 	});
-	window.addEventListener("pagehide", stopEspressoReplay);
+	window.addEventListener("pagehide", () => state.espressoCleanup?.());
 	void load();
 })();
