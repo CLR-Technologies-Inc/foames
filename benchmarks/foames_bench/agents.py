@@ -94,11 +94,11 @@ def _expand(arg: str, values: dict) -> str:
 
 def _probe_version(command: list[str], workspace: Path, box, env: dict, forward=()) -> dict:
 	"""Probe inside the same sandbox as the agent; record failures before any model request."""
-	metadata = {"command": command, "version": None, "exit_code": None, "timed_out": False}
+	metadata: dict = {"command": command, "version": None, "exit_code": None, "timed_out": False}
 	try:
 		argv, probe_env = box.wrap(command, workspace, env, forward=forward)
 		result = subprocess.run(
-			argv, cwd=workspace, capture_output=True, text=True, env=probe_env, timeout=30
+			argv, cwd=workspace, capture_output=True, text=True, env=probe_env, timeout=30, check=False
 		)
 		metadata.update(exit_code=result.returncode, stdout=result.stdout, stderr=result.stderr)
 		if result.returncode == 0:
@@ -148,7 +148,11 @@ def run(agent: Agent, task, workspace: Path, run_dir: Path, sandbox=None) -> Run
 	}
 	command = [_expand(a, values) for a in agent.command]
 	env = {**os.environ, **{k: _expand(str(v), values) for k, v in agent.env.items()}}
-	runtime = {"command": command, "requested_model": agent.model, "reasoning_effort": agent.reasoning_effort}
+	runtime: dict = {
+		"command": command,
+		"requested_model": agent.model,
+		"reasoning_effort": agent.reasoning_effort,
+	}
 	if agent.version_command:
 		version_command = [_expand(a, values) for a in agent.version_command]
 		runtime["version_probe"] = _probe_version(version_command, workspace, box, env, tuple(agent.env))

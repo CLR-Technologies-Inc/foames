@@ -104,7 +104,7 @@ class TestCodexPlan(unittest.TestCase):
 				"--out",
 				str(out),
 			]
-			first = subprocess.run(command, capture_output=True, text=True)
+			first = subprocess.run(command, capture_output=True, text=True, check=False)
 			self.assertEqual(first.returncode, 0, first.stderr)
 			generated = json.loads((out / "run-plan.json").read_text(encoding="utf-8"))
 			argv = generated["command"]
@@ -112,6 +112,6 @@ class TestCodexPlan(unittest.TestCase):
 			self.assertEqual(argv[argv.index("--reps") + 1], "5")
 			self.assertFalse((out / "run").exists(), "planning must not start model calls")
 			previous = (out / "run-plan.json").read_bytes()
-			second = subprocess.run(command, capture_output=True, text=True)
+			second = subprocess.run(command, capture_output=True, text=True, check=False)
 			self.assertNotEqual(second.returncode, 0)
 			self.assertEqual((out / "run-plan.json").read_bytes(), previous)

@@ -193,12 +193,14 @@ def price(usage: Usage, prices: dict | None) -> Usage:
 	if any(count and rate is None for count, rate in zip(counts, rates, strict=True)):
 		return usage
 	try:
-		rates = tuple(float(rate or 0) for rate in rates)
+		numeric_rates: tuple[float, ...] = tuple(float(rate or 0) for rate in rates)
 	except (TypeError, ValueError, OverflowError):
 		return usage
-	if any(not math.isfinite(rate) or rate < 0 for rate in rates) or not any(rate > 0 for rate in rates):
+	if any(not math.isfinite(rate) or rate < 0 for rate in numeric_rates) or not any(
+		rate > 0 for rate in numeric_rates
+	):
 		return usage
-	cost = sum(count * rate for count, rate in zip(counts, rates, strict=True)) / 1_000_000
+	cost = sum(count * rate for count, rate in zip(counts, numeric_rates, strict=True)) / 1_000_000
 	usage.cost_usd, usage.cost_source = round(cost, 6), "estimated"
 	return usage
 
