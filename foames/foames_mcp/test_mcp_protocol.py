@@ -256,6 +256,36 @@ class TestServer(unittest.TestCase):
 			server.handle_text(json.dumps({"jsonrpc": "2.0", "method": "notifications/cancelled"}))
 		)
 
+	def test_wire_rejects_permission_and_method_arguments_before_dispatch(self):
+		server, calls = make_server()
+		for extra in (
+			{"ignore_permissions": True},
+			{"method": "frappe.client.set_value"},
+			{"cmd": "frappe.client.get"},
+		):
+			message = request(
+				"tools/call", {"name": "foames_get_machine", "arguments": {"machine": "M-01", **extra}}
+			)
+			response = json.loads(server.handle_text(json.dumps(message)))
+			self.assertEqual(response["error"]["code"], INVALID_PARAMS)
+		self.assertEqual(calls.calls, [])
+
+	def test_wire_cannot_resolve_an_arbitrary_rpc_method_or_python_path(self):
+		server, calls = make_server()
+		response = json.loads(
+			server.handle_text(json.dumps(request("frappe.client.set_value", {"doctype": "Machine"})))
+		)
+		self.assertEqual(response["error"]["code"], METHOD_NOT_FOUND)
+		response = json.loads(
+			server.handle_text(
+				json.dumps(
+					request("tools/call", {"name": "frappe.client.get", "arguments": {"doctype": "Machine"}})
+				)
+			)
+		)
+		self.assertEqual(response["error"]["code"], INVALID_PARAMS)
+		self.assertEqual(calls.calls, [])
+
 	def test_empty_catalogue_lists_nothing_else(self):
 		server, _ = make_server()
 		self.assertEqual(server.handle(request("resources/list"))["result"], {"resources": []})

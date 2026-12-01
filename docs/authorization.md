@@ -44,8 +44,12 @@ A User Permission limited to other DocTypes ("Applicable For") does not restrict
 
 Three authorities stay apart: **policy administration** (FoaMES Policy Administrator, System Manager), **sign-off** (the policy's sign-off role, never the requester) and **execution** (the gate, after sign-off). Give the Policy Administrator role to people who neither request nor sign the writes it governs.
 
+For delayed MCP calls and registered actions, sign-off does not transfer the signer's privileges to the requester. The approved handler runs as the requester, and its normal role checks and Machine User Permissions apply at execution time. A role removed or a machine restriction added after the write was held must therefore still be enforced. Handlers remain responsible for their own permission checks; registration alone is not a grant. If a handler writes and then fails, the execution savepoint rolls those writes back, the Pending Write records the failure, and the signer remains the session user after execution.
+
 The gate itself still creates a connector's first policy exactly as FoaMES Settings say, whoever triggers it; tightening and the approval reference rule from [read-only mode](read-only-mode.md) are unchanged.
 
 ## Testing
 
 `foames/foames_kernel/test_authorization.py` builds two mutually isolated areas with one reader each and checks every surface above in both directions, plus the policy authority rules. The pure rules are tested in `test_record_scope.py`. A new read surface needs a positive and a negative cross-area case there.
+
+`foames.foames_kernel.test_delayed_write_permissions` exercises approval after role revocation or narrowed Machine User Permissions, requester/signer separation and handler rollback with real Frappe permissions. It disables Frappe's test-mode role bypass around guarded calls. `foames.foames_mcp.test_mcp_permissions` reuses one server across two scoped users and checks JSON-RPC responses for missing and forbidden records, argument injection and arbitrary method names. These are site tests for both supported Frappe versions; no production connector is called. The wire dispatch rejection cases also run offline in `foames.foames_mcp.test_mcp_protocol`.
