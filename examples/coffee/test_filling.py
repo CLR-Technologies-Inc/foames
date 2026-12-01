@@ -23,6 +23,7 @@ import unittest
 from build import SCENARIO_IDS, make_scenario
 from explorer import build_explorer
 from filling import LINE_ASSET, LINE_INSTRUCTION, MANUAL_ASSET, MANUAL_INSTRUCTION
+from rtd_filling import RTD_LINE_ASSET, RTD_LINE_INSTRUCTION, RTD_MANUAL_ASSET, RTD_MANUAL_INSTRUCTION
 
 
 class FillingPlanTests(unittest.TestCase):
@@ -103,6 +104,62 @@ class FillingPlanTests(unittest.TestCase):
 		explorer["filling_line"]["routes"][0]["steps"][0]["action"] = "Changed presentation copy"
 		self.assertEqual(json.dumps(scenarios, sort_keys=True), before)
 		self.assertNotEqual(build_explorer(scenarios)["filling_line"]["routes"][0]["steps"][0]["action"], "Changed presentation copy")
+
+	def test_rtd_records_remain_proposed_and_separate_from_cafe_cups(self):
+		plans = self.explorer["filling_lines"]
+		self.assertEqual([plan["product_kind"] for plan in plans], ["bags", "rtd"])
+		self.assertEqual(plans[0], self.explorer["filling_line"])
+		rtd = plans[1]
+		self.assertEqual(rtd["id"], "DEMO-RTD-FILLING")
+		self.assertEqual(rtd["stage_id"], "brewing")
+		self.assertNotIn("upstream_record_id", rtd)
+		self.assertNotIn("output_record_id", rtd)
+		proposed = {rtd["proposed_upstream_record_id"], rtd["proposed_output_record_id"]}
+		self.assertEqual(proposed, {"DEMO-RTD-BULK-01", "DEMO-RTD-PACK-01"})
+		for scenario in self.scenarios:
+			self.assertFalse(proposed & {record["id"] for record in scenario["trace"]})
+			self.assertNotIn(scenario["cup"]["id"], proposed)
+			self.assertFalse(rtd["scenario_status"][scenario["id"]]["manual_output_recorded"])
+		self.assertEqual({key: value["state"] for key, value in rtd["scenario_status"].items()}, {
+			"normal": "proposed", "moisture_hold": "not_reached", "network_gap": "proposed",
+			"recall": "review", "espresso_pid": "proposed",
+		})
+		for route in rtd["routes"]:
+			self.assertEqual([s["id"] for s in route["steps"]], ["release", "prepare", "fill", "close", "label", "reconcile"])
+			self.assertEqual([s["id"] for s in route["steps"] if s["shared"]], ["release", "reconcile"])
+
+	def test_rtd_assets_and_templates_cannot_inherit_brew_results(self):
+		brewing = self.instructions["DEMO-WI-BREWING"]
+		for asset_id, wi_id in ((RTD_LINE_ASSET, RTD_LINE_INSTRUCTION), (RTD_MANUAL_ASSET, RTD_MANUAL_INSTRUCTION)):
+			asset, wi = self.assets[asset_id], self.instructions[wi_id]
+			self.assertEqual(asset["document"]["status"], "Unknown")
+			self.assertEqual(asset["document"]["doctype"], "Machine")
+			self.assertEqual(asset["signals"], [])
+			self.assertNotIn("source_id", asset["document"])
+			self.assertNotIn("ideal_cycle_seconds", asset["document"])
+			self.assertNotIn(asset_id, brewing["asset_ids"])
+			self.assertEqual(asset["work_instruction_ids"], [wi_id])
+			self.assertEqual(wi["asset_ids"], [asset_id])
+			self.assertEqual(wi["document"]["machine"], asset_id)
+			self.assertEqual(wi["document"]["status"], "Draft")
+			self.assertEqual(wi["sample_evaluations"], dict.fromkeys(SCENARIO_IDS))
+			self.assertTrue(all(not step["post_measurement"] for step in wi["document"]["steps"]))
+			self.assertEqual({step["unit"] for step in wi["document"]["steps"] if step["capture"] == "Number"}, {"mL", "L", "containers"})
+			checks = [step for step in wi["document"]["steps"] if step["capture"] == "Pass/Fail"]
+			self.assertEqual(len(checks), 3)
+			self.assertTrue(all(step["stop_on_fail"] and step["sign_off_role"] == "FoaMES Quality" for step in checks))
+
+	def test_filling_feature_coverage_exposes_both_routes_and_every_draft(self):
+		coverage = {row["feature"]: row for row in self.explorer["coverage"]}
+		self.assertEqual(set(coverage["Work instructions"]["work_instruction_ids"]), set(self.instructions))
+		for feature, assets, instructions in (
+			("Filling line and manual fallback", {LINE_ASSET, MANUAL_ASSET}, {LINE_INSTRUCTION, MANUAL_INSTRUCTION}),
+			("Ready-to-drink filling and manual fallback", {RTD_LINE_ASSET, RTD_MANUAL_ASSET}, {RTD_LINE_INSTRUCTION, RTD_MANUAL_INSTRUCTION}),
+		):
+			row = coverage[feature]
+			self.assertEqual(set(row["asset_ids"]), assets)
+			self.assertEqual(set(row["work_instruction_ids"]), instructions)
+			self.assertEqual(row["guide_path"], "docs/work-instructions.md")
 
 
 if __name__ == "__main__":

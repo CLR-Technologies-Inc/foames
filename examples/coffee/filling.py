@@ -119,6 +119,7 @@ def make_filling_line(scenarios):
 		statuses[scenario["id"]] = {"state": state, "note": note, "manual_output_recorded": False}
 	return {
 		"id": "DEMO-COFFEE-FILLING",
+		"product_kind": "bags",
 		"stage_id": "packaging",
 		"title": "One lot, two filling routes",
 		"description": "Compare a roasted-coffee bag line with a manual operator fallback. These are sample work plans on the same asset framework; changing the view does not change scenario records or operate equipment.",
