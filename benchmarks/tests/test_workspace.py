@@ -153,6 +153,7 @@ class TestWorkspace(unittest.TestCase):
 						cwd=BENCH_ROOT,
 						capture_output=True,
 						text=True,
+						check=False,
 					)
 					self.assertNotEqual(command.returncode, 0, command.stdout)
 					self.assertIn("symlink or reparse point", command.stderr)
