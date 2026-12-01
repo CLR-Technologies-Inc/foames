@@ -33,7 +33,7 @@ on every call and never cached, so one reader's scope cannot reach another.
 """
 
 import frappe
-from frappe.query_builder.functions import Max, Sum
+from frappe.query_builder.functions import Sum
 from frappe.utils import add_days, cint, get_datetime, now_datetime
 
 from foames.foames_kernel import record_scope
@@ -227,48 +227,45 @@ def _by_machine(rows: list) -> dict[str, list]:
 
 
 def latest_oee_many(machines: list[str], list_of=frappe.get_all) -> dict[str, dict]:
-	"""machine -> {oee, availability, performance, quality} of its latest OEE Period, for the whole
-	set in two queries: the latest from_time per machine, then just those rows. `list_of` keeps the
-	caller's permission scope (get_all for a system read, get_list for a user), so a period the
-	reader may not see is never attached."""
+	"""machine -> {oee, availability, performance, quality} of its latest OEE Period, however many
+	machines there are: one window-function query picks each machine's newest period (an `in` pair
+	of machines and times would return every period sitting at any machine's latest timestamp),
+	then one `list_of` name check keeps only the periods the caller may see."""
 	if not machines:
 		return {}
-	period = frappe.qb.DocType("OEE Period")
-	latest = (
-		frappe.qb.from_(period)
-		.select(period.machine, Max(period.from_time).as_("from_time"))
-		.where(period.machine.isin(machines))
-		.groupby(period.machine)
-		.run(as_dict=True)
+	rows = frappe.db.sql(
+		"""
+		SELECT `name`, `machine`, `oee`, `availability`, `performance`, `quality`
+		FROM (
+			SELECT `name`, `machine`, `from_time`, `oee`, `availability`, `performance`, `quality`,
+				ROW_NUMBER() OVER (PARTITION BY `machine` ORDER BY `from_time` DESC) AS `_rn`
+			FROM `tabOEE Period`
+			WHERE `machine` IN %s
+		) `latest_periods`
+		WHERE `_rn` = 1
+		""",
+		(machines,),
+		as_dict=True,
 	)
-	if not latest:
+	if not rows:
 		return {}
-	times = sorted({r.from_time for r in latest if r.from_time})
-	if not times:
-		return {}
-	rows = list_of(
-		"OEE Period",
-		filters=[
-			["machine", "in", machines],
-			["from_time", "in", times],
-		],
-		fields=["machine", "from_time", "oee", "availability", "performance", "quality"],
-		order_by="from_time desc",
-		limit_page_length=0,
+	visible = set(
+		list_of(
+			"OEE Period",
+			filters={"name": ("in", [r.name for r in rows])},
+			pluck="name",
+			limit_page_length=0,
+		)
 	)
 	out: dict[str, dict] = {}
 	for r in rows:
-		current = out.get(r.machine)
-		if current is None or get_datetime(r.from_time) > get_datetime(current["from_time"]):
+		if r.name in visible:
 			out[r.machine] = {
-				"from_time": r.from_time,
 				"oee": r.oee,
 				"availability": r.availability,
 				"performance": r.performance,
 				"quality": r.quality,
 			}
-	for row in out.values():
-		row.pop("from_time")
 	return out
 
 
