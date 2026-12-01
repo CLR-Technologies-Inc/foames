@@ -370,12 +370,8 @@ class TestFloorSnapshotPaging(IntegrationTestCase):
 		snapshot = floor_snapshot(limit=2)
 		self.assertEqual(snapshot["total_machines"], total)
 		self.assertEqual([m.name for m in snapshot["machines"]], all_names[:2])
-		self.assertEqual(
-			[m.name for m in floor_snapshot(offset=2, limit=2)["machines"]], all_names[2:4]
-		)
-		self.assertEqual(
-			[m.name for m in floor_snapshot(offset=4, limit=2)["machines"]], all_names[4:6]
-		)
+		self.assertEqual([m.name for m in floor_snapshot(offset=2, limit=2)["machines"]], all_names[2:4])
+		self.assertEqual([m.name for m in floor_snapshot(offset=4, limit=2)["machines"]], all_names[4:6])
 		beyond = floor_snapshot(offset=total + 10)
 		self.assertEqual(beyond["machines"], [])
 		self.assertEqual(beyond["total_machines"], total)

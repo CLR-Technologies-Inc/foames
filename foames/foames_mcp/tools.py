@@ -282,7 +282,9 @@ TOOLS: list[Tool] = [
 			{
 				"days": _i("Window in days (default 1)", minimum=1, maximum=90),
 				"offset": _i("Machines to skip, in name order (default 0)", minimum=0),
-				"limit": _i("Machines per page, 0 for the whole floor unpaged (default 0)", minimum=0, maximum=1000),
+				"limit": _i(
+					"Machines per page, 0 for the whole floor unpaged (default 0)", minimum=0, maximum=1000
+				),
 			}
 		),
 	),
