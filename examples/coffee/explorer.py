@@ -71,7 +71,13 @@ ASSET_SPECS = (
 	("brewing", "brewer", "Filter brewer", "Machine", "Filter coffee brewer"),
 	("brewing", "espresso", "Gaggia Classic Pro · CLR PID", "Machine", "Espresso machine with custom PID"),
 	("brewing", "rtd_filler", "Ready-to-drink filling line", "Machine", "Ready-to-drink liquid filling"),
-	("brewing", "manual_rtd_filler", "Manual ready-to-drink filling workstation", "Machine", "Manual ready-to-drink filling"),
+	(
+		"brewing",
+		"manual_rtd_filler",
+		"Manual ready-to-drink filling workstation",
+		"Machine",
+		"Manual ready-to-drink filling",
+	),
 	("delivery", "handoff", "Manual cup handoff station", "Machine", "Manual handoff station"),
 )
 
@@ -405,18 +411,34 @@ def _assets(scenarios):
 		elif kind == "manual_filler":
 			assets[-1].update(
 				description="Proposed operator workstation with a scale, filling tools and an approved sealing method. No manual filling run, tally, measurement or approval is recorded in these scenarios.",
-				supply=["An authorized lot split would preserve roast-to-package identity without duplicating line output."],
-				manufacturing=["A person performs weighing, filling and sealing under the same release and quality controls; this is a fallback plan, not completed work."],
-				engineering=["A manual workstation uses operator evidence, not the automated line's source counters or ideal cycle time. No readings are supplied."],
+				supply=[
+					"An authorized lot split would preserve roast-to-package identity without duplicating line output."
+				],
+				manufacturing=[
+					"A person performs weighing, filling and sealing under the same release and quality controls; this is a fallback plan, not completed work."
+				],
+				engineering=[
+					"A manual workstation uses operator evidence, not the automated line's source counters or ideal cycle time. No readings are supplied."
+				],
 				work_instruction_ids=["DEMO-WI-PACKAGING", "DEMO-WI-FILLING-MANUAL"],
 			)
 		elif kind in {"rtd_filler", "manual_rtd_filler"}:
 			assets[-1].update(
 				description="Proposed ready-to-drink container-filling equipment. No bulk beverage batch, filled container, measurement, run or approval is recorded; the filter and espresso cups are separate examples.",
-				supply=["A future bulk beverage lot would feed its own container lot and custody records; none are produced by the existing cup samples."],
-				manufacturing=["Review beverage/process release, container preparation, fill, closure, label and storage-release evidence before either RTD route is used."],
-				engineering=["Proposed equipment definition only: no installed configuration, telemetry, throughput, validated process or shelf-life claim is supplied."],
-				work_instruction_ids=["DEMO-WI-RTD-FILLING-MANUAL" if kind == "manual_rtd_filler" else "DEMO-WI-RTD-FILLING-LINE"],
+				supply=[
+					"A future bulk beverage lot would feed its own container lot and custody records; none are produced by the existing cup samples."
+				],
+				manufacturing=[
+					"Review beverage/process release, container preparation, fill, closure, label and storage-release evidence before either RTD route is used."
+				],
+				engineering=[
+					"Proposed equipment definition only: no installed configuration, telemetry, throughput, validated process or shelf-life claim is supplied."
+				],
+				work_instruction_ids=[
+					"DEMO-WI-RTD-FILLING-MANUAL"
+					if kind == "manual_rtd_filler"
+					else "DEMO-WI-RTD-FILLING-LINE"
+				],
 			)
 		if kind == "espresso":
 			assets[-1].update(
@@ -473,7 +495,11 @@ def _work_instructions(assets, scenarios):
 	for stage in STAGE_IDS:
 		identity = f"DEMO-WI-{stage.upper()}"
 		title, metric, unit, lower, upper = CHECKS[stage]
-		scoped = [a for a in assets if stage in a["stage_ids"] and a["kind"] not in {"rtd_filler", "manual_rtd_filler"}]
+		scoped = [
+			a
+			for a in assets
+			if stage in a["stage_ids"] and a["kind"] not in {"rtd_filler", "manual_rtd_filler"}
+		]
 		capture = "Number" if metric else "Pass/Fail"
 		check = {
 			"doctype": "Work Instruction Step",
@@ -994,7 +1020,13 @@ def _coverage(assets):
 			if feature == "Ready-to-drink filling and manual fallback"
 			else [a["id"] for a in assets if set(stages) & set(a["stage_ids"])],
 			"work_instruction_ids": [f"DEMO-WI-{stage.upper()}" for stage in stages]
-			+ ["DEMO-WI-ESPRESSO", "DEMO-WI-FILLING-LINE", "DEMO-WI-FILLING-MANUAL", "DEMO-WI-RTD-FILLING-LINE", "DEMO-WI-RTD-FILLING-MANUAL"]
+			+ [
+				"DEMO-WI-ESPRESSO",
+				"DEMO-WI-FILLING-LINE",
+				"DEMO-WI-FILLING-MANUAL",
+				"DEMO-WI-RTD-FILLING-LINE",
+				"DEMO-WI-RTD-FILLING-MANUAL",
+			]
 			if feature == "Work instructions"
 			else ["DEMO-WI-RTD-FILLING-LINE", "DEMO-WI-RTD-FILLING-MANUAL"]
 			if feature == "Ready-to-drink filling and manual fallback"

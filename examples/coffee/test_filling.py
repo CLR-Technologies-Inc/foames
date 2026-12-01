@@ -41,7 +41,9 @@ class FillingPlanTests(unittest.TestCase):
 		self.assertEqual(plan["output_record_id"], "DEMO-PACK-01")
 		self.assertEqual([r["id"] for r in plan["routes"]], ["line", "manual"])
 		for route in plan["routes"]:
-			self.assertEqual([s["id"] for s in route["steps"]], ["release", "prepare", "dose", "fill", "seal", "reconcile"])
+			self.assertEqual(
+				[s["id"] for s in route["steps"]], ["release", "prepare", "dose", "fill", "seal", "reconcile"]
+			)
 			self.assertEqual([s["id"] for s in route["steps"] if s["shared"]], ["release", "reconcile"])
 			self.assertTrue(all(step["action"] and step["evidence"] for step in route["steps"]))
 			asset, instruction = self.assets[route["asset_id"]], self.instructions[route["instruction_id"]]
@@ -74,18 +76,28 @@ class FillingPlanTests(unittest.TestCase):
 			self.assertNotIn("released_by", document)
 			self.assertNotIn("released_at", document)
 			self.assertEqual(instruction["sample_evaluations"], dict.fromkeys(SCENARIO_IDS))
-			self.assertEqual({s["unit"] for s in document["steps"] if s["capture"] == "Number"}, {"g", "bags", "kg"})
+			self.assertEqual(
+				{s["unit"] for s in document["steps"] if s["capture"] == "Number"}, {"g", "bags", "kg"}
+			)
 			self.assertTrue(all(not s["post_measurement"] for s in document["steps"]))
 			quality_checks = [s for s in document["steps"] if s["capture"] == "Pass/Fail"]
 			self.assertEqual(len(quality_checks), 3)
-			self.assertTrue(all(s["stop_on_fail"] and s["sign_off_role"] == "FoaMES Quality" for s in quality_checks))
+			self.assertTrue(
+				all(s["stop_on_fail"] and s["sign_off_role"] == "FoaMES Quality" for s in quality_checks)
+			)
 
 	def test_hold_and_review_do_not_become_manual_work(self):
 		statuses = self.explorer["filling_line"]["scenario_status"]
-		self.assertEqual({key: value["state"] for key, value in statuses.items()}, {
-			"normal": "recorded", "moisture_hold": "not_reached", "network_gap": "review",
-			"recall": "review", "espresso_pid": "recorded",
-		})
+		self.assertEqual(
+			{key: value["state"] for key, value in statuses.items()},
+			{
+				"normal": "recorded",
+				"moisture_hold": "not_reached",
+				"network_gap": "review",
+				"recall": "review",
+				"espresso_pid": "recorded",
+			},
+		)
 		self.assertTrue(all(row["manual_output_recorded"] is False for row in statuses.values()))
 		for asset in (self.assets[LINE_ASSET], self.assets[MANUAL_ASSET]):
 			self.assertTrue(all(not signal["scenarios"]["moisture_hold"] for signal in asset["signals"]))
@@ -103,7 +115,10 @@ class FillingPlanTests(unittest.TestCase):
 		self.assertEqual(balance["other_streams_kg"]["unfilled_inventory"], 25)
 		explorer["filling_line"]["routes"][0]["steps"][0]["action"] = "Changed presentation copy"
 		self.assertEqual(json.dumps(scenarios, sort_keys=True), before)
-		self.assertNotEqual(build_explorer(scenarios)["filling_line"]["routes"][0]["steps"][0]["action"], "Changed presentation copy")
+		self.assertNotEqual(
+			build_explorer(scenarios)["filling_line"]["routes"][0]["steps"][0]["action"],
+			"Changed presentation copy",
+		)
 
 	def test_rtd_records_remain_proposed_and_separate_from_cafe_cups(self):
 		plans = self.explorer["filling_lines"]
@@ -120,17 +135,29 @@ class FillingPlanTests(unittest.TestCase):
 			self.assertFalse(proposed & {record["id"] for record in scenario["trace"]})
 			self.assertNotIn(scenario["cup"]["id"], proposed)
 			self.assertFalse(rtd["scenario_status"][scenario["id"]]["manual_output_recorded"])
-		self.assertEqual({key: value["state"] for key, value in rtd["scenario_status"].items()}, {
-			"normal": "proposed", "moisture_hold": "not_reached", "network_gap": "proposed",
-			"recall": "review", "espresso_pid": "proposed",
-		})
+		self.assertEqual(
+			{key: value["state"] for key, value in rtd["scenario_status"].items()},
+			{
+				"normal": "proposed",
+				"moisture_hold": "not_reached",
+				"network_gap": "proposed",
+				"recall": "review",
+				"espresso_pid": "proposed",
+			},
+		)
 		for route in rtd["routes"]:
-			self.assertEqual([s["id"] for s in route["steps"]], ["release", "prepare", "fill", "close", "label", "reconcile"])
+			self.assertEqual(
+				[s["id"] for s in route["steps"]],
+				["release", "prepare", "fill", "close", "label", "reconcile"],
+			)
 			self.assertEqual([s["id"] for s in route["steps"] if s["shared"]], ["release", "reconcile"])
 
 	def test_rtd_assets_and_templates_cannot_inherit_brew_results(self):
 		brewing = self.instructions["DEMO-WI-BREWING"]
-		for asset_id, wi_id in ((RTD_LINE_ASSET, RTD_LINE_INSTRUCTION), (RTD_MANUAL_ASSET, RTD_MANUAL_INSTRUCTION)):
+		for asset_id, wi_id in (
+			(RTD_LINE_ASSET, RTD_LINE_INSTRUCTION),
+			(RTD_MANUAL_ASSET, RTD_MANUAL_INSTRUCTION),
+		):
 			asset, wi = self.assets[asset_id], self.instructions[wi_id]
 			self.assertEqual(asset["document"]["status"], "Unknown")
 			self.assertEqual(asset["document"]["doctype"], "Machine")
@@ -144,17 +171,30 @@ class FillingPlanTests(unittest.TestCase):
 			self.assertEqual(wi["document"]["status"], "Draft")
 			self.assertEqual(wi["sample_evaluations"], dict.fromkeys(SCENARIO_IDS))
 			self.assertTrue(all(not step["post_measurement"] for step in wi["document"]["steps"]))
-			self.assertEqual({step["unit"] for step in wi["document"]["steps"] if step["capture"] == "Number"}, {"mL", "L", "containers"})
+			self.assertEqual(
+				{step["unit"] for step in wi["document"]["steps"] if step["capture"] == "Number"},
+				{"mL", "L", "containers"},
+			)
 			checks = [step for step in wi["document"]["steps"] if step["capture"] == "Pass/Fail"]
 			self.assertEqual(len(checks), 3)
-			self.assertTrue(all(step["stop_on_fail"] and step["sign_off_role"] == "FoaMES Quality" for step in checks))
+			self.assertTrue(
+				all(step["stop_on_fail"] and step["sign_off_role"] == "FoaMES Quality" for step in checks)
+			)
 
 	def test_filling_feature_coverage_exposes_both_routes_and_every_draft(self):
 		coverage = {row["feature"]: row for row in self.explorer["coverage"]}
 		self.assertEqual(set(coverage["Work instructions"]["work_instruction_ids"]), set(self.instructions))
 		for feature, assets, instructions in (
-			("Filling line and manual fallback", {LINE_ASSET, MANUAL_ASSET}, {LINE_INSTRUCTION, MANUAL_INSTRUCTION}),
-			("Ready-to-drink filling and manual fallback", {RTD_LINE_ASSET, RTD_MANUAL_ASSET}, {RTD_LINE_INSTRUCTION, RTD_MANUAL_INSTRUCTION}),
+			(
+				"Filling line and manual fallback",
+				{LINE_ASSET, MANUAL_ASSET},
+				{LINE_INSTRUCTION, MANUAL_INSTRUCTION},
+			),
+			(
+				"Ready-to-drink filling and manual fallback",
+				{RTD_LINE_ASSET, RTD_MANUAL_ASSET},
+				{RTD_LINE_INSTRUCTION, RTD_MANUAL_INSTRUCTION},
+			),
 		):
 			row = coverage[feature]
 			self.assertEqual(set(row["asset_ids"]), assets)

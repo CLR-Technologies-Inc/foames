@@ -145,48 +145,126 @@ def filling_instructions(scenarios):
 		route = _route(manual)
 		identity = route["instruction_id"]
 		definitions = [
-			("Identify released lots", "Text", "", "Record the roast lot, packaging-material lot and approved release reference. An upstream quality hold blocks both routes."),
-			("Record operator, time and route reason", "Text", "", "Record operator identity, timestamp, selected route, changeover reason and authorization reference. No authorization is supplied by this sample."),
-			("Assign exclusive material and container identities", "Text", "", "Record the lot/run split, allocated mass, container range and uncertain in-process bags. Prevent any container or quantity from appearing in both route totals."),
-			("Record starting evidence and boundary", "Text", "", "Record observed line-counter baseline/final values at the boundary, or identify unavailable evidence explicitly. Open a separate operator tally for manual work; never replace counters with a tally or estimate missing output."),
-			("Review readiness, scale and tare", "Pass/Fail", "", "Review local isolation/hygiene, line or workstation clearance, scale-check evidence and empty-bag tare. Stop for unresolved readiness checks."),
-			("Record net fill mass", "Number", "g", "Record the observed net mass with container/sample identity and time. Review it against the locally approved specification; the demo does not supply release limits."),
-			("Record filled-container identity", "Text", "", "Link the source material and filled container to exactly one line run or manual operator tally. Selecting a route in this demo does not create a fill record."),
-			("Check seal and lot label", "Pass/Fail", "", "Record seal integrity and package-lot label checks, segregate rejected containers and attach the evidence for review. A failed check is not bypassed by switching routes."),
-			("Record accepted bag count", "Number", "bags", "Record accepted bags from this route's own evidence only. Keep line-counter deltas and operator tallies separately identified."),
-			("Record rejected bag count", "Number", "bags", "Record rejected bags and their disposition separately from accepted bags; preserve their material contribution in the reconciliation."),
-			("Record unfilled inventory", "Number", "kg", "Record the remaining unfilled coffee mass with lot identity and timestamp; do not infer it from missing telemetry."),
-			("Review reconciliation and disposition", "Pass/Fail", "", "Attach accepted/rejected totals, retained-sample mass and unfilled inventory to the assigned material reconciliation. An independent reviewer records disposition and any release; dispatch and cup handoff are separate."),
+			(
+				"Identify released lots",
+				"Text",
+				"",
+				"Record the roast lot, packaging-material lot and approved release reference. An upstream quality hold blocks both routes.",
+			),
+			(
+				"Record operator, time and route reason",
+				"Text",
+				"",
+				"Record operator identity, timestamp, selected route, changeover reason and authorization reference. No authorization is supplied by this sample.",
+			),
+			(
+				"Assign exclusive material and container identities",
+				"Text",
+				"",
+				"Record the lot/run split, allocated mass, container range and uncertain in-process bags. Prevent any container or quantity from appearing in both route totals.",
+			),
+			(
+				"Record starting evidence and boundary",
+				"Text",
+				"",
+				"Record observed line-counter baseline/final values at the boundary, or identify unavailable evidence explicitly. Open a separate operator tally for manual work; never replace counters with a tally or estimate missing output.",
+			),
+			(
+				"Review readiness, scale and tare",
+				"Pass/Fail",
+				"",
+				"Review local isolation/hygiene, line or workstation clearance, scale-check evidence and empty-bag tare. Stop for unresolved readiness checks.",
+			),
+			(
+				"Record net fill mass",
+				"Number",
+				"g",
+				"Record the observed net mass with container/sample identity and time. Review it against the locally approved specification; the demo does not supply release limits.",
+			),
+			(
+				"Record filled-container identity",
+				"Text",
+				"",
+				"Link the source material and filled container to exactly one line run or manual operator tally. Selecting a route in this demo does not create a fill record.",
+			),
+			(
+				"Check seal and lot label",
+				"Pass/Fail",
+				"",
+				"Record seal integrity and package-lot label checks, segregate rejected containers and attach the evidence for review. A failed check is not bypassed by switching routes.",
+			),
+			(
+				"Record accepted bag count",
+				"Number",
+				"bags",
+				"Record accepted bags from this route's own evidence only. Keep line-counter deltas and operator tallies separately identified.",
+			),
+			(
+				"Record rejected bag count",
+				"Number",
+				"bags",
+				"Record rejected bags and their disposition separately from accepted bags; preserve their material contribution in the reconciliation.",
+			),
+			(
+				"Record unfilled inventory",
+				"Number",
+				"kg",
+				"Record the remaining unfilled coffee mass with lot identity and timestamp; do not infer it from missing telemetry.",
+			),
+			(
+				"Review reconciliation and disposition",
+				"Pass/Fail",
+				"",
+				"Attach accepted/rejected totals, retained-sample mass and unfilled inventory to the assigned material reconciliation. An independent reviewer records disposition and any release; dispatch and cup handoff are separate.",
+			),
 		]
 		steps = []
 		for title, capture, unit, instruction in definitions:
-			step = {"doctype": "Work Instruction Step", "title": title, "capture": capture, "instruction": instruction, "post_measurement": 0}
+			step = {
+				"doctype": "Work Instruction Step",
+				"title": title,
+				"capture": capture,
+				"instruction": instruction,
+				"post_measurement": 0,
+			}
 			if unit:
 				step["unit"] = unit
 			if capture == "Pass/Fail":
 				step.update(stop_on_fail=1, sign_off_role="FoaMES Quality")
 			steps.append(step)
-		result.append({
-			"id": identity,
-			"title": "Review manual operator filling" if manual else "Review automated line filling",
-			"stage_ids": ["packaging"],
-			"asset_ids": [route["asset_id"]],
-			"revision": 1,
-			"status": "Draft",
-			"document": {
-				"doctype": "Work Instruction", "name": identity, "instruction_code": identity,
+		result.append(
+			{
+				"id": identity,
 				"title": "Review manual operator filling" if manual else "Review automated line filling",
-				"revision": 1, "status": "Draft", "operation": "packaging", "machine": route["asset_id"],
-				"description": "Fictional draft for review; no executed run, measurements, operator sign-off or approval is supplied.",
-				"safety_notes": "Local equipment, isolation, hygiene, training and product specifications require approval before use. This example is not an operating procedure.",
-				"steps": steps,
-			},
-			"source_definition": "foames/foames_mes/doctype/work_instruction/work_instruction.json",
-			"sample_evaluations": {scenario["id"]: None for scenario in scenarios},
-			"steps": [{
-				"title": step["title"], "instruction": step["instruction"], "document": deepcopy(step),
-				"acceptance": "Local approved criteria and human review are required. No result or release is recorded in this sample.",
-				"evidence": "Record the identified operator, timestamp, material/run reference and supporting check or measurement. No real evidence is supplied.",
-			} for step in steps],
-		})
+				"stage_ids": ["packaging"],
+				"asset_ids": [route["asset_id"]],
+				"revision": 1,
+				"status": "Draft",
+				"document": {
+					"doctype": "Work Instruction",
+					"name": identity,
+					"instruction_code": identity,
+					"title": "Review manual operator filling" if manual else "Review automated line filling",
+					"revision": 1,
+					"status": "Draft",
+					"operation": "packaging",
+					"machine": route["asset_id"],
+					"description": "Fictional draft for review; no executed run, measurements, operator sign-off or approval is supplied.",
+					"safety_notes": "Local equipment, isolation, hygiene, training and product specifications require approval before use. This example is not an operating procedure.",
+					"steps": steps,
+				},
+				"source_definition": "foames/foames_mes/doctype/work_instruction/work_instruction.json",
+				"sample_evaluations": {scenario["id"]: None for scenario in scenarios},
+				"steps": [
+					{
+						"title": step["title"],
+						"instruction": step["instruction"],
+						"document": deepcopy(step),
+						"acceptance": "Local approved criteria and human review are required. No result or release is recorded in this sample.",
+						"evidence": "Record the identified operator, timestamp, material/run reference and supporting check or measurement. No real evidence is supplied.",
+					}
+					for step in steps
+				],
+			}
+		)
 	return result

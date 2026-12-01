@@ -80,7 +80,7 @@
     <div id="demo" hidden>
       <section class="journey-section wrap" id="journey" aria-labelledby="journey-heading">
         <div class="section-heading"><div><p class="eyebrow">01 / THE JOURNEY</p><h2 id="journey-heading">Every step leaves a record.</h2></div><p>Choose a scenario, then follow the lot.<br>Each step connects process, quality and evidence.</p></div>
-        <div class="scenario-bar"><div><label for="scenario">Explore a scenario</label><select id="scenario"></select></div><p id="scenario-summary"></p><button id="explore-espresso" type="button" class="button espresso-explore" hidden>Explore CLR espresso</button><span class="replay-label">SIMULATED REPLAY</span></div>
+        <div class="scenario-bar"><div><label for="scenario">Explore a scenario</label><select id="scenario"></select></div><p id="scenario-summary"></p><button id="explore-filling" type="button" class="button secondary" hidden>Explore filling lines</button><button id="explore-espresso" type="button" class="button espresso-explore" hidden>Explore CLR espresso</button><span class="replay-label">SIMULATED REPLAY</span></div>
         <div class="perspective-bar" id="perspective-bar" hidden>
           <div class="perspective-label"><span class="eyebrow">ONE OPERATION, THREE VIEWS</span><p id="perspective-context">The same assets and the same lot.</p></div>
           <div class="perspective-buttons" role="group" aria-label="Operation perspective">
@@ -103,6 +103,17 @@
           </article>
           <aside class="stage-aside" aria-label="Stage controls and records"><div><p class="eyebrow">WHAT WE CHECK</p><ul id="stage-controls" class="check-list"></ul></div><div class="mapping"><p class="eyebrow">HOW FOAMES SUPPORTS THIS</p><div id="stage-records" class="record-tags"></div><div id="instruction-links" class="instruction-links"></div><p class="small-copy">Explore sample records and work instructions. These are illustrative definitions, not records created on a live FoaMES site.</p></div><div class="paper-slot"><span class="paper-icon" aria-hidden="true">↗</span><div><strong>Research, connected to practice.</strong><p id="paper-status"></p><a class="text-link" href="#evidence">See this step’s sources ↓</a></div></div></aside>
         </div>
+        <section id="filling-line" class="filling-line" aria-labelledby="filling-title" hidden>
+          <div class="filling-heading"><div><p class="eyebrow">FILLING / SHARED MATERIAL AND QUALITY CHECKS</p><h3 id="filling-title">One lot. Two ways to fill.</h3></div><span class="filling-preview-label">WORKFLOW PREVIEW</span></div>
+          <div id="filling-product-controls" class="filling-product-controls" role="group" aria-label="Filling product"></div><p id="filling-description"></p>
+          <div id="filling-route-controls" class="filling-route-controls" role="group" aria-label="Filling route preview"></div>
+          <p id="filling-status" class="filling-status" role="status"></p>
+          <div class="filling-layout"><figure><div id="filling-drawing"></div><figcaption id="filling-caption"></figcaption></figure><div class="filling-route-detail"><h4 id="filling-route-title"></h4><p id="filling-route-summary"></p><div id="filling-actions" class="sample-actions"></div></div></div>
+          <ol id="filling-steps" class="filling-steps" aria-label="Filling workflow steps"></ol>
+          <div id="filling-step-detail" class="filling-step-detail" role="region" aria-label="Selected filling step"></div>
+          <details class="filling-changeover"><summary>Before a manual changeover</summary><ul id="filling-changeover-checks"></ul></details>
+          <p class="filling-record-note">Previewing a route does not record production, change the lot history, release a hold, or change machine OEE. Operator tallies require their own recorded evidence.</p>
+        </section>
         <section class="asset-explorer" id="asset-explorer" aria-labelledby="asset-heading" hidden><div class="asset-section-heading"><div><p class="eyebrow" id="asset-eyebrow">THE SHARED ASSET FRAMEWORK</p><h3 id="asset-heading">The assets behind this step</h3></div><p id="mode-description"></p></div><div id="mode-details" class="mode-details"></div><div id="asset-cards" class="asset-cards"></div><p class="small-copy" id="asset-context"></p></section>
         <p id="journey-announcement" class="sr-only" role="status" aria-live="polite"></p>
       </section>

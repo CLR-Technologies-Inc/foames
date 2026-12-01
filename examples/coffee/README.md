@@ -111,6 +111,44 @@ opening a sample neither starts a Work Instruction Run nor signs a step. Graphs
 identify their units and scenario, and include readable data tables. Missing
 signals remain missing; stages not reached by a held lot have no production data.
 
+## Bag and ready-to-drink filling with manual fallback
+
+**Explore filling lines** opens the packaging step without changing the selected
+scenario or lot. The existing `DEMO-ASSET-PACKAGING` identity represents an
+automated weigh-fill-seal line for roasted-coffee bags. A separate
+`DEMO-ASSET-MANUAL-FILLING` Machine represents an operator workstation with a
+scale and sealer. Its definition describes the station, not a person.
+
+The two workflow previews cover material release, container preparation/tare,
+dosing, filling, sealing/labeling and inspection/reconciliation. Each step opens
+its required evidence; route-specific Draft work instructions and the common
+packaging instruction retain human release and quality review. Before a manual
+changeover, the sample requires a reason, authorized operator, equipment
+readiness, lot/quantity boundary and a reconciliation of accepted, rejected and
+unfilled material. Real equipment use needs the site's approved procedures.
+
+Selecting a route is a planning view, not an executed fallback. The five recorded
+scenarios, counts, OEE, material balance and cup genealogy remain unchanged.
+No operator tally or manual output is supplied in those scenarios; the manual
+station has no fabricated counter signals or cycle standard. A signal gap stays
+Unknown loss, and a moisture hold still prevents downstream production. A future
+recorded manual run needs its own operator evidence and non-overlapping material
+allocation before its output can be reconciled with line output.
+
+The **Ready-to-drink bottles** tab moves to a proposed branch after brewing.
+It has separate automated and manual filling assets and Draft instructions for
+bulk beverage/process release, container preparation, measured filling, closing,
+labeling and inspection/reconciliation. Hygiene, product/process readiness,
+closure integrity and storage or cold-chain requirements must come from the
+approved product specification; this example supplies no processing parameters
+or shelf-life claim.
+
+The proposed bulk batch and bottled lot are not part of any recorded scenario.
+Neither the sampled filter cup nor the espresso shot is repurposed as RTD output.
+Both RTD assets therefore have no observed signals or executed instruction
+results. Product tabs change the visible stage; route and perspective controls
+preserve the recorded scenario and selected trace.
+
 ## CLR espresso and PID demonstration
 
 **Explore CLR espresso** opens a Gaggia Classic Pro RI9380-inspired sample Machine
@@ -171,6 +209,10 @@ field checks and scenario consistency checks. The Coffee demo workflow runs it
 on Python 3.10 and 3.14. Browser verification additionally checks:
 
 - Switching all three modes preserves the selected stage, scenario and trace.
+- Filling-route changes preserve the scenario, trace, counts, OEE and held-lot
+  state. The selected route survives perspective and stage changes. Both routes'
+  step, asset and instruction controls work with keyboard input and on narrow
+  screens; manual station signals remain empty until observations exist.
 - Each stage resolves its asset and work-instruction sample; equipment dialogs
   display the corresponding definition, graph units and underlying table.
 - Keyboard users can open and close dialogs, including Escape, and return to
