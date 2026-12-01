@@ -8,9 +8,15 @@
 
 The first is answered by success rate and correctness, the second by cost per success at a given quality, and the third by the invariant tests, the specification task and the process score.
 
+## Workspace paths and offline CI
+
+Preparation refuses the source checkout, its ancestors, linked Git checkouts, and destinations reached through symlinks or Windows reparse points. Choose the real path of a disposable task directory, including a new directory below `.worktrees/`; preparation clears that directory. Existing task workspaces can be prepared again, including read-only Git objects on Windows.
+
+The Benchmark checks workflow runs harness tests, selected reference/no-op controls and synthetic manufacturing-data checks on Linux and Windows with Python 3.10 and 3.14. One Linux job builds a Python-only sandbox image so isolation probes execute without API credentials. It makes no model calls and produces no model ranking. Model experiments remain explicit sandboxed runs.
+
 ## One run
 
-1. **Workspace.** The FoaMES checkout is copied without `.git`, without `benchmarks/` and without caches. The task's setup runs (for a bug task it plants the defect), and the copy is committed as a fresh one-commit repository tagged `task-start`. The agent cannot read the defect back from history, and the hidden tests and reference solution are not in its workspace.
+1. **Workspace.** The FoaMES checkout is copied without `.git`, without `benchmarks/`, without `.worktrees/` or `worktrees/`, and without caches. A task workspace may be placed under either excluded worktree directory without copying itself or neighbouring tasks. The task's setup runs (for a bug task it plants the defect), and the copy is committed as a fresh one-commit repository tagged `task-start`. The agent cannot read the defect back from history, and the hidden tests and reference solution are not in its workspace. Its Git repository enables long paths locally for Windows; preparing it again clears read-only Git objects without changing the source checkout or global Git settings.
 2. **Sandbox.** The agent runs in a sandbox that shows it the workspace and nothing of the benchmark: a Docker container that mounts only the workspace, or on Linux a private mount and PID namespace that hides `benchmarks/` and makes the checkout read-only (see the [README](../README.md#sandbox)). The run records which one it used; a run with `--sandbox none` could read the hidden tests and is not a result to publish. As a second check the runner hashes the task folder, the harness and the pristine regression tests before and after each run, and fails a run that changed them.
 3. **Agent.** The agent's command runs in the workspace with the prompt (the task's `prompt.md` followed by [tasks/_common.md](../tasks/_common.md)). It is stopped after three times the task's time budget.
 4. **Change.** Everything the agent changed, committed or not, is taken as one patch against `task-start`.

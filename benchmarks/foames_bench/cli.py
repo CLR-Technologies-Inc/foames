@@ -124,8 +124,7 @@ def cmd_prepare(opts):
 	"""Make a task workspace by hand, for running an agent yourself or from Inspect AI."""
 	repo = repo_root(opts.repo)
 	task = tasks_mod.select([opts.task])[0]
-	dest = Path(opts.dest).resolve()
-	workspace.create(repo, dest, task)
+	dest = workspace.create(repo, Path(opts.dest), task)
 	(dest.parent / f"{task.id}.prompt.md").write_text(task.prompt, encoding="utf-8")
 	print(f"workspace: {dest}\nprompt:    {dest.parent / (task.id + '.prompt.md')}")
 

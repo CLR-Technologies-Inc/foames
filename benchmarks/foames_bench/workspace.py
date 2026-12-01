@@ -19,13 +19,25 @@ reference solutions stay out of the agent's reach) and the original git history 
 setup cannot be read back from a diff). It gets a one-commit git repository of its own, so the
 agent can use git and the grader can take the patch."""
 
+import os
 import shutil
+import stat
 import subprocess
 from pathlib import Path
 
 from foames_bench.paths import STUBS_DIR
 
-EXCLUDE = {".git", "benchmarks", "node_modules", "__pycache__", ".venv", "runs", ".pytest_cache"}
+EXCLUDE = {
+	".git",
+	".worktrees",
+	"worktrees",
+	"benchmarks",
+	"node_modules",
+	"__pycache__",
+	".venv",
+	"runs",
+	".pytest_cache",
+}
 GIT = [
 	"git",
 	"-c",
@@ -34,6 +46,8 @@ GIT = [
 	"user.email=bench@localhost",
 	"-c",
 	"commit.gpgsign=false",
+	"-c",
+	"core.longpaths=true",
 ]
 
 
@@ -46,22 +60,63 @@ def _git(workspace: Path, *args: str, check: bool = True) -> str:
 	return result.stdout
 
 
+def _remove_readonly(function, path, exc_info):
+	"""Git objects are read-only on Windows, even in a disposable task workspace."""
+	if not isinstance(exc_info[1], PermissionError):
+		raise exc_info[1]
+	mode = os.lstat(path).st_mode
+	# Never follow a link or change directory permissions to recover from an unrelated error.
+	if function not in (os.unlink, os.remove) or not stat.S_ISREG(mode):
+		raise exc_info[1]
+	os.chmod(path, mode | stat.S_IWUSR)
+	function(path)
+
+
+def _destination_without_links(destination: Path) -> Path:
+	"""Validate the operator's lexical path before resolving or clearing its destination."""
+	destination = destination.expanduser()
+	if not destination.is_absolute():
+		if destination.drive:
+			raise SystemExit("Use an absolute workspace path or a relative path without a drive")
+		destination = Path.cwd() / destination
+	entry = Path(destination.anchor)
+	for part in ("", *destination.parts[1:]):
+		# Check a component before consuming a following '..'. Otherwise a link in link/../output
+		# disappears during normalization and can redirect the directory that would be cleared.
+		entry = entry.parent if part == ".." else entry / part
+		try:
+			info = entry.lstat()
+		except (FileNotFoundError, NotADirectoryError):
+			continue
+		if stat.S_ISLNK(info.st_mode) or (
+			getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+		):
+			raise SystemExit(
+				f"The workspace path contains a symlink or reparse point: {entry}; choose its real path"
+			)
+	return destination.resolve()
+
+
 def create(repo: Path, workspace: Path, task) -> Path:
 	"""Copy the repository, apply the task's setup, and commit the starting point."""
-	repo, workspace = repo.resolve(), workspace.resolve()
-	if workspace == repo or workspace.is_relative_to(repo):
+	repo, workspace = repo.resolve(), _destination_without_links(workspace)
+	if workspace == repo or repo.is_relative_to(workspace):
+		raise SystemExit("The workspace cannot be the source checkout or an ancestor of it")
+	if (workspace / ".git").is_file() or (workspace / ".git").is_symlink():
+		raise SystemExit("The workspace is an existing linked checkout; choose a new directory inside it")
+	if workspace.is_relative_to(repo):
 		inside = workspace.relative_to(repo).parts
 		if not inside or inside[0] not in EXCLUDE:
 			raise SystemExit(
 				f"{workspace} is inside the FoaMES checkout and would be copied into itself; "
-				"put run directories outside it or under benchmarks/runs"
+				"put run directories outside it, under benchmarks/runs, or under .worktrees"
 			)
 	# Clear the directory rather than remove it, so a sandbox's working directory can be prepared
 	# in place.
 	workspace.mkdir(parents=True, exist_ok=True)
 	for child in workspace.iterdir():
 		if child.is_dir() and not child.is_symlink():
-			shutil.rmtree(child)
+			shutil.rmtree(child, onerror=_remove_readonly)
 		else:
 			child.unlink()
 	shutil.copytree(repo, workspace, ignore=_ignore, dirs_exist_ok=True)
@@ -71,6 +126,7 @@ def create(repo: Path, workspace: Path, task) -> Path:
 	if setup:
 		setup.setup(workspace)
 	_git(workspace, "init", "-q", "-b", "main")
+	_git(workspace, "config", "core.longpaths", "true")
 	_git(workspace, "add", "-A")
 	_git(workspace, "commit", "-q", "-m", "Task start")
 	_git(workspace, "tag", "task-start")

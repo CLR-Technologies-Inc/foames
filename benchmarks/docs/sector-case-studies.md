@@ -30,6 +30,8 @@ The full specification is in [tasks/_sector-case-study/prompt.md](../tasks/_sect
 | Rubric | `CASE_STUDY.md` has the template's sections and covers claim against measurement, unknown time as loss, counter rules, confounders such as production volume, the government source, and the anonymised plant ([rubric.json](../tasks/_sector-case-study/rubric.json)) |
 | Regression | FoaMES's own counter and OEE tests, from the pristine checkout |
 
+The anonymity check matches whole organisation names, so ordinary words such as “window” and “downtime” do not count as mentions of “Dow”. A line naming the organisation must cite the exact source URL; a “Sources” label alone does not exempt a name in the narrative. Historical result files keep their original grades.
+
 The reference solution ([solution_case_study.py](../tasks/_sector-case-study/solution_case_study.py)) uses `foames.foames_mes.counters.counter_delta` and `foames.foames_mes.oee.compute_oee`, and is a separate implementation from the hidden one, so each checks the other. `foames-bench validate` shows the reference passing and a no-op failing on every sector. Four plausible mistakes each fail every sector: counting the first reading after a PLC restart as production, comparing a late reading with the previous arrival instead of the latest timestamp, trusting a state through a network gap, and ignoring the meter's rollover.
 
 ## The sectors and their sources

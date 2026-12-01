@@ -370,7 +370,7 @@ class TestSandbox(unittest.TestCase):
 			forward=("FOAMES_BENCH_STUBS",),
 		)
 		joined = " ".join(argv)
-		self.assertIn("-v /tmp/ws:/workspace", joined)
+		self.assertIn(f"{ws.resolve()}:/workspace", argv)
 		self.assertIn("--network none", joined)
 		self.assertIn(f"{Path('~/.cfg').expanduser()}:/tmp/.cfg:rw", joined)
 		# A key is named, so its value stays out of the command line; a harness variable is set.
