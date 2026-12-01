@@ -136,6 +136,7 @@ class Outcome:
 	error: str = ""
 	details: list | None = None
 	response: dict | None = None
+	retry_after: int | None = None
 
 
 def send(client: ODataClient, operation: Operation, payload: dict, verify_first: bool) -> Outcome:
@@ -154,13 +155,17 @@ def send(client: ODataClient, operation: Operation, payload: dict, verify_first:
 			return Outcome("Failed", error=str(e), details=e.details)
 		# A send that may have reached S/4HANA is checked by marker on the next attempt.
 		return Outcome(
-			"Unknown" if e.maybe_applied or verify_first else "Retry", error=str(e), details=e.details
+			"Unknown" if e.maybe_applied or verify_first else "Retry",
+			error=str(e),
+			details=e.details,
+			retry_after=e.retry_after,
 		)
 
 
-def retry_delay(attempts: int) -> int:
-	"""Seconds to wait after the given number of failed attempts: 1, 2, 4 ... minutes, capped at 6 h."""
-	return min(BASE_DELAY_SECONDS * 2 ** max(attempts - 1, 0), MAX_DELAY_SECONDS)
+def retry_delay(attempts: int, retry_after: int | None = None) -> int:
+	"""Capped exponential backoff, waiting longer when the server requests it."""
+	backoff = min(BASE_DELAY_SECONDS * 2 ** max(attempts - 1, 0), MAX_DELAY_SECONDS)
+	return max(backoff, retry_after or 0)
 
 
 def give_up(attempts: int) -> bool:

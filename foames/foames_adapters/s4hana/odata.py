@@ -25,12 +25,15 @@ The HTTP call itself goes through a transport function, so tests can run without
 
 import base64
 import json
+import math
 import ssl
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from http.cookiejar import CookieJar
 
 
@@ -62,19 +65,55 @@ class ODataError(Exception):
 	retry must first check whether the posting already exists.
 	"""
 
-	def __init__(self, message, status=None, code=None, details=None, transient=False, maybe_applied=False):
+	def __init__(
+		self,
+		message,
+		status=None,
+		code=None,
+		details=None,
+		transient=False,
+		maybe_applied=False,
+		retry_after=None,
+	):
 		super().__init__(message)
 		self.status = status
 		self.code = code
 		self.details = details or []
 		self.transient = transient
 		self.maybe_applied = maybe_applied
+		self.retry_after = retry_after
 
 
 TRANSIENT_STATUSES = {408, 429, 500, 502, 503, 504}
 # A rejected login cannot have applied a posting and clears up when the credentials are fixed, so
 # the outbox retries it instead of failing the posting and holding its sequence group.
 AUTH_STATUSES = {401, 403}
+
+
+def retry_after_seconds(value: str | None, *, now: datetime | None = None) -> int | None:
+	"""Retry-After's delta-seconds or HTTP date as a minimum delay, rounded up.
+
+	Missing, malformed or unrepresentable deadlines leave the normal backoff in force.
+	Naive legacy HTTP dates and an injected naive clock are interpreted as UTC.
+	"""
+	if not isinstance(value, str) or not value.strip():
+		return None
+	value = value.strip()
+	now = now or datetime.now(timezone.utc)
+	if now.tzinfo is None:
+		now = now.replace(tzinfo=timezone.utc)
+	try:
+		if value.isascii() and value.isdecimal():
+			seconds = int(value)
+			# Validate that the scheduler can represent the resulting timestamp.
+			now + timedelta(seconds=seconds)
+			return seconds
+		deadline = parsedate_to_datetime(value)
+		if deadline.tzinfo is None:
+			deadline = deadline.replace(tzinfo=timezone.utc)
+		return max(0, math.ceil((deadline - now).total_seconds()))
+	except (ValueError, TypeError, OverflowError):
+		return None
 
 
 def urllib_transport(cookies: CookieJar, cafile: str | None = None):
@@ -171,6 +210,7 @@ class ODataClient:
 				f"OAuth token request failed with HTTP {response.status}",
 				status=response.status,
 				transient=response.status in TRANSIENT_STATUSES or response.status in AUTH_STATUSES,
+				retry_after=retry_after_seconds(response.header("retry-after")),
 			)
 		data = response.json() or {}
 		if not isinstance(data, dict) or not data.get("access_token"):
@@ -285,6 +325,7 @@ def error_from_response(
 		details=details,
 		transient=transient,
 		maybe_applied=write and status >= 500,
+		retry_after=retry_after_seconds(response.header("retry-after")),
 	)
 
 
