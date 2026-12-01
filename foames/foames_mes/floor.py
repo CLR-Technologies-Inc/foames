@@ -75,9 +75,7 @@ def _reader(for_user: bool):
 	return list_for_user, lambda doctype: bool(frappe.has_permission(doctype, "read"))
 
 
-def floor_snapshot(
-	days: int = 1, for_user: bool = False, offset: int = 0, limit: int | None = None
-) -> dict:
+def floor_snapshot(days: int = 1, for_user: bool = False, offset: int = 0, limit: int | None = None) -> dict:
 	"""The plant now. A system read (the scheduler's rules) sees every machine; `for_user=True`
 	scopes it to what the session user may read.
 

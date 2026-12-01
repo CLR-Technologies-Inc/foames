@@ -21,7 +21,7 @@ import os
 import time
 
 import frappe
-from frappe.utils import add_to_date, add_days, get_datetime, now_datetime
+from frappe.utils import add_days, add_to_date, get_datetime, now_datetime
 
 from foames.foames_mes.api import get_floor_snapshot, record_events, run_suggestion_rules
 from foames.foames_mes.floor import collect_findings, counts_since, downtime_by_reason, floor_snapshot
@@ -370,9 +370,7 @@ class TestFloorSnapshotPaging(IntegrationTestCase):
 			[m.name for m in floor_snapshot(offset=2, limit=2)["machines"]],
 			["T-FL-PG-2", "T-FL-PG-3"],
 		)
-		self.assertEqual(
-			[m.name for m in floor_snapshot(offset=4, limit=2)["machines"]], ["T-FL-PG-4"]
-		)
+		self.assertEqual([m.name for m in floor_snapshot(offset=4, limit=2)["machines"]], ["T-FL-PG-4"])
 		beyond = floor_snapshot(offset=10)
 		self.assertEqual(beyond["machines"], [])
 		self.assertEqual(beyond["total_machines"], 5)
