@@ -33,8 +33,8 @@ on every call and never cached, so one reader's scope cannot reach another.
 """
 
 import frappe
-from frappe.query_builder.functions import Sum
-from frappe.utils import add_days, get_datetime, now_datetime
+from frappe.query_builder.functions import Max, Sum
+from frappe.utils import add_days, cint, get_datetime, now_datetime
 
 from foames.foames_kernel import record_scope
 from foames.foames_mes.counters import minutes_between
@@ -59,6 +59,9 @@ MACHINE_FIELDS = [
 ]
 SUGGESTION_FIELDS = ["name", "title", "category", "severity", "agent", "reference_doctype", "reference_name"]
 
+# Largest page of machines one snapshot read returns; agents page with offset/limit beyond it.
+MAX_PAGE_MACHINES = 1000
+
 
 def _reader(for_user: bool):
 	"""(list function, may-read check) for a system read or a read on behalf of the session user."""
@@ -72,14 +75,27 @@ def _reader(for_user: bool):
 	return list_for_user, lambda doctype: bool(frappe.has_permission(doctype, "read"))
 
 
-def floor_snapshot(days: int = 1, for_user: bool = False) -> dict:
+def floor_snapshot(
+	days: int = 1, for_user: bool = False, offset: int = 0, limit: int | None = None
+) -> dict:
 	"""The plant now. A system read (the scheduler's rules) sees every machine; `for_user=True`
-	scopes it to what the session user may read."""
+	scopes it to what the session user may read.
+
+	`offset` and `limit` page through the machines (ordered by name, at most MAX_PAGE_MACHINES per
+	page); `total_machines` always reports the whole in-scope floor. The alert sections
+	(andon_calls, work_instruction_runs, recognitions, open_suggestions, external_references) stay
+	floor-wide, and `downtime_by_machine` covers the page's machines. The per-machine work — counts,
+	latest OEE, downtime — runs as a fixed number of batched queries however many machines there are.
+	"""
 	now = now_datetime()
 	since = add_days(now, -days)
 	list_of, may_read = _reader(for_user)
-	machines = list_of("Machine", filters={"disabled": 0}, fields=MACHINE_FIELDS, order_by="name")
-	allowed = {m.name for m in machines} if for_user else None
+	floor = list_of("Machine", filters={"disabled": 0}, fields=MACHINE_FIELDS, order_by="name")
+	allowed = {m.name for m in floor} if for_user else None
+	offset = max(cint(offset), 0)
+	limit = cint(limit)
+	machines = floor[offset : offset + min(limit, MAX_PAGE_MACHINES)] if 0 < limit else floor[offset:]
+	names = [m.name for m in machines]
 	jobs = (
 		current_jobs([m.current_job_reference for m in machines if m.current_job_reference], list_of)
 		if may_read("External Reference")
@@ -96,6 +112,10 @@ def floor_snapshot(days: int = 1, for_user: bool = False) -> dict:
 		andon = _readable_rows("Andon Call", andon)
 	read_counts = may_read("Machine Event")
 	read_oee = may_read("OEE Period")
+	andon_by_machine = _by_machine(andon)
+	runs_by_machine = _by_machine(runs)
+	counts = counts_since_many(names, since) if read_counts else {}
+	oee = latest_oee_many(names, list_of) if read_oee else {}
 	for m in machines:
 		reference = m.pop("current_job_reference")
 		# A reader who may not read External References still sees that a job is set, which the
@@ -106,8 +126,8 @@ def floor_snapshot(days: int = 1, for_user: bool = False) -> dict:
 		m.pop("current_job_since")
 		m["shift"] = current_shift(m.pop("shift_pattern"), now)
 		m["ecl"] = int(m.ecl) if m.ecl else None
-		m["andon"] = [c for c in andon if c.machine == m.name]
-		m["work_instruction_runs"] = [r for r in runs if r.machine == m.name]
+		m["andon"] = andon_by_machine.get(m.name, [])
+		m["work_instruction_runs"] = runs_by_machine.get(m.name, [])
 		# Measured from the machine's latest count ever (kept on the Machine by event processing), not
 		# only inside the window, so a machine that counted yesterday and reports Running without
 		# counting today is still caught by the rules.
@@ -115,25 +135,27 @@ def floor_snapshot(days: int = 1, for_user: bool = False) -> dict:
 		m["minutes_since_count"] = (
 			minutes_between(get_datetime(last_count_at), now) if last_count_at else None
 		)
-		m["counts"] = counts_since(m.name, since) if read_counts else {}
-		m["oee_today"] = latest_oee(m.name, list_of) if read_oee else None
+		m["counts"] = counts.get(m.name, {})
+		m["oee_today"] = oee.get(m.name)
 	downtime = []
 	period = f"{since:%Y-%m-%d} to {now:%Y-%m-%d}"
-	for m in machines if may_read("Downtime Record") else []:
-		by_reason = downtime_by_reason(m.name, since, now, ignore_permissions=not for_user)
-		classified = {reason: minutes for reason, minutes in by_reason.items() if reason}
-		if classified:
-			top_reason, top_minutes = max(classified.items(), key=lambda item: item[1])
-			downtime.append(
-				{
-					"machine": m.name,
-					"period": period,
-					"total_minutes": sum(by_reason.values()),
-					"unclassified_minutes": by_reason.get(None, 0),
-					"top_reason": top_reason,
-					"top_minutes": top_minutes,
-				}
-			)
+	if may_read("Downtime Record"):
+		by_machine = downtime_by_reason_many(names, since, now, ignore_permissions=not for_user)
+		for m in machines:
+			by_reason = by_machine.get(m.name, {})
+			classified = {reason: minutes for reason, minutes in by_reason.items() if reason}
+			if classified:
+				top_reason, top_minutes = max(classified.items(), key=lambda item: item[1])
+				downtime.append(
+					{
+						"machine": m.name,
+						"period": period,
+						"total_minutes": sum(by_reason.values()),
+						"unclassified_minutes": by_reason.get(None, 0),
+						"top_reason": top_reason,
+						"top_minutes": top_minutes,
+					}
+				)
 	references = (
 		list_of(
 			"External Reference",
@@ -152,6 +174,7 @@ def floor_snapshot(days: int = 1, for_user: bool = False) -> dict:
 	)
 	snapshot = {
 		"as_of": now,
+		"total_machines": len(floor),
 		"scope": {
 			"user": frappe.session.user if for_user else None,
 			"machines": sorted(allowed) if for_user else None,
@@ -179,16 +202,64 @@ def _readable_rows(doctype: str, rows: list) -> list:
 	return [r for r in rows if r.name in allowed]
 
 
-def latest_oee(machine: str, list_of=frappe.get_all) -> dict | None:
-	"""The machine's latest OEE Period: oee, availability, performance and quality."""
+def _by_machine(rows: list) -> dict[str, list]:
+	"""Group snapshot rows (Andon Calls, Work Instruction Runs) by their machine, once, instead of
+	scanning the whole list for every machine."""
+	grouped: dict[str, list] = {}
+	for row in rows:
+		grouped.setdefault(row.machine, []).append(row)
+	return grouped
+
+
+def latest_oee_many(machines: list[str], list_of=frappe.get_all) -> dict[str, dict]:
+	"""machine -> {oee, availability, performance, quality} of its latest OEE Period, for the whole
+	set in two queries: the latest from_time per machine, then just those rows. `list_of` keeps the
+	caller's permission scope (get_all for a system read, get_list for a user), so a period the
+	reader may not see is never attached."""
+	if not machines:
+		return {}
+	period = frappe.qb.DocType("OEE Period")
+	latest = (
+		frappe.qb.from_(period)
+		.select(period.machine, Max(period.from_time).as_("from_time"))
+		.where(period.machine.isin(machines))
+		.groupby(period.machine)
+		.run(as_dict=True)
+	)
+	if not latest:
+		return {}
+	times = sorted({r.from_time for r in latest if r.from_time})
+	if not times:
+		return {}
 	rows = list_of(
 		"OEE Period",
-		filters={"machine": machine},
-		fields=["oee", "availability", "performance", "quality"],
+		filters=[
+			["machine", "in", machines],
+			["from_time", "in", times],
+		],
+		fields=["machine", "from_time", "oee", "availability", "performance", "quality"],
 		order_by="from_time desc",
-		limit_page_length=1,
+		limit_page_length=0,
 	)
-	return rows[0] if rows else None
+	out: dict[str, dict] = {}
+	for r in rows:
+		current = out.get(r.machine)
+		if current is None or get_datetime(r.from_time) > get_datetime(current["from_time"]):
+			out[r.machine] = {
+				"from_time": r.from_time,
+				"oee": r.oee,
+				"availability": r.availability,
+				"performance": r.performance,
+				"quality": r.quality,
+			}
+	for row in out.values():
+		row.pop("from_time")
+	return out
+
+
+def latest_oee(machine: str, list_of=frappe.get_all) -> dict | None:
+	"""The machine's latest OEE Period: oee, availability, performance and quality."""
+	return latest_oee_many([machine], list_of).get(machine)
 
 
 def current_shift(pattern: str | None, now) -> dict | None:
@@ -224,45 +295,72 @@ def current_jobs(references: list[str], list_of=frappe.get_all) -> dict[str, dic
 	}
 
 
-def downtime_by_reason(
-	machine: str, since, until, ignore_permissions: bool = True
-) -> dict[str | None, float]:
-	"""Minutes of downtime per reason inside [since, until), counting the part of each record that
-	overlaps the window. Open downtime counts up to `until`. Downtime with no reason assigned yet is
-	returned under the key None, so shares are computed over all downtime, not only the classified part.
+def downtime_by_reason_many(
+	machines: list[str], since, until, ignore_permissions: bool = True
+) -> dict[str, dict[str | None, float]]:
+	"""{machine: {reason: minutes}} for the whole set inside [since, until), counting the part of
+	each record that overlaps the window. Open downtime counts up to `until`. Downtime with no
+	reason assigned yet is returned under the key None, so shares are computed over all downtime,
+	not only the classified part. One query for every machine; machines without downtime in the
+	window are absent.
 
 	The snapshot and the rules read every record. A read on behalf of a user (the MCP tools) passes
 	`ignore_permissions=False`, so that user's role and user permissions filter the records."""
+	if not machines:
+		return {}
 	rows = frappe.get_list(
 		"Downtime Record",
 		filters=[
-			["machine", "=", machine],
+			["machine", "in", machines],
 			["start_time", "<", until],
 		],
 		or_filters=[["end_time", "is", "not set"], ["end_time", ">=", since]],
-		fields=["reason", "start_time", "end_time"],
+		fields=["machine", "reason", "start_time", "end_time"],
 		ignore_permissions=ignore_permissions,
+		limit_page_length=0,
 	)
-	minutes: dict[str, float] = {}
+	by_machine: dict[str, dict[str | None, float]] = {}
 	for r in rows:
 		start = max(get_datetime(r.start_time), since)
 		end = min(get_datetime(r.end_time), until) if r.end_time else until
-		if end > start:
-			minutes[r.reason] = minutes.get(r.reason, 0) + minutes_between(start, end)
-	return minutes
+		if end <= start:
+			continue
+		reasons = by_machine.setdefault(r.machine, {})
+		reasons[r.reason] = reasons.get(r.reason, 0) + minutes_between(start, end)
+	return by_machine
+
+
+def downtime_by_reason(
+	machine: str, since, until, ignore_permissions: bool = True
+) -> dict[str | None, float]:
+	"""Minutes of downtime per reason inside [since, until) for one machine; see
+	downtime_by_reason_many."""
+	return downtime_by_reason_many([machine], since, until, ignore_permissions).get(machine, {})
+
+
+def counts_since_many(machines: list[str], since) -> dict[str, dict[str, float]]:
+	"""{machine: {counter name: delta total}} since `since`, for example
+	{"press-1": {"good": 120, "scrap": 3}}, summed in one grouped query however many machines
+	there are. Machines without count events in the window are absent."""
+	if not machines:
+		return {}
+	event = frappe.qb.DocType("Machine Event")
+	rows = (
+		frappe.qb.from_(event)
+		.select(event.machine, event.counter_name, Sum(event.delta).as_("total"))
+		.where(event.machine.isin(machines) & (event.event_type == "Count") & (event.timestamp >= since))
+		.groupby(event.machine, event.counter_name)
+		.run(as_dict=True)
+	)
+	counts: dict[str, dict[str, float]] = {}
+	for r in rows:
+		counts.setdefault(r.machine, {})[r.counter_name] = r.total or 0
+	return counts
 
 
 def counts_since(machine: str, since) -> dict[str, float]:
 	"""Counter deltas per counter name since `since`, for example {"good": 120, "scrap": 3}."""
-	event = frappe.qb.DocType("Machine Event")
-	rows = (
-		frappe.qb.from_(event)
-		.select(event.counter_name, Sum(event.delta).as_("total"))
-		.where((event.machine == machine) & (event.event_type == "Count") & (event.timestamp >= since))
-		.groupby(event.counter_name)
-		.run(as_dict=True)
-	)
-	return {r.counter_name: r.total or 0 for r in rows}
+	return counts_since_many([machine], since).get(machine, {})
 
 
 def collect_findings(snapshot: dict) -> list[dict]:

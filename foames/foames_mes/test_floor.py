@@ -16,8 +16,12 @@
 
 """The floor snapshot, the pieces it is built from and the rules run over it, on a Frappe site."""
 
+import json
+import os
+import time
+
 import frappe
-from frappe.utils import add_to_date, get_datetime, now_datetime
+from frappe.utils import add_to_date, add_days, get_datetime, now_datetime
 
 from foames.foames_mes.api import get_floor_snapshot, record_events, run_suggestion_rules
 from foames.foames_mes.floor import collect_findings, counts_since, downtime_by_reason, floor_snapshot
@@ -290,3 +294,196 @@ class TestRulesOnTheFloor(IntegrationTestCase):
 		make_user("foames-floor-quality2@example.com", "FoaMES Quality")
 		with as_user("foames-floor-quality2@example.com"), self.assertRaises(frappe.PermissionError):
 			run_suggestion_rules()
+
+
+def _raw(doctype: str, name: str, **fields):
+	"""Insert one record without hooks, for plant-scale fixtures: validate() and after_insert()
+	side effects (state moves, counter deltas) are not what the snapshot queries read."""
+	doc = frappe.get_doc({"doctype": doctype, "name": name, **fields})
+	doc.owner = doc.modified_by = "Administrator"
+	doc.creation = doc.modified = now_datetime()
+	doc.db_insert()
+	return name
+
+
+def _machine_with_data(code: str, reason: str):
+	"""One enabled machine with count events, a downtime record and an OEE period inside the
+	snapshot window, so every batched read has rows to return."""
+	make_machine(code)
+	now = now_datetime()
+	_raw(
+		"Machine Event",
+		f"{code}-EV-1",
+		machine=code,
+		event_type="Count",
+		timestamp=add_to_date(now, hours=-3),
+		source="Manual",
+		counter_name="good",
+		counter_value=100,
+		delta=100,
+	)
+	_raw(
+		"Machine Event",
+		f"{code}-EV-2",
+		machine=code,
+		event_type="Count",
+		timestamp=add_to_date(now, hours=-2),
+		source="Manual",
+		counter_name="good",
+		counter_value=130,
+		delta=30,
+	)
+	_raw(
+		"Downtime Record",
+		f"{code}-DT",
+		machine=code,
+		reason=reason,
+		status="Closed",
+		start_time=add_to_date(now, hours=-5),
+		end_time=add_to_date(now, hours=-4),
+	)
+	_raw(
+		"OEE Period",
+		f"OEE-{code}-{add_days(now, -1):%Y-%m-%d}",
+		machine=code,
+		from_time=add_days(now, -1),
+		to_time=add_to_date(add_days(now, -1), hours=8),
+		planned_minutes=480,
+		oee=80,
+		availability=90,
+		performance=85,
+		quality=95,
+	)
+
+
+class TestFloorSnapshotPaging(IntegrationTestCase):
+	def setUp(self):
+		super().setUp()
+		for i in range(5):
+			make_machine(f"T-FL-PG-{i}")
+
+	def test_offset_and_limit_page_the_machines(self):
+		snapshot = floor_snapshot(limit=2)
+		self.assertEqual(snapshot["total_machines"], 5)
+		self.assertEqual([m.name for m in snapshot["machines"]], ["T-FL-PG-0", "T-FL-PG-1"])
+		self.assertEqual(
+			[m.name for m in floor_snapshot(offset=2, limit=2)["machines"]],
+			["T-FL-PG-2", "T-FL-PG-3"],
+		)
+		self.assertEqual(
+			[m.name for m in floor_snapshot(offset=4, limit=2)["machines"]], ["T-FL-PG-4"]
+		)
+		beyond = floor_snapshot(offset=10)
+		self.assertEqual(beyond["machines"], [])
+		self.assertEqual(beyond["total_machines"], 5)
+		# A zero or negative limit means the whole remaining floor, as does no limit at all.
+		self.assertEqual(len(floor_snapshot(limit=0)["machines"]), 5)
+		self.assertEqual(len(floor_snapshot(offset=3)["machines"]), 2)
+
+	def test_pages_keep_the_readers_scope(self):
+		make_user("foames-floor-pager@example.com", "FoaMES Quality")
+		with as_user("foames-floor-pager@example.com"):
+			snapshot = get_floor_snapshot(limit=2)
+		self.assertEqual(snapshot["total_machines"], 5)
+		self.assertEqual(len(snapshot["machines"]), 2)
+		# The scope still names every machine the reader may see, not just the page.
+		self.assertEqual(len(snapshot["scope"]["machines"]), 5)
+		self.assertEqual(snapshot["scope"]["user"], "foames-floor-pager@example.com")
+
+
+class TestFloorSnapshotQueryBudget(IntegrationTestCase):
+	"""Issue #93: the snapshot's query count must not grow with the number of machines — the
+	counts, OEE and downtime reads are batched, not one query per machine."""
+
+	def _counted_snapshot(self, **kwargs):
+		queries = []
+		original = frappe.db.sql
+
+		def spy(*args, **kw):
+			queries.append(args[0] if args else "")
+			return original(*args, **kw)
+
+		frappe.db.sql = spy
+		try:
+			snapshot = floor_snapshot(**kwargs)
+		finally:
+			del frappe.db.sql
+		return snapshot, len(queries)
+
+	def test_query_count_is_flat_in_machine_count(self):
+		reason = make_reason("T-FL-QB-REASON", "Breakdown").name
+		for i in range(4):
+			_machine_with_data(f"T-FL-QB-{i}", reason)
+		# Warm the per-request caches (permissions, single values, doc cache) before counting.
+		floor_snapshot(for_user=True)
+		_, small = self._counted_snapshot(for_user=True)
+		for i in range(4, 12):
+			_machine_with_data(f"T-FL-QB-{i}", reason)
+		_, large = self._counted_snapshot(for_user=True)
+		self.assertLessEqual(
+			large,
+			small + 3,
+			f"snapshot queries grew with machine count: {small} at 4 machines, {large} at 12",
+		)
+
+
+class TestFloorSnapshotAtScale(IntegrationTestCase):
+	"""Plant-scale fixture and the snapshot's latency/query budget (issue #93).
+
+	FOAMES_FLOOR_SCALE sets the machine count (default 100); run the module with 500 or 1000 for
+	the full baseline. Each measured run's p50/p95 latency and SQL count are printed as JSON."""
+
+	SCALE = int(os.environ.get("FOAMES_FLOOR_SCALE", "100") or 0)
+	QUERY_BUDGET = 150
+
+	def _plant(self, scale: int):
+		reason = make_reason("T-FL-SCALE-REASON", "Breakdown").name
+		for i in range(scale):
+			_machine_with_data(f"T-FL-S-{i:04d}", reason)
+
+	@staticmethod
+	def _measure(kwargs: dict, runs: int = 5):
+		latencies, counts = [], []
+		for _ in range(runs):
+			start = time.perf_counter()
+			queries = []
+			original = frappe.db.sql
+
+			def spy(*args, **kw):
+				queries.append(args[0] if args else "")
+				return original(*args, **kw)
+
+			frappe.db.sql = spy
+			try:
+				floor_snapshot(**kwargs)
+			finally:
+				del frappe.db.sql
+			latencies.append(time.perf_counter() - start)
+			counts.append(len(queries))
+		ordered = sorted(latencies)
+		return {
+			"p50_s": round(ordered[len(ordered) // 2], 3),
+			"p95_s": round(ordered[min(len(ordered) - 1, int(0.95 * len(ordered)))], 3),
+			"queries": counts,
+		}
+
+	def test_snapshot_budget_and_latency(self):
+		if self.SCALE < 10:
+			self.skipTest("FOAMES_FLOOR_SCALE below 10 builds no meaningful floor")
+		self._plant(self.SCALE)
+		floor_snapshot()  # warm caches before measuring
+		floor_snapshot(for_user=True)
+		metrics = {
+			"machines": self.SCALE,
+			"frappe": frappe.__version__,
+			"system": self._measure({}),
+			"user": self._measure({"for_user": True}),
+		}
+		print("FLOOR_SNAPSHOT_BENCHMARK " + json.dumps(metrics))
+		for read in ("system", "user"):
+			self.assertLessEqual(
+				max(metrics[read]["queries"]),
+				self.QUERY_BUDGET,
+				f"{read} snapshot issued {max(metrics[read]['queries'])} queries, "
+				f"budget is {self.QUERY_BUDGET}",
+			)

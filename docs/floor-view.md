@@ -116,6 +116,14 @@ Everything the page shows comes from one call, `foames.foames_mes.api.get_floor_
 
 `external_references` lists only references with status Missing, and only when the caller may read External Reference. `recognitions` holds the recent thanks shown on the page; private ones and people who opted out never appear in it (see [recognition.md](recognition.md)). Other apps add sections to the snapshot through the `foames_floor_snapshot_extensions` hook. The same call is what an external agent or a SCADA screen uses to read the floor, so the page and the agents always see the same numbers.
 
+### Paging, freshness and cost
+
+`get_floor_snapshot(days, offset, limit)` pages through the machines in name order: `offset` skips machines, `limit` caps the page at 1000 (0 or omitted returns the rest of the floor). `total_machines` always reports the whole in-scope floor, and `scope.machines` still names every machine the reader may see, so an agent can walk the floor page by page. The alert sections (`andon_calls`, `work_instruction_runs`, `recognitions`, `open_suggestions`, `external_references`) stay floor-wide on every page, and `downtime_by_machine` covers the page's machines. The Floor View page itself asks for the whole floor.
+
+`as_of` is the moment the snapshot was built; the document is assembled fresh on every call and is never cached, so one reader's permission scope cannot leak into another's. Treat `as_of` as the freshness stamp: a snapshot older than a few poll intervals is stale, and there is no server-side cache to invalidate — just call again.
+
+The per-machine work is batched: counts, latest OEE and downtime each cost a fixed number of queries however many machines the floor has, so the query count does not grow with plant size. `Machine Event` (machine, event_type, timestamp), `Downtime Record` (machine, start_time), `OEE Period` (machine, from_time) and the status columns of `External Reference` and `Agent Suggestion` carry indexes for exactly these reads. The enforced budget is a query-count regression test (`foames/foames_mes/test_floor.py`, `TestFloorSnapshotQueryBudget` and `TestFloorSnapshotAtScale`); measured p50/p95 latency and query counts at 100 machines print as `FLOOR_SNAPSHOT_BENCHMARK` JSON in the test log. Run the module with `FOAMES_FLOOR_SCALE=500` or `1000` on a bench site for the larger baselines.
+
 ## Roles at a glance
 
 | Task | Role |
