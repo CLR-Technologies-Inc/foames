@@ -27,11 +27,14 @@ import hmac
 import importlib
 import json
 import math
+import shutil
 import subprocess
 import sys
 from dataclasses import asdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import ModuleType
+from typing import NoReturn
 
 from .mfgdata import Check
 from .paths import DATA_DIR, repo_root
@@ -170,7 +173,7 @@ def validate_scenario(spec):
 
 def load_scenarios(path=SCENARIOS) -> list[dict]:
 	try:
-		data = json.loads(Path(path).read_text(encoding="utf-8"), parse_constant=lambda x: _bad_constant(x))
+		data = json.loads(Path(path).read_text(encoding="utf-8"), parse_constant=_bad_constant)
 	except (OSError, ValueError) as error:
 		raise ReplayInputError(f"cannot read scenarios: {error}") from error
 	_keys(data, {"schema_version", "scenarios"}, label="scenario file")
@@ -187,11 +190,18 @@ def load_scenarios(path=SCENARIOS) -> list[dict]:
 	return data["scenarios"]
 
 
-def _bad_constant(value):
+def _bad_constant(value: str) -> NoReturn:
 	raise ReplayInputError(f"nonfinite JSON value {value!r}")
 
 
-def load_components(root: Path):
+def _module_file(module: ModuleType) -> Path:
+	filename = getattr(module, "__file__", None)
+	if filename is None:
+		raise ReplayInputError(f"{module.__name__} has no source file to verify")
+	return Path(filename).resolve()
+
+
+def load_components(root: Path) -> dict[str, ModuleType]:
 	"""Import only pure modules, and fail if this process already imported a different checkout."""
 	sys.path.insert(0, str(root))
 	components = {}
@@ -202,7 +212,7 @@ def load_components(root: Path):
 		"signing": "foames.foames_mes.signing",
 	}.items():
 		mod = importlib.import_module(dotted)
-		actual = Path(mod.__file__).resolve()
+		actual = _module_file(mod)
 		wanted = root / (dotted.replace(".", "/") + ".py")
 		if actual != wanted:
 			raise ReplayInputError(f"{dotted} came from another checkout; start a fresh Python process")
@@ -222,8 +232,15 @@ def simulate(spec: dict, components: dict) -> dict:
 	mapping, counters, oee, signing = (components[k] for k in ("mapping", "counters", "oee", "signing"))
 	start, end = (_time(spec["window"][k]) for k in ("start", "end"))
 	threshold = timedelta(minutes=spec["stale_after_minutes"])
-	seen, latest, totals, trace, changes, watchdog = set(), {}, {}, [], [], []
-	last_seen, last_state_at, live_state = None, None, "Unknown"
+	seen: set[str] = set()
+	latest: dict[str, tuple[datetime, float]] = {}
+	totals: dict[str, float] = {}
+	trace: list[dict] = []
+	changes: list[tuple[datetime, str]] = []
+	watchdog: list[str] = []
+	last_seen: datetime | None = None
+	last_state_at: datetime | None = None
+	live_state = "Unknown"
 
 	def advance(clock):
 		nonlocal live_state
@@ -237,7 +254,7 @@ def simulate(spec: dict, components: dict) -> dict:
 		received = _time(arrival["received_at"])
 		advance(received)
 		raw = arrival["event"]
-		row = {
+		row: dict = {
 			"id": raw["id"],
 			"received_at": _iso(received),
 			"source_timestamp": raw["timestamp"],
@@ -333,7 +350,9 @@ def _equal(expected, observed):
 
 
 def verify_scenario(spec: dict, components: dict) -> dict:
-	checks, observed, error = [], None, None
+	checks: list[Check] = []
+	observed: dict | None = None
+	error: str | None = None
 	try:
 		observed = simulate(spec, components)
 		json.dumps(observed, allow_nan=False)
@@ -378,15 +397,22 @@ def verify_scenario(spec: dict, components: dict) -> dict:
 def evidence(specs: list[dict], root: Path) -> dict:
 	components = load_components(root)
 	files = {
-		Path(m.__file__).resolve().relative_to(root).as_posix(): hashlib.sha256(
-			Path(m.__file__).read_bytes()
+		_module_file(module).relative_to(root).as_posix(): hashlib.sha256(
+			_module_file(module).read_bytes()
 		).hexdigest()
-		for m in components.values()
+		for module in components.values()
 	}
+	commit = None
 	try:
-		commit = subprocess.run(
-			["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True
-		).stdout.strip()
+		git = shutil.which("git")
+		if git:
+			commit = subprocess.run(
+				[str(Path(git).resolve()), "rev-parse", "HEAD"],
+				cwd=root,
+				capture_output=True,
+				text=True,
+				check=True,
+			).stdout.strip()
 	except (OSError, subprocess.SubprocessError):
 		commit = None
 	results = [verify_scenario(spec, components) for spec in specs]

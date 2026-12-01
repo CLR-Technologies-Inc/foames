@@ -25,6 +25,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import ModuleType
 from unittest import mock
 
 from foames_bench import replay
@@ -36,10 +37,11 @@ class TestReplay(unittest.TestCase):
 	def setUpClass(cls):
 		cls.root = BENCH_ROOT.parent
 		cls.specs = replay.load_scenarios()
+		cls.specs_by_id = {spec["id"]: spec for spec in cls.specs}
 		cls.components = replay.load_components(cls.root)
 
 	def spec(self, identifier):
-		return copy.deepcopy(next(s for s in self.specs if s["id"] == identifier))
+		return copy.deepcopy(self.specs_by_id[identifier])
 
 	def test_all_golden_scenarios_pass(self):
 		for spec in self.specs:
@@ -56,6 +58,25 @@ class TestReplay(unittest.TestCase):
 		self.assertEqual(len(first["source"]["component_sha256"]), 4)
 		self.assertTrue(all(len(x) == 64 for x in first["source"]["component_sha256"].values()))
 		self.assertEqual(len(first["source"]["runner_sha256"]), 64)
+
+	def test_component_without_source_file_is_refused(self):
+		for present in (False, True):
+			module = ModuleType("source_less_component")
+			if present:
+				module.__file__ = None
+			with (
+				self.subTest(file_attribute_present=present),
+				mock.patch.object(replay.importlib, "import_module", return_value=module),
+				self.assertRaisesRegex(replay.ReplayInputError, "has no source file"),
+			):
+				replay.load_components(self.root)
+
+	def test_missing_git_keeps_the_offline_evidence(self):
+		with mock.patch.object(replay.shutil, "which", return_value=None):
+			report = replay.evidence(self.specs, self.root)
+		self.assertTrue(report["passed"])
+		self.assertIsNone(report["source"]["commit"])
+		self.assertEqual(len(report["source"]["component_sha256"]), 4)
 
 	def test_catches_phantom_output_from_reset(self):
 		counter = self.components["counters"]
@@ -181,9 +202,11 @@ class TestReplay(unittest.TestCase):
 			replay.validate_scenario(spec)
 
 	def test_cannot_silently_test_a_different_checkout(self):
-		with tempfile.TemporaryDirectory() as folder:
-			with self.assertRaisesRegex(replay.ReplayInputError, "another checkout"):
-				replay.load_components(Path(folder))
+		with (
+			tempfile.TemporaryDirectory() as folder,
+			self.assertRaisesRegex(replay.ReplayInputError, "another checkout"),
+		):
+			replay.load_components(Path(folder))
 
 	def test_expected_fields_and_types_are_validated(self):
 		for mutate in (
@@ -202,12 +225,14 @@ class TestReplay(unittest.TestCase):
 
 
 class TestReplayCLI(unittest.TestCase):
-	def run_cli(self, *args):
+	@staticmethod
+	def run_cli(*args):
 		return subprocess.run(
 			[sys.executable, "-m", "foames_bench", "replay", *args],
 			cwd=BENCH_ROOT,
 			capture_output=True,
 			text=True,
+			check=False,
 			env={**os.environ, "FOAMES_REPO": str(BENCH_ROOT.parent)},
 		)
 
@@ -285,6 +310,7 @@ raise SystemExit(main(['replay', 'verify']))
 			cwd=BENCH_ROOT,
 			capture_output=True,
 			text=True,
+			check=False,
 			env={**os.environ, "FOAMES_REPO": str(BENCH_ROOT.parent)},
 		)
 		self.assertEqual(result.returncode, 0, result.stderr)
