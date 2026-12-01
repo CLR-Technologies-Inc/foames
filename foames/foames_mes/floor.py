@@ -94,6 +94,35 @@ def floor_snapshot(days: int = 1, for_user: bool = False, offset: int = 0, limit
 	limit = cint(limit)
 	machines = floor[offset : offset + min(limit, MAX_PAGE_MACHINES)] if 0 < limit else floor[offset:]
 	names = [m.name for m in machines]
+	jobs, andon, runs = _machine_feeds(machines, list_of, may_read, allowed, for_user, now)
+	read_counts = may_read("Machine Event")
+	read_oee = may_read("OEE Period")
+	counts = counts_since_many(names, since) if read_counts else {}
+	oee = latest_oee_many(names, list_of) if read_oee else {}
+	machines = _enrich_machines(machines, jobs, _by_machine(andon), _by_machine(runs), counts, oee, now)
+	downtime = _downtime_by_machine(machines, since, now, may_read, for_user)
+	sections = _alert_sections(list_of, may_read, allowed, now)
+	snapshot = {
+		"as_of": now,
+		"total_machines": len(floor),
+		"scope": {
+			"user": frappe.session.user if for_user else None,
+			"machines": sorted(allowed) if allowed is not None else None,
+		},
+		"machines": machines,
+		"downtime_by_machine": downtime,
+		"andon_calls": andon,
+		"work_instruction_runs": runs,
+		**sections,
+	}
+	for extension in frappe.get_hooks("foames_floor_snapshot_extensions") or []:
+		frappe.get_attr(extension)(snapshot, since, now)
+	return record_scope.scrub(snapshot, allowed) if for_user else snapshot
+
+
+def _machine_feeds(machines, list_of, may_read, allowed, for_user, now):
+	"""The current-job map, open andon calls and active runs the snapshot reads: jobs and runs
+	feed the machine rows, andon calls and runs also appear as floor-wide alert sections."""
 	jobs = (
 		current_jobs([m.current_job_reference for m in machines if m.current_job_reference], list_of)
 		if may_read("External Reference")
@@ -108,32 +137,10 @@ def floor_snapshot(days: int = 1, for_user: bool = False, offset: int = 0, limit
 	if for_user:
 		# Andon calls come from a query that skips permissions; keep the calls the reader may open.
 		andon = _readable_rows("Andon Call", andon)
-	read_counts = may_read("Machine Event")
-	read_oee = may_read("OEE Period")
-	counts = counts_since_many(names, since) if read_counts else {}
-	oee = latest_oee_many(names, list_of) if read_oee else {}
-	machines = _enrich_machines(machines, jobs, _by_machine(andon), _by_machine(runs), counts, oee, now)
-	downtime = _downtime_by_machine(machines, since, now, may_read, for_user)
-	sections = _alert_sections(list_of, may_read, allowed, for_user, now)
-	snapshot = {
-		"as_of": now,
-		"total_machines": len(floor),
-		"scope": {
-			"user": frappe.session.user if for_user else None,
-			"machines": sorted(allowed) if for_user else None,
-		},
-		"machines": machines,
-		"downtime_by_machine": downtime,
-		"andon_calls": andon,
-		"work_instruction_runs": runs,
-		**sections,
-	}
-	for extension in frappe.get_hooks("foames_floor_snapshot_extensions") or []:
-		frappe.get_attr(extension)(snapshot, since, now)
-	return record_scope.scrub(snapshot, allowed) if for_user else snapshot
+	return jobs, andon, runs
 
 
-def _alert_sections(list_of, may_read, allowed, for_user, now) -> dict:
+def _alert_sections(list_of, may_read, allowed, now) -> dict:
 	"""The floor-wide alert sections: missing ERP references, open suggestions and recent
 	recognitions, each empty when the reader may not read its DocType."""
 	references = (
