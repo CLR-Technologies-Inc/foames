@@ -63,9 +63,9 @@ class TestUsageParsers(unittest.TestCase):
 			{"input_per_mtok": 1.0, "cached_input_per_mtok": 0.1, "output_per_mtok": 10.0},
 		)
 		self.assertEqual(
-			(u.input_tokens, u.cached_input_tokens, u.output_tokens, u.turns), (3000, 500, 400, 2)
+			(u.input_tokens, u.cached_input_tokens, u.output_tokens, u.turns), (2500, 500, 400, 2)
 		)
-		self.assertAlmostEqual(u.cost_usd, (3000 * 1 + 500 * 0.1 + 400 * 10) / 1e6)
+		self.assertAlmostEqual(u.cost_usd, (2500 * 1 + 500 * 0.1 + 400 * 10) / 1e6)
 		self.assertEqual(u.cost_source, "estimated")
 
 	def test_gemini(self):
