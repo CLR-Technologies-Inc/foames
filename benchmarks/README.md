@@ -34,7 +34,13 @@ foames-bench report runs/<run id>
 foames-bench recommend --trl 5 --complexity medium --results runs/<run id>
 foames-bench recommend --trl 5 --complexity medium --ecl 3   # raise the tier to the machine's ECL
 foames-bench matrix                     # the TRL x complexity table, then the ECL table
+foames-bench replay verify --out runs/replay  # offline machine-data faults against golden expectations
 ```
+
+The [offline fault replay](docs/fault-replay.md) checks resets, rollover, late/repeated readings,
+heartbeat gaps, recovery and signed-message validation without a site or network connection.
+It produces JSON/Markdown evidence and a failing exit code for a violated expectation; its
+in-memory arrival/watchdog model is explicitly separate from Frappe integration tests.
 
 To run an agent by hand, or from another harness, make a workspace and grade it afterwards:
 
