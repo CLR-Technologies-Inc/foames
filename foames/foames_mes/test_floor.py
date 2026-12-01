@@ -19,6 +19,7 @@
 import json
 import os
 import time
+from contextlib import contextmanager
 
 import frappe
 from frappe.utils import add_days, add_to_date, get_datetime, now_datetime
@@ -394,23 +395,31 @@ class TestFloorSnapshotPaging(IntegrationTestCase):
 		self.assertEqual(snapshot["scope"]["user"], "foames-floor-pager@example.com")
 
 
+@contextmanager
+def _counting_queries():
+	"""Collect every SQL statement frappe.db.sql runs inside the block."""
+	queries = []
+	original = frappe.db.sql
+
+	def spy(*args, **kw):
+		queries.append(args[0] if args else "")
+		return original(*args, **kw)
+
+	frappe.db.sql = spy
+	try:
+		yield queries
+	finally:
+		del frappe.db.sql
+
+
 class TestFloorSnapshotQueryBudget(IntegrationTestCase):
 	"""Issue #93: the snapshot's query count must not grow with the number of machines — the
 	counts, OEE and downtime reads are batched, not one query per machine."""
 
-	def _counted_snapshot(self, **kwargs):
-		queries = []
-		original = frappe.db.sql
-
-		def spy(*args, **kw):
-			queries.append(args[0] if args else "")
-			return original(*args, **kw)
-
-		frappe.db.sql = spy
-		try:
+	@staticmethod
+	def _counted_snapshot(**kwargs):
+		with _counting_queries() as queries:
 			snapshot = floor_snapshot(**kwargs)
-		finally:
-			del frappe.db.sql
 		return snapshot, len(queries)
 
 	def test_query_count_is_flat_in_machine_count(self):
@@ -439,7 +448,8 @@ class TestFloorSnapshotAtScale(IntegrationTestCase):
 	SCALE = int(os.environ.get("FOAMES_FLOOR_SCALE", "100") or 0)
 	QUERY_BUDGET = 150
 
-	def _plant(self, scale: int):
+	@staticmethod
+	def _plant(scale: int):
 		reason = make_reason("T-FL-SCALE-REASON", "Breakdown").name
 		for i in range(scale):
 			_machine_with_data(f"T-FL-S-{i:04d}", reason)
@@ -449,18 +459,8 @@ class TestFloorSnapshotAtScale(IntegrationTestCase):
 		latencies, counts = [], []
 		for _ in range(runs):
 			start = time.perf_counter()
-			queries = []
-			original = frappe.db.sql
-
-			def spy(*args, **kw):
-				queries.append(args[0] if args else "")
-				return original(*args, **kw)
-
-			frappe.db.sql = spy
-			try:
+			with _counting_queries() as queries:
 				floor_snapshot(**kwargs)
-			finally:
-				del frappe.db.sql
 			latencies.append(time.perf_counter() - start)
 			counts.append(len(queries))
 		ordered = sorted(latencies)

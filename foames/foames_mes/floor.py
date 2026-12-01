@@ -110,50 +110,12 @@ def floor_snapshot(days: int = 1, for_user: bool = False, offset: int = 0, limit
 		andon = _readable_rows("Andon Call", andon)
 	read_counts = may_read("Machine Event")
 	read_oee = may_read("OEE Period")
-	andon_by_machine = _by_machine(andon)
-	runs_by_machine = _by_machine(runs)
 	counts = counts_since_many(names, since) if read_counts else {}
 	oee = latest_oee_many(names, list_of) if read_oee else {}
-	for m in machines:
-		reference = m.pop("current_job_reference")
-		# A reader who may not read External References still sees that a job is set, which the
-		# Machine record itself shows, but not the ERP record behind it.
-		m["current_job"] = jobs.get(reference) or ({"reference": reference} if reference else None)
-		if m["current_job"]:
-			m["current_job"]["since"] = m.current_job_since
-		m.pop("current_job_since")
-		m["shift"] = current_shift(m.pop("shift_pattern"), now)
-		m["ecl"] = int(m.ecl) if m.ecl else None
-		m["andon"] = andon_by_machine.get(m.name, [])
-		m["work_instruction_runs"] = runs_by_machine.get(m.name, [])
-		# Measured from the machine's latest count ever (kept on the Machine by event processing), not
-		# only inside the window, so a machine that counted yesterday and reports Running without
-		# counting today is still caught by the rules.
-		last_count_at = m.pop("last_count_at")
-		m["minutes_since_count"] = (
-			minutes_between(get_datetime(last_count_at), now) if last_count_at else None
-		)
-		m["counts"] = counts.get(m.name, {})
-		m["oee_today"] = oee.get(m.name)
-	downtime = []
-	period = f"{since:%Y-%m-%d} to {now:%Y-%m-%d}"
-	if may_read("Downtime Record"):
-		by_machine = downtime_by_reason_many(names, since, now, ignore_permissions=not for_user)
-		for m in machines:
-			by_reason = by_machine.get(m.name, {})
-			classified = {reason: minutes for reason, minutes in by_reason.items() if reason}
-			if classified:
-				top_reason, top_minutes = max(classified.items(), key=lambda item: item[1])
-				downtime.append(
-					{
-						"machine": m.name,
-						"period": period,
-						"total_minutes": sum(by_reason.values()),
-						"unclassified_minutes": by_reason.get(None, 0),
-						"top_reason": top_reason,
-						"top_minutes": top_minutes,
-					}
-				)
+	machines = _enrich_machines(
+		machines, jobs, _by_machine(andon), _by_machine(runs), counts, oee, now, since
+	)
+	downtime = _downtime_by_machine(machines, since, now, may_read, for_user)
 	references = (
 		list_of(
 			"External Reference",
@@ -191,6 +153,61 @@ def floor_snapshot(days: int = 1, for_user: bool = False, offset: int = 0, limit
 	for extension in frappe.get_hooks("foames_floor_snapshot_extensions") or []:
 		frappe.get_attr(extension)(snapshot, since, now)
 	return record_scope.scrub(snapshot, allowed) if for_user else snapshot
+
+
+def _enrich_machines(machines, jobs, andon_by_machine, runs_by_machine, counts, oee, now, since):
+	"""Attach the per-machine detail (job, shift, andon calls, runs, counts, OEE, minutes since the
+	last count) to each machine row, in place."""
+	for m in machines:
+		reference = m.pop("current_job_reference")
+		# A reader who may not read External References still sees that a job is set, which the
+		# Machine record itself shows, but not the ERP record behind it.
+		m["current_job"] = jobs.get(reference) or ({"reference": reference} if reference else None)
+		if m["current_job"]:
+			m["current_job"]["since"] = m.current_job_since
+		m.pop("current_job_since")
+		m["shift"] = current_shift(m.pop("shift_pattern"), now)
+		m["ecl"] = int(m.ecl) if m.ecl else None
+		m["andon"] = andon_by_machine.get(m.name, [])
+		m["work_instruction_runs"] = runs_by_machine.get(m.name, [])
+		# Measured from the machine's latest count ever (kept on the Machine by event processing), not
+		# only inside the window, so a machine that counted yesterday and reports Running without
+		# counting today is still caught by the rules.
+		last_count_at = m.pop("last_count_at")
+		m["minutes_since_count"] = (
+			minutes_between(get_datetime(last_count_at), now) if last_count_at else None
+		)
+		m["counts"] = counts.get(m.name, {})
+		m["oee_today"] = oee.get(m.name)
+	return machines
+
+
+def _downtime_by_machine(machines, since, now, may_read, for_user) -> list:
+	"""downtime_by_machine rows for the page's machines; empty when the reader may not read
+	Downtime Record."""
+	if not may_read("Downtime Record"):
+		return []
+	period = f"{since:%Y-%m-%d} to {now:%Y-%m-%d}"
+	by_machine = downtime_by_reason_many(
+		[m.name for m in machines], since, now, ignore_permissions=not for_user
+	)
+	downtime = []
+	for m in machines:
+		by_reason = by_machine.get(m.name, {})
+		classified = {reason: minutes for reason, minutes in by_reason.items() if reason}
+		if classified:
+			top_reason, top_minutes = max(classified.items(), key=lambda item: item[1])
+			downtime.append(
+				{
+					"machine": m.name,
+					"period": period,
+					"total_minutes": sum(by_reason.values()),
+					"unclassified_minutes": by_reason.get(None, 0),
+					"top_reason": top_reason,
+					"top_minutes": top_minutes,
+				}
+			)
+	return downtime
 
 
 def _readable_rows(doctype: str, rows: list) -> list:
