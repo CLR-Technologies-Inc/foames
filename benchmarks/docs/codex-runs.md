@@ -24,9 +24,11 @@ All named Codex configurations leave tariffs unset. Supply current input, cached
 
 Use the same FoaMES commit, task set, prompts, image and machine for each model, and at least five repetitions per task. Keep the six core tasks separate from the sector suite when comparing coverage. One shared analysis across many fixtures is a different experiment from independent model starts on each task.
 
-The optional **Codex benchmark (manual)** workflow runs only on explicit dispatch. It requires `OPENAI_API_KEY` as an Actions secret, exact CLI version, at least five repetitions, a spend estimate cap and three explicit provider tariffs. It builds the existing sandbox with only that pinned Codex npm package, verifies the image's version/help before inference and uses the immutable local image ID for every repetition. The default npm version `0.172.0` was confirmed in the public registry on 2026-12-01; it is not auto-updated. Actual model access is checked by the provider when the requested model runs.
+The optional **Codex benchmark (manual)** workflow runs only on explicit dispatch. It requires `OPENAI_API_KEY` as an Actions secret, exact CLI version, at least five repetitions, a spend estimate cap and three explicit provider tariffs. Only the inference step maps that repository secret to `CODEX_API_KEY`, the environment variable supported by direct `codex exec` automation ([Authenticate in automation](https://learn.chatgpt.com/docs/non-interactive-mode)). Each Codex agent explicitly includes that variable in its sandbox environment list; unrelated agents do not inherit it through the global passthrough list. No key value is written to commands, version metadata or logs, and no saved `auth.json` or login directory is mounted.
 
-The workflow preserves every result, patch, prompt, stdout/stderr, runtime record, image inspection, CLI help/version, source commit and run plan as an artifact, including partial output from failed or capped runs. It reports incomplete coverage as a job failure and does not publish or commit rankings automatically. Download the artifact before its retention period ends. The image ID records the built environment; rebuilding an image later can change its OS/dependency bytes, so archive the image itself when exact later replay is required.
+The workflow builds the existing sandbox with only that pinned Codex npm package, verifies the image's version/help before inference and uses the immutable local image ID for every repetition. The default npm version `0.172.0` was confirmed in the public registry on 2026-12-01; it is not auto-updated. Actual model access is checked by the provider when the requested model runs.
+
+The workflow preserves every result, patch, prompt, stdout/stderr, runtime record, image inspection, CLI help/version, source commit and run plan as an artifact, including partial output from failed or capped runs. The inference step has a 340-minute limit inside the 360-minute job budget, leaving time for the always-upload step after an inference timeout. It reports incomplete coverage as a job failure and does not publish or commit rankings automatically. Download the artifact before its retention period ends. The image ID records the built environment; rebuilding an image later can change its OS/dependency bytes, so archive the image itself when exact later replay is required.
 
 For a local Docker host, first build and inspect the same pinned image:
 
@@ -47,7 +49,7 @@ python benchmarks/scripts/configure_codex_run.py \
   --help-file codex-exec-help.txt --out benchmarks/runs/codex-sol-experiment
 ```
 
-Planning does not make model requests and refuses to overwrite an existing experiment. Inspect `run-plan.json`, record `docker image inspect` with the experiment, export your provider credential through its normal mechanism, and execute the recorded argument list from `benchmarks/`:
+Planning does not make model requests and refuses to overwrite an existing experiment. Inspect `run-plan.json`, record `docker image inspect` with the experiment, set `CODEX_API_KEY` in your shell using your approved API credential, and execute the recorded argument list from `benchmarks/`. The Codex agent's sandbox configuration forwards the variable by name; its value is not part of the argument list or runtime metadata.
 
 ```python
 import json

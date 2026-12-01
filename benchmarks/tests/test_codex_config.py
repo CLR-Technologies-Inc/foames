@@ -27,7 +27,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from foames_bench import agents, runner, sandbox, tasks
-from foames_bench.paths import repo_root
+from foames_bench.paths import BENCH_ROOT, repo_root
 from foames_bench.sandbox import NoSandbox
 
 
@@ -55,6 +55,77 @@ class TestCodexConfig(unittest.TestCase):
 				self.assertEqual(agent.version_command, ["codex", "--version"])
 				self.assertIsNone(agent.prices)
 				self.assertIsNone(agent.fixed_cost_usd)
+				self.assertEqual(agent.sandbox, {"env": ["CODEX_API_KEY"]})
+				self.assertNotIn("CODEX_API_KEY", agent.env)
+
+	def test_codex_key_is_forwarded_by_name_only_to_explicit_codex_agents(self):
+		secret = "synthetic-auth-value"
+		config = agents.load()
+		self.assertNotIn("CODEX_API_KEY", sandbox.DEFAULT_PASSTHROUGH)
+		for name in (
+			"codex-frontier",
+			"codex-gpt-6.2-sol-xhigh",
+			"codex-gpt-6.2-astra-xhigh",
+			"codex-gpt-6.1-sol-xhigh",
+		):
+			with (
+				self.subTest(agent=name),
+				patch.object(sandbox.DockerSandbox, "available", return_value=(True, "synthetic")),
+			):
+				box = sandbox.make("docker", repo_root(), config[name])
+				argv, _ = box.wrap(["codex", "--version"], Path.cwd(), {"CODEX_API_KEY": secret})
+				box._name = None
+				self.assertIn("CODEX_API_KEY", argv)
+				self.assertEqual(argv[argv.index("CODEX_API_KEY") - 1], "-e")
+				self.assertNotIn(secret, " ".join(argv))
+		with patch.object(sandbox.DockerSandbox, "available", return_value=(True, "synthetic")):
+			box = sandbox.make("docker", repo_root(), agents.Agent(name="unrelated", command=["other-agent"]))
+			argv, _ = box.wrap(["other-agent"], Path.cwd(), {"CODEX_API_KEY": secret})
+			box._name = None
+		self.assertNotIn("CODEX_API_KEY", argv)
+		self.assertNotIn(secret, " ".join(argv))
+
+	def test_workflow_maps_the_secret_only_on_the_inference_step(self):
+		text = (BENCH_ROOT.parent / ".github/workflows/codex-benchmark.yml").read_text(encoding="utf-8")
+		steps = text.split("      - ")
+		inference = next(
+			step
+			for step in steps
+			if step.startswith("name: Verify the container CLI and run the Docker experiment")
+		)
+		mapping = "CODEX_API_KEY: ${{ secrets.OPENAI_API_KEY }}"
+		self.assertEqual(text.count(mapping), 1)
+		self.assertIn("          " + mapping, inference)
+		self.assertNotIn("secrets.OPENAI_API_KEY", text.replace(inference, ""))
+		self.assertIn("if not os.environ.get('CODEX_API_KEY'):", inference)
+		self.assertNotIn("os.environ.get('OPENAI_API_KEY')", inference)
+		self.assertIn("        timeout-minutes: 340", inference)
+		self.assertIn("    timeout-minutes: 360", text)
+		self.assertIn("if: always() && steps.plan.outputs.out != ''", text)
+
+	def test_runtime_records_do_not_include_the_credential_value(self):
+		secret = "synthetic-auth-value"
+		agent = agents.Agent(
+			name="synthetic",
+			command=[sys.executable, "-c", "print('agent done')"],
+			version_command=[sys.executable, "-c", "print('synthetic-cli 1.0')"],
+			sandbox={"env": ["CODEX_API_KEY"]},
+		)
+		# Replace the mapping without clearing native Windows environment variables: empty
+		# GIT_CONFIG_VALUE_* entries must survive for later real Git subprocess tests.
+		with (
+			tempfile.TemporaryDirectory() as tmp,
+			patch.object(agents.os, "environ", {**os.environ, "CODEX_API_KEY": secret}),
+		):
+			root = Path(tmp)
+			ws = root / "workspace"
+			out = root / "out"
+			ws.mkdir()
+			out.mkdir()
+			result = agents.run(agent, SimpleNamespace(prompt="public fixture", budget_seconds=10), ws, out)
+			self.assertEqual(result.exit_code, 0)
+			for name in ("runtime.json", "agent.stdout", "agent.stderr"):
+				self.assertNotIn(secret, (out / name).read_text(encoding="utf-8"))
 
 	def test_legacy_config_without_provenance_fields_still_loads(self):
 		with tempfile.TemporaryDirectory() as tmp:

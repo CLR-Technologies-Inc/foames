@@ -91,10 +91,11 @@ jobs:
           docker run --rm "$IMAGE" codex exec --help > "$OUT/codex-exec-help.txt"
           git rev-parse HEAD > "$OUT/source-commit.txt"
       - name: Verify the container CLI and run the Docker experiment
+        timeout-minutes: 340
         working-directory: benchmarks
         env:
           OUT: ${{ github.workspace }}/${{ steps.plan.outputs.out }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          CODEX_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           python - <<'PY'
           import json, os, subprocess
@@ -108,8 +109,8 @@ jobs:
           plan.update(cli_preflight_verified=True, container_cli_version=version.strip(), image_id=image_id)
           plan['command'][plan['command'].index('--sandbox-image') + 1] = image_id
           (out / 'run-plan.json').write_text(json.dumps(plan, indent=1))
-          if not os.environ.get('OPENAI_API_KEY'):
-              raise SystemExit('OPENAI_API_KEY is unavailable; no model request started')
+          if not os.environ.get('CODEX_API_KEY'):
+              raise SystemExit('OPENAI_API_KEY repository secret is unavailable; no model request started')
           subprocess.run(plan['command'], check=True)
           manifest = json.loads((out / 'run/manifest.json').read_text())
           rows = [json.loads(line) for line in (out / 'run/results.jsonl').read_text().splitlines() if line.strip()]
