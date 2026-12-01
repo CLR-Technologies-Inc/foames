@@ -363,29 +363,34 @@ class TestFloorSnapshotPaging(IntegrationTestCase):
 			make_machine(f"T-FL-PG-{i}")
 
 	def test_offset_and_limit_page_the_machines(self):
+		# The site may carry its own machines, so page against the whole floor, not a count.
+		all_names = [m.name for m in floor_snapshot()["machines"]]
+		total = len(all_names)
 		snapshot = floor_snapshot(limit=2)
-		self.assertEqual(snapshot["total_machines"], 5)
-		self.assertEqual([m.name for m in snapshot["machines"]], ["T-FL-PG-0", "T-FL-PG-1"])
+		self.assertEqual(snapshot["total_machines"], total)
+		self.assertEqual([m.name for m in snapshot["machines"]], all_names[:2])
 		self.assertEqual(
-			[m.name for m in floor_snapshot(offset=2, limit=2)["machines"]],
-			["T-FL-PG-2", "T-FL-PG-3"],
+			[m.name for m in floor_snapshot(offset=2, limit=2)["machines"]], all_names[2:4]
 		)
-		self.assertEqual([m.name for m in floor_snapshot(offset=4, limit=2)["machines"]], ["T-FL-PG-4"])
-		beyond = floor_snapshot(offset=10)
+		self.assertEqual(
+			[m.name for m in floor_snapshot(offset=4, limit=2)["machines"]], all_names[4:6]
+		)
+		beyond = floor_snapshot(offset=total + 10)
 		self.assertEqual(beyond["machines"], [])
-		self.assertEqual(beyond["total_machines"], 5)
+		self.assertEqual(beyond["total_machines"], total)
 		# A zero or negative limit means the whole remaining floor, as does no limit at all.
-		self.assertEqual(len(floor_snapshot(limit=0)["machines"]), 5)
-		self.assertEqual(len(floor_snapshot(offset=3)["machines"]), 2)
+		self.assertEqual(len(floor_snapshot(limit=0)["machines"]), total)
+		self.assertEqual(len(floor_snapshot(offset=total - 2)["machines"]), 2)
 
 	def test_pages_keep_the_readers_scope(self):
 		make_user("foames-floor-pager@example.com", "FoaMES Quality")
+		total = len(floor_snapshot(for_user=True)["scope"]["machines"])
 		with as_user("foames-floor-pager@example.com"):
 			snapshot = get_floor_snapshot(limit=2)
-		self.assertEqual(snapshot["total_machines"], 5)
+		self.assertEqual(snapshot["total_machines"], total)
 		self.assertEqual(len(snapshot["machines"]), 2)
 		# The scope still names every machine the reader may see, not just the page.
-		self.assertEqual(len(snapshot["scope"]["machines"]), 5)
+		self.assertEqual(len(snapshot["scope"]["machines"]), total)
 		self.assertEqual(snapshot["scope"]["user"], "foames-floor-pager@example.com")
 
 
