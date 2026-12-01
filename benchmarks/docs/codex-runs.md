@@ -20,6 +20,12 @@ Codex's `input_tokens` includes its cached subset. The parser stores uncached in
 
 All named Codex configurations leave tariffs unset. Supply current input, cached-input and output prices for your provider before estimating spend. `--cap-usd` stops starting new runs when recorded estimates reach the cap. A running call can exceed it, and unreported usage cannot establish actual spend; use provider-side budget controls for a hard limit.
 
+## Keyless executable compatibility
+
+Benchmark checks includes a separate Linux job that builds the sandbox with `@openai/codex@0.172.0`, runs the actual container's `codex --version` and `codex exec --help`, and calls `configure_codex_run.verify_cli` on those outputs. Both container commands use `--network none`, with no credentials or model request. The job retains the image identity, source commit, version, help and compatibility result as a per-commit artifact. Its build and probe steps have shorter limits than the job so an always-upload step can retain available evidence after failure.
+
+A successful compatibility artifact establishes the pinned executable version and required flags for that image. Authentication, provider behavior, token billing and model task outcomes still require a credentialed experiment. The existing Python-only isolation job independently checks sandbox boundaries and scripted runtime provenance without installing Codex.
+
 ## Prepare a controlled experiment
 
 Use the same FoaMES commit, task set, prompts, image and machine for each model, and at least five repetitions per task. Keep the six core tasks separate from the sector suite when comparing coverage. One shared analysis across many fixtures is a different experiment from independent model starts on each task.
@@ -60,4 +66,4 @@ plan = json.loads(Path("runs/codex-sol-experiment/run-plan.json").read_text())
 subprocess.run(plan["command"], check=True)
 ```
 
-An unavailable Docker sandbox, CLI version or model must be resolved explicitly. Record incomplete runs and unknown costs as such; they do not establish a model ranking or successful reproducibility. The configuration, parser and planning tests use synthetic commands and fixtures, without paid model calls. Docker image execution and provider model behavior require a real dispatched or local experiment.
+An unavailable Docker sandbox, CLI version or model must be resolved explicitly. Record incomplete runs and unknown costs as such; they do not establish a model ranking or successful reproducibility. The configuration, parser and planning tests use synthetic commands and fixtures, without paid model calls. Keyless CI checks actual executable startup and help; model authentication and task outcomes require a real credentialed experiment.
