@@ -51,7 +51,8 @@ class TestProcessComparison(IntegrationTestCase):
 		frappe.set_user(self.previous_user)
 		super().tearDown()
 
-	def make_log(self, date, case, minutes):
+	@staticmethod
+	def make_log(date, case, minutes):
 		rows = [
 			{
 				"case_id": case,
