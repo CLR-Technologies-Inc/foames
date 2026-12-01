@@ -238,6 +238,11 @@ def _signals(stage, kind, scenarios):
 	if kind in {"manual_filler", "rtd_filler", "manual_rtd_filler"}:
 		# A fallback definition is not evidence that an operator filled anything.
 		return []
+	return _recorded_signals(stage, kind, scenarios)
+
+
+def _recorded_signals(stage, kind, scenarios):
+	"""Describe signals only for assets represented in the recorded scenarios."""
 	specs = {
 		"land": [("Area", "ha")],
 		"nursery": [("Released seedlings", "plants")],

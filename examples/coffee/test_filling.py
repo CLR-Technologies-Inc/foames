@@ -107,11 +107,11 @@ class FillingPlanTests(unittest.TestCase):
 		before = json.dumps(scenarios, sort_keys=True)
 		explorer = build_explorer(scenarios)
 		self.assertEqual(json.dumps(scenarios, sort_keys=True), before)
-		gap = next(s for s in scenarios if s["id"] == "network_gap")
+		gap = {scenario["id"]: scenario for scenario in scenarios}["network_gap"]
 		self.assertEqual(gap["oee"]["good_count"], 450)
 		self.assertEqual(gap["oee"]["ledger"]["unknown_minutes"], 10)
 		self.assertEqual(gap["counter_readings"]["good"], [10000, 10450])
-		balance = next(b for b in gap["mass_balance"] if b["stage"] == "packaging")
+		balance = {row["stage"]: row for row in gap["mass_balance"]}["packaging"]
 		self.assertEqual(balance["other_streams_kg"]["unfilled_inventory"], 25)
 		explorer["filling_line"]["routes"][0]["steps"][0]["action"] = "Changed presentation copy"
 		self.assertEqual(json.dumps(scenarios, sort_keys=True), before)
