@@ -106,7 +106,7 @@ def retry_after_seconds(value: str | None, *, now: datetime | None = None) -> in
 		if value.isascii() and value.isdecimal():
 			seconds = int(value)
 			# Validate that the scheduler can represent the resulting timestamp.
-			now + timedelta(seconds=seconds)
+			_ = now + timedelta(seconds=seconds)
 			return seconds
 		deadline = parsedate_to_datetime(value)
 		if deadline.tzinfo is None:
