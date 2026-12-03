@@ -268,6 +268,8 @@ class AgentClient:
 		if parts.scheme == "https" and ca_file:
 			# Certificate and hostname checks stay on; a private CA is trusted through ca_file.
 			context = ssl.create_default_context(cafile=ca_file)
+			context.check_hostname = True
+			context.verify_mode = ssl.CERT_REQUIRED
 			handlers.append(urllib.request.HTTPSHandler(context=context))
 		self._open = opener or urllib.request.build_opener(*handlers).open
 
