@@ -264,12 +264,7 @@ class DeviceMapper:
 		for obs in others:
 			produced = self.observe(obs, emit_state=False)
 			events += produced if emit else []
-		# A counter summed across paths gets one reading, the complete total: a partial sum
-		# (path 1 alone) would make the full sum look like new production.
-		last_count = {e["counter"]: i for i, e in enumerate(events) if e.get("type") == "Count"}
-		events = [
-			e for i, e in enumerate(events) if e.get("type") != "Count" or last_count[e["counter"]] == i
-		]
+		events = _final_counts(events)
 		latest = [o for o in others if o.type.upper() in STATE_TYPES]
 		state: list[dict] = []
 		if latest:
@@ -339,3 +334,11 @@ class DeviceMapper:
 		if had_fault and not self.faults:
 			events += self._state_event(obs, force=True)
 		return events
+
+
+def _final_counts(events: list[dict]) -> list[dict]:
+	"""Keep one reading per counter, the last and complete total. A counter summed across paths
+	would otherwise send a partial sum first (path 1 alone), and the full sum after it would look
+	like new production."""
+	last = {e["counter"]: i for i, e in enumerate(events) if e.get("type") == "Count"}
+	return [e for i, e in enumerate(events) if e.get("type") != "Count" or last[e["counter"]] == i]
