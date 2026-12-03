@@ -57,7 +57,7 @@ Use before writing the configuration for the [MTConnect bridge](../../../../brid
 | 2 | Devices, data items, buffer size | GET | `/probe` (the bridge's `probe` sends just this, under the configured `device` path if one is set) | Device names and uuids, data item types and subTypes, `bufferSize` in the header |
 | 3 | Current values | GET | `/current` (the bridge's `current` sends `/probe` then `/current`, under the configured `device` path if one is set) | Execution and mode values in use, part counter values, active conditions and native codes |
 | 4 | A short window of changes | GET | `/sample?from=<the later of firstSequence and nextSequence minus 5, both from step 3>&count=5` (a larger `count` only when the operator writes and approves the new limit, as the baseline says); if the agent answers OUT_OF_RANGE the buffer moved on, so read step 3 again and recompute | Observation rate, how often counts and states change |
-| 5 | The draft configuration | bridge | `run --dry-run --once`, which sends `/probe` then `/current` (or `/current?at=` when a checkpoint exists), under the configured `device` path if one is set | The events FoaMES would receive |
+| 5 | The draft configuration | bridge | `run --dry-run --once`, which sends `/probe` then `/current` (dry run ignores any checkpoint), under the configured `device` path if one is set | The events FoaMES would receive |
 
 Run step 4 at most a few times, never in a loop. The agent serves every client from the same buffer, so heavy reads slow the dashboards already using it.
 

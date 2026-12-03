@@ -18,7 +18,7 @@
 
 	python -m foames_mtconnect probe   --config mtconnect.json
 	python -m foames_mtconnect current --config mtconnect.json
-	python -m foames_mtconnect run     --config mtconnect.json --checkpoint state.json --dry-run --once
+	python -m foames_mtconnect run     --config mtconnect.json --dry-run --once
 	python -m foames_mtconnect run     --config mtconnect.json --checkpoint state.json --site https://foames.example.com
 
 `probe` lists the agent's devices and what the bridge does with each data item. `current` prints the
