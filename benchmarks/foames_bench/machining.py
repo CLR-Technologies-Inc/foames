@@ -128,7 +128,7 @@ def _chart_check(spc, series: dict, baselines: dict) -> tuple[float, int, int, d
 	return worst, mismatch, nan_leaks, signals
 
 
-def _spc_checks(Check, worst, mismatch, nan_leaks, n) -> list:
+def _spc_checks(worst, mismatch, nan_leaks, n) -> list:
 	return [
 		Check(
 			"spc/imr-limits",
@@ -160,7 +160,7 @@ def recommended_floors(path: Path | None = None) -> dict[int, str | None]:
 	return {int(k): v.get("min_tier") for k, v in levels.items()}
 
 
-def check_equipment(Check, equipment: list[dict]) -> tuple[list, dict]:
+def check_equipment(equipment: list[dict]) -> tuple[list, dict]:
 	"""What FoaMES's ECL module tells an equipment agent about each machine in the study, compared
 	with the level floors the benchmark recommends. The ratings come from the public ECL list and
 	are `ai-initial` drafts until a person reviews them."""
@@ -338,7 +338,7 @@ def check_turning(data: dict, ds: dict, max_features: int) -> tuple[list, dict, 
 		raise SchemaMismatch("no feature present on every part with a varying baseline")
 	series = {k: [parts[i]["features"][k] for i in order] for k in chosen}
 	worst, mismatch, nan_leaks, signals = _chart_check(spc, series, {k: len(base_idx) for k in chosen})
-	checks = _spc_checks(Check, worst, mismatch, nan_leaks, len(chosen))
+	checks = _spc_checks(worst, mismatch, nan_leaks, len(chosen))
 
 	# Energy per part through FoaMES's specific-consumption KPI, per operation, normal parts only.
 	energy_ok, energy = True, {}
@@ -362,7 +362,7 @@ def check_turning(data: dict, ds: dict, max_features: int) -> tuple[list, dict, 
 		)
 	)
 
-	eq_checks, eq_metrics = check_equipment(Check, ds.get("equipment", []))
+	eq_checks, eq_metrics = check_equipment(ds.get("equipment", []))
 	checks += eq_checks
 
 	# The study: reported, not graded.
@@ -672,8 +672,8 @@ def check_milling(data: dict, ds: dict, max_features: int) -> tuple[list, dict, 
 	if not series:
 		raise SchemaMismatch(f"no machine/operation group with {min_base}+ good files for a baseline")
 	worst, mismatch, nan_leaks, signals = _chart_check(spc, series, baselines)
-	checks = _spc_checks(Check, worst, mismatch, nan_leaks, len(series))
-	eq_checks, eq_metrics = check_equipment(Check, ds.get("equipment", []))
+	checks = _spc_checks(worst, mismatch, nan_leaks, len(series))
+	eq_checks, eq_metrics = check_equipment(ds.get("equipment", []))
 	checks += eq_checks
 
 	per_machine: dict = {}
