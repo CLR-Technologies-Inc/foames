@@ -26,6 +26,7 @@ from foames.foames_validation import qualification as q
 from foames.foames_validation.api import qualification_rows, subject_status
 from foames.foames_validation.doctype.validation_protocol.validation_protocol import get_iq_template
 from foames.foames_validation.test_validation import (
+	MACHINE,
 	OPERATOR,
 	START,
 	criterion,
@@ -35,7 +36,7 @@ from foames.foames_validation.test_validation import (
 	passing,
 )
 from foames.tests_compat import IntegrationTestCase
-from foames.tests_helpers import make_user
+from foames.tests_helpers import make_machine, make_user
 
 ZONE = "T-VAL-SUBJ-ZONE"
 ASSET = "T-VAL-AHU-1"
@@ -67,7 +68,9 @@ class TestQualificationSubjects(IntegrationTestCase):
 	def test_protocol_needs_its_subject(self):
 		with self.assertRaises(frappe.ValidationError):
 			facility_protocol(facility_asset=None)
-		protocol = facility_protocol(machine="ignored")
+		# A machine left on a facility protocol is cleared, since the asset is the subject.
+		make_machine(MACHINE)
+		protocol = facility_protocol(machine=MACHINE)
 		self.assertEqual(protocol.subject, ASSET)
 		self.assertFalse(protocol.machine)
 
