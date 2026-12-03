@@ -392,7 +392,9 @@ class MapperTests(unittest.TestCase):
 			ev("PartCount", "bad", 5, "7", subType="BAD"),
 		]
 		for kwargs in ({}, {"marker": 10, "at": "2026-12-03T12:00:00Z"}):
-			counts = [e for e in self.mapper().snapshot(observations(items), **kwargs) if e["type"] == "Count"]
+			counts = [
+				e for e in self.mapper().snapshot(observations(items), **kwargs) if e["type"] == "Count"
+			]
 			self.assertEqual([(e["counter"], e["value"]) for e in counts], [("good", 150), ("scrap", 7)])
 
 	def test_non_finite_scale_is_refused_and_overflow_dropped(self):
