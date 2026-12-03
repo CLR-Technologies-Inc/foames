@@ -124,6 +124,11 @@ def _run(args, poller, env, sender, out, sleep, passes) -> int:
 	if not args.dry_run and not args.site and sender is None:
 		print("--site is needed unless --dry-run is given", file=sys.stderr)
 		return 2
+	if not args.dry_run and not args.checkpoint:
+		# Without it a restart would send raw part-count sums that FoaMES compares with the
+		# running totals it already holds, and could store existing parts as new production.
+		print("--checkpoint is needed unless --dry-run is given", file=sys.stderr)
+		return 2
 	if not args.dry_run:
 		sender = sender or WebhookSender(args.site, env.get("FOAMES_WEBHOOK_SECRET", ""))
 	log = logging.getLogger("foames_mtconnect")

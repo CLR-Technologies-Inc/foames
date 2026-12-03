@@ -22,7 +22,7 @@ python -m foames_mtconnect run     --config examples/mtconnect.json --checkpoint
 python -m unittest discover -s tests -v
 ```
 
-Event ids come from the agent's instance id, the device and the sequence number, so a restart, a replay or a retry is rejected by FoaMES as a duplicate rather than stored twice. The checkpoint file holds the agent instance and the next sequence; after a restart the bridge catches up on the agent's buffer, and if the buffer has moved on (or the agent restarted) it logs the gap and starts from the current values.
+Event ids come from the agent's instance id, the device and the sequence number, so a restart, a replay or a retry is rejected by FoaMES as a duplicate rather than stored twice. `run` needs `--checkpoint` unless `--dry-run` is given. The checkpoint file holds the agent instance, the next sequence and the part-count totals; after a restart the bridge catches up on the agent's buffer, and if the buffer has moved on (or the agent restarted) it logs the gap and starts from the current values.
 
 The bridge sends only GET requests to the agent, follows no redirects, refuses XML with a DOCTYPE or entity declaration, and posts to FoaMES only over https (http only to this computer). MTConnect itself is read-only: an agent has no request that writes to a machine.
 

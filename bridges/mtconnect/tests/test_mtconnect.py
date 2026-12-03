@@ -762,7 +762,13 @@ class CommandTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as folder:
 			sender = Flaky()
 			main(
-				["run", "--config", self.write_config(folder)],
+				[
+					"run",
+					"--config",
+					self.write_config(folder),
+					"--checkpoint",
+					os.path.join(folder, "s.json"),
+				],
 				opener=FakeAgent(self.answers()),
 				sender=sender,
 				sleep=lambda s: None,
@@ -774,6 +780,25 @@ class CommandTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as folder:
 			code = main(["run", "--config", self.write_config(folder)], opener=FakeAgent(self.answers()))
 			self.assertEqual(code, 2)
+
+	def test_posting_needs_a_checkpoint(self):
+		# A restart without one would send raw sums against the totals FoaMES already holds.
+		class Sender:
+			calls = 0
+
+			def send(self, events):
+				self.calls += 1
+				return {"accepted": [e["id"] for e in events], "rejected": []}
+
+		with tempfile.TemporaryDirectory() as folder:
+			sender = Sender()
+			code = main(
+				["run", "--config", self.write_config(folder)],
+				opener=FakeAgent(self.answers()),
+				sender=sender,
+				passes=1,
+			)
+			self.assertEqual((code, sender.calls), (2, 0))
 
 
 class ReadOnlyTests(unittest.TestCase):
