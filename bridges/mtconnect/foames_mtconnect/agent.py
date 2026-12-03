@@ -257,9 +257,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 class AgentClient:
 	"""GET-only client for one agent. `device` limits every request to one device's path."""
 
-	def __init__(
-		self, url: str, *, device: str = "", timeout: float = 10, ca_file=None, verify=True, opener=None
-	):
+	def __init__(self, url: str, *, device: str = "", timeout: float = 10, ca_file=None, opener=None):
 		parts = urllib.parse.urlsplit(url or "")
 		if parts.scheme not in ("http", "https") or not parts.hostname:
 			raise AgentError(f"the agent URL must be http:// or https://, not {url!r}")
@@ -267,11 +265,9 @@ class AgentClient:
 		self.device = device.strip("/")
 		self.timeout = timeout
 		handlers: list = [_NoRedirect]
-		if parts.scheme == "https" and (ca_file or verify is False):
+		if parts.scheme == "https" and ca_file:
+			# Certificate and hostname checks stay on; a private CA is trusted through ca_file.
 			context = ssl.create_default_context(cafile=ca_file)
-			if verify is False:
-				context.check_hostname = False
-				context.verify_mode = ssl.CERT_NONE
 			handlers.append(urllib.request.HTTPSHandler(context=context))
 		self._open = opener or urllib.request.build_opener(*handlers).open
 

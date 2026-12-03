@@ -53,7 +53,6 @@ KEYS = {
 	"count",
 	"timeout",
 	"ca_file",
-	"verify",
 }
 _SECRET_WORDS = ("password", "secret", "token", "key")
 
@@ -78,7 +77,6 @@ def from_dict(data: dict, *, checkpoint: str | None = None, opener=None) -> Poll
 			device=str(data.get("device") or ""),
 			timeout=float(data.get("timeout", 10)),
 			ca_file=data.get("ca_file"),
-			verify=data.get("verify", True),
 			opener=opener,
 		)
 	except AgentError as e:

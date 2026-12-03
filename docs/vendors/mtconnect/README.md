@@ -63,7 +63,7 @@ The [discovery skill](../../agents/discovery/mtconnect/SKILL.md) walks an agent 
 | `items` | Extra data items to send. `match` is a data item id, name or type; `as` is `measurement` or `count`; `name` is the FoaMES measurement or counter name; `scale` multiplies the value |
 | `count` | Most observations read per `sample` request (default 1000) |
 | `timeout` | Seconds per request to the agent (default 10) |
-| `ca_file`, `verify` | For an agent behind https with a private CA |
+| `ca_file` | For an agent behind https with a private CA: the CA certificate (PEM) to trust. Certificate and hostname checks cannot be turned off |
 
 The file holds no secrets, and the bridge refuses one that looks like it does. An MTConnect agent normally needs no credentials.
 
