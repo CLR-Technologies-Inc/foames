@@ -42,6 +42,19 @@ from foames_mtconnect.mapping import DeviceMapper
 log = logging.getLogger("foames_mtconnect")
 
 
+def _numbers(values: dict) -> dict[str, float]:
+	return {str(k): float(v) for k, v in values.items()}
+
+
+def _parse_counts(counts: dict) -> dict[str, dict]:
+	"""Each machine's {"totals": {counter: n}, "items": {counter: {item: n}}}, as numbers."""
+	parsed = {}
+	for machine, state in counts.items():
+		items = {str(c): _numbers(v) for c, v in state.get("items", {}).items()}
+		parsed[str(machine)] = {"totals": _numbers(state.get("totals", {})), "items": items}
+	return parsed
+
+
 class Checkpoint:
 	"""{"instance_id", "next_sequence", "counts"} in a JSON file, written atomically; None keeps it
 	in memory. "counts" holds each machine's counter totals and per-item values, so a restart or a
@@ -59,16 +72,7 @@ class Checkpoint:
 				self.instance_id = str(data.get("instance_id") or "") or None
 				sequence = data.get("next_sequence")
 				self.next_sequence = int(sequence) if sequence is not None else None
-				self.counts = {
-					str(machine): {
-						"totals": {str(c): float(v) for c, v in state.get("totals", {}).items()},
-						"items": {
-							str(c): {str(i): float(v) for i, v in items.items()}
-							for c, items in state.get("items", {}).items()
-						},
-					}
-					for machine, state in (data.get("counts") or {}).items()
-				}
+				self.counts = _parse_counts(data.get("counts") or {})
 			except (AttributeError, TypeError, ValueError) as e:
 				raise ValueError(f"checkpoint {path} is not valid: {e}") from e
 
