@@ -186,3 +186,9 @@ readings of each critical parameter.
 ## Implicit validation
 
 For checks that run before and after a configuration change, sandbox promotion or on a schedule, with hashed evidence that gates read by ID, see [implicit-validation.md](implicit-validation.md). It reuses the capability and control rules above and does not replace a formal execution.
+
+## Load and soak testing the MES
+
+For the PQ of FoaMES itself (whether it keeps up with machine-event ingest and users at peak and over
+a long run), see [pq-stress.md](pq-stress.md). The harness stores its result as an Implicit
+Validation Run, which a PQ execution's Pass/Fail criterion cites by ID.

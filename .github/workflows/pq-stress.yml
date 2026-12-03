@@ -1,0 +1,112 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: PQ stress run
+
+# Runs the PQ load, stress or soak harness (docs/pq-stress.md) against a throwaway dev bench in the
+# runner, never against a real site. Started by hand only. The result JSON is kept as an artifact;
+# the run is also stored on the bench as an Implicit Validation Run, which goes away with the bench,
+# so a PQ cites the artifact or repeats the run on its own staging site.
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: smoke, load or stress (soak needs longer than a hosted runner allows)
+        type: choice
+        options: [smoke, load, stress]
+        default: smoke
+      base_rate:
+        description: Expected peak ingest, events per second
+        default: "5"
+      revision:
+        description: Configuration revision the evidence is for
+        default: ci
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pq-stress-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pq-stress:
+    name: PQ ${{ inputs.profile }} on the dev bench
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Clone
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Start the dev bench
+        working-directory: docker
+        run: |
+          cp .env.example .env
+          ./bench.sh up
+
+      - name: Prepare the test site (probe machine, webhook secret, API keys)
+        working-directory: docker
+        run: |
+          ./bench.sh bench execute foames.foames_validation.pq_stress_setup.prepare --kwargs '{"out": "/tmp/pq-credentials.json"}'
+          docker compose exec -T bench cat /tmp/pq-credentials.json > "$RUNNER_TEMP/pq.json"
+          python3 - "$RUNNER_TEMP/pq.json" <<'PY'
+          import json, os, sys
+          creds = json.load(open(sys.argv[1]))
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              for key in ("FOAMES_API_KEY", "FOAMES_API_SECRET", "FOAMES_WEBHOOK_SECRET"):
+                  print(f"::add-mask::{creds[key]}")  # workflow commands are read from stdout
+                  env.write(f"{key}={creds[key]}\n")
+          PY
+          rm -f "$RUNNER_TEMP/pq.json"
+
+      - name: Serve the site
+        working-directory: docker
+        run: |
+          nohup ./bench.sh serve > "$RUNNER_TEMP/serve.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:8000/api/method/ping && exit 0
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/serve.log"; exit 1
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Run the harness
+        env:
+          PROFILE: ${{ inputs.profile }}
+          BASE_RATE: ${{ inputs.base_rate }}
+          REVISION: ${{ inputs.revision }}
+        run: |
+          python -m foames.foames_validation.pq_stress --site http://localhost:8000 --confirm-host localhost \
+            --profile "$PROFILE" --base-rate "$BASE_RATE" --ingest --post-run --revision "$REVISION" \
+            --out pq-result.json
+
+      - name: Keep the result
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pq-${{ inputs.profile }}-result
+          path: pq-result.json
+          if-no-files-found: ignore
+
+      - name: Reset the bench
+        if: always()
+        working-directory: docker
+        run: ./bench.sh reset
