@@ -240,7 +240,8 @@ class Poller:
 		written together, so a restart resumes after the batch with totals that match it: if the
 		process stops after FoaMES takes the batch, nothing is replayed onto totals that already
 		hold it. A post that never arrived is not replayed either; its part counts reach FoaMES
-		with the next total sent, and nothing is counted twice."""
+		with the next total sent, unless that post held the counter's first reading (FoaMES
+		counts a first reading as zero). Nothing is counted twice."""
 		self.commit()
 
 	def commit(self) -> None:
