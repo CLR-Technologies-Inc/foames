@@ -234,6 +234,44 @@ class ValidationExecution(Document):
 			else None
 		)
 
+	def on_submit(self):
+		self.raise_deviations()
+
+	def raise_deviations(self):
+		"""Put each failed result's deviation into the deviation register, so it can be reviewed,
+		aged and trended with the others instead of only inside this execution."""
+		from foames.foames_validation import deviations as dv
+
+		if not frappe.db.table_exists("Deviation"):
+			return
+		for row in self.results:
+			if row.result != q.FAIL or row.deviation_record or not (row.deviation or "").strip():
+				continue
+			classification = dv.classification_for_result(cint(row.critical), row.disposition)
+			disposition = {q.ACCEPT_DEVIATION: dv.ACCEPT, q.REJECT_DEVIATION: dv.REJECT}.get(row.disposition)
+			deviation = frappe.get_doc(
+				{
+					"doctype": "Deviation",
+					"title": _("{0}: {1}").format(self.title or self.protocol, row.criterion)[:140],
+					"classification": classification,
+					"category": "Validation",
+					# the execution's approver already reviewed an accepted minor deviation
+					"status": dv.PENDING_APPROVAL if classification == dv.MINOR else dv.OPEN,
+					"discovered_on": getdate(self.ended_on or self.reviewed_on or now_datetime()),
+					"machine": row.machine or self.machine,
+					"process_name": self.process_name,
+					"source_doctype": "Validation Execution",
+					"source_name": self.name,
+					"source_row": str(row.idx),
+					"requirement": f"{row.criterion}: {row.summary or ''}".strip(),
+					"description": row.deviation,
+					"impact_assessment": row.impact_assessment,
+					"disposition": disposition,
+					"raised_by": self.executed_by or self.owner,
+				}
+			).insert(ignore_permissions=True)
+			row.db_set("deviation_record", deviation.name)
+
 	def on_cancel(self):
 		self.db_set("status", "Cancelled")
 
