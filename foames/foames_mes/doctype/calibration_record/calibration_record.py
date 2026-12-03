@@ -31,8 +31,15 @@ from frappe.utils import flt, now_datetime
 from foames.foames_mes import calibration as cal
 
 
+def _stored(value):
+	return None if value is None else flt(value, 9)
+
+
 class CalibrationRecord(Document):
 	def validate(self):
+		if self._action == "update_after_submit":
+			# readings are frozen once submitted; judging them again only adds float noise
+			return
 		instrument = frappe.get_doc("Measuring Instrument", self.instrument)
 		if self.tolerance in (None, "") or (not flt(self.tolerance) and instrument.tolerance):
 			self.tolerance = instrument.tolerance
@@ -50,9 +57,10 @@ class CalibrationRecord(Document):
 				)
 			except ValueError as e:
 				frappe.throw(_("Point {0}: {1}").format(row.idx, str(e)))
-			row.allowed = out["allowed"]
-			row.as_found_error = out["as_found_error"]
-			row.as_left_error = out["as_left_error"]
+			# round to the column's 9 decimals so the stored and in-memory values agree
+			row.allowed = _stored(out["allowed"])
+			row.as_found_error = _stored(out["as_found_error"])
+			row.as_left_error = _stored(out["as_left_error"])
 			row.as_found_result = out["as_found_result"]
 			row.as_left_result = out["as_left_result"]
 			judged.append(out)
