@@ -175,7 +175,7 @@ class DeviceMapper:
 			return "Setup"
 		mapped = {self.execution_states.get(v, "Unknown") for v in execution}
 		# Paths that disagree: the one that most needs attention wins.
-		return next(s for s in ("Down", "Setup", "Running", "Idle", "Unknown") if s in mapped)
+		return next((s for s in ("Down", "Setup", "Running", "Idle") if s in mapped), "Unknown")
 
 	def _state_event(
 		self, obs: Observation, *, force: bool = False, kind: str = "state", timestamp: str = ""
