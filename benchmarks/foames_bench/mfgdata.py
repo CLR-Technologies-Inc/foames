@@ -56,6 +56,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from itertools import pairwise
 from pathlib import Path
+from typing import Any
 
 from . import machining
 from .paths import BENCH_ROOT, repo_root
@@ -641,7 +642,8 @@ def check_phase_timeline(rows, ds: dict) -> tuple[list[Check], dict]:
 	oee, discovery, eventlog = _foames("oee", "discovery", "eventlog")
 	segs = segments(rows)
 	states = ds.get("phase_states", {})
-	checks, metrics = [], {"sessions": len(segs), "rows": len(rows)}
+	checks: list[Check] = []
+	metrics: dict[str, Any] = {"sessions": len(segs), "rows": len(rows)}
 
 	# Process mining: start/complete events per segment, session as case.
 	events = []
@@ -651,7 +653,7 @@ def check_phase_timeline(rows, ds: dict) -> tuple[list[Check], dict]:
 			events.append(eventlog.Event(session, phase, b, lifecycle=eventlog.COMPLETE))
 	log = eventlog.EventLog(events, name=ds["id"])
 
-	expected_variants = {}
+	expected_variants: dict[tuple[str, ...], list[str]] = {}
 	for session, ss in segs.items():
 		expected_variants.setdefault(tuple(p for p, _, _ in ss), []).append(session)
 	observed = {tuple(v["variant"]): v["cases"] for v in discovery.variant_table(log)}
@@ -681,9 +683,9 @@ def check_phase_timeline(rows, ds: dict) -> tuple[list[Check], dict]:
 	setup = {s: sum((b - a).total_seconds() for p, a, b in ss if p in setup_phases) for s, ss in segs.items()}
 	metrics["setup_seconds_by_session"] = setup
 	rw = discovery.rework(eventlog.EventLog([e for e in events if e.lifecycle == eventlog.COMPLETE]))
-	exp_rw = {}
+	exp_rw: dict[str, int] = {}
 	for ss in segs.values():
-		seen = {}
+		seen: dict[str, int] = {}
 		for p, _, _ in ss:
 			seen[p] = seen.get(p, 0) + 1
 		for p, n in seen.items():
@@ -758,7 +760,8 @@ def merge_intervals(intervals):
 
 def check_bottling(downtime, counts, ds: dict, seed: int = 7) -> tuple[list[Check], dict]:
 	counters, oee = _foames("counters", "oee")
-	checks, metrics = [], {"downtime_events": len(downtime), "count_rows": len(counts)}
+	checks: list[Check] = []
+	metrics: dict[str, Any] = {"downtime_events": len(downtime), "count_rows": len(counts)}
 	if not counts:
 		raise SchemaMismatch("no production counts")
 
@@ -882,7 +885,8 @@ def independent_imr(values, baseline):
 
 def check_secom(rows, ds: dict, max_features: int, baseline_share: float = 0.3) -> tuple[list[Check], dict]:
 	spc = _foames("spc")
-	checks, metrics = [], {"samples": len(rows), "fail_rate": sum(r[1] for r in rows) / len(rows)}
+	checks: list[Check] = []
+	metrics: dict[str, Any] = {"samples": len(rows), "fail_rate": sum(r[1] for r in rows) / len(rows)}
 	n_feat = len(rows[0][2])
 	cut = max(20, int(len(rows) * baseline_share))
 	chosen = []
@@ -898,7 +902,7 @@ def check_secom(rows, ds: dict, max_features: int, baseline_share: float = 0.3) 
 	if not chosen:
 		raise SchemaMismatch("SECOM: no feature with enough non-missing, varying baseline values")
 	worst, signal_mismatch, nan_leaks = 0.0, 0, 0
-	flagged = set()
+	flagged: set[int] = set()
 	for j in chosen:
 		idx = [i for i, r in enumerate(rows) if not math.isnan(r[2][j])]
 		values = [rows[i][2][j] for i in idx]
