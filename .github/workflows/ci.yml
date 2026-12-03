@@ -72,9 +72,9 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: foaMES-smells tests
         working-directory: smells/py
-        run: |
-          pip install -r requirements.txt
-          python -m unittest discover -s tests -v
+        # Stdlib only: the ONNX backend imports onnxruntime lazily, and the tests exercise
+        # the reference backend, so no requirements install is needed.
+        run: python -m unittest discover -s tests -v
 
   agent-skills:
     runs-on: ubuntu-latest
