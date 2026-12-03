@@ -34,7 +34,7 @@ level floors in benchmarks/data/recommendations.json. The study itself (which se
 deviation, how often limits raise false alarms, whether one mill's limits carry over to another) is
 reported, never graded: an out-of-control point is not a confirmed defect.
 
-Standard library only. Imported by mfgdata, which owns fetch, stages and the report.
+Standard library only. Imported by mfgdata, which owns fetch, stages and the report; shared helpers come from common, so this module never imports mfgdata.
 """
 
 from __future__ import annotations
@@ -50,6 +50,7 @@ import statistics
 from datetime import datetime
 from pathlib import Path
 
+from .common import Check, _close, _foames, _published_paths, independent_imr
 from .paths import BENCH_ROOT
 
 RECOMMENDATIONS = BENCH_ROOT / "data" / "recommendations.json"
@@ -63,22 +64,12 @@ class SchemaMismatch(Exception):
 # ----------------------------------------------------------------------------- shared
 
 
-def _foames(*names):
-	from . import mfgdata
-
-	return mfgdata._foames(*names)
-
-
 def _imr(values, baseline):
-	from . import mfgdata
-
-	return mfgdata.independent_imr(values, baseline)
+	return independent_imr(values, baseline)
 
 
 def _visible(folder: Path, pattern: str):
-	from . import mfgdata
-
-	return [p for p in mfgdata._published_paths(folder, pattern) if p.is_file()]
+	return [p for p in _published_paths(folder, pattern) if p.is_file()]
 
 
 def _float(value) -> float | None:
@@ -312,8 +303,6 @@ def load_turning(folder: Path, ds: dict, max_rows: int | None) -> dict:
 
 
 def check_turning(data: dict, ds: dict, max_features: int) -> tuple[list, dict, list[str]]:
-	from .mfgdata import Check, _close
-
 	spc, kpi = _foames("spc", "kpi")
 	parts = data["parts"]
 	study = ds.get("study", {})
@@ -650,8 +639,6 @@ def load_milling(folder: Path, ds: dict, max_rows: int | None) -> dict:
 
 
 def check_milling(data: dict, ds: dict, max_features: int) -> tuple[list, dict, list[str]]:
-	from .mfgdata import Check
-
 	spc = _foames("spc")
 	share = ds.get("study", {}).get("baseline_share", 0.3)
 	min_base = ds.get("study", {}).get("min_baseline", 8)

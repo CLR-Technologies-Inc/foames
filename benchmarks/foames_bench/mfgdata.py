@@ -59,11 +59,10 @@ from pathlib import Path
 from typing import Any
 
 from . import machining
-from .paths import BENCH_ROOT, repo_root
+from .common import Check, _close, _foames, _published_paths, independent_imr
+from .paths import BENCH_ROOT
 
 MANIFEST = BENCH_ROOT / "datasets" / "manifest.json"
-D2_N2 = 2 / math.sqrt(math.pi)  # d2 for moving ranges of two, written out rather than taken from FoaMES
-TOL = 1e-9
 
 
 # ----------------------------------------------------------------------------- manifest
@@ -444,26 +443,6 @@ def _store(folder: Path, name: str, data: bytes) -> None:
 # ----------------------------------------------------------------------------- helpers
 
 
-def _foames(*names):
-	"""FoaMES's pure modules, by name, from the checkout under test."""
-	root = repo_root()
-	if str(root) not in sys.path:
-		sys.path.insert(0, str(root))
-	from foames.foames_mes import counters, ecl, kpi, oee, spc
-	from foames.foames_process_mining import discovery, eventlog
-
-	mods = {
-		"counters": counters,
-		"ecl": ecl,
-		"kpi": kpi,
-		"oee": oee,
-		"spc": spc,
-		"discovery": discovery,
-		"eventlog": eventlog,
-	}
-	return tuple(mods[n] for n in names) if len(names) != 1 else mods[names[0]]
-
-
 def _pick(headers: list[str], candidates, what: str, path) -> str:
 	if isinstance(candidates, str):
 		candidates = [candidates]
@@ -503,19 +482,6 @@ def _ts(value: str, fmt: str | None = None) -> datetime:
 	raise ValueError(f"unrecognised timestamp {value!r}")
 
 
-def _published_paths(folder: Path, pattern: str):
-	"""Ignore internal staging directories left behind by an interrupted fetch or extraction.
-
-	Inspect relative directory components so the staging root itself remains publishable, and an
-	ordinary file whose name starts with ``.fetch-`` remains usable.
-	"""
-	for path in folder.rglob(pattern):
-		relative = path.relative_to(folder)
-		directories = relative.parts if path.is_dir() else relative.parent.parts
-		if not any(part.startswith(".fetch-") for part in directories):
-			yield path
-
-
 def _csvs(folder: Path) -> list[Path]:
 	return sorted(p for p in _published_paths(folder, "*.csv") if p.is_file())
 
@@ -544,24 +510,6 @@ def _find_file(folder: Path, hints) -> Path:
 
 
 @dataclass
-class Check:
-	id: str
-	passed: bool
-	expected: object = None
-	observed: object = None
-	detail: str = ""
-
-	def as_dict(self):
-		return {
-			"id": self.id,
-			"passed": self.passed,
-			"expected": self.expected,
-			"observed": self.observed,
-			"detail": self.detail,
-		}
-
-
-@dataclass
 class Result:
 	dataset: str
 	stage: str
@@ -586,10 +534,6 @@ class Result:
 			"metrics": self.metrics,
 			"notes": self.notes,
 		}
-
-
-def _close(a, b, tol=TOL) -> bool:
-	return abs(float(a) - float(b)) <= tol * max(1.0, abs(float(a)), abs(float(b)))
 
 
 # ------------------------------------------------------------------------- phase timeline
@@ -873,14 +817,6 @@ def load_secom(folder: Path, ds: dict, max_rows: int | None):
 	order = sorted(range(len(X)), key=lambda i: (L[i][1], i))
 	rows = [(L[i][1], L[i][0] == cols["label_fail"], X[i]) for i in order]
 	return rows[:max_rows] if max_rows else rows
-
-
-def independent_imr(values, baseline):
-	base = values[:baseline]
-	mr = [abs(b - a) for a, b in pairwise(base)]
-	cl = sum(base) / len(base)
-	sigma = (sum(mr) / len(mr)) / D2_N2
-	return cl, cl + 3 * sigma, cl - 3 * sigma, sigma
 
 
 def check_secom(rows, ds: dict, max_features: int, baseline_share: float = 0.3) -> tuple[list[Check], dict]:
