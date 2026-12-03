@@ -7,7 +7,7 @@ It reads the agent's `probe`, `current` and `sample` documents over HTTP GET, fo
 | MTConnect data | FoaMES event |
 | --- | --- |
 | Availability, EmergencyStop, ControllerMode, Execution | **State**: Unknown when unavailable, Down on a triggered emergency stop, Running when execution is ACTIVE (on any path), Setup in a manual or edit mode, Idle for READY, WAIT, STOPPED, INTERRUPTED, FEED_HOLD and the program stops, Unknown for any other value (override per value with `execution_states`). Sent only on a change |
-| PartCount (no subType or ALL, GOOD, BAD/FAILED) | **Count**: `good`, or `total` when the machine also reports GOOD; `scrap` for BAD. Counters of one kind on several paths are added together. TARGET and REMAINING are left out |
+| PartCount (no subType or ALL, GOOD, BAD/FAILED) | **Count**: `good`, or `total` when the machine also reports GOOD; `scrap` for BAD. Counters of one kind on several paths are added together; a path that first reports after the bridge starts joins the sum without adding its existing total, and a restart takes the current sum as a fresh baseline. TARGET and REMAINING are left out |
 | Condition at Fault | **Alarm**, once per data item and native code until it returns to Normal; the state is sent again when the last fault clears |
 | Condition at Warning, MESSAGE events | **Message** (`"warnings": "ignore"` turns the warnings off) |
 | Any sample or event listed under `items` | **Measurement** or **Count**, scaled |

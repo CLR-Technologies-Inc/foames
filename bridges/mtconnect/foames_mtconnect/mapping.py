@@ -150,6 +150,10 @@ class DeviceMapper:
 		# type -> data item id -> last value, so several paths or counters do not overwrite each other
 		self.values: dict[str, dict[str, str]] = {}
 		self.counts: dict[str, dict[str, float]] = {}
+		# A path whose counter first reports after the first snapshot joins the sum at its own
+		# total; the offset keeps that existing total from reading as new production.
+		self.count_offsets: dict[str, float] = {}
+		self.counts_primed = False
 		self.faults: dict[tuple[str, str], int] = {}
 		self.sent_state: str | None = None
 
@@ -265,6 +269,7 @@ class DeviceMapper:
 			produced = self.observe(obs, emit_state=False)
 			events += produced if emit else []
 		events = _final_counts(events)
+		self.counts_primed = True
 		latest = [o for o in others if o.type.upper() in STATE_TYPES]
 		state: list[dict] = []
 		if latest:
@@ -300,8 +305,10 @@ class DeviceMapper:
 		else:
 			return []
 		per_item = self.counts.setdefault(counter, {})
+		if self.counts_primed and obs.data_item_id not in per_item:
+			self.count_offsets[counter] = self.count_offsets.get(counter, 0.0) + value
 		per_item[obs.data_item_id] = value
-		total = sum(per_item.values())
+		total = sum(per_item.values()) - self.count_offsets.get(counter, 0.0)
 		return [self._event(obs, f"count:{counter}", {"type": "Count", "counter": counter, "value": total})]
 
 	def _condition(self, obs: Observation) -> list[dict]:

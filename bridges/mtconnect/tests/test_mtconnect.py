@@ -397,6 +397,17 @@ class MapperTests(unittest.TestCase):
 			]
 			self.assertEqual([(e["counter"], e["value"]) for e in counts], [("good", 150), ("scrap", 7)])
 
+	def test_a_path_that_reports_late_does_not_add_its_total_as_production(self):
+		m = self.mapper()
+		first = m.snapshot(
+			observations([ev("PartCount", "pc", 3, "100"), ev("PartCount", "pc2", 4, "UNAVAILABLE")])
+		)
+		self.assertEqual([e["value"] for e in first if e["type"] == "Count"], [100])
+		later = self.feed(m, [ev("PartCount", "pc2", 5, "50"), ev("PartCount", "pc2", 6, "51")])
+		self.assertEqual([e["value"] for e in later if e["type"] == "Count"], [100, 101])
+		again = m.snapshot(observations([ev("PartCount", "pc", 7, "102"), ev("PartCount", "pc2", 8, "51")]))
+		self.assertEqual([e["value"] for e in again if e["type"] == "Count"], [103])
+
 	def test_non_finite_scale_is_refused_and_overflow_dropped(self):
 		for scale in ("nan", "inf", float("inf")):
 			with self.assertRaises(mapping.MappingError):
