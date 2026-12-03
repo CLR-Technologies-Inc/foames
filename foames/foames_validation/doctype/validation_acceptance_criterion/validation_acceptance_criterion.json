@@ -13,6 +13,7 @@
   "source",
   "machine",
   "measurement",
+  "building_point",
   "units",
   "sb_limits",
   "limits",
@@ -26,7 +27,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-14 12:00:00.000000",
+ "modified": "2026-12-03 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "FoaMES Validation",
  "owner": "Administrator",
@@ -82,27 +83,34 @@
    "fieldname": "source",
    "fieldtype": "Select",
    "label": "Source",
-   "options": "Manual\nMachine Data",
+   "options": "Manual\nMachine Data\nBuilding Data",
    "default": "Manual",
-   "depends_on": "eval:doc.check_type=='Numeric Range'",
-   "description": "Machine Data checks every reading of the measurement in the execution window"
+   "depends_on": "eval:doc.check_type!='Pass/Fail'",
+   "description": "Building Data reads a Building Point's readings (HVAC, cooling, room conditions)"
   },
   {
    "fieldname": "machine",
    "fieldtype": "Link",
    "label": "Machine",
    "options": "Machine",
-   "depends_on": "eval:['Capability','Statistical Control'].includes(doc.check_type) || (doc.check_type=='Numeric Range' && doc.source=='Machine Data')",
+   "depends_on": "eval:doc.check_type!='Pass/Fail' && doc.source=='Machine Data'",
    "description": "Leave empty to use the protocol's machine"
   },
   {
    "fieldname": "measurement",
    "fieldtype": "Data",
    "label": "Measurement",
-   "depends_on": "eval:['Capability','Statistical Control'].includes(doc.check_type) || (doc.check_type=='Numeric Range' && doc.source=='Machine Data')",
+   "depends_on": "eval:doc.check_type!='Pass/Fail' && doc.source=='Machine Data'",
    "in_list_view": 1,
    "columns": 2,
    "description": "The measurement name of Measurement-type Machine Events"
+  },
+  {
+   "fieldname": "building_point",
+   "fieldtype": "Link",
+   "label": "Building Point",
+   "options": "Building Point",
+   "depends_on": "eval:doc.check_type!='Pass/Fail' && doc.source=='Building Data'"
   },
   {
    "fieldname": "units",

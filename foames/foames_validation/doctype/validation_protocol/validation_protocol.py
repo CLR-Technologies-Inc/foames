@@ -39,12 +39,16 @@ class ValidationProtocol(Document):
 			self.required_runs = kind["default_runs"]
 		if cint(self.validity_months) < 0:
 			frappe.throw(_("Validity cannot be negative"))
-		if self.protocol_type in q.EQUIPMENT_TYPES and not self.machine:
-			frappe.throw(
-				_("A {0} protocol qualifies one machine; set the Machine").format(self.protocol_type)
-			)
-		if self.protocol_type in q.PROCESS_TYPES and not (self.process_name or "").strip():
-			frappe.throw(_("A {0} protocol validates a process; set the Process").format(self.protocol_type))
+		if self.protocol_type in q.EQUIPMENT_TYPES:
+			self.subject_type = self.subject_type or "Machine"
+			for subject_type, field in q.SUBJECT_FIELDS.items():
+				# a PPQ may still name the machine whose PQ it needs; IQ/OQ/PQ keep only their subject
+				if subject_type != self.subject_type:
+					self.set(field, None)
+		problem = q.subject_problem(self.as_dict())
+		if problem:
+			frappe.throw(_(problem))
+		self.subject = q.subject_of(self.as_dict())[1]
 		if not self.criteria:
 			frappe.throw(_("A protocol needs at least one acceptance criterion"))
 		for row in self.criteria:
@@ -54,8 +58,10 @@ class ValidationProtocol(Document):
 		label = _("Row {0} ({1})").format(row.idx, row.criterion)
 		if row.check_type not in q.CHECK_TYPES:
 			frappe.throw(_("{0}: unknown check {1}").format(label, row.check_type))
-		if row.check_type != "Numeric Range":
-			row.source = "Machine Data" if row.check_type in q.MACHINE_DATA_TYPES else "Manual"
+		if row.check_type == "Pass/Fail":
+			row.source = "Manual"
+		elif row.check_type in q.MACHINE_DATA_TYPES and row.source not in ("Machine Data", "Building Data"):
+			row.source = "Machine Data"
 		row.source = row.source or "Manual"
 		if row.check_type in ("Numeric Range", "Capability"):
 			row.limits = row.limits or "Lower and Upper"
@@ -67,6 +73,8 @@ class ValidationProtocol(Document):
 				frappe.throw(_("{0}: name the measurement to read from machine data").format(label))
 			if not (row.machine or self.machine):
 				frappe.throw(_("{0}: name the machine to read, here or on the protocol").format(label))
+		if row.source == "Building Data" and not row.building_point:
+			frappe.throw(_("{0}: name the Building Point to read").format(label))
 		if row.check_type == "Capability":
 			row.capability_index = row.capability_index or "Cpk"
 			if row.min_index in (None, "") or flt(row.min_index) <= 0:
@@ -89,3 +97,26 @@ def criterion_limits(row) -> tuple:
 	lower = None if limits == "Upper Only" else flt(row.lower_limit)
 	upper = None if limits == "Lower Only" else flt(row.upper_limit)
 	return lower, upper
+
+
+@frappe.whitelist()
+def get_iq_templates() -> list[dict]:
+	"""The infrastructure IQ templates: name, what they suit and how many criteria they hold."""
+	from foames.foames_validation import templates
+
+	return [
+		{"name": n, "subject": templates.TEMPLATES[n]["subject"], "rows": len(templates.TEMPLATES[n]["rows"])}
+		for n in templates.template_names()
+	]
+
+
+@frappe.whitelist()
+def get_iq_template(name: str) -> list[dict]:
+	"""The acceptance criteria of one infrastructure IQ template, to add to a draft protocol."""
+	from foames.foames_validation import templates
+
+	frappe.has_permission("Validation Protocol", "create", throw=True)
+	try:
+		return templates.template_rows(name)
+	except ValueError as e:
+		frappe.throw(str(e))
