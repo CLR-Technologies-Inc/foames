@@ -352,6 +352,9 @@ scheduler_events = {
 		"foames.foames_mes.tasks.check_pfmeas",
 		# Raises suggestions for equipment and process qualifications that are due soon or expired.
 		"foames.foames_validation.tasks.check_requalification",
+		# Raises suggestions for interface flows that failed or are due for verification, test accounts
+		# left enabled and an overdue user access review.
+		"foames.foames_validation.tasks.check_system_oq",
 		# Makes approved SOP revisions effective on their date and raises suggestions for SOP reviews
 		# coming due and for people not trained on the current revision in time.
 		"foames.foames_mes.doctype.standard_operating_procedure.standard_operating_procedure.check_sops",

@@ -27,3 +27,11 @@ def check_requalification(today=None) -> list[str]:
 	if not frappe.db.table_exists("Validation Execution"):
 		return []
 	return raise_suggestions(findings(qualification_rows(today=today)), agent="foames-validation")
+
+
+def check_system_oq(today=None) -> list[str]:
+	"""Scheduled daily: interface flows that failed or are due, test accounts left enabled, and an
+	overdue access review."""
+	from foames.foames_validation.system_oq_api import check_system_oq as check
+
+	return check(today)
