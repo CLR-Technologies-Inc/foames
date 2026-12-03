@@ -74,9 +74,9 @@ class TestSystemOQ(IntegrationTestCase):
 			review.load_accounts()
 		users = {e.user: e for e in review.entries}
 		self.assertIn(TESTER, users)
-		self.assertIn(so.SELF, users[REVIEWER].flags)
+		self.assertIn(so.SELF, users[REVIEWER].account_flags)
 		for entry in review.entries:
-			if entry.flags and entry.user != REVIEWER:
+			if entry.account_flags and entry.user != REVIEWER:
 				entry.decision, entry.reason = "Keep", "Checked with the line manager"
 		review.save()
 		with as_user(REVIEWER), self.assertRaises(frappe.ValidationError):
@@ -88,7 +88,7 @@ class TestSystemOQ(IntegrationTestCase):
 		with as_user(OTHER):
 			review.reload()
 			for entry in review.entries:
-				if entry.flags and not entry.decision:
+				if entry.account_flags and not entry.decision:
 					entry.decision, entry.reason = "Keep", "ok"
 			review.submit()
 		self.assertEqual(review.reviewer, OTHER)

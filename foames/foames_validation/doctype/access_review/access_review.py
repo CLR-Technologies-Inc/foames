@@ -37,8 +37,11 @@ class AccessReview(Document):
 
 	def validate(self):
 		self.reviewer = self.reviewer or frappe.session.user
-		self.flagged = sum(1 for e in self.entries if (e.flags or "").strip())
-		problems = so.review_problems([e.as_dict() for e in self.entries], self.reviewer)
+		# the row field is account_flags: `flags` is reserved on every Frappe document
+		self.flagged = sum(1 for e in self.entries if (e.account_flags or "").strip())
+		problems = so.review_problems(
+			[{**e.as_dict(), "flags": e.account_flags} for e in self.entries], self.reviewer
+		)
 		self.open_items = "\n".join(problems) if problems else None
 
 	def before_submit(self):
@@ -68,5 +71,6 @@ class AccessReview(Document):
 			dormant_days=cint(self.dormant_days) or so.DEFAULT_DORMANT_DAYS,
 		):
 			decision, reason = decided.get(row["user"], (None, None))
-			self.append("entries", {**row, "decision": decision, "reason": reason})
+			flags = row.pop("flags", "")
+			self.append("entries", {**row, "account_flags": flags, "decision": decision, "reason": reason})
 		self.save()

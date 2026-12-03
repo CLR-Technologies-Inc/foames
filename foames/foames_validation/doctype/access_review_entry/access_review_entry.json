@@ -11,7 +11,7 @@
   "last_login",
   "api_key",
   "cb_entry",
-  "flags",
+  "account_flags",
   "decision",
   "reason"
  ],
@@ -54,7 +54,7 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "flags",
+   "fieldname": "account_flags",
    "fieldtype": "Small Text",
    "label": "Flags",
    "read_only": 1,
