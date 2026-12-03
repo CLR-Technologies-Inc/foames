@@ -67,6 +67,7 @@ class Header:
 	first_sequence: int | None = None
 	last_sequence: int | None = None
 	version: str = ""
+	creation_time: str = ""
 
 
 @dataclass
@@ -153,6 +154,7 @@ def parse_header(root) -> Header:
 		first_sequence=_int(header.get("firstSequence")),
 		last_sequence=_int(header.get("lastSequence")),
 		version=header.get("version", ""),
+		creation_time=header.get("creationTime", ""),
 	)
 
 

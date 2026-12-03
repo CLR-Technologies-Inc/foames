@@ -37,6 +37,7 @@ none; the FoaMES webhook secret comes from FOAMES_WEBHOOK_SECRET.
 from __future__ import annotations
 
 import json
+import math
 
 from foames_mtconnect.agent import AgentClient, AgentError
 from foames_mtconnect.mapping import SETUP_MODES, MappingError, item_rules
@@ -57,6 +58,23 @@ KEYS = {
 _SECRET_WORDS = ("password", "secret", "token", "key")
 
 
+def _number(data: dict, key: str, kind, default):
+	try:
+		value = kind(data.get(key, default))
+	except (TypeError, ValueError):
+		raise MappingError(f"{key} must be a number") from None
+	if not math.isfinite(value) or value <= 0:
+		raise MappingError(f"{key} must be a positive number")
+	return value
+
+
+def _checkpoint(path: str | None) -> Checkpoint:
+	try:
+		return Checkpoint(path)
+	except ValueError as e:
+		raise MappingError(str(e)) from e
+
+
 def from_dict(data: dict, *, checkpoint: str | None = None, opener=None) -> Poller:
 	if not isinstance(data, dict):
 		raise MappingError("the configuration must be a JSON object")
@@ -75,7 +93,7 @@ def from_dict(data: dict, *, checkpoint: str | None = None, opener=None) -> Poll
 		client = AgentClient(
 			data["agent"],
 			device=str(data.get("device") or ""),
-			timeout=float(data.get("timeout", 10)),
+			timeout=_number(data, "timeout", float, 10),
 			ca_file=data.get("ca_file"),
 			opener=opener,
 		)
@@ -97,8 +115,8 @@ def from_dict(data: dict, *, checkpoint: str | None = None, opener=None) -> Poll
 		client,
 		machines=machines,
 		mapper_options=options,
-		checkpoint=Checkpoint(checkpoint),
-		count=int(data.get("count", 1000)),
+		checkpoint=_checkpoint(checkpoint),
+		count=_number(data, "count", int, 1000),
 	)
 
 

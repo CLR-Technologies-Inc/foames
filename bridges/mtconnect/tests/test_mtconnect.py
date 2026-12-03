@@ -76,7 +76,16 @@ def devices_doc(good_count=False, instance=INSTANCE) -> bytes:
 </MTConnectDevices>""".encode()
 
 
-def streams_doc(items, *, instance=INSTANCE, first=1, next_seq=100, last=99, device="mill-a") -> bytes:
+def streams_doc(
+	items,
+	*,
+	instance=INSTANCE,
+	first=1,
+	next_seq=100,
+	last=99,
+	device="mill-a",
+	created="2026-12-03T12:00:00Z",
+) -> bytes:
 	"""items: (group, element, attrs dict, text) tuples for one device's component stream."""
 	groups: dict[str, list[str]] = {}
 	for group, element, attrs, text in items:
@@ -85,7 +94,7 @@ def streams_doc(items, *, instance=INSTANCE, first=1, next_seq=100, last=99, dev
 	body = "".join(f"<{g}>{''.join(v)}</{g}>" for g, v in groups.items())
 	return f"""<?xml version="1.0"?>
 <MTConnectStreams xmlns="{NS_STREAMS}">
-  <Header instanceId="{instance}" firstSequence="{first}" nextSequence="{next_seq}" lastSequence="{last}"/>
+  <Header instanceId="{instance}" firstSequence="{first}" nextSequence="{next_seq}" lastSequence="{last}" creationTime="{created}"/>
   <Streams><DeviceStream name="{device}" uuid="uuid-{device}">
     <ComponentStream component="Path" name="path">{body}</ComponentStream>
   </DeviceStream></Streams>
@@ -360,6 +369,42 @@ class MapperTests(unittest.TestCase):
 		self.assertEqual([e["type"] for e in events], ["State", "Count", "Alarm"])
 		self.assertEqual(events[0]["state"], "Running")
 
+	def test_paths_do_not_overwrite_each_other(self):
+		m = self.mapper()
+		events = self.feed(
+			m,
+			[
+				ev("Execution", "exec", 1, "ACTIVE"),
+				ev("Execution", "exec2", 2, "READY"),
+				ev("PartCount", "pc", 3, "100"),
+				ev("PartCount", "pc2", 4, "50"),
+				ev("PartCount", "pc", 5, "101"),
+			],
+		)
+		self.assertEqual(self.states(events), ["Running"])
+		self.assertEqual([e["value"] for e in events if e["type"] == "Count"], [100, 150, 151])
+		self.assertEqual(self.states(self.feed(m, [ev("Execution", "exec", 6, "READY")])), ["Idle"])
+
+	def test_non_finite_scale_is_refused_and_overflow_dropped(self):
+		for scale in ("nan", "inf", float("inf")):
+			with self.assertRaises(mapping.MappingError):
+				mapping.item_rules([{"match": "load", "scale": scale}])
+		m = self.mapper(items=mapping.item_rules([{"match": "load", "scale": 1e308}]))
+		self.assertEqual(
+			self.feed(m, [("Samples", "Load", {"dataItemId": "load", "sequence": 1}, "1e10")]), []
+		)
+
+	def test_recovery_snapshot_resends_state_with_its_own_id_and_time(self):
+		m = self.mapper()
+		items = [ev("Execution", "exec", 3, "ACTIVE")]
+		first = m.snapshot(observations(items), marker=10, at="2026-12-03T12:00:00Z")
+		again = m.snapshot(observations(items), marker=10, at="2026-12-03T12:00:00Z")
+		later = m.snapshot(observations(items), marker=40, at="2026-12-03T13:00:00Z")
+		self.assertEqual(self.states(later), ["Running"])
+		self.assertEqual(first[0]["id"], again[0]["id"])
+		self.assertNotEqual(first[0]["id"], later[0]["id"])
+		self.assertEqual(later[0]["timestamp"], "2026-12-03T13:00:00Z")
+
 	def test_priming_snapshot_sends_nothing_but_remembers(self):
 		m = self.mapper()
 		primed = m.snapshot(observations([ev("Execution", "exec", 1, "ACTIVE")]), emit=False)
@@ -495,6 +540,22 @@ class PollerTests(unittest.TestCase):
 			self.assertTrue(result.fresh)
 			self.assertEqual([e["state"] for e in result.events], ["Running"])
 
+	def test_resume_keeps_checkpoint_when_agent_is_unreachable(self):
+		with tempfile.TemporaryDirectory() as folder:
+			path = os.path.join(folder, "state.json")
+			Checkpoint(path).save(INSTANCE, 20)
+			down = urllib.error.URLError("connection refused")
+			poller, _ = self.poller({"probe": devices_doc(), "current": down}, checkpoint=Checkpoint(path))
+			with self.assertRaises(AgentError):
+				poller.start()
+			self.assertEqual(Checkpoint(path).next_sequence, 20)
+
+	def test_checkpoint_folder_is_created(self):
+		with tempfile.TemporaryDirectory() as folder:
+			path = os.path.join(folder, "new", "state.json")
+			Checkpoint(path).save(INSTANCE, 5)
+			self.assertEqual(Checkpoint(path).next_sequence, 5)
+
 
 class ConfigTests(unittest.TestCase):
 	def test_secrets_and_unknown_keys_are_refused(self):
@@ -508,6 +569,17 @@ class ConfigTests(unittest.TestCase):
 			config.from_dict({"agent": "http://a", "warnings": "loud"})
 		with self.assertRaisesRegex(mapping.MappingError, "as must be"):
 			config.from_dict({"agent": "http://a", "items": [{"match": "x", "as": "write"}]})
+
+	def test_bad_numbers_and_checkpoint_are_configuration_errors(self):
+		with self.assertRaisesRegex(mapping.MappingError, "timeout"):
+			config.from_dict({"agent": "http://a", "timeout": None})
+		with self.assertRaisesRegex(mapping.MappingError, "count"):
+			config.from_dict({"agent": "http://a", "count": "abc"})
+		with tempfile.TemporaryDirectory() as folder:
+			path = os.path.join(folder, "state.json")
+			Path(path).write_text("{not json", encoding="utf-8")
+			with self.assertRaisesRegex(mapping.MappingError, "checkpoint"):
+				config.from_dict({"agent": "http://a"}, checkpoint=path)
 
 	def test_example_configuration_loads(self):
 		example = Path(__file__).resolve().parents[1] / "examples" / "mtconnect.json"

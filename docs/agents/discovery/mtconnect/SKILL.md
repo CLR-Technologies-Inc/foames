@@ -54,10 +54,10 @@ Use before writing the configuration for the [MTConnect bridge](../../../../brid
 | # | Purpose | Method | Path and query | Settles |
 | --- | --- | --- | --- | --- |
 | 1 | Record FoaMES's mode | MCP / desk | `foames_get_write_mode` | FoaMES state |
-| 2 | Devices, data items, buffer size | GET | `/probe` (or the bridge's `probe`) | Device names and uuids, data item types and subTypes, `bufferSize` in the header |
-| 3 | Current values | GET | `/current` (or the bridge's `current`) | Execution and mode values in use, part counter values, active conditions and native codes |
-| 4 | A short window of changes | GET | `/sample?from=<nextSequence from step 3 minus 200>&count=200` | Observation rate, how often counts and states change |
-| 5 | The draft configuration | bridge | `run --dry-run --once` | The events FoaMES would receive |
+| 2 | Devices, data items, buffer size | GET | `/probe` (the bridge's `probe` sends just this, under the configured `device` path if one is set) | Device names and uuids, data item types and subTypes, `bufferSize` in the header |
+| 3 | Current values | GET | `/current` (the bridge's `current` sends `/probe` then `/current`, under the configured `device` path if one is set) | Execution and mode values in use, part counter values, active conditions and native codes |
+| 4 | A short window of changes | GET | `/sample?from=<the later of firstSequence and nextSequence minus 5, both from step 3>&count=5` (a larger `count` only when the operator writes and approves the new limit, as the baseline says); if the agent answers OUT_OF_RANGE the buffer moved on, so read step 3 again and recompute | Observation rate, how often counts and states change |
+| 5 | The draft configuration | bridge | `run --dry-run --once`, which sends `/probe` then `/current` (or `/current?at=` when a checkpoint exists), under the configured `device` path if one is set | The events FoaMES would receive |
 
 Run step 4 at most a few times, never in a loop. The agent serves every client from the same buffer, so heavy reads slow the dashboards already using it.
 

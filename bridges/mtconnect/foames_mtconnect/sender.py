@@ -152,7 +152,7 @@ class WebhookSender:
 		return result
 
 	def _post(self, batch: list[dict]) -> dict:
-		body = json.dumps({"events": batch}, separators=(",", ":"), default=str).encode()
+		body = json.dumps({"events": batch}, separators=(",", ":"), default=str, allow_nan=False).encode()
 		attempt = 0
 		while True:
 			timestamp = str(int(self._clock()))

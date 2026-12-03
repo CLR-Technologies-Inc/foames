@@ -28,7 +28,7 @@ The bridge runs outside the Frappe app, on any computer that can reach both the 
    ```
 
    `probe` lists each device, the FoaMES machine it maps to, and what is done with each data item (`state`, `count`, `alarm / message`, a configured item, or `-` for nothing). `current` prints the events the machine's current values would make.
-5. **Run it** under a supervisor (systemd, Supervisor, a Windows service wrapper) so it restarts:
+5. **Run it** under a supervisor (systemd, Supervisor, a Windows service wrapper) so it restarts. The checkpoint file's folder must be writable by the service user; the bridge creates the folder when it can, but under `/var/lib` that needs root, so create it first (for example `sudo install -d -o foames -g foames /var/lib/foames`) or point `--checkpoint` at a folder the service user already owns:
 
    ```bash
    python -m foames_mtconnect run --config mtconnect.json --checkpoint /var/lib/foames/mtconnect-state.json \

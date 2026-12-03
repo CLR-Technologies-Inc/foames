@@ -50,17 +50,21 @@ class Checkpoint:
 		self.instance_id: str | None = None
 		self.next_sequence: int | None = None
 		if path and os.path.exists(path):
-			with open(path, encoding="utf-8") as f:
-				data = json.load(f)
-			self.instance_id = str(data.get("instance_id") or "") or None
-			sequence = data.get("next_sequence")
-			self.next_sequence = int(sequence) if sequence is not None else None
+			try:
+				with open(path, encoding="utf-8") as f:
+					data = json.load(f)
+				self.instance_id = str(data.get("instance_id") or "") or None
+				sequence = data.get("next_sequence")
+				self.next_sequence = int(sequence) if sequence is not None else None
+			except (AttributeError, TypeError, ValueError) as e:
+				raise ValueError(f"checkpoint {path} is not valid: {e}") from e
 
 	def save(self, instance_id: str, next_sequence: int) -> None:
 		self.instance_id, self.next_sequence = instance_id, next_sequence
 		if not self.path:
 			return
 		folder = os.path.dirname(os.path.abspath(self.path))
+		os.makedirs(folder, exist_ok=True)
 		fd, tmp = tempfile.mkstemp(dir=folder, prefix=".mtconnect-checkpoint-")
 		with os.fdopen(fd, "w", encoding="utf-8") as f:
 			json.dump({"instance_id": instance_id, "next_sequence": next_sequence}, f)
@@ -137,6 +141,8 @@ class Poller:
 			try:
 				header, observations = self.client.current(self.devices, at=self.checkpoint.next_sequence - 1)
 			except AgentError as e:
+				if e.code not in ("OUT_OF_RANGE", "INVALID_REQUEST"):
+					raise  # the agent is unreachable: keep the checkpoint and try again later
 				return self._fresh(f"cannot resume from the checkpoint ({e})")
 			if header.instance_id != self.checkpoint.instance_id:
 				return self._fresh("the agent restarted since the checkpoint (new instance id)")
@@ -162,7 +168,9 @@ class Poller:
 			mapper.instance = header.instance_id
 		events: list[dict] = []
 		for device, group in self._by_device(observations).items():
-			events += self.mappers[device].snapshot(group)
+			events += self.mappers[device].snapshot(
+				group, marker=header.next_sequence, at=header.creation_time
+			)
 		self.next_sequence = header.next_sequence
 		return PassResult(events=events, fresh=True, gap=gap)
 

@@ -21,12 +21,15 @@ One `DeviceMapper` per MTConnect device keeps what it has seen and emits:
 - **State** from Availability, EmergencyStop, ControllerMode and Execution together:
   UNAVAILABLE availability is Unknown, a triggered emergency stop is Down, ACTIVE execution is
   Running, a manual or edit controller mode is Setup, and every other execution value is Idle.
-  A site can override any execution value with `execution_states` (for example FEED_HOLD as Down).
+  A site can override any execution value with `execution_states` (for example FEED_HOLD as Down);
+  a value that is neither listed nor overridden is Unknown. On a machine with several paths (one
+  Execution per path) the machine is Running while any path is ACTIVE.
   A State event is sent only when the derived state changes.
 - **Count** from PartCount: subType GOOD is the `good` counter, BAD (and FAILED) is `scrap`, and
   ALL (or no subType) is `good` unless the device also reports a GOOD count, when it becomes
   `total`. TARGET, REMAINING and other subTypes are not production and are left out. The value is
-  the machine's running total; FoaMES works out the deltas and treats a reset as zero.
+  the machine's running total; FoaMES works out the deltas and treats a reset as zero. Several
+  counters of one kind (one per path) are added together, so the paths do not overwrite each other.
 - **Alarm** when a Condition becomes Fault (once per data item and native code, until it is
   Normal again), and **Message** for a Warning (unless `warnings` is "ignore") and for MESSAGE
   events. When the last fault on a device clears, the current state is sent again, because
@@ -93,6 +96,8 @@ def item_rules(raw) -> list[ItemRule]:
 			raise MappingError(f"items entry {entry['match']!r}: as must be measurement or count")
 		try:
 			scale = float(entry.get("scale", 1))
+			if not math.isfinite(scale):
+				raise ValueError(scale)
 		except (TypeError, ValueError):
 			raise MappingError(f"items entry {entry['match']!r}: scale must be a number") from None
 		rules.append(ItemRule(str(entry["match"]), kind, str(entry.get("name") or entry["match"]), scale))
@@ -142,30 +147,39 @@ class DeviceMapper:
 			device
 			and any(i.type == "PART_COUNT" and i.sub_type.upper() == "GOOD" for i in device.items.values())
 		)
-		self.values: dict[str, str] = {}
+		# type -> data item id -> last value, so several paths or counters do not overwrite each other
+		self.values: dict[str, dict[str, str]] = {}
+		self.counts: dict[str, dict[str, float]] = {}
 		self.faults: dict[tuple[str, str], int] = {}
 		self.sent_state: str | None = None
 
 	# -- state ---------------------------------------------------------------------------------
 
-	def derive_state(self) -> str | None:
-		availability = self.values.get("AVAILABILITY")
-		execution = self.values.get("EXECUTION")
-		if availability == "UNAVAILABLE":
-			return "Unknown"
-		if self.values.get("EMERGENCY_STOP") == "TRIGGERED":
-			return "Down"
-		if execution is None:
-			return None  # nothing yet says whether it is cutting
-		if execution == "UNAVAILABLE":
-			return "Unknown"
-		if execution == "ACTIVE":
-			return self.execution_states.get("ACTIVE", "Running")
-		if self.values.get("CONTROLLER_MODE") in self.setup_modes:
-			return "Setup"
-		return self.execution_states.get(execution, "Unknown")
+	def _seen(self, item_type: str) -> list[str]:
+		return list(self.values.get(item_type, {}).values())
 
-	def _state_event(self, obs: Observation, *, force: bool = False) -> list[dict]:
+	def derive_state(self) -> str | None:
+		availability = self._seen("AVAILABILITY")
+		if availability and all(v == "UNAVAILABLE" for v in availability):
+			return "Unknown"
+		if "TRIGGERED" in self._seen("EMERGENCY_STOP"):
+			return "Down"
+		execution = [v for v in self._seen("EXECUTION") if v != "UNAVAILABLE"]
+		if not self._seen("EXECUTION"):
+			return None  # nothing yet says whether it is cutting
+		if not execution:
+			return "Unknown"
+		if "ACTIVE" in execution:
+			return self.execution_states.get("ACTIVE", "Running")
+		if any(mode in self.setup_modes for mode in self._seen("CONTROLLER_MODE")):
+			return "Setup"
+		mapped = {self.execution_states.get(v, "Unknown") for v in execution}
+		# Paths that disagree: the one that most needs attention wins.
+		return next(s for s in ("Down", "Setup", "Running", "Idle", "Unknown") if s in mapped)
+
+	def _state_event(
+		self, obs: Observation, *, force: bool = False, kind: str = "state", timestamp: str = ""
+	) -> list[dict]:
 		state = self.derive_state()
 		if state is None or (state == self.sent_state and not force):
 			return []
@@ -173,7 +187,10 @@ class DeviceMapper:
 			# FoaMES holds the machine Down from the alarm; the state is sent when the faults clear.
 			return []
 		self.sent_state = state
-		return [self._event(obs, "state", {"type": "State", "state": state})]
+		event = self._event(obs, kind, {"type": "State", "state": state})
+		if timestamp:
+			event["timestamp"] = timestamp
+		return [event]
 
 	# -- events --------------------------------------------------------------------------------
 
@@ -200,7 +217,7 @@ class DeviceMapper:
 			return self._condition(obs)
 		item_type = obs.type.upper()
 		if item_type in STATE_TYPES:
-			self.values[item_type] = obs.value.strip().upper()
+			self.values.setdefault(item_type, {})[obs.data_item_id] = obs.value.strip().upper()
 			return self._state_event(obs) if emit_state else []
 		if item_type == "PART_COUNT":
 			events += self._part_count(obs)
@@ -213,6 +230,8 @@ class DeviceMapper:
 				if value is None:
 					continue
 				value *= rule.scale
+				if not math.isfinite(value):
+					continue
 				if rule.kind == "count":
 					fields = {"type": "Count", "counter": rule.name, "value": value}
 				else:
@@ -221,11 +240,18 @@ class DeviceMapper:
 				break
 		return events
 
-	def snapshot(self, observations: list[Observation], *, emit: bool = True) -> list[dict]:
-		"""The events for a `current` snapshot: one State event (stamped with the latest state
-		observation), then counts and messages, then the active faults as alarms, so the alarms
-		are what FoaMES sees last. With emit False the snapshot only primes the mapper (used when
-		resuming from a checkpoint, where the samples after it carry the events)."""
+	def snapshot(
+		self, observations: list[Observation], *, emit: bool = True, marker: int | None = None, at: str = ""
+	) -> list[dict]:
+		"""The events for a `current` snapshot: one State event, then counts and messages, then
+		the active faults as alarms, so the alarms are what FoaMES sees last. With emit False the
+		snapshot only primes the mapper (used when resuming from a checkpoint, where the samples
+		after it carry the events).
+
+		The State event always goes out (a fault may have cleared while the bridge could not read)
+		and is stamped with the snapshot's time `at`, not the older observation's, so it can close
+		downtime that an alarm opened in the meantime. Its id includes `marker` (the snapshot's
+		next sequence): a retry of the same snapshot is a duplicate, a later snapshot is not."""
 		conditions = [o for o in observations if o.category == "CONDITION"]
 		others = [o for o in observations if o.category != "CONDITION"]
 		events: list[dict] = []
@@ -236,7 +262,9 @@ class DeviceMapper:
 		state: list[dict] = []
 		if latest:
 			if emit:
-				state = self._state_event(max(latest, key=lambda o: o.sequence))
+				kind = "state" if marker is None else f"state@{marker}"
+				newest = max(latest, key=lambda o: o.sequence)
+				state = self._state_event(newest, force=True, kind=kind, timestamp=at)
 			else:
 				self.sent_state = self.derive_state()
 		for obs in conditions:
@@ -259,7 +287,10 @@ class DeviceMapper:
 			counter = "total" if self.reports_good else "good"
 		else:
 			return []
-		return [self._event(obs, f"count:{counter}", {"type": "Count", "counter": counter, "value": value})]
+		per_item = self.counts.setdefault(counter, {})
+		per_item[obs.data_item_id] = value
+		total = sum(per_item.values())
+		return [self._event(obs, f"count:{counter}", {"type": "Count", "counter": counter, "value": total})]
 
 	def _condition(self, obs: Observation) -> list[dict]:
 		level = obs.element
