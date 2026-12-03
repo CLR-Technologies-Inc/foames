@@ -121,7 +121,7 @@ class Client:
 				status = resp.status
 		except urllib.error.HTTPError as e:
 			return False, e.code, (time.perf_counter() - start) * 1000, None
-		except (urllib.error.URLError, TimeoutError, OSError):
+		except OSError:  # URLError and TimeoutError are both OSError
 			return False, 0, (time.perf_counter() - start) * 1000, None
 		ms = (time.perf_counter() - start) * 1000
 		try:
