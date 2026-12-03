@@ -219,6 +219,27 @@
       "vendor": "DEXPI",
       "url": "https://dexpi.org/specifications/",
       "mode": "fetch"
+    },
+    {
+      "id": "mtconnect-terms-of-use",
+      "vendor": "MTConnect Institute",
+      "url": "https://www.mtconnect.org/terms-of-use",
+      "mode": "manual",
+      "reason": "Rendered by JavaScript; a plain fetch returns only the site shell"
+    },
+    {
+      "id": "mtconnect-standard-terms-of-use",
+      "vendor": "MTConnect Institute",
+      "url": "https://www.mtconnect.org/standard-terms-of-use",
+      "mode": "manual",
+      "reason": "Rendered by JavaScript; a plain fetch returns only the site shell"
+    },
+    {
+      "id": "mtconnect-ip-policy",
+      "vendor": "MTConnect Institute",
+      "url": "https://docs.mtconnect.org/MTConnect+Institute+IP+Policy_2018_06_21.pdf",
+      "mode": "fetch",
+      "binary": true
     }
   ]
 }

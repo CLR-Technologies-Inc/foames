@@ -1,0 +1,2 @@
+A read-only MTConnect bridge (`bridges/mtconnect`) reads CNC machine tools through an MTConnect agent and posts their execution state, part counts, alarms and chosen samples to FoaMES as machine events, following the agent's buffer by sequence number with a checkpoint so restarts neither lose nor repeat events.
+A discovery skill and a vendor guide (`docs/vendors/mtconnect/`) cover setting it up, and the vendor interoperability page records the MTConnect terms.

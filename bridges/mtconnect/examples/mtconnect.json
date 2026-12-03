@@ -1,0 +1,15 @@
+{
+  "agent": "http://10.0.7.20:5000",
+  "machines": {
+    "VMC-1": "mill-1",
+    "Lathe-2": "lathe-2"
+  },
+  "execution_states": {"FEED_HOLD": "Idle"},
+  "warnings": "message",
+  "items": [
+    {"match": "Sload", "as": "measurement", "name": "spindle_load"},
+    {"match": "SPINDLE_SPEED", "as": "measurement", "name": "spindle_speed"}
+  ],
+  "count": 1000,
+  "timeout": 10
+}

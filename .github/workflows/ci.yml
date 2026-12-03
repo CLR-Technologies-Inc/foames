@@ -56,6 +56,9 @@ jobs:
       - name: BMS gateway
         working-directory: bridges/bms
         run: python -m unittest discover -s tests -v
+      - name: MTConnect bridge
+        working-directory: bridges/mtconnect
+        run: python -m unittest discover -s tests -v
 
   agent-skills:
     runs-on: ubuntu-latest
