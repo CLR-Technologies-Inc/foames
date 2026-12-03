@@ -14,8 +14,10 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-# Dependabot version updates. Security updates are switched on in the repository settings
-# and cover the same manifests. Minor and patch bumps are grouped to keep the PR count low.
+# Dependabot version updates, run monthly. Security updates are switched on in the
+# repository settings and cover the same manifests. Updates are grouped per
+# ecosystem and each ecosystem caps its open pull requests, so a monthly run
+# produces a handful of PRs, not a flood.
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 version: 2
@@ -28,7 +30,8 @@ updates:
       - "/bridges/historian"
       - "/benchmarks"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    open-pull-requests-limit: 5
     groups:
       python-minor-and-patch:
         update-types: ["minor", "patch"]
@@ -39,19 +42,28 @@ updates:
       - "/docker"
       - "/benchmarks/sandbox"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    groups:
+      docker-images:
+        patterns: ["*"]
 
   # Images named in the dev bench's compose file (MariaDB, Redis).
   - package-ecosystem: "docker-compose"
     directory: "/docker"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    open-pull-requests-limit: 3
+    groups:
+      compose-images:
+        patterns: ["*"]
 
   # Actions used by the workflows in .github/workflows.
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    open-pull-requests-limit: 3
     groups:
       github-actions:
         patterns: ["*"]
