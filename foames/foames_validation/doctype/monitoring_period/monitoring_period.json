@@ -1,0 +1,401 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-03 22:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "title",
+  "protocol",
+  "machine",
+  "process_name",
+  "cb_head",
+  "status",
+  "owner_user",
+  "start_date",
+  "end_date",
+  "sb_plan",
+  "basis",
+  "fixed_count",
+  "lot_size",
+  "inspection_level",
+  "reliability",
+  "confidence",
+  "cb_plan",
+  "acceptance_number",
+  "sample_target",
+  "basis_note",
+  "sb_source",
+  "source",
+  "measurement",
+  "limits",
+  "lower_limit",
+  "upper_limit",
+  "min_ppk",
+  "samples",
+  "sb_progress",
+  "sampled_count",
+  "failure_count",
+  "progress",
+  "cb_progress",
+  "capability_summary",
+  "open_items",
+  "evaluated_on",
+  "sb_close",
+  "conclusion",
+  "reviewed_by",
+  "outcome",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "MP-.YYYY.-",
+   "default": "MP-.YYYY.-",
+   "hidden": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "protocol",
+   "fieldtype": "Link",
+   "label": "Protocol",
+   "options": "Validation Protocol",
+   "description": "The PQ, PPQ or CPV protocol this period follows"
+  },
+  {
+   "fieldname": "machine",
+   "fieldtype": "Link",
+   "label": "Machine",
+   "options": "Machine",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "process_name",
+   "fieldtype": "Data",
+   "label": "Process"
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Planned\nIn Progress\nTarget Met\nFailed\nEnded Short",
+   "default": "Planned",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "owner_user",
+   "fieldtype": "Link",
+   "label": "Owner",
+   "options": "User"
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Start",
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "End",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sb_plan",
+   "fieldtype": "Section Break",
+   "label": "Sampling Plan"
+  },
+  {
+   "fieldname": "basis",
+   "fieldtype": "Select",
+   "label": "Basis",
+   "options": "Fixed Count\nISO 2859-1\nSuccess Run\nDuration",
+   "default": "Fixed Count",
+   "reqd": 1
+  },
+  {
+   "fieldname": "fixed_count",
+   "fieldtype": "Int",
+   "label": "Sample Count",
+   "depends_on": "eval:doc.basis=='Fixed Count'"
+  },
+  {
+   "fieldname": "lot_size",
+   "fieldtype": "Int",
+   "label": "Lot Size",
+   "depends_on": "eval:doc.basis=='ISO 2859-1'",
+   "description": "The quantity produced in the period"
+  },
+  {
+   "fieldname": "inspection_level",
+   "fieldtype": "Select",
+   "label": "Inspection Level",
+   "options": "II\nI\nIII\nS-1\nS-2\nS-3\nS-4",
+   "default": "II",
+   "depends_on": "eval:doc.basis=='ISO 2859-1'"
+  },
+  {
+   "fieldname": "reliability",
+   "fieldtype": "Float",
+   "label": "Reliability",
+   "depends_on": "eval:doc.basis=='Success Run'",
+   "description": "For example 0.95"
+  },
+  {
+   "fieldname": "confidence",
+   "fieldtype": "Float",
+   "label": "Confidence",
+   "depends_on": "eval:doc.basis=='Success Run'",
+   "description": "For example 0.95"
+  },
+  {
+   "fieldname": "cb_plan",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "acceptance_number",
+   "fieldtype": "Int",
+   "label": "Acceptance Number",
+   "default": "0",
+   "depends_on": "eval:doc.basis!='Success Run'",
+   "description": "Failures allowed; for ISO 2859-1 read it from the standard's master table for your AQL"
+  },
+  {
+   "fieldname": "sample_target",
+   "fieldtype": "Int",
+   "label": "Sample Target",
+   "read_only": 1
+  },
+  {
+   "fieldname": "basis_note",
+   "fieldtype": "Small Text",
+   "label": "Basis Rationale",
+   "description": "Why this basis and these numbers"
+  },
+  {
+   "fieldname": "sb_source",
+   "fieldtype": "Section Break",
+   "label": "Samples"
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "Manual Samples\nMachine Data",
+   "default": "Manual Samples"
+  },
+  {
+   "fieldname": "measurement",
+   "fieldtype": "Data",
+   "label": "Measurement",
+   "depends_on": "eval:doc.source=='Machine Data'",
+   "description": "A Measurement event name on the Machine; each reading is a sample, a reading outside the limits a failure"
+  },
+  {
+   "fieldname": "limits",
+   "fieldtype": "Select",
+   "label": "Limits",
+   "options": "Lower and Upper\nLower Only\nUpper Only",
+   "default": "Lower and Upper",
+   "depends_on": "eval:doc.source=='Machine Data'"
+  },
+  {
+   "fieldname": "lower_limit",
+   "fieldtype": "Float",
+   "label": "Lower Limit",
+   "depends_on": "eval:doc.source=='Machine Data' && doc.limits!='Upper Only'"
+  },
+  {
+   "fieldname": "upper_limit",
+   "fieldtype": "Float",
+   "label": "Upper Limit",
+   "depends_on": "eval:doc.source=='Machine Data' && doc.limits!='Lower Only'"
+  },
+  {
+   "fieldname": "min_ppk",
+   "fieldtype": "Float",
+   "label": "Minimum Ppk",
+   "depends_on": "eval:doc.source=='Machine Data'",
+   "description": "Optional: the readings' Ppk must reach this too"
+  },
+  {
+   "fieldname": "samples",
+   "fieldtype": "Table",
+   "label": "Samples",
+   "options": "Monitoring Sample",
+   "depends_on": "eval:doc.source=='Manual Samples'"
+  },
+  {
+   "fieldname": "sb_progress",
+   "fieldtype": "Section Break",
+   "label": "Progress"
+  },
+  {
+   "fieldname": "sampled_count",
+   "fieldtype": "Int",
+   "label": "Sampled",
+   "read_only": 1
+  },
+  {
+   "fieldname": "failure_count",
+   "fieldtype": "Int",
+   "label": "Failures",
+   "read_only": 1
+  },
+  {
+   "fieldname": "progress",
+   "fieldtype": "Percent",
+   "label": "Progress",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_progress",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "capability_summary",
+   "fieldtype": "Small Text",
+   "label": "Capability",
+   "read_only": 1
+  },
+  {
+   "fieldname": "open_items",
+   "fieldtype": "Small Text",
+   "label": "Open Items",
+   "read_only": 1
+  },
+  {
+   "fieldname": "evaluated_on",
+   "fieldtype": "Datetime",
+   "label": "Evaluated On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_close",
+   "fieldtype": "Section Break",
+   "label": "Conclusion"
+  },
+  {
+   "fieldname": "conclusion",
+   "fieldtype": "Small Text",
+   "label": "Conclusion"
+  },
+  {
+   "fieldname": "reviewed_by",
+   "fieldtype": "Link",
+   "label": "Reviewed By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "outcome",
+   "fieldtype": "Data",
+   "label": "Outcome",
+   "read_only": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "Monitoring Period",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Validation",
+ "name": "Monitoring Period",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "is_submittable": 1,
+ "autoname": "naming_series:",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "machine,status",
+ "description": "A planned monitoring window after qualification, with a sample target from a published basis"
+}

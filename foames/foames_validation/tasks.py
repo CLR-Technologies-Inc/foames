@@ -27,3 +27,19 @@ def check_requalification(today=None) -> list[str]:
 	if not frappe.db.table_exists("Validation Execution"):
 		return []
 	return raise_suggestions(findings(qualification_rows(today=today)), agent="foames-validation")
+
+
+def check_monitoring_periods(today=None) -> list[str]:
+	"""Scheduled daily: re-evaluate open monitoring periods and raise suggestions for those that
+	failed, ended short of their sample target, or reached it and wait for review."""
+	from frappe.utils import getdate, nowdate
+
+	from foames.foames_mes.doctype.agent_suggestion.agent_suggestion import raise_suggestions
+	from foames.foames_validation.doctype.monitoring_period.monitoring_period import refresh_open_periods
+	from foames.foames_validation.monitoring import findings
+
+	if not frappe.db.table_exists("Monitoring Period"):
+		return []
+	return raise_suggestions(
+		findings(refresh_open_periods(), getdate(today or nowdate())), agent="foames-validation"
+	)
