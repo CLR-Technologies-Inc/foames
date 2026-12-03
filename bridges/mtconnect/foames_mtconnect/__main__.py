@@ -140,6 +140,8 @@ def _run(args, poller, env, sender, out, sleep, passes) -> int:
 					rejected = [r for r in answer["rejected"] if r.get("reason") != "duplicate event id"]
 					for r in rejected[:20]:
 						log.warning("FoaMES rejected an event: %s", r.get("reason"))
+					if len(rejected) > 20:
+						log.warning("FoaMES rejected %d more events in this batch", len(rejected) - 20)
 					log.info("posted %d events, %d accepted", len(result.events), len(answer["accepted"]))
 		except SendError as e:
 			# Keep the events and try them again; the checkpoint has not moved past them.
