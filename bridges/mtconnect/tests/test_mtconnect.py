@@ -385,6 +385,16 @@ class MapperTests(unittest.TestCase):
 		self.assertEqual([e["value"] for e in events if e["type"] == "Count"], [100, 150, 151])
 		self.assertEqual(self.states(self.feed(m, [ev("Execution", "exec", 6, "READY")])), ["Idle"])
 
+	def test_snapshot_sends_one_complete_total_per_counter(self):
+		items = [
+			ev("PartCount", "pc", 3, "100"),
+			ev("PartCount", "pc2", 4, "50"),
+			ev("PartCount", "bad", 5, "7", subType="BAD"),
+		]
+		for kwargs in ({}, {"marker": 10, "at": "2026-12-03T12:00:00Z"}):
+			counts = [e for e in self.mapper().snapshot(observations(items), **kwargs) if e["type"] == "Count"]
+			self.assertEqual([(e["counter"], e["value"]) for e in counts], [("good", 150), ("scrap", 7)])
+
 	def test_non_finite_scale_is_refused_and_overflow_dropped(self):
 		for scale in ("nan", "inf", float("inf")):
 			with self.assertRaises(mapping.MappingError):

@@ -264,6 +264,12 @@ class DeviceMapper:
 		for obs in others:
 			produced = self.observe(obs, emit_state=False)
 			events += produced if emit else []
+		# A counter summed across paths gets one reading, the complete total: a partial sum
+		# (path 1 alone) would make the full sum look like new production.
+		last_count = {e["counter"]: i for i, e in enumerate(events) if e.get("type") == "Count"}
+		events = [
+			e for i, e in enumerate(events) if e.get("type") != "Count" or last_count[e["counter"]] == i
+		]
 		latest = [o for o in others if o.type.upper() in STATE_TYPES]
 		state: list[dict] = []
 		if latest:
