@@ -523,7 +523,8 @@ class PollerTests(unittest.TestCase):
 	def counts(events):
 		return [e["value"] for e in events if e["type"] == "Count"]
 
-	def late_path_answers(self):
+	@staticmethod
+	def late_path_answers():
 		return {
 			"probe": devices_doc(),
 			"current": streams_doc(
