@@ -519,6 +519,55 @@ class PollerTests(unittest.TestCase):
 		self.assertIn("no longer in the agent's buffer", result.gap)
 		self.assertEqual(poller.next_sequence, 51)
 
+	@staticmethod
+	def counts(events):
+		return [e["value"] for e in events if e["type"] == "Count"]
+
+	def late_path_answers(self):
+		return {
+			"probe": devices_doc(),
+			"current": streams_doc(
+				[ev("PartCount", "pc", 3, "100"), ev("PartCount", "pc2", 4, "UNAVAILABLE")],
+				next_seq=5,
+				last=4,
+			),
+			"sample": streams_doc(
+				[ev("PartCount", "pc2", 5, "50"), ev("PartCount", "pc2", 6, "51")], next_seq=7, last=6
+			),
+		}
+
+	def test_counter_totals_carry_over_a_buffer_gap(self):
+		answers = self.late_path_answers()
+		poller, _ = self.poller(answers)
+		self.assertEqual(self.counts(poller.start().events), [100])
+		self.assertEqual(self.counts(poller.poll().events), [100, 101])
+		answers["sample"] = streams_doc([], first=300, next_seq=400, last=399)
+		answers["current"] = streams_doc(
+			[ev("PartCount", "pc", 398, "100"), ev("PartCount", "pc2", 399, "52")], next_seq=400, last=399
+		)
+		result = poller.poll()
+		self.assertTrue(result.gap)
+		self.assertEqual(self.counts(result.events), [102])
+
+	def test_counter_totals_carry_over_a_restart(self):
+		with tempfile.TemporaryDirectory() as folder:
+			path = os.path.join(folder, "state.json")
+			poller, _ = self.poller(self.late_path_answers(), checkpoint=Checkpoint(path))
+			poller.start()
+			poller.poll()
+			poller.commit()
+			answers = {
+				"probe": devices_doc(instance="2"),
+				"current": streams_doc(
+					[ev("PartCount", "pc", 1, "100"), ev("PartCount", "pc2", 2, "52")],
+					instance="2",
+					next_seq=3,
+					last=2,
+				),
+			}
+			restarted, _ = self.poller(answers, checkpoint=Checkpoint(path))
+			self.assertEqual(self.counts(restarted.start().events), [102])
+
 	def test_new_instance_starts_fresh(self):
 		answers = {
 			"probe": devices_doc(instance="2"),
@@ -565,7 +614,8 @@ class PollerTests(unittest.TestCase):
 			self.assertEqual([e["state"] for e in events], ["Idle"])
 			poller.commit()
 			with open(path) as f:
-				self.assertEqual(json.load(f), {"instance_id": INSTANCE, "next_sequence": 25})
+				saved = json.load(f)
+			self.assertEqual((saved["instance_id"], saved["next_sequence"]), (INSTANCE, 25))
 
 	def test_resume_after_agent_restart_starts_fresh(self):
 		with tempfile.TemporaryDirectory() as folder:

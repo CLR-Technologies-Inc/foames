@@ -150,9 +150,10 @@ class DeviceMapper:
 		# type -> data item id -> last value, so several paths or counters do not overwrite each other
 		self.values: dict[str, dict[str, str]] = {}
 		self.counts: dict[str, dict[str, float]] = {}
-		# A path whose counter first reports after the first snapshot joins the sum at its own
-		# total; the offset keeps that existing total from reading as new production.
-		self.count_offsets: dict[str, float] = {}
+		# The total sent per counter. Each item adds only its own increase, so a path that first
+		# reports after the first snapshot, or a reset, adds no production. Until the first
+		# snapshot (or a restored state) an item joins with its whole value, as the baseline.
+		self.count_totals: dict[str, float] = {}
 		self.counts_primed = False
 		self.faults: dict[tuple[str, str], int] = {}
 		self.sent_state: str | None = None
@@ -305,11 +306,26 @@ class DeviceMapper:
 		else:
 			return []
 		per_item = self.counts.setdefault(counter, {})
-		if self.counts_primed and obs.data_item_id not in per_item:
-			self.count_offsets[counter] = self.count_offsets.get(counter, 0.0) + value
+		previous = per_item.get(obs.data_item_id)
+		if previous is None:
+			added = 0.0 if self.counts_primed else value
+		else:
+			added = max(value - previous, 0.0)
 		per_item[obs.data_item_id] = value
-		total = sum(per_item.values()) - self.count_offsets.get(counter, 0.0)
+		total = self.count_totals[counter] = self.count_totals.get(counter, 0.0) + added
 		return [self._event(obs, f"count:{counter}", {"type": "Count", "counter": counter, "value": total})]
+
+	def count_state(self) -> dict:
+		"""What the checkpoint keeps so a new mapper carries the counters on without a jump."""
+		return {"totals": dict(self.count_totals), "items": {c: dict(v) for c, v in self.counts.items()}}
+
+	def restore_counts(self, state: dict) -> None:
+		self.count_totals = {str(c): float(v) for c, v in (state.get("totals") or {}).items()}
+		self.counts = {
+			str(c): {str(i): float(v) for i, v in items.items()}
+			for c, items in (state.get("items") or {}).items()
+		}
+		self.counts_primed = True
 
 	def _condition(self, obs: Observation) -> list[dict]:
 		level = obs.element

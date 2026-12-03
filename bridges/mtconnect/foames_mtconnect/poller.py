@@ -19,7 +19,7 @@
 A fresh start reads `probe`, then `current`, and sends that snapshot (the machines' state now,
 their part counts and any active faults). It then reads `sample` from the snapshot's
 `nextSequence` onwards. Each pass posts its events and, only once FoaMES has answered, writes the
-agent's instance id and the next sequence to the checkpoint file.
+agent's instance id, the next sequence and the part-count totals to the checkpoint file.
 
 A restart with a checkpoint from the same agent instance primes the mappers with `current?at=`
 the last sequence posted, sends nothing for it, and carries on with `sample` from the checkpoint,
@@ -43,12 +43,15 @@ log = logging.getLogger("foames_mtconnect")
 
 
 class Checkpoint:
-	"""{"instance_id", "next_sequence"} in a JSON file, written atomically; None keeps it in memory."""
+	"""{"instance_id", "next_sequence", "counts"} in a JSON file, written atomically; None keeps it
+	in memory. "counts" holds each machine's counter totals and per-item values, so a restart or a
+	fresh start after a gap carries the totals on instead of starting them again."""
 
 	def __init__(self, path: str | None):
 		self.path = path
 		self.instance_id: str | None = None
 		self.next_sequence: int | None = None
+		self.counts: dict[str, dict] = {}
 		if path and os.path.exists(path):
 			try:
 				with open(path, encoding="utf-8") as f:
@@ -56,18 +59,30 @@ class Checkpoint:
 				self.instance_id = str(data.get("instance_id") or "") or None
 				sequence = data.get("next_sequence")
 				self.next_sequence = int(sequence) if sequence is not None else None
+				self.counts = {
+					str(machine): {
+						"totals": {str(c): float(v) for c, v in state.get("totals", {}).items()},
+						"items": {
+							str(c): {str(i): float(v) for i, v in items.items()}
+							for c, items in state.get("items", {}).items()
+						},
+					}
+					for machine, state in (data.get("counts") or {}).items()
+				}
 			except (AttributeError, TypeError, ValueError) as e:
 				raise ValueError(f"checkpoint {path} is not valid: {e}") from e
 
-	def save(self, instance_id: str, next_sequence: int) -> None:
+	def save(self, instance_id: str, next_sequence: int, counts: dict[str, dict] | None = None) -> None:
 		self.instance_id, self.next_sequence = instance_id, next_sequence
+		if counts is not None:
+			self.counts = counts
 		if not self.path:
 			return
 		folder = os.path.dirname(os.path.abspath(self.path))
 		os.makedirs(folder, exist_ok=True)
 		fd, tmp = tempfile.mkstemp(dir=folder, prefix=".mtconnect-checkpoint-")
 		with os.fdopen(fd, "w", encoding="utf-8") as f:
-			json.dump({"instance_id": instance_id, "next_sequence": next_sequence}, f)
+			json.dump({"instance_id": instance_id, "next_sequence": next_sequence, "counts": self.counts}, f)
 		os.replace(tmp, self.path)
 
 
@@ -110,6 +125,7 @@ class Poller:
 	def load_devices(self) -> None:
 		"""Read the agent's probe and build a mapper for each device with a FoaMES machine."""
 		header, devices = self.client.probe()
+		counts = {**self.checkpoint.counts, **self.count_state()}
 		self.devices, self.mappers = {}, {}
 		for device in devices:
 			self.devices[device.name] = device
@@ -119,13 +135,17 @@ class Poller:
 					log.info("device %s has no FoaMES machine in the configuration; skipped", device.name)
 				self.skipped_devices.add(device.name)
 				continue
-			self.mappers[device.name] = DeviceMapper(
-				machine, device, instance=header.instance_id, **self.mapper_options
-			)
+			mapper = DeviceMapper(machine, device, instance=header.instance_id, **self.mapper_options)
+			if isinstance(counts.get(machine), dict):
+				mapper.restore_counts(counts[machine])
+			self.mappers[device.name] = mapper
 		if self.machines:
 			known = {d.name for d in devices} | {d.uuid for d in devices}
 			for key in sorted(set(self.machines) - known):
 				log.warning("configured device %s is not on the agent", key)
+
+	def count_state(self) -> dict[str, dict]:
+		return {m.machine: m.count_state() for m in self.mappers.values()}
 
 	def _by_device(self, observations) -> dict[str, list]:
 		grouped: dict[str, list] = {}
@@ -208,4 +228,4 @@ class Poller:
 	def commit(self) -> None:
 		"""Record the place reached, after FoaMES has taken the events up to it."""
 		if self.instance_id and self.next_sequence is not None:
-			self.checkpoint.save(self.instance_id, self.next_sequence)
+			self.checkpoint.save(self.instance_id, self.next_sequence, self.count_state())
