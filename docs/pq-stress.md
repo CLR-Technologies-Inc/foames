@@ -90,7 +90,7 @@ The runner needs only the Python standard library and the `foames` source tree (
 
 ## The result
 
-`--out` (default `pq-stress-result.json`) holds the profile, the overall summary (offered and
+`--out` (default `pq-stress-result.json`; a `.json` file under the working directory or the system temporary directory) holds the profile, the overall summary (offered and
 accepted events, p50/p95/p99 and maximum latency, errors, backlog, visibility lag), `first_breach`,
 every window, the definition and the dataset. With `--post-run` it also holds the Implicit
 Validation Run's name and outcome, and the runner exits 1 unless the outcome is Pass.

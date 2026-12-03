@@ -196,6 +196,14 @@ class TestRunner(unittest.TestCase):
 			"http://localhost:8000",
 		)
 
+	def test_result_file_stays_in_the_working_or_temp_directory(self):
+		inside = os.path.join(tempfile.mkdtemp(), "r.json")
+		self.assertEqual(pq_stress.check_out(inside), os.path.realpath(inside))
+		self.assertTrue(pq_stress.check_out("pq-result.json").endswith("pq-result.json"))
+		for bad in ("/etc/passwd.json", "../../outside.json", "result.txt", ""):
+			with self.assertRaises(pq_stress.Refused):
+				pq_stress.check_out(bad)
+
 	def test_smoke_run_against_a_stand_in(self):
 		server = ThreadingHTTPServer(("127.0.0.1", 0), FakeSite)
 		threading.Thread(target=server.serve_forever, daemon=True).start()

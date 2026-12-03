@@ -37,6 +37,7 @@ import argparse
 import json
 import os
 import sys
+import tempfile
 import threading
 import time
 import urllib.error
@@ -64,6 +65,20 @@ LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 
 class Refused(SystemExit):
 	pass
+
+
+def check_out(path: str) -> str:
+	"""The result file, refused unless it is a .json file under the working directory or the system
+	temporary directory, so a mistyped or generated --out cannot overwrite a file elsewhere."""
+	if not path or not path.lower().endswith(".json"):
+		raise Refused(f"--out must name a .json file, not {path!r}")
+	full = os.path.realpath(os.path.abspath(path))
+	roots = [os.path.realpath(os.getcwd()), os.path.realpath(tempfile.gettempdir())]
+	if not any(os.path.commonpath([full, root]) == root for root in roots):
+		raise Refused(f"--out must be under the working directory or {roots[1]}, not {path!r}")
+	if os.path.islink(path):
+		raise Refused(f"--out must not be a symbolic link: {path!r}")
+	return full
 
 
 def check_target(site: str, confirm_host: str, environment: str) -> str:
@@ -238,6 +253,7 @@ def parse_args(argv=None):
 def main(argv=None) -> int:
 	args = parse_args(argv)
 	base = check_target(args.site, args.confirm_host, args.environment)
+	out = check_out(args.out)
 	if args.batch < 1:
 		raise Refused("--batch must be at least 1")
 	if args.post_run and not (args.revision or "").strip():
@@ -326,7 +342,7 @@ def main(argv=None) -> int:
 		result["outcome"] = message.get("outcome") if ok else None
 		if not ok:
 			print(f"storing the run failed with HTTP {status}", file=sys.stderr)
-	with open(args.out, "w", encoding="utf-8") as fh:
+	with open(out, "w", encoding="utf-8") as fh:
 		json.dump(result, fh, indent=1, default=str)
 	s = result["summary"]
 	print(
