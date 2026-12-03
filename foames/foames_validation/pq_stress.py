@@ -37,7 +37,6 @@ import argparse
 import json
 import os
 import sys
-import tempfile
 import threading
 import time
 import urllib.error
@@ -67,17 +66,15 @@ class Refused(SystemExit):
 	pass
 
 
-def check_out(path: str) -> str:
-	"""The result file, refused unless it is a .json file under the working directory or the system
-	temporary directory, so a mistyped or generated --out cannot overwrite a file elsewhere."""
-	if not path or not path.lower().endswith(".json"):
-		raise Refused(f"--out must name a .json file, not {path!r}")
-	full = os.path.realpath(os.path.abspath(path))
-	roots = [os.path.realpath(os.getcwd()), os.path.realpath(tempfile.gettempdir())]
-	if not any(os.path.commonpath([full, root]) == root for root in roots):
-		raise Refused(f"--out must be under the working directory or {roots[1]}, not {path!r}")
-	if os.path.islink(path):
-		raise Refused(f"--out must not be a symbolic link: {path!r}")
+def check_out(name: str) -> str:
+	"""The result file: a plain .json file name, written in the working directory. A path is refused
+	so a mistyped or generated --out cannot overwrite a file elsewhere; cd to choose the folder."""
+	base = os.path.basename(name or "")
+	if base != name or not base.lower().endswith(".json") or base.startswith("."):
+		raise Refused(f"--out must be a .json file name with no folder, not {name!r}")
+	full = os.path.join(os.getcwd(), base)
+	if os.path.islink(full):
+		raise Refused(f"--out must not be a symbolic link: {name!r}")
 	return full
 
 

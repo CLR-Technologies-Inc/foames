@@ -196,11 +196,9 @@ class TestRunner(unittest.TestCase):
 			"http://localhost:8000",
 		)
 
-	def test_result_file_stays_in_the_working_or_temp_directory(self):
-		inside = os.path.join(tempfile.mkdtemp(), "r.json")
-		self.assertEqual(pq_stress.check_out(inside), os.path.realpath(inside))
-		self.assertTrue(pq_stress.check_out("pq-result.json").endswith("pq-result.json"))
-		for bad in ("/etc/passwd.json", "../../outside.json", "result.txt", ""):
+	def test_result_file_is_a_name_in_the_working_directory(self):
+		self.assertEqual(pq_stress.check_out("pq-result.json"), os.path.join(os.getcwd(), "pq-result.json"))
+		for bad in ("/etc/passwd.json", "../outside.json", "sub/r.json", "result.txt", ".json", ""):
 			with self.assertRaises(pq_stress.Refused):
 				pq_stress.check_out(bad)
 
@@ -210,7 +208,10 @@ class TestRunner(unittest.TestCase):
 		self.addCleanup(server.server_close)
 		self.addCleanup(server.shutdown)
 		port = server.server_address[1]
-		out = os.path.join(tempfile.mkdtemp(), "r.json")
+		work = tempfile.mkdtemp()
+		self.addCleanup(os.chdir, os.getcwd())
+		os.chdir(work)
+		out = os.path.join(work, "r.json")
 		env = {"FOAMES_API_KEY": "k", "FOAMES_API_SECRET": "s", "FOAMES_WEBHOOK_SECRET": SECRET}
 		with mock.patch.dict(os.environ, env):
 			code = pq_stress.main(
@@ -218,7 +219,7 @@ class TestRunner(unittest.TestCase):
 					"--site", f"http://127.0.0.1:{port}", "--confirm-host", "127.0.0.1",
 					"--profile", "smoke", "--duration", "6", "--ramp", "1", "--base-rate", "10",
 					"--users", "2", "--think", "0.2", "--observe-every", "1", "--ingest",
-					"--out", out, "--post-run", "--revision", "test-rev",
+					"--out", "r.json", "--post-run", "--revision", "test-rev",
 				]
 			)  # fmt: skip
 		with open(out) as fh:
