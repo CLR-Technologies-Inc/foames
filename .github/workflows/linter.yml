@@ -18,6 +18,10 @@ name: Linters
 
 on:
   pull_request:
+  # Also lint main after every merge. The hooks run over all files, so a file that lands on main
+  # without passing them fails every open pull request until it is fixed; this shows it at merge time.
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -31,7 +35,6 @@ jobs:
   linter:
     name: 'Frappe Linter'
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request'
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,10 +47,14 @@ jobs:
           # These run as their own jobs in the Disclosure workflow.
           SKIP: name-guard,name-guard-commit-msg,gitleaks
 
+      # Semgrep runs even when a pre-commit hook failed, so one run reports every finding instead
+      # of hiding the Semgrep results behind the first failure.
       - name: Download Semgrep rules
+        if: ${{ !cancelled() }}
         run: git clone --depth 1 https://github.com/frappe/semgrep-rules.git frappe-semgrep-rules
 
       - name: Run Semgrep rules
+        if: ${{ !cancelled() }}
         run: |
           pip install --only-binary :all: semgrep==1.185.0
           semgrep ci --config ./frappe-semgrep-rules/rules --config r/python.lang.correctness
