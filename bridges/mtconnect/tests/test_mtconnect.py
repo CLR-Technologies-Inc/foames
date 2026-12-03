@@ -569,6 +569,21 @@ class PollerTests(unittest.TestCase):
 			restarted, _ = self.poller(answers, checkpoint=Checkpoint(path))
 			self.assertEqual(self.counts(restarted.start().events), [102])
 
+	def test_counter_totals_survive_a_stop_between_post_and_checkpoint(self):
+		with tempfile.TemporaryDirectory() as folder:
+			path = os.path.join(folder, "state.json")
+			poller, _ = self.poller(self.late_path_answers(), checkpoint=Checkpoint(path))
+			self.assertEqual(self.counts(poller.start().events), [100])
+			poller.stage_counts()  # the post reaches FoaMES, then the process stops before commit
+			answers = {
+				"probe": devices_doc(),
+				"current": streams_doc(
+					[ev("PartCount", "pc", 5, "100"), ev("PartCount", "pc2", 6, "50")], next_seq=7, last=6
+				),
+			}
+			restarted, _ = self.poller(answers, checkpoint=Checkpoint(path))
+			self.assertEqual(self.counts(restarted.start().events), [100])
+
 	def test_new_instance_starts_fresh(self):
 		answers = {
 			"probe": devices_doc(instance="2"),

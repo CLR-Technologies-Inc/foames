@@ -80,13 +80,24 @@ class Checkpoint:
 		self.instance_id, self.next_sequence = instance_id, next_sequence
 		if counts is not None:
 			self.counts = counts
+		self._write()
+
+	def save_counts(self, counts: dict[str, dict]) -> None:
+		"""Write the counter totals ahead of a post, keeping the place already recorded."""
+		self.counts = counts
+		self._write()
+
+	def _write(self) -> None:
 		if not self.path:
 			return
 		folder = os.path.dirname(os.path.abspath(self.path))
 		os.makedirs(folder, exist_ok=True)
 		fd, tmp = tempfile.mkstemp(dir=folder, prefix=".mtconnect-checkpoint-")
 		with os.fdopen(fd, "w", encoding="utf-8") as f:
-			json.dump({"instance_id": instance_id, "next_sequence": next_sequence, "counts": self.counts}, f)
+			json.dump(
+				{"instance_id": self.instance_id, "next_sequence": self.next_sequence, "counts": self.counts},
+				f,
+			)
 		os.replace(tmp, self.path)
 
 
@@ -228,6 +239,13 @@ class Poller:
 			and header.next_sequence <= header.last_sequence
 		)
 		return PassResult(events=events, more=more)
+
+	def stage_counts(self) -> None:
+		"""Record the counter totals about to be posted, before posting them. If the process stops
+		after FoaMES takes them but before `commit`, a restart still knows the totals FoaMES holds
+		and does not count existing parts again. A post that never arrived is not replayed as
+		production: those increments are lost rather than invented."""
+		self.checkpoint.save_counts(self.count_state())
 
 	def commit(self) -> None:
 		"""Record the place reached, after FoaMES has taken the events up to it."""

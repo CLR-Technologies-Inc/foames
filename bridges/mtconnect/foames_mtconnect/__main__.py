@@ -149,6 +149,7 @@ def _run(args, poller, env, sender, out, sleep, passes) -> int:
 				if args.dry_run:
 					_print(result.events, out)
 				else:
+					poller.stage_counts()
 					answer = sender.send(result.events)
 					rejected = [r for r in answer["rejected"] if r.get("reason") != "duplicate event id"]
 					for r in rejected[:20]:
