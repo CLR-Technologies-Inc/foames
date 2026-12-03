@@ -352,6 +352,9 @@ scheduler_events = {
 		"foames.foames_mes.tasks.check_pfmeas",
 		# Raises suggestions for equipment and process qualifications that are due soon or expired.
 		"foames.foames_validation.tasks.check_requalification",
+		# Keeps instrument calibration statuses current and raises suggestions for calibrations overdue or
+		# due soon, instruments out of tolerance and as-found failures without an impact assessment.
+		"foames.foames_mes.tasks.check_calibrations",
 		# Makes approved SOP revisions effective on their date and raises suggestions for SOP reviews
 		# coming due and for people not trained on the current revision in time.
 		"foames.foames_mes.doctype.standard_operating_procedure.standard_operating_procedure.check_sops",

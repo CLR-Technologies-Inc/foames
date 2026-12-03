@@ -1,0 +1,227 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-03 22:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "cable_id",
+  "cable_type",
+  "status",
+  "cb_head",
+  "length_m",
+  "pathway",
+  "sb_ends",
+  "from_location",
+  "from_port",
+  "from_asset",
+  "cb_ends",
+  "to_location",
+  "to_port",
+  "to_asset",
+  "sb_test",
+  "test_result",
+  "tested_on",
+  "cb_test",
+  "test_standard",
+  "certificate"
+ ],
+ "fields": [
+  {
+   "fieldname": "cable_id",
+   "fieldtype": "Data",
+   "label": "Cable ID",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cable_type",
+   "fieldtype": "Select",
+   "label": "Cable Type",
+   "options": "Copper Category 6\nCopper Category 6A\nFibre Multimode OM3\nFibre Multimode OM4\nFibre Single-mode OS2\nIndustrial Ethernet\nFieldbus\nInstrument\nControl\nPower\nOther",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Planned\nInstalled\nIn Service\nRetired",
+   "default": "Installed",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "length_m",
+   "fieldtype": "Float",
+   "label": "Length (m)"
+  },
+  {
+   "fieldname": "pathway",
+   "fieldtype": "Data",
+   "label": "Pathway",
+   "description": "Tray, conduit or route"
+  },
+  {
+   "fieldname": "sb_ends",
+   "fieldtype": "Section Break",
+   "label": "Ends"
+  },
+  {
+   "fieldname": "from_location",
+   "fieldtype": "Data",
+   "label": "From",
+   "reqd": 1,
+   "description": "Rack, panel or room"
+  },
+  {
+   "fieldname": "from_port",
+   "fieldtype": "Data",
+   "label": "From Port"
+  },
+  {
+   "fieldname": "from_asset",
+   "fieldtype": "Link",
+   "label": "From Asset",
+   "options": "Topology Asset"
+  },
+  {
+   "fieldname": "cb_ends",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "to_location",
+   "fieldtype": "Data",
+   "label": "To",
+   "reqd": 1
+  },
+  {
+   "fieldname": "to_port",
+   "fieldtype": "Data",
+   "label": "To Port"
+  },
+  {
+   "fieldname": "to_asset",
+   "fieldtype": "Link",
+   "label": "To Asset",
+   "options": "Topology Asset"
+  },
+  {
+   "fieldname": "sb_test",
+   "fieldtype": "Section Break",
+   "label": "Test"
+  },
+  {
+   "fieldname": "test_result",
+   "fieldtype": "Select",
+   "label": "Test Result",
+   "options": "Not Tested\nPass\nFail",
+   "default": "Not Tested",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "tested_on",
+   "fieldtype": "Date",
+   "label": "Tested On"
+  },
+  {
+   "fieldname": "cb_test",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "test_standard",
+   "fieldtype": "Data",
+   "label": "Test Standard",
+   "description": "For example the permanent-link limits of TIA-568 or ISO/IEC 11801, or a fibre loss budget"
+  },
+  {
+   "fieldname": "certificate",
+   "fieldtype": "Attach",
+   "label": "Test Report"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES MES",
+ "name": "Cable Run",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Maintenance",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "field:cable_id",
+ "search_fields": "from_location,to_location,cable_type",
+ "description": "One cable in the cable schedule: its ends and ports, pathway and certification test"
+}
