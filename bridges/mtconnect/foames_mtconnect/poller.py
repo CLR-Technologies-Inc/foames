@@ -239,8 +239,8 @@ class Poller:
 		"""Record the place and the counter totals a batch reaches, before posting it. The two are
 		written together, so a restart resumes after the batch with totals that match it: if the
 		process stops after FoaMES takes the batch, nothing is replayed onto totals that already
-		hold it. A post that never arrived is not replayed either: those increments are lost
-		rather than invented."""
+		hold it. A post that never arrived is not replayed either; its part counts reach FoaMES
+		with the next total sent, and nothing is counted twice."""
 		self.commit()
 
 	def commit(self) -> None:
