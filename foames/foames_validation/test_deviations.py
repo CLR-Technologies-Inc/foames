@@ -160,6 +160,11 @@ class TestDeviations(IntegrationTestCase):
 		capa.effectiveness_checked_by = OPERATOR
 		with self.assertRaises(frappe.ValidationError):
 			capa.save()
+		# A refused save has already stamped a new modified time in memory, so start again
+		# from the stored record, as a user would after the error.
+		capa.reload()
+		capa.effectiveness_result = dv.EFFECTIVE
+		capa.effectiveness_evidence = "No low-temperature alarms in 30 days"
 		capa.effectiveness_checked_by = QA
 		capa.save()
 		self.assertEqual(capa.status, dv.CAPA_CLOSED)
