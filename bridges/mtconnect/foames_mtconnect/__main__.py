@@ -158,7 +158,7 @@ def _run(args, poller, env, sender, out, sleep, passes) -> int:
 						log.warning("FoaMES rejected %d more events in this batch", len(rejected) - 20)
 					log.info("posted %d events, %d accepted", len(result.events), len(answer["accepted"]))
 		except SendError as e:
-			# Keep the events and try them again; the checkpoint has not moved past them.
+			# Keep the events in memory and try them again before reading anything new.
 			failures += 1
 			if args.once or failures > 10:
 				raise

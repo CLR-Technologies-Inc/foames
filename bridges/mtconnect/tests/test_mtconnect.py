@@ -582,7 +582,32 @@ class PollerTests(unittest.TestCase):
 				),
 			}
 			restarted, _ = self.poller(answers, checkpoint=Checkpoint(path))
-			self.assertEqual(self.counts(restarted.start().events), [100])
+			self.assertEqual(restarted.start().events, [])  # resumes after the batch FoaMES holds
+
+	def test_counter_totals_are_not_replayed_after_a_stop_with_an_existing_checkpoint(self):
+		with tempfile.TemporaryDirectory() as folder:
+			path = os.path.join(folder, "state.json")
+			answers = {
+				"probe": devices_doc(),
+				"current": streams_doc([ev("PartCount", "pc", 3, "100")], next_seq=4, last=3),
+				"sample": streams_doc(
+					[ev("PartCount", "pc", 4, "101"), ev("PartCount", "pc", 5, "102")], next_seq=6, last=5
+				),
+			}
+			poller, _ = self.poller(answers, checkpoint=Checkpoint(path))
+			self.assertEqual(self.counts(poller.start().events), [100])
+			poller.commit()
+			self.assertEqual(self.counts(poller.poll().events), [101, 102])
+			poller.stage_counts()  # the post reaches FoaMES, then the process stops before commit
+			answers = {
+				"probe": devices_doc(),
+				"current": streams_doc([ev("PartCount", "pc", 5, "102")], next_seq=6, last=5),
+				"sample": streams_doc([ev("PartCount", "pc", 6, "103")], next_seq=7, last=6),
+			}
+			restarted, fake = self.poller(answers, checkpoint=Checkpoint(path))
+			self.assertEqual(restarted.start().events, [])
+			self.assertIn("at=5", fake.requests[-1].full_url)
+			self.assertEqual(self.counts(restarted.poll().events), [103])
 
 	def test_new_instance_starts_fresh(self):
 		answers = {

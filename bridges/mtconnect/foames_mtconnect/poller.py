@@ -82,11 +82,6 @@ class Checkpoint:
 			self.counts = counts
 		self._write()
 
-	def save_counts(self, counts: dict[str, dict]) -> None:
-		"""Write the counter totals ahead of a post, keeping the place already recorded."""
-		self.counts = counts
-		self._write()
-
 	def _write(self) -> None:
 		if not self.path:
 			return
@@ -241,11 +236,12 @@ class Poller:
 		return PassResult(events=events, more=more)
 
 	def stage_counts(self) -> None:
-		"""Record the counter totals about to be posted, before posting them. If the process stops
-		after FoaMES takes them but before `commit`, a restart still knows the totals FoaMES holds
-		and does not count existing parts again. A post that never arrived is not replayed as
-		production: those increments are lost rather than invented."""
-		self.checkpoint.save_counts(self.count_state())
+		"""Record the place and the counter totals a batch reaches, before posting it. The two are
+		written together, so a restart resumes after the batch with totals that match it: if the
+		process stops after FoaMES takes the batch, nothing is replayed onto totals that already
+		hold it. A post that never arrived is not replayed either: those increments are lost
+		rather than invented."""
+		self.commit()
 
 	def commit(self) -> None:
 		"""Record the place reached, after FoaMES has taken the events up to it."""
