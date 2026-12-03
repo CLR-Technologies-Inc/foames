@@ -77,8 +77,7 @@ def main(argv=None, *, env=None, opener=None, sender=None, out=None, sleep=time.
 		if args.command == "probe":
 			return _probe(poller, out)
 		if args.command == "current":
-			poller._load_devices()
-			return _print(poller._fresh("").events, out)
+			return _print(poller.read_current().events, out)
 		return _run(args, poller, env, sender, out, sleep, passes)
 	except (AgentError, SendError) as e:
 		print(f"error: {e}", file=sys.stderr)
@@ -93,7 +92,7 @@ def _print(events, out) -> int:
 
 
 def _probe(poller, out) -> int:
-	poller._load_devices()
+	poller.load_devices()
 	rules = poller.mapper_options.get("items") or []
 	for name, device in poller.devices.items():
 		mapper = poller.mappers.get(name)

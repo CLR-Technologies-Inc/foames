@@ -26,6 +26,10 @@ dynamic = ["version"]
 # Standard library only.
 dependencies = []
 
+[project.optional-dependencies]
+# Used for parsing when installed; the bridge already refuses DOCTYPE and ENTITY declarations without it.
+defused = ["defusedxml"]
+
 [project.scripts]
 foames-mtconnect = "foames_mtconnect.__main__:main"
 

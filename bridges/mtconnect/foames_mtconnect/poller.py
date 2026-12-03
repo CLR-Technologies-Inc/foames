@@ -103,7 +103,8 @@ class Poller:
 			return device.name or device.uuid or None
 		return self.machines.get(device.uuid) or self.machines.get(device.name)
 
-	def _load_devices(self) -> None:
+	def load_devices(self) -> None:
+		"""Read the agent's probe and build a mapper for each device with a FoaMES machine."""
 		header, devices = self.client.probe()
 		self.devices, self.mappers = {}, {}
 		for device in devices:
@@ -131,7 +132,7 @@ class Poller:
 
 	def start(self) -> PassResult:
 		"""Fresh start, or resume from the checkpoint when it is still in the agent's buffer."""
-		self._load_devices()
+		self.load_devices()
 		if self.checkpoint.instance_id and self.checkpoint.next_sequence is not None:
 			try:
 				header, observations = self.client.current(self.devices, at=self.checkpoint.next_sequence - 1)
@@ -146,10 +147,15 @@ class Poller:
 			return PassResult()
 		return self._fresh("")
 
+	def read_current(self) -> PassResult:
+		"""Probe the agent and turn its current values into events, as a fresh start does."""
+		self.load_devices()
+		return self._fresh("")
+
 	def _fresh(self, gap: str) -> PassResult:
 		if gap:
 			log.warning("%s; starting again from the agent's current values", gap)
-			self._load_devices()
+			self.load_devices()
 		header, observations = self.client.current(self.devices)
 		self.instance_id = header.instance_id
 		for mapper in self.mappers.values():

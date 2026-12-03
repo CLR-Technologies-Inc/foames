@@ -41,6 +41,7 @@ sequence number, so a replayed window, a restart or a retry is rejected by FoaME
 from __future__ import annotations
 
 import hashlib
+import math
 from dataclasses import dataclass
 
 from foames_mtconnect.agent import Device, Observation
@@ -108,7 +109,7 @@ def _number(text: str) -> float | None:
 		value = float(text)
 	except (TypeError, ValueError):
 		return None
-	return value if value == value and value not in (float("inf"), float("-inf")) else None
+	return value if math.isfinite(value) else None
 
 
 class DeviceMapper:

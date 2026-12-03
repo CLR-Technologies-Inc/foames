@@ -205,16 +205,19 @@ class ParserTests(unittest.TestCase):
 
 
 class MapperTests(unittest.TestCase):
-	def mapper(self, **kw):
+	@staticmethod
+	def mapper(**kw):
 		return DeviceMapper("mill-1", mill_device(), instance=INSTANCE, **kw)
 
-	def feed(self, mapper, items):
+	@staticmethod
+	def feed(mapper, items):
 		events = []
 		for obs in observations(items):
 			events += mapper.observe(obs)
 		return events
 
-	def states(self, events):
+	@staticmethod
+	def states(events):
 		return [e["state"] for e in events if e["type"] == "State"]
 
 	def test_execution_drives_state_and_repeats_are_dropped(self):
@@ -365,7 +368,8 @@ class MapperTests(unittest.TestCase):
 
 
 class PollerTests(unittest.TestCase):
-	def poller(self, answers, checkpoint=None, machines=None):
+	@staticmethod
+	def poller(answers, checkpoint=None, machines=None):
 		fake = FakeAgent(answers)
 		client = AgentClient("http://agent.local:5000", opener=fake)
 		poller = Poller(
@@ -405,7 +409,7 @@ class PollerTests(unittest.TestCase):
 
 	def test_no_mapping_uses_device_names(self):
 		poller, _ = self.poller({"probe": devices_doc()}, machines={})
-		poller._load_devices()
+		poller.load_devices()
 		self.assertEqual({m.machine for m in poller.mappers.values()}, {"mill-a", "lathe-b"})
 
 	def test_out_of_range_starts_fresh(self):
@@ -438,7 +442,7 @@ class PollerTests(unittest.TestCase):
 		}
 		poller, _ = self.poller(answers)
 		poller.next_sequence, poller.instance_id = 900, INSTANCE
-		poller._load_devices()
+		poller.load_devices()
 		result = poller.poll()
 		self.assertTrue(result.fresh)
 		self.assertIn("restarted", result.gap)
@@ -451,7 +455,7 @@ class PollerTests(unittest.TestCase):
 			"sample": streams_doc([], first=300, next_seq=400, last=399),
 		}
 		poller, _ = self.poller(answers)
-		poller._load_devices()
+		poller.load_devices()
 		poller.next_sequence, poller.instance_id = 100, INSTANCE
 		result = poller.poll()
 		self.assertIn("200 observations left", result.gap)
@@ -524,13 +528,15 @@ class SenderTests(unittest.TestCase):
 
 
 class CommandTests(unittest.TestCase):
-	def write_config(self, folder):
+	@staticmethod
+	def write_config(folder):
 		path = os.path.join(folder, "c.json")
 		with open(path, "w") as f:
 			json.dump({"agent": "http://agent.local:5000", "machines": {"mill-a": "mill-1"}}, f)
 		return path
 
-	def answers(self):
+	@staticmethod
+	def answers():
 		return {
 			"probe": devices_doc(),
 			"current": streams_doc([ev("Execution", "exec", 10, "ACTIVE")], next_seq=11, last=10),

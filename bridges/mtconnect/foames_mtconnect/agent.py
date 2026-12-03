@@ -37,6 +37,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+
+try:  # defusedxml, when installed, adds its own guards on top of the DOCTYPE refusal below
+	from defusedxml.ElementTree import fromstring as _fromstring
+except ImportError:  # the standard library parser; safe here because DOCTYPE and ENTITY are refused first
+	_fromstring = ET.fromstring
 from dataclasses import dataclass, field
 
 MAX_BODY = 32 * 1024 * 1024
@@ -120,8 +125,8 @@ def parse_document(body: bytes):
 	if _UNSAFE_XML.search(body):
 		raise AgentError("the agent's answer declares a DOCTYPE or an entity; refused")
 	try:
-		root = ET.fromstring(body)
-	except ET.ParseError as e:
+		root = _fromstring(body)
+	except ET.ParseError as e:  # defusedxml raises the same ParseError
 		raise AgentError(f"the agent's answer is not well-formed XML: {e}") from e
 	if local(root.tag) == "MTConnectError":
 		errors = [e for e in root.iter() if local(e.tag) == "Error"]
@@ -261,7 +266,7 @@ class AgentClient:
 		self.base_url = url.rstrip("/")
 		self.device = device.strip("/")
 		self.timeout = timeout
-		handlers = [_NoRedirect]
+		handlers: list = [_NoRedirect]
 		if parts.scheme == "https" and (ca_file or verify is False):
 			context = ssl.create_default_context(cafile=ca_file)
 			if verify is False:
