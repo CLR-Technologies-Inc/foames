@@ -367,7 +367,7 @@ class MapperTests(unittest.TestCase):
 			)
 		)
 		self.assertEqual([e["type"] for e in events], ["State", "Count", "Alarm"])
-		self.assertEqual(events[0]["state"], "Running")
+		self.assertEqual(events[0]["state"], "Down")  # held by the active fault
 
 	def test_paths_do_not_overwrite_each_other(self):
 		m = self.mapper()
@@ -404,6 +404,23 @@ class MapperTests(unittest.TestCase):
 		self.assertEqual(first[0]["id"], again[0]["id"])
 		self.assertNotEqual(first[0]["id"], later[0]["id"])
 		self.assertEqual(later[0]["timestamp"], "2026-12-03T13:00:00Z")
+
+	def test_recovery_snapshot_with_an_active_fault_stays_down(self):
+		items = [
+			ev("Execution", "exec", 3, "ACTIVE"),
+			cond("Fault", "system", 4, "Door open", nativeCode="D1"),
+		]
+		before = self.mapper().snapshot(observations(items), marker=10, at="2026-12-03T12:00:00Z")
+		m = self.mapper()  # a fresh mapper after a gap, as the poller builds
+		after = m.snapshot(observations(items), marker=40, at="2026-12-03T13:00:00Z")
+		retry = self.mapper().snapshot(observations(items), marker=40, at="2026-12-03T13:00:00Z")
+		self.assertEqual(self.states(after), ["Down"])
+		alarm = lambda events: [e["id"] for e in events if e["type"] == "Alarm"]  # noqa: E731
+		self.assertEqual(alarm(before), alarm(after))  # FoaMES drops it as a duplicate
+		self.assertNotEqual(before[0]["id"], after[0]["id"])
+		self.assertEqual([e["id"] for e in after], [e["id"] for e in retry])
+		cleared = self.feed(m, [cond("Normal", "system", 41)])
+		self.assertEqual(self.states(cleared), ["Running"])
 
 	def test_priming_snapshot_sends_nothing_but_remembers(self):
 		m = self.mapper()

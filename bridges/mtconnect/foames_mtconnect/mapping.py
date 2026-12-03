@@ -178,9 +178,15 @@ class DeviceMapper:
 		return next((s for s in ("Down", "Setup", "Running", "Idle") if s in mapped), "Unknown")
 
 	def _state_event(
-		self, obs: Observation, *, force: bool = False, kind: str = "state", timestamp: str = ""
+		self,
+		obs: Observation,
+		*,
+		force: bool = False,
+		kind: str = "state",
+		timestamp: str = "",
+		state: str | None = None,
 	) -> list[dict]:
-		state = self.derive_state()
+		state = state or self.derive_state()
 		if state is None or (state == self.sent_state and not force):
 			return []
 		if self.faults and not force and state != "Unknown":
@@ -264,7 +270,12 @@ class DeviceMapper:
 			if emit:
 				kind = "state" if marker is None else f"state@{marker}"
 				newest = max(latest, key=lambda o: o.sequence)
-				state = self._state_event(newest, force=True, kind=kind, timestamp=at)
+				# An active fault keeps the machine Down even if its Alarm is a duplicate FoaMES
+				# already holds (sent before a gap): the clear later sends the real state.
+				faulted = any(o.element == "Fault" for o in conditions)
+				state = self._state_event(
+					newest, force=True, kind=kind, timestamp=at, state="Down" if faulted else None
+				)
 			else:
 				self.sent_state = self.derive_state()
 		for obs in conditions:
