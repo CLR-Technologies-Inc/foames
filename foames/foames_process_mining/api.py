@@ -27,7 +27,7 @@ import json
 import frappe
 from frappe import _
 
-from foames.foames_process_mining import conformance, discovery
+from foames.foames_process_mining import comparison, conformance, discovery
 from foames.foames_process_mining.eventlog import EventLog, event_to_dict
 from foames.foames_process_mining.extractors import build_event_log
 from foames.foames_process_mining.ocel import to_ocel_json
@@ -96,6 +96,58 @@ def discover(
 	}
 	if frappe.utils.cint(dot):
 		result["dot"] = dfg.to_dot()
+	return result
+
+
+@frappe.whitelist()
+def compare_periods(
+	baseline_event_log: str,
+	after_event_log: str,
+	baseline_since: str,
+	baseline_until: str,
+	after_since: str,
+	after_until: str,
+	start_activity: str,
+	completion_activity: str,
+	start_lifecycle: str = "start",
+	cohort_attribute: str | None = None,
+) -> dict:
+	"""Read-only performance comparison of two saved, extracted logs and explicit windows.
+
+	Both document permissions are checked before either event payload is loaded. On-the-fly
+	extraction is deliberately not part of this method: the caller chooses saved snapshots whose
+	extraction windows cover the requested observation windows.
+	"""
+	frappe.has_permission("Process Event Log", "read", throw=True)
+	documents = [frappe.get_doc("Process Event Log", name) for name in (baseline_event_log, after_event_log)]
+	for doc in documents:
+		doc.check_permission("read")
+	try:
+		windows = (
+			comparison.observation_window(baseline_since, baseline_until),
+			comparison.observation_window(after_since, after_until),
+		)
+		for doc, window in zip(documents, windows, strict=True):
+			if doc.status != "Extracted":
+				frappe.throw(_("Both Process Event Logs must be extracted before comparison"))
+			coverage = comparison.observation_window(doc.from_time, doc.to_time)
+			if window[0] < coverage[0] or window[1] > coverage[1]:
+				frappe.throw(
+					_("Each observation window must be inside its saved event log's extraction window")
+				)
+		result = comparison.compare_periods(
+			documents[0].load(),
+			documents[1].load(),
+			baseline_window=windows[0],
+			after_window=windows[1],
+			start_activity=start_activity,
+			completion_activity=completion_activity,
+			start_lifecycle=start_lifecycle,
+			cohort_attribute=cohort_attribute,
+		)
+	except (TypeError, ValueError, OverflowError) as exc:
+		frappe.throw(_("Invalid process comparison: {0}").format(exc))
+	result["event_logs"] = {"baseline": baseline_event_log, "after": after_event_log}
 	return result
 
 

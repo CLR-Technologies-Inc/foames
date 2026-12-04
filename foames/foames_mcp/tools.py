@@ -474,6 +474,40 @@ TOOLS: list[Tool] = [
 		),
 	),
 	Tool(
+		name="foames_mining_compare_periods",
+		title="Compare process performance periods",
+		description="Read-only before/after comparison of two saved extracted event logs. Uses explicit UTC observation windows and declared process boundaries; reports completed-case throughput, observed cycle times, open-case coverage, rework and recorded waits. Missing or changed product cohorts withhold aggregate changes. Descriptive only, with no causal improvement verdict. Needs read on both Process Event Log documents.",
+		method=f"{MINING}.compare_periods",
+		input_schema=_schema(
+			{
+				"baseline_event_log": _s("Saved extracted baseline Process Event Log name"),
+				"after_event_log": _s("Saved extracted after Process Event Log name"),
+				"baseline_since": _s("Baseline observation start, inclusive, in UTC"),
+				"baseline_until": _s("Baseline observation end, exclusive, in UTC"),
+				"after_since": _s("After observation start, inclusive, in UTC"),
+				"after_until": _s("After observation end, exclusive, in UTC"),
+				"start_activity": _s("Activity whose recorded start defines the process boundary"),
+				"completion_activity": _s("Activity whose first complete event closes a case"),
+				"start_lifecycle": _s(
+					"Lifecycle at the start boundary (default start)", enum=["start", "complete"]
+				),
+				"cohort_attribute": _s(
+					"String-valued case attribute such as product; absent/conflicting values stay unknown"
+				),
+			},
+			[
+				"baseline_event_log",
+				"after_event_log",
+				"baseline_since",
+				"baseline_until",
+				"after_since",
+				"after_until",
+				"start_activity",
+				"completion_activity",
+			],
+		),
+	),
+	Tool(
 		name="foames_mining_conformance",
 		title="Check conformance",
 		description="Replay the log on a reference model and report fitness, deviations per trace and the footprint comparison. The model is a DFG object as returned by foames_mining_discover, a list of activity names for a strict sequence, or the name of a saved Process Event Log whose discovered graph is the reference. Needs read on Process Event Log.",

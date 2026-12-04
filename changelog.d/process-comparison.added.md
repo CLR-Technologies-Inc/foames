@@ -1,0 +1,1 @@
+Compare process performance across saved before-and-after event logs with explicit observation windows, product-cohort checks and visible incomplete-case coverage through the API and read-only MCP tool.
