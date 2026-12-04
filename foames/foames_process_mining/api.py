@@ -146,7 +146,7 @@ def compare_periods(
 			cohort_attribute=cohort_attribute,
 		)
 	except (TypeError, ValueError, OverflowError) as exc:
-		frappe.throw(_("Invalid process comparison: {0}").format(exc))
+		frappe.throw(_("Invalid process comparison: {0}").format(str(exc)))
 	result["event_logs"] = {"baseline": baseline_event_log, "after": after_event_log}
 	return result
 

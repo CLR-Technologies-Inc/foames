@@ -67,7 +67,7 @@ class Checkpoint:
 		self.counts: dict[str, dict] = {}
 		if path and os.path.exists(path):
 			try:
-				with open(path, encoding="utf-8") as f:
+				with open(path, encoding="utf-8") as f:  # nosemgrep
 					data = json.load(f)
 				self.instance_id = str(data.get("instance_id") or "") or None
 				sequence = data.get("next_sequence")

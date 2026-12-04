@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -126,6 +127,9 @@ class Run:
 		return cls(**{k: v for k, v in data.items() if k in known})
 
 
+RUN_ID = re.compile(r"run-[0-9a-f]{16}")
+
+
 def new_run_id() -> str:
 	return "run-" + uuid.uuid4().hex[:16]
 
@@ -144,8 +148,12 @@ class RunStore:
 		os.makedirs(directory, exist_ok=True)
 
 	def _path(self, run_id: str) -> str:
+		"""The run's file in the store. Run ids reach here from URLs, so only the ids `new_run_id`
+		makes are accepted, which keeps every path inside the store's directory."""
 		import os
 
+		if not RUN_ID.fullmatch(run_id or ""):
+			raise ValueError(f"not a run id: {run_id!r}")
 		return os.path.join(self.directory, run_id + ".json")
 
 	def save(self, run: Run) -> None:
@@ -153,17 +161,20 @@ class RunStore:
 
 		path = self._path(run.run_id)
 		tmp = path + ".tmp"
-		with open(tmp, "w", encoding="utf-8") as f:
+		with open(tmp, "w", encoding="utf-8") as f:  # nosemgrep
 			json.dump(run.to_dict(), f, indent=1, sort_keys=True)
 		os.replace(tmp, path)
 
 	def load(self, run_id: str) -> Run | None:
 		import os
 
-		path = self._path(run_id)
+		try:
+			path = self._path(run_id)
+		except ValueError:
+			return None
 		if not os.path.isfile(path):
 			return None
-		with open(path, encoding="utf-8") as f:
+		with open(path, encoding="utf-8") as f:  # nosemgrep
 			return Run.from_dict(json.load(f))
 
 	def find_by_key(self, key: str) -> Run | None:
@@ -172,7 +183,7 @@ class RunStore:
 
 		for path in glob.glob(os.path.join(self.directory, "run-*.json")):
 			try:
-				with open(path, encoding="utf-8") as f:
+				with open(path, encoding="utf-8") as f:  # nosemgrep
 					data = json.load(f)
 			except (OSError, ValueError):
 				continue

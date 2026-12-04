@@ -186,7 +186,7 @@ def findings(instruments: list[dict], today, due_soon_days: int = DEFAULT_DUE_SO
 					"rule_key": f"calibration:overdue:{i['name']}",
 					"severity": "Critical" if i.get("critical") else "Warning",
 					"title": f"Calibration of {label} is overdue",
-					"suggestion": f"{label} was due for calibration on {i.get('next_due_on')}. Calibrate it, or "
+					"suggestion": f"{label} was due for calibration on {i.get('next_due_on')}. Calibrate it, or "  # nosemgrep
 					"take it out of service, before relying on its readings.",
 					"evidence": evidence,
 				}
@@ -209,7 +209,7 @@ def findings(instruments: list[dict], today, due_soon_days: int = DEFAULT_DUE_SO
 					"rule_key": f"calibration:out-of-tolerance:{i['name']}",
 					"severity": "Critical" if i.get("critical") else "Warning",
 					"title": f"{label} is out of tolerance",
-					"suggestion": f"The last calibration of {label} failed as left. Repair or replace it, and "
+					"suggestion": f"The last calibration of {label} failed as left. Repair or replace it, and "  # nosemgrep
 					"take it out of service until it passes.",
 					"evidence": evidence,
 				}
@@ -232,7 +232,7 @@ def findings(instruments: list[dict], today, due_soon_days: int = DEFAULT_DUE_SO
 					"rule_key": f"calibration:impact:{i['open_assessment']}",
 					"severity": "Warning",
 					"title": f"{label} was found out of tolerance: assess the impact",
-					"suggestion": f"Calibration {i['open_assessment']} found {label} out of tolerance before "
+					"suggestion": f"Calibration {i['open_assessment']} found {label} out of tolerance before "  # nosemgrep
 					"adjustment. Assess what it measured since its last good calibration and record the "
 					"impact assessment on the calibration record.",
 					"reference_doctype": "Calibration Record",

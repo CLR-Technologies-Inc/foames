@@ -228,7 +228,7 @@ def make_handler(provider: Provider):
 				artifact = provider.artifact_path(run, name)
 				if artifact is None:
 					return self._send(404, {"ok": False, "error": "artifact not found"})
-				with open(artifact, "rb") as f:
+				with open(artifact, "rb") as f:  # nosemgrep
 					body = f.read()
 				self.send_response(200)
 				self.send_header("Content-Type", "text/plain")

@@ -46,9 +46,9 @@ def build_parser() -> argparse.ArgumentParser:
 	return parser
 
 
-def _load(args) -> Config:
-	if args.config:
-		return Config.load(args.config)
+def _load(config_path: str | None) -> Config:
+	if config_path:
+		return Config.load(config_path)
 	return Config()
 
 
@@ -81,7 +81,7 @@ def _dispatch(request, config: Config) -> Response:
 def main(argv=None) -> int:
 	args = build_parser().parse_args(argv)
 	try:
-		config = _load(args)
+		config = _load(args.config)
 	except ConfigError as e:
 		print(json.dumps(Response.failure(BridgeError("bad_request", str(e))).to_dict()))
 		return 2

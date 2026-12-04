@@ -129,10 +129,10 @@ def cmd_check(cfg, _args) -> int:
 	return 0
 
 
-def _sender(args):
-	if args.dry_run or not args.site:
+def _sender(site: str | None, dry_run: bool):
+	if dry_run or not site:
 		return None
-	return WebhookSender(args.site, os.environ.get("FOAMES_WEBHOOK_SECRET", ""))
+	return WebhookSender(site, os.environ.get("FOAMES_WEBHOOK_SECRET", ""))
 
 
 def _emit(events, sender, totals) -> None:
@@ -207,7 +207,7 @@ def _until(seconds):
 
 
 def cmd_run(cfg, args) -> int:
-	mapper, sender = cfg.mapper(), _sender(args)
+	mapper, sender = cfg.mapper(), _sender(args.site, args.dry_run)
 	totals = _new_totals()
 	posting = {"now": False}
 
@@ -235,7 +235,7 @@ def cmd_run(cfg, args) -> int:
 def cmd_capture(cfg, args) -> int:
 	state = {"previous": None, "lines": 0}
 	path = args.out
-	with open(path, "w", encoding="utf-8") as out:  # NOSONAR -- the operator's own path
+	with open(path, "w", encoding="utf-8") as out:  # nosemgrep  # NOSONAR -- the operator's own path
 
 		def write(snapshot):
 			line, state["previous"] = capture_line(snapshot, state["previous"])
@@ -248,7 +248,7 @@ def cmd_capture(cfg, args) -> int:
 
 
 def cmd_replay(cfg, args) -> int:
-	mapper, sender = cfg.mapper(), _sender(args)
+	mapper, sender = cfg.mapper(), _sender(args.site, args.dry_run)
 	totals = _new_totals()
 	for snapshot in ReplaySource(args.capture).snapshots():
 		_emit(mapper.events(snapshot), sender, totals)

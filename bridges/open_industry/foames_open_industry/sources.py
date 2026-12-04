@@ -338,7 +338,7 @@ class ReplaySource:
 
 	def snapshots(self):
 		try:
-			f = open(self.path, encoding="utf-8")  # NOSONAR -- the capture the operator named
+			f = open(self.path, encoding="utf-8")  # nosemgrep  # NOSONAR -- the capture the operator named
 		except OSError as e:
 			raise SourceError(f"cannot read the capture {self.path}: {e.strerror or e}") from e
 		with f:

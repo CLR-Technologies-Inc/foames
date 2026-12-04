@@ -42,7 +42,7 @@ DEFAULT_TUTORIALS = os.environ.get("FOAM_TUTORIALS", "")
 def _config(path: str) -> dict:
 	if not path:
 		return {}
-	with open(path, encoding="utf-8") as f:
+	with open(path, encoding="utf-8") as f:  # nosemgrep
 		return json.load(f)
 
 

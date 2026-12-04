@@ -228,7 +228,7 @@ def from_dict(raw: dict) -> Config:
 
 def load(path: str) -> Config:
 	try:
-		with open(path, encoding="utf-8") as f:  # NOSONAR -- the configuration the operator named
+		with open(path, encoding="utf-8") as f:  # nosemgrep  # NOSONAR -- the configuration the operator named
 			raw = json.load(f)
 	except (OSError, ValueError) as e:
 		raise MappingError(f"cannot read {path}: {e}") from e

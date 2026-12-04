@@ -31,13 +31,14 @@ import os
 import secrets
 
 import frappe
+from frappe import _
 
 PROBE = "PQ-STRESS-PROBE"
 
 
 def prepare(out: str, source_id: str = "pq-stress-probe", user: str = "Administrator") -> str:
 	if not frappe.conf.get("allow_tests"):
-		frappe.throw("pq_stress_setup only runs on a test site (allow_tests is not set)")
+		frappe.throw(_("pq_stress_setup only runs on a test site (allow_tests is not set)"))
 	if not frappe.db.exists("Machine", PROBE):
 		frappe.get_doc(
 			{"doctype": "Machine", "code": PROBE, "title": "PQ stress probe", "source_id": source_id}
@@ -50,7 +51,9 @@ def prepare(out: str, source_id: str = "pq-stress-probe", user: str = "Administr
 
 	api_secret = generate_keys(user)["api_secret"]
 	api_key = frappe.db.get_value("User", user, "api_key")
-	frappe.db.commit()
+	# The stress client is a separate process that signs in with these keys and the webhook secret
+	# right away, so they must be committed before the credentials file is written.
+	frappe.db.commit()  # nosemgrep
 	fd = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
 	with os.fdopen(fd, "w") as fh:
 		json.dump(

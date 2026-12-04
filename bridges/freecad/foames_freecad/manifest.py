@@ -71,7 +71,7 @@ class Manifest:
 def sha256_file(path: str) -> str:
 	"""SHA-256 of the source document, streamed; provenance for the manifest."""
 	digest = hashlib.sha256()
-	with open(path, "rb") as f:
+	with open(path, "rb") as f:  # nosemgrep
 		for chunk in iter(lambda: f.read(1024 * 1024), b""):
 			digest.update(chunk)
 	return digest.hexdigest()

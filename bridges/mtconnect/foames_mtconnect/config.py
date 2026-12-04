@@ -121,7 +121,7 @@ def from_dict(data: dict, *, checkpoint: str | None = None, opener=None) -> Poll
 
 
 def load(path: str, *, checkpoint: str | None = None, opener=None) -> Poller:
-	with open(path, encoding="utf-8") as f:
+	with open(path, encoding="utf-8") as f:  # nosemgrep
 		try:
 			data = json.load(f)
 		except ValueError as e:

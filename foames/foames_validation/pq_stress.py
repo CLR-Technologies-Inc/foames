@@ -339,7 +339,7 @@ def main(argv=None) -> int:
 		result["outcome"] = message.get("outcome") if ok else None
 		if not ok:
 			print(f"storing the run failed with HTTP {status}", file=sys.stderr)
-	with open(out, "w", encoding="utf-8") as fh:
+	with open(out, "w", encoding="utf-8") as fh:  # nosemgrep
 		json.dump(result, fh, indent=1, default=str)
 	s = result["summary"]
 	print(

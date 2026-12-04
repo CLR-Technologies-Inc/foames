@@ -14,6 +14,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import json
+import os
 import tempfile
 import unittest
 
@@ -48,6 +50,17 @@ class LifecycleTests(unittest.TestCase):
 			transition("queued", "succeeded")
 		with self.assertRaises(TransitionError):
 			transition("running", "queued")
+
+	def test_store_refuses_ids_that_leave_its_directory(self):
+		with tempfile.TemporaryDirectory() as root:
+			store = RunStore(os.path.join(root, "runs"))
+			with open(os.path.join(root, "secret.json"), "w", encoding="utf-8") as f:
+				json.dump({"run_id": "x", "case": "leak"}, f)
+			self.assertIsNone(store.load("../secret"))
+			self.assertIsNone(store.load("run-0123456789abcdef/../../secret"))
+			run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k")
+			store.save(run)
+			self.assertEqual(store.load(run.run_id).case, "pitzdaily")
 
 	def test_run_set_status_timestamps(self):
 		run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k")
