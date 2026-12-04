@@ -63,6 +63,9 @@ jobs:
       - name: Open Industry bridge
         working-directory: bridges/open_industry
         run: python -m unittest discover -s tests -v
+      - name: FreeCAD bridge
+        working-directory: bridges/freecad
+        run: python -m unittest discover -s tests -v
 
   unit-tests:
     runs-on: ubuntu-latest

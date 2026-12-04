@@ -254,6 +254,12 @@
       "url": "https://www.onshape.com/en/terms",
       "mode": "manual",
       "reason": "Website terms; a person must confirm what they say about API use and redistribution"
+    },
+    {
+      "id": "freecad-license",
+      "vendor": "FreeCAD",
+      "url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD/main/LICENSE",
+      "mode": "fetch"
     }
   ]
 }
