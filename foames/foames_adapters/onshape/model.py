@@ -84,7 +84,7 @@ class CadReference:
 
 	def api_path(self) -> str:
 		"""The document-scoped API path prefix for this reference."""
-		return "/api/documents/d/{0}/{1}/{2}".format(self.document_id, self.wvm_type, self.wvm_id)
+		return f"/api/documents/d/{self.document_id}/{self.wvm_type}/{self.wvm_id}"
 
 	def to_dict(self) -> dict:
 		return {
@@ -124,7 +124,7 @@ def parse_onshape_url(url: str) -> dict | None:
 
 def canonical_url(base_url: str, reference: CadReference) -> str:
 	"""The browser URL a user opens to see this reference in Onshape."""
-	path = "/documents/{0}/{1}/{2}".format(reference.document_id, reference.wvm_type, reference.wvm_id)
+	path = f"/documents/{reference.document_id}/{reference.wvm_type}/{reference.wvm_id}"
 	if reference.element_id:
 		path += "/e/" + quote(reference.element_id, safe="")
 	return base_url.rstrip("/") + path

@@ -5,8 +5,6 @@
 
 from __future__ import annotations
 
-import json
-
 
 class FakeOnshape:
 	"""Answers GET requests from a route table; records every call for assertions."""
@@ -17,7 +15,7 @@ class FakeOnshape:
 		self.calls: list[dict] = []
 
 	def add(self, method: str, path: str, payload, status: int = 200, headers: dict | None = None):
-		self.routes["{0} {1}".format(method, path)] = (status, payload, headers or {})
+		self.routes[f"{method} {path}"] = (status, payload, headers or {})
 
 	def document(self, did: str, name: str = "Widget", workspace: str = "w1", version: str = "v1"):
 		self.add(
@@ -35,7 +33,7 @@ class FakeOnshape:
 	@staticmethod
 	def _key(method: str, url: str) -> str:
 		path = url.split("?", 1)[0]
-		return "{0} {1}".format(method, path)
+		return f"{method} {path}"
 
 	def __call__(self, method: str, url: str, headers: dict, body, timeout: float):
 		self.calls.append({"method": method, "url": url, "headers": dict(headers), "timeout": timeout})

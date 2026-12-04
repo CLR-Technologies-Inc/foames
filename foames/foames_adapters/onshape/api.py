@@ -136,7 +136,7 @@ def link_reference(
 	doc = frappe.get_doc(
 		{
 			"doctype": "Onshape CAD Reference",
-			"title": title or "{0} {1}".format(kind, document_id),
+			"title": title or f"{kind} {document_id}",
 			"link_doctype": target_doctype,
 			"link_name": target_name,
 			"reference_kind": ref.kind,
@@ -170,7 +170,5 @@ def get_references(target_doctype: str, target_name: str) -> list[dict]:
 		order_by="creation desc",
 	)
 	for row in rows:
-		row["revision_label"] = "Unreleased workspace" if row.get("wvm_type") == "w" else "{0} {1}".format(
-			(row.get("wvm_type") or "").upper(), row.get("wvm_id") or ""
-		).strip()
+		row["revision_label"] = "Unreleased workspace" if row.get("wvm_type") == "w" else f"{(row.get('wvm_type') or '').upper()} {row.get('wvm_id') or ''}".strip()
 	return rows

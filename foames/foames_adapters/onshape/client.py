@@ -17,7 +17,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import dataclass
 
 from foames.foames_adapters.onshape import auth, model
 
@@ -77,11 +78,14 @@ class Connection:
 		self.base_url = (self.base_url or model.DEFAULT_BASE_URL).rstrip("/")
 
 
-Transport = object  # callable; see module docstring
+# (method, url, headers, body, timeout) -> (status, response_headers, parsed payload)
+Transport = Callable[[str, str, dict, bytes | None, float], tuple]
 
 
 def urllib_transport(method: str, url: str, headers: dict, body: bytes | None, timeout: float):
 	"""The default transport: a real HTTPS request through urllib."""
+	if urllib.parse.urlsplit(url).scheme != "https":
+		raise OnshapeUnavailable(f"refusing non-HTTPS Onshape URL: {url!r}")
 	req = urllib.request.Request(url, data=body, headers=headers, method=method)
 	try:
 		with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 -- operator-configured base URL
@@ -90,7 +94,7 @@ def urllib_transport(method: str, url: str, headers: dict, body: bytes | None, t
 	except urllib.error.HTTPError as e:
 		raw = e.read() if e.fp else b""
 		return e.code, dict(e.headers or {}), _parse_body(e.headers.get("Content-Type", "") if e.headers else "", raw)
-	except (urllib.error.URLError, TimeoutError, OSError) as e:
+	except OSError as e:
 		raise OnshapeUnavailable(str(e)) from e
 
 
@@ -113,7 +117,7 @@ def error_from_response(status: int, payload, headers: dict | None = None) -> On
 	treated as transient so the attempt cap is the backstop.
 	"""
 	headers = headers or {}
-	message = _error_message(payload) or "HTTP {0}".format(status)
+	message = _error_message(payload) or f"HTTP {status}"
 	if status in (401, 403):
 		return OnshapeAuthError(message, status=status)
 	if status == STATUS_QUOTA_EXCEEDED:
@@ -152,8 +156,8 @@ class OnshapeClient:
 	connection: Connection
 	transport: Transport = urllib_transport
 	max_retries: int = MAX_RETRIES
-	_sleep: object = time.sleep  # injectable for tests
-	_now: object = time.time
+	_sleep: Callable[[float], None] = time.sleep  # injectable for tests
+	_now: Callable[[], float] = time.time
 
 	def request(self, method: str, path: str, params: dict | None = None) -> object:
 		"""One signed GET. Only GET is supported; writes are out of scope by design."""
@@ -192,7 +196,8 @@ class OnshapeClient:
 
 	def get_document(self, document_id: str) -> dict:
 		"""GET /api/documents/{did}: name, default workspace, released version."""
-		return self.request("GET", "/api/documents/{0}".format(document_id)) or {}
+		data = self.request("GET", f"/api/documents/{document_id}")
+		return data if isinstance(data, dict) else {}
 
 	def list_documents(self, owner_type: str = "company", owner_id: str = "", limit: int = 100) -> list:
 		"""GET /api/documents: the documents the API key's owner can see."""
@@ -204,18 +209,22 @@ class OnshapeClient:
 
 	def get_elements(self, ref: model.CadReference) -> dict:
 		"""GET the element list under the reference's document/wvm path."""
-		return self.request("GET", ref.api_path() + "/elements") or {}
+		data = self.request("GET", f"{ref.api_path()}/elements")
+		return data if isinstance(data, dict) else {}
 
 	def get_part_studio_elements(self, ref: model.CadReference) -> dict:
-		return self.request("GET", ref.api_path() + "/partstudios") or {}
+		data = self.request("GET", f"{ref.api_path()}/partstudios")
+		return data if isinstance(data, dict) else {}
 
 	def get_assembly_definition(self, ref: model.CadReference, assembly_id: str) -> dict:
 		"""GET an assembly's structure where the account's plan exposes it."""
-		return self.request("GET", ref.api_path() + "/assemblies/{0}".format(assembly_id)) or {}
+		data = self.request("GET", f"{ref.api_path()}/assemblies/{assembly_id}")
+		return data if isinstance(data, dict) else {}
 
 	def get_user(self) -> dict:
 		"""GET /api/users/me equivalent: proves the credentials work."""
-		return self.request("GET", "/api/users/me") or {}
+		data = self.request("GET", "/api/users/me")
+		return data if isinstance(data, dict) else {}
 
 	def document_reference(self, document_id: str, base_url: str | None = None) -> model.CadReference:
 		"""Fetch a document and return it as a pinned-or-workspace CadReference."""

@@ -69,7 +69,5 @@ def auth_headers(
 		"Date": date,
 		"On-Nonce": nonce_value,
 		"Content-Type": content_type,
-		"Authorization": "On {0}:HmacSHA256:{1}".format(
-			access_key, signature(secret_key, method, url, nonce_value, date, content_type)
-		),
+		"Authorization": f"On {access_key}:HmacSHA256:{signature(secret_key, method, url, nonce_value, date, content_type)}",
 	}

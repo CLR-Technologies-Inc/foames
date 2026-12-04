@@ -113,7 +113,8 @@ class ModelTests(unittest.TestCase):
 
 
 class ClientTests(unittest.TestCase):
-	def client(self, fake: FakeOnshape, **kw) -> OnshapeClient:
+	@staticmethod
+	def client(fake: FakeOnshape, **kw) -> OnshapeClient:
 		values = {"base_url": "https://cad.onshape.com", "access_key": "AK", "secret_key": "SK"}
 		values.update(kw)
 		return OnshapeClient(Connection(**values), transport=fake, _sleep=lambda s: None)
