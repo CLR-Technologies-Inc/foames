@@ -126,10 +126,10 @@ def main(argv=None):
 		)
 		if bool(args.version_file) != bool(args.help_file):
 			raise ValueError("supply both version-file and help-file to verify the container CLI")
-		if args.version_file:
+		if args.version_file:  # files the operator names on the command line
 			verify_cli(
-				args.version_file.read_text(encoding="utf-8"),
-				args.help_file.read_text(encoding="utf-8"),
+				args.version_file.read_text(encoding="utf-8"),  # NOSONAR
+				args.help_file.read_text(encoding="utf-8"),  # NOSONAR
 				args.codex_version,
 			)
 	except ValueError as e:
