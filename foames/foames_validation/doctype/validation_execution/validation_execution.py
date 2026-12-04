@@ -44,6 +44,7 @@ COPIED_FIELDS = (
 	"source",
 	"machine",
 	"measurement",
+	"building_point",
 	"units",
 	"limits",
 	"lower_limit",
@@ -73,6 +74,9 @@ class ValidationExecution(Document):
 		self.validation_stage = protocol.validation_stage
 		self.machine = protocol.machine
 		self.process_name = protocol.process_name
+		self.subject_type = protocol.subject_type
+		for field in ("facility_asset", "topology_asset", "system_name", "subject"):
+			self.set(field, protocol.get(field))
 		if not self.results:
 			for criterion in protocol.criteria:
 				self.append(
@@ -124,20 +128,29 @@ class ValidationExecution(Document):
 			row.evidence_data = json.dumps(outcome["evidence"], indent=1, default=str, sort_keys=True)
 
 	def machine_rows(self):
-		return [r for r in self.results if r.source == "Machine Data" and not cint(r.not_applicable)]
+		return [
+			r
+			for r in self.results
+			if r.source in ("Machine Data", "Building Data") and not cint(r.not_applicable)
+		]
 
 	def evaluate_machine_data(self):
-		"""Evaluate every machine-data criterion from the Measurement events in the window."""
+		"""Evaluate every machine-data criterion from the Measurement events in the window, and every
+		building-data criterion from the Building Point's readings in the window."""
 		from foames.foames_mes.spc_monitor import measurement_series
 
 		rows = self.machine_rows()
 		if not rows:
 			return
 		if not (self.started_on and self.ended_on):
-			frappe.throw(_("Set Started On and Ended On to evaluate criteria on machine data"))
+			frappe.throw(_("Set Started On and Ended On to evaluate criteria on machine or building data"))
 		for row in rows:
-			machine = row.machine or self.machine
-			readings = measurement_series(machine, row.measurement, self.started_on, self.ended_on)
+			if row.source == "Building Data":
+				machine = None
+				readings = building_point_series(row.building_point, self.started_on, self.ended_on)
+			else:
+				machine = row.machine or self.machine
+				readings = measurement_series(machine, row.measurement, self.started_on, self.ended_on)
 			lower, upper = criterion_limits(row)
 			criterion = {
 				"check_type": row.check_type,
@@ -156,6 +169,7 @@ class ValidationExecution(Document):
 				**outcome["evidence"],
 				"machine": machine,
 				"measurement": row.measurement,
+				"building_point": row.building_point if row.source == "Building Data" else None,
 				"from": str(self.started_on),
 				"to": str(self.ended_on),
 				"first_reading_at": str(readings[0][0]) if readings else None,
@@ -284,12 +298,36 @@ def prerequisite_problem(protocol) -> str | None:
 	if not prerequisite:
 		return None
 	if prerequisite in q.EQUIPMENT_TYPES:
-		if not protocol.machine:
-			return None  # a PPQ that names no equipment has no equipment qualification to check
-		status = subject_status("Machine", protocol.machine, prerequisite)
+		if protocol.protocol_type in q.PROCESS_TYPES:
+			if not protocol.machine:
+				return None  # a PPQ that names no equipment has no equipment qualification to check
+			status = subject_status("Machine", protocol.machine, prerequisite)
+		else:
+			subject_type, subject = q.subject_of(protocol.as_dict())
+			status = subject_status(subject_type, subject, prerequisite)
 	else:
 		status = subject_status("Process", protocol.process_name, prerequisite)
 	return q.prerequisite_problem(protocol.protocol_type, status)
+
+
+def building_point_series(point: str, since, until) -> list[tuple]:
+	"""[(timestamp, value)] of a Building Point's readings from `since` up to `until`, in time order.
+	Bad-quality readings are left out, as the alarm engine leaves them out."""
+	reading = frappe.qb.DocType("Building Point Reading")
+	rows = (
+		frappe.qb.from_(reading)
+		.select(reading.timestamp, reading.value)
+		.where(
+			(reading.point == point)
+			& (reading.timestamp >= since)
+			& (reading.timestamp < until)
+			& (reading.quality != "Bad")
+			& reading.value.isnotnull()
+		)
+		.orderby(reading.timestamp)
+		.run()
+	)
+	return [(get_datetime(t), float(v)) for t, v in rows]
 
 
 @frappe.whitelist()

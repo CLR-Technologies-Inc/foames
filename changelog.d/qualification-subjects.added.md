@@ -1,0 +1,3 @@
+IQ, OQ and PQ protocols can qualify more than machines: a Facility Asset (HVAC, chillers, cooling towers, server rooms, storage racking), a Topology Asset (a host, network device, rack or cabling installation) or another system named in words (the MES as a computerized system, a network segment). The IQ-OQ-PQ order, status, the Qualification Status report and requalification suggestions work per subject; existing protocols stay about their machine.
+Acceptance criteria can be judged from a Building Point's readings (source Building Data) as they are from machine measurements.
+Six infrastructure IQ templates (IT and network rack, storage racking, HVAC, cooling, structured cabling, network and industrial protocols) add starting criteria to a draft protocol.

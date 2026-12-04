@@ -41,8 +41,8 @@ def execute(filters=None):
 
 def columns():
 	return [
-		{"fieldname": "subject_type", "label": _("Subject"), "fieldtype": "Data", "width": 90},
-		{"fieldname": "subject", "label": _("Machine or Process"), "fieldtype": "Data", "width": 180},
+		{"fieldname": "subject_type", "label": _("Subject Type"), "fieldtype": "Data", "width": 120},
+		{"fieldname": "subject", "label": _("Subject"), "fieldtype": "Data", "width": 180},
 		{"fieldname": "protocol_type", "label": _("Type"), "fieldtype": "Data", "width": 70},
 		{"fieldname": "protocol_name", "label": _("Qualification"), "fieldtype": "Data", "width": 230},
 		{"fieldname": "status", "label": _("Status"), "fieldtype": "Data", "width": 120},

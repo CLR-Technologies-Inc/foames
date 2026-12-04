@@ -39,7 +39,8 @@ Create a **Validation Protocol** (FoaMES Quality workspace, Validation card):
 | Field | Meaning |
 | --- | --- |
 | Protocol Type | IQ, OQ, PQ, PPQ or CPV; the validation stage is filled in |
-| Machine | Required for IQ, OQ and PQ. On a PPQ it names the equipment whose PQ must be current |
+| Subject Type | For IQ, OQ and PQ: **Machine**, **Facility Asset**, **Topology Asset** or **Other System** (see [Qualifying infrastructure and systems](#qualifying-infrastructure-and-systems)) |
+| Machine, Facility Asset, Topology Asset, System Name | The subject itself; IQ, OQ and PQ need the one their Subject Type names. On a PPQ, Machine names the equipment whose PQ must be current |
 | Process | Required for PPQ and CPV: the process being validated, by name |
 | Consecutive Passing Runs | How many executions in a row must pass before the subject counts as qualified; 3 for PPQ and 1 otherwise unless you set it |
 | Validity (Months) | Requalify after this many months (default 12); 0 means it does not lapse |
@@ -57,6 +58,7 @@ against.
 | Pass/Fail | A person answers Check Met: Yes or No | Yes |
 | Numeric Range, source Manual | The Recorded Value entered during the test | The value lies within the limits (a value on a limit is inside) |
 | Numeric Range, source Machine Data | Every reading of the measurement in the execution window | Every reading lies within the limits; the worst one is shown |
+| Numeric Range, Capability or Statistical Control, source Building Data | The Good and Uncertain readings of the row's **Building Point** in the execution window (Bad readings are left out) | As for machine data |
 | Capability | The readings of the measurement in the window | The chosen index (Cpk or Ppk) reaches the minimum (default 1.33), from at least Minimum Readings (default 25), and no reading is out of specification |
 | Statistical Control | The readings of the measurement in the window | No run-rule signal (Nelson or Western Electric) on the I-MR chart, from at least Minimum Readings |
 
@@ -81,6 +83,48 @@ With one limit, Cpk and Ppk use that side and Cp and Pp are not defined. Cpk sho
 can do when only common-cause variation is present; Ppk shows what it did over the whole run, so it
 is the stricter choice for a PPQ. `foames.foames_mes.spc.capability` computes them and has no Frappe
 dependency.
+
+## Qualifying infrastructure and systems
+
+Production equipment is not the only thing a site qualifies. The building services, IT and network
+infrastructure that production depends on, and the MES itself as a computerized system, go through
+installation, operational and performance qualification too (GAMP 5 calls these infrastructure and
+computerized system qualification). An IQ, OQ or PQ protocol therefore names its subject:
+
+| Subject Type | The subject | Typical use |
+| --- | --- | --- |
+| Machine | A FoaMES Machine | Production equipment, as before. Protocols from before subject types are about their machine |
+| Facility Asset | A [BMS](building-management.md) Facility Asset | HVAC, air handlers, chillers, cooling towers, server rooms, storage racking |
+| Topology Asset | An asset in the [topology graph](topology.md) | A host, a network device, a rack or cabinet, a cabling installation |
+| Other System | A name typed on the protocol | The MES as a computerized system, a network segment, anything not recorded elsewhere |
+
+The IQ, OQ, PQ order holds per subject: the OQ of a chiller needs that chiller's IQ. Status, the
+Qualification Status report, the requalification suggestions (rule key
+`validation:<subject type>:<subject>:<type>`) and the MCP tool cover every subject type.
+
+Criteria on building services can be judged from their data: set a criterion's **Source** to
+**Building Data** and name the **Building Point**, and its readings in the execution window are used
+exactly as machine measurements are (a supply-air temperature range, the capability of a room's
+humidity, statistical control of a chilled-water loop).
+
+### Infrastructure IQ templates
+
+On a draft protocol, **Add Criteria from IQ Template** adds a set of starting criteria. They are
+drawn from public standards and common practice, and are meant to be edited, with your design's
+limits, before the protocol is approved:
+
+| Template | For | Drawn from |
+| --- | --- | --- |
+| IT and network rack | Topology Asset or Other System | ANSI/TIA-942, -568, -606, -607 |
+| Storage racking | Facility Asset | EN 15635, RMI/ANSI MH16.1 |
+| HVAC | Facility Asset | ISO 16890, EN 1822, ISO 14644, testing, adjusting and balancing practice |
+| Cooling | Facility Asset | ASHRAE thermal guidelines, refrigerant leak-test practice |
+| Structured cabling | Topology Asset or Other System | ANSI/TIA-568, ISO/IEC 11801, TIA-569, TIA-606, TIA-607 |
+| Network and industrial protocols | Topology Asset or Other System | IEC 62443-3-2, IEC 62443-3-3 |
+
+`get_iq_templates` and `get_iq_template(name)` in
+`foames.foames_validation.doctype.validation_protocol.validation_protocol` return them; the rows are
+in `foames/foames_validation/templates.py`.
 
 ## From commissioning
 
@@ -177,7 +221,8 @@ readings of each critical parameter.
 
 | Module | Holds |
 | --- | --- |
-| `foames/foames_validation/qualification.py` | The rules, with no Frappe dependency: protocol types and their order, criterion evaluation, execution outcome, validity, status, findings |
+| `foames/foames_validation/qualification.py` | The rules, with no Frappe dependency: protocol types and their order, subjects, criterion evaluation, execution outcome, validity, status, findings |
+| `foames/foames_validation/templates.py` | The infrastructure IQ templates, with no Frappe dependency |
 | `foames/foames_mes/spc.py` | `capability`: Cp, Cpk, Pp, Ppk |
 | `foames/foames_validation/doctype/` | Validation Protocol (+ Validation Acceptance Criterion), Validation Execution (+ Validation Result) |
 | `foames/foames_validation/api.py` | Status per subject, `get_qualification_status` |
