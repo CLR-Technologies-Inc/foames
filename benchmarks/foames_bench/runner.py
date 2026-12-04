@@ -111,6 +111,8 @@ def run_one(task, agent, repo: Path, run_dir: Path, keep_workspace: bool = False
 		"agent_tier": agent.tier,
 		"harness": agent.harness,
 		"model": agent.model,
+		"reasoning_effort": agent.reasoning_effort,
+		"runtime": result.runtime,
 		# "none" for a command agent means it could read the hidden tests: do not publish that run.
 		"sandbox": _sandbox_name(agent, box),
 		"rep": int(run_dir.name.split("-")[-1]) if run_dir.name.startswith("rep-") else 1,
@@ -158,6 +160,9 @@ def run(
 			{
 				"name": a.name,
 				"model": a.model,
+				"reasoning_effort": a.reasoning_effort,
+				"command": a.command,
+				"version_command": a.version_command,
 				"tier": a.tier,
 				"harness": a.harness,
 				"sandbox": _sandbox_name(a, sandboxes.get(a.name)),

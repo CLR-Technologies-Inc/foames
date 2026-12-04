@@ -24,6 +24,7 @@ it is just left out of cost-per-success.
 """
 
 import json
+import math
 import re
 from dataclasses import asdict, dataclass
 
@@ -65,7 +66,7 @@ def _json_objects(text: str):
 def _int(value) -> int:
 	try:
 		return int(value or 0)
-	except (TypeError, ValueError):
+	except (TypeError, ValueError, OverflowError):
 		return 0
 
 
@@ -89,18 +90,24 @@ def parse_claude_json(text: str) -> Usage:
 
 
 def parse_codex_jsonl(text: str) -> Usage:
-	"""`codex exec --json`: JSONL events; usage arrives on turn-completed events and is summed."""
+	"""Sum completed turns; Codex input includes the cached subset, counted separately here."""
 	usage = Usage()
 	turns = 0
 	for obj in _json_objects(text):
 		if not isinstance(obj, dict):
 			continue
-		u = obj.get("usage") or (obj.get("msg") or {}).get("usage") or {}
-		if obj.get("type", "").endswith("turn.completed") or u:
-			turns += 1 if obj.get("type", "").endswith("turn.completed") else 0
-			usage.input_tokens += _int(u.get("input_tokens"))
-			usage.cached_input_tokens += _int(u.get("cached_input_tokens"))
-			usage.output_tokens += _int(u.get("output_tokens"))
+		if obj.get("type") != "turn.completed":
+			continue
+		turns += 1
+		message = obj.get("msg") if isinstance(obj.get("msg"), dict) else {}
+		u = obj.get("usage") or message.get("usage") or {}
+		if not isinstance(u, dict):
+			continue
+		total_input = max(0, _int(u.get("input_tokens")))
+		cached = min(total_input, max(0, _int(u.get("cached_input_tokens"))))
+		usage.input_tokens += total_input - cached
+		usage.cached_input_tokens += cached
+		usage.output_tokens += max(0, _int(u.get("output_tokens")))
 	usage.turns = turns or None
 	return usage
 
@@ -172,16 +179,28 @@ PARSERS = {
 
 
 def price(usage: Usage, prices: dict | None) -> Usage:
-	"""Fill in an estimated cost from per-million-token prices when the agent reported none."""
+	"""Estimate from an explicit tariff; missing, invalid and all-zero placeholders stay unknown."""
 	if usage.cost_usd is not None or not prices:
 		return usage
 	if not (usage.input_tokens or usage.output_tokens or usage.cached_input_tokens):
 		return usage
-	cost = (
-		usage.input_tokens * prices.get("input_per_mtok", 0)
-		+ usage.cached_input_tokens * prices.get("cached_input_per_mtok", prices.get("input_per_mtok", 0))
-		+ usage.output_tokens * prices.get("output_per_mtok", 0)
-	) / 1_000_000
+	counts = (usage.input_tokens, usage.cached_input_tokens, usage.output_tokens)
+	rates = (
+		prices.get("input_per_mtok"),
+		prices.get("cached_input_per_mtok", prices.get("input_per_mtok")),
+		prices.get("output_per_mtok"),
+	)
+	if any(count and rate is None for count, rate in zip(counts, rates, strict=True)):
+		return usage
+	try:
+		numeric_rates: tuple[float, ...] = tuple(float(rate or 0) for rate in rates)
+	except (TypeError, ValueError, OverflowError):
+		return usage
+	if any(not math.isfinite(rate) or rate < 0 for rate in numeric_rates) or not any(
+		rate > 0 for rate in numeric_rates
+	):
+		return usage
+	cost = sum(count * rate for count, rate in zip(counts, numeric_rates, strict=True)) / 1_000_000
 	usage.cost_usd, usage.cost_source = round(cost, 6), "estimated"
 	return usage
 

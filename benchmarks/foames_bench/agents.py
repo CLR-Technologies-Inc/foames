@@ -44,6 +44,8 @@ class Agent:
 	command: list[str] = field(default_factory=list)
 	stdin: bool = False
 	model: str = ""
+	reasoning_effort: str = ""
+	version_command: list[str] = field(default_factory=list)
 	tier: str = ""  # oss, baseline or frontier
 	harness: str = ""
 	usage_parser: str = "none"
@@ -72,6 +74,7 @@ class RunResult:
 	timed_out: bool
 	stdout: str
 	stderr: str
+	runtime: dict = field(default_factory=dict)
 
 
 def load(config: Path | None = None) -> dict[str, Agent]:
@@ -87,6 +90,33 @@ def _expand(arg: str, values: dict) -> str:
 	for key, value in values.items():
 		arg = arg.replace("{" + key + "}", value)
 	return arg
+
+
+def _probe_version(command: list[str], workspace: Path, box, env: dict, forward=()) -> dict:
+	"""Probe inside the same sandbox as the agent; record failures before any model request."""
+	metadata: dict = {"command": command, "version": None, "exit_code": None, "timed_out": False}
+	try:
+		argv, probe_env = box.wrap(command, workspace, env, forward=forward)
+		result = subprocess.run(
+			argv, cwd=workspace, capture_output=True, text=True, env=probe_env, timeout=30, check=False
+		)
+		metadata.update(exit_code=result.returncode, stdout=result.stdout, stderr=result.stderr)
+		if result.returncode == 0:
+			metadata["version"] = (result.stdout or result.stderr).strip() or None
+	except subprocess.TimeoutExpired as e:
+		metadata.update(timed_out=True, error=str(e))
+	except OSError as e:
+		metadata.update(exit_code=127, error=str(e))
+	finally:
+		box.cleanup()
+	return metadata
+
+
+def _record_result(run_dir: Path, result: RunResult) -> RunResult:
+	(run_dir / "agent.stdout").write_text(result.stdout, encoding="utf-8")
+	(run_dir / "agent.stderr").write_text(result.stderr, encoding="utf-8")
+	(run_dir / "runtime.json").write_text(json.dumps(result.runtime, indent=1), encoding="utf-8")
+	return result
 
 
 def run(agent: Agent, task, workspace: Path, run_dir: Path, sandbox=None) -> RunResult:
@@ -114,9 +144,31 @@ def run(agent: Agent, task, workspace: Path, run_dir: Path, sandbox=None) -> Run
 		"prompt_file": box.inside(workspace, prompt_file),
 		"workspace": box.inside(workspace, workspace),
 		"model": agent.model,
+		"reasoning_effort": agent.reasoning_effort,
 	}
 	command = [_expand(a, values) for a in agent.command]
 	env = {**os.environ, **{k: _expand(str(v), values) for k, v in agent.env.items()}}
+	runtime: dict = {
+		"command": command,
+		"requested_model": agent.model,
+		"reasoning_effort": agent.reasoning_effort,
+	}
+	if agent.version_command:
+		version_command = [_expand(a, values) for a in agent.version_command]
+		runtime["version_probe"] = _probe_version(version_command, workspace, box, env, tuple(agent.env))
+		if not runtime["version_probe"]["version"]:
+			probe = runtime["version_probe"]
+			return _record_result(
+				run_dir,
+				RunResult(
+					probe["exit_code"] or 1,
+					time.monotonic() - start,
+					probe["timed_out"],
+					"",
+					"Agent version probe failed; see runtime.json",
+					runtime,
+				),
+			)
 	command, env = box.wrap(command, workspace, env, forward=tuple(agent.env))
 	timeout = task.budget_seconds * agent.timeout_factor
 	timed_out = False
@@ -141,6 +193,4 @@ def run(agent: Agent, task, workspace: Path, run_dir: Path, sandbox=None) -> Run
 	finally:
 		box.cleanup()
 	seconds = time.monotonic() - start
-	(run_dir / "agent.stdout").write_text(out, encoding="utf-8")
-	(run_dir / "agent.stderr").write_text(err, encoding="utf-8")
-	return RunResult(code, seconds, timed_out, out, err)
+	return _record_result(run_dir, RunResult(code, seconds, timed_out, out, err, runtime))

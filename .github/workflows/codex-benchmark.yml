@@ -1,0 +1,127 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: Codex benchmark (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      agent:
+        description: Explicit model and reasoning effort (no automatic fallback)
+        type: choice
+        options: [codex-gpt-6.2-sol-xhigh, codex-gpt-6.2-astra-xhigh, codex-gpt-6.1-sol-xhigh]
+        default: codex-gpt-6.2-sol-xhigh
+      suite:
+        description: Task suite
+        type: choice
+        options: [core, sector-case-study, all]
+        default: core
+      reps:
+        description: Repetitions per task (minimum five)
+        default: '5'
+      codex_version:
+        description: Exact npm @openai/codex version
+        default: '0.172.0'
+      cap_usd:
+        description: Stop starting runs when estimated recorded spend reaches this amount
+        required: true
+      input_per_mtok:
+        description: Current provider price per million uncached input tokens
+        required: true
+      cached_input_per_mtok:
+        description: Current provider price per million cached input tokens
+        required: true
+      output_per_mtok:
+        description: Current provider price per million output tokens
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      CODEX_AGENT: ${{ inputs.agent }}
+      SUITE: ${{ inputs.suite }}
+      REPS: ${{ inputs.reps }}
+      CODEX_VERSION: ${{ inputs.codex_version }}
+      CAP_USD: ${{ inputs.cap_usd }}
+      INPUT_RATE: ${{ inputs.input_per_mtok }}
+      CACHE_RATE: ${{ inputs.cached_input_per_mtok }}
+      OUTPUT_RATE: ${{ inputs.output_per_mtok }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Validate experiment and write a fresh plan
+        id: plan
+        run: |
+          OUT="benchmarks/runs/codex-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          IMAGE="foames-bench-codex:${CODEX_VERSION}"
+          python benchmarks/scripts/configure_codex_run.py \
+            --agent "$CODEX_AGENT" --suite "$SUITE" --reps "$REPS" \
+            --cap-usd "$CAP_USD" --input-per-mtok "$INPUT_RATE" \
+            --cached-input-per-mtok "$CACHE_RATE" --output-per-mtok "$OUTPUT_RATE" \
+            --codex-version "$CODEX_VERSION" --image "$IMAGE" --out "$OUT"
+          echo "out=$OUT" >> "$GITHUB_OUTPUT"
+      - name: Build the pinned CLI image and record its identity
+        env:
+          OUT: ${{ steps.plan.outputs.out }}
+        run: |
+          IMAGE="foames-bench-codex:${CODEX_VERSION}"
+          docker build --build-arg "NPM_AGENTS=@openai/codex@${CODEX_VERSION}" -t "$IMAGE" benchmarks/sandbox
+          docker image inspect "$IMAGE" > "$OUT/image.json"
+          docker run --rm "$IMAGE" codex --version > "$OUT/codex-version.txt"
+          docker run --rm "$IMAGE" codex exec --help > "$OUT/codex-exec-help.txt"
+          git rev-parse HEAD > "$OUT/source-commit.txt"
+      - name: Verify the container CLI and run the Docker experiment
+        timeout-minutes: 340
+        working-directory: benchmarks
+        env:
+          OUT: ${{ github.workspace }}/${{ steps.plan.outputs.out }}
+          CODEX_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          from scripts.configure_codex_run import verify_cli
+          out = Path(os.environ['OUT'])
+          plan = json.loads((out / 'run-plan.json').read_text())
+          version = (out / 'codex-version.txt').read_text()
+          verify_cli(version, (out / 'codex-exec-help.txt').read_text(), plan['codex_package_version'])
+          image_id = json.loads((out / 'image.json').read_text())[0]['Id']
+          plan.update(cli_preflight_verified=True, container_cli_version=version.strip(), image_id=image_id)
+          plan['command'][plan['command'].index('--sandbox-image') + 1] = image_id
+          (out / 'run-plan.json').write_text(json.dumps(plan, indent=1))
+          if not os.environ.get('CODEX_API_KEY'):
+              raise SystemExit('OPENAI_API_KEY repository secret is unavailable; no model request started')
+          subprocess.run(plan['command'], check=True)
+          manifest = json.loads((out / 'run/manifest.json').read_text())
+          rows = [json.loads(line) for line in (out / 'run/results.jsonl').read_text().splitlines() if line.strip()]
+          expected = len(manifest['tasks']) * plan['reps']
+          if len(rows) != expected:
+              raise SystemExit(f'Incomplete experiment: {len(rows)}/{expected} runs; partial evidence retained')
+          PY
+      - name: Preserve results, prompts, patches, transcripts and provenance
+        if: always() && steps.plan.outputs.out != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codex-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.plan.outputs.out }}
+          retention-days: 14

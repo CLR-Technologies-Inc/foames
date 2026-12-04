@@ -27,6 +27,7 @@ on:
       - 'foames/foames_mes/signing.py'
       - 'foames/foames_process_mining/**'
       - '.github/workflows/benchmark-checks.yml'
+      - '.github/workflows/codex-benchmark.yml'
   push:
     branches: [main]
     paths:
@@ -38,6 +39,7 @@ on:
       - 'foames/foames_mes/signing.py'
       - 'foames/foames_process_mining/**'
       - '.github/workflows/benchmark-checks.yml'
+      - '.github/workflows/codex-benchmark.yml'
   workflow_dispatch:
 
 permissions:
@@ -90,5 +92,62 @@ jobs:
             benchmarks/runs/ci-controls/summary.md
             benchmarks/runs/ci-data/results/
             benchmarks/runs/ci-replay/
+          if-no-files-found: warn
+          retention-days: 7
+
+  codex-cli-compatibility:
+    name: Pinned Codex CLI (no model calls)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: benchmarks
+    env:
+      CODEX_CLI_VERSION: '0.172.0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build the pinned Codex image without credentials
+        timeout-minutes: 15
+        run: docker build --build-arg "NPM_AGENTS=@openai/codex@${CODEX_CLI_VERSION}" -t "foames-bench-codex-compat:${CODEX_CLI_VERSION}" sandbox
+      - name: Record actual container version and help without network access
+        timeout-minutes: 2
+        run: |
+          OUT=runs/codex-cli-compatibility
+          IMAGE="foames-bench-codex-compat:${CODEX_CLI_VERSION}"
+          mkdir -p "$OUT"
+          docker image inspect "$IMAGE" > "$OUT/image.json"
+          docker run --rm --network none "$IMAGE" codex --version > "$OUT/codex-version.txt"
+          docker run --rm --network none "$IMAGE" codex exec --help > "$OUT/codex-exec-help.txt"
+          git rev-parse HEAD > "$OUT/source-commit.txt"
+      - name: Verify the pinned executable and required flags
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from scripts.configure_codex_run import verify_cli
+          out = Path('runs/codex-cli-compatibility')
+          version = (out / 'codex-version.txt').read_text()
+          verify_cli(version, (out / 'codex-exec-help.txt').read_text(), os.environ['CODEX_CLI_VERSION'])
+          evidence = {
+              'expected_version': os.environ['CODEX_CLI_VERSION'],
+              'actual_cli_version': version.strip(),
+              'image_id': json.loads((out / 'image.json').read_text())[0]['Id'],
+              'source_commit': (out / 'source-commit.txt').read_text().strip(),
+              'required_flags_verified': True,
+              'container_network': 'none',
+              'model_inference_performed': False,
+          }
+          (out / 'compatibility.json').write_text(json.dumps(evidence, indent=1))
+          PY
+      - name: Retain pinned CLI compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codex-cli-compatibility-${{ github.sha }}
+          path: benchmarks/runs/codex-cli-compatibility/
           if-no-files-found: warn
           retention-days: 7
