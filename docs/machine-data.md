@@ -9,6 +9,8 @@ FoaMES takes machine events four ways. All four end in the same place: a Machine
 | OPC UA | `bench --site <site> execute foames.foames_mes.gateway.opcua.run`; polls the nodes mapped in Machine Data Settings, with optional Sign or SignAndEncrypt message security (see [OPC UA security](#opc-ua-security)) | `pip install asyncua` |
 | Sparkplug B | `bench --site <site> execute foames.foames_mes.gateway.sparkplug.run`; subscribes to `spBv1.0/<group>/#` on the same broker and decodes the protobuf payloads itself | `pip install paho-mqtt`, a broker; SCADA products that publish Sparkplug B connect this way (vendor guides are under [vendors/](vendors/README.md)) |
 
+CNC machine tools that offer MTConnect connect through the read-only bridge in [`bridges/mtconnect`](../bridges/mtconnect/README.md), which follows an MTConnect agent and posts to the signed webhook; see [vendors/mtconnect/](vendors/mtconnect/README.md).
+
 A logged-in user with the FoaMES Operator role may also post events unsigned, which is how a manual entry or a test harness works.
 
 ## OPC UA security
