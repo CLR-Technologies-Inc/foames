@@ -23,6 +23,7 @@ Everything specific to one vendor's product lives here, one folder per vendor. T
 | Process historians: AVEVA PI, InfluxDB, Ignition Tag Historian, TimescaleDB and SQL | Historian, read-only, through a bridge | [historian/](historian/README.md) | Tag history as Measurement, Count, State and Message events, raw or aggregated, with incremental sync and backfill |
 | MTConnect agents (CNC machine tools) | Machine data, read-only, through a bridge | [mtconnect/](mtconnect/README.md) | Execution state, part counts and alarms as State, Count, Alarm and Message events, following the agent's buffer by sequence |
 | Open Industry Project simulator | Simulator, read-only, through a bridge | [open_industry/](open_industry/README.md) | PLC variables from the simulator over OPC UA or MQTT, as FoaMES machine events and a topology report |
+| Onshape | CAD/PDM, read-only, in the app | [onshape/](onshape/README.md) | Revision-aware CAD references on Items, Work Orders and Job Cards, pinned to immutable versions |
 
 A vendor's folder here has the same name as its package under `foames/foames_adapters/`, so the guide and the code are found the same way. A vendor with no adapter package (a SCADA product that connects through a gateway) has a folder here only; one served by a bridge outside the app has its code under `bridges/<vendor>/`.
 
