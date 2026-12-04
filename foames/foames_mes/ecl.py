@@ -201,7 +201,9 @@ def mpc_oversight(mpc) -> str:
 
 
 def valid_class_id(class_id: str | None) -> bool:
-	return bool(class_id) and bool(CLASS_ID.match(class_id)) and len(class_id) <= 80
+	if not class_id:
+		return False
+	return bool(CLASS_ID.match(class_id)) and len(class_id) <= 80
 
 
 def rating_from_class(entry: dict) -> dict:
