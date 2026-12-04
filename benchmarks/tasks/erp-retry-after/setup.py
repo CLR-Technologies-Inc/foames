@@ -22,6 +22,7 @@ setup first takes that change back out of the workspace with `upstream-retry-aft
 #154 code, tests, docs and changelog fragment), so the task starts from the code it was written
 against. The patch lives with the task, outside the workspace the agent sees."""
 
+import os
 import subprocess
 from pathlib import Path
 
@@ -34,10 +35,18 @@ DEFECT = """		return Outcome("Retry", error=str(e), details=e.details)"""
 
 
 def remove_upstream_retry_after(workspace: Path):
-	"""Reverse the upstream Retry-After change in the workspace; fail loudly if it no longer applies."""
+	"""Reverse the upstream Retry-After change in the workspace; fail loudly if it no longer applies.
+
+	The workspace is not a git repository yet, but it may sit inside one (benchmarks/runs in a
+	checkout). Run from there, `git apply` would patch paths relative to that outer repository and
+	silently skip the workspace's files, so discovery is stopped at the workspace's parent."""
+	env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(workspace.resolve().parent)}
+	env.pop("GIT_DIR", None)
+	env.pop("GIT_WORK_TREE", None)
 	result = subprocess.run(
 		["git", "apply", "-R", "--whitespace=nowarn", str(UPSTREAM)],
 		cwd=workspace,
+		env=env,
 		capture_output=True,
 		text=True,
 	)

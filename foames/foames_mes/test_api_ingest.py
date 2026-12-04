@@ -132,7 +132,9 @@ class TestWebhook(IntegrationTestCase):
 		body = json.dumps({"events": events}).encode()
 		result = self.post(body, signed_headers(body))
 		self.assertEqual(len(result["accepted"]), 5)
-		self.assertEqual([e.source for e in self.events_of()], ["MQTT", "OPC UA", "WAFT", "Webhook", "Webhook"])
+		self.assertEqual(
+			[e.source for e in self.events_of()], ["MQTT", "OPC UA", "WAFT", "Webhook", "Webhook"]
+		)
 
 	def test_logged_in_caller_cannot_claim_a_source(self):
 		make_user("foames-wh-operator2@example.com", "FoaMES Operator")
