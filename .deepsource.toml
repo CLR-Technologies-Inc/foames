@@ -14,4 +14,52 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+# Repository analysis settings, read by DeepSource on every run. Without an [[analyzers]] table the
+# analyzers came from dashboard settings, which had type checking (TYP-* issues) on. Its results
+# depend on which files a run re-checks, so pull requests were charged with "introduced" type issues in files
+# they never touched (a header-only change failed on benchmarks/foames_bench/mfgdata.py). Python type
+# checks are left off here; ruff and the Frappe CI tests cover the code instead.
+#
+# Which categories and severities fail a run (the quality gate) is set in the DeepSource dashboard,
+# under Settings > Quality Gates, not in this file.
+
 version = 1
+
+# Benchmark task folders hold deliberately broken code and hidden fixtures for agents to fix.
+exclude_patterns = [
+  "benchmarks/tasks/**",
+  "docs/**",
+  "sbom/**",
+  "**/node_modules/**",
+  "foames/public/dist/**",
+]
+
+test_patterns = [
+  "**/tests/**",
+  "**/test_*.py",
+  "**/tests_*.py",
+]
+
+[[analyzers]]
+name = "python"
+
+  [analyzers.meta]
+  runtime_version = "3.x.x"
+  # Matches [tool.ruff] line-length in pyproject.toml.
+  max_line_length = 110
+  # Frappe DocType controllers and whitelisted handlers carry their documentation in the DocType
+  # JSON and docs/wiki, so module, magic and __init__ docstrings are not counted.
+  skip_doc_coverage = ["module", "magic", "init"]
+
+[[analyzers]]
+name = "javascript"
+
+  [analyzers.meta]
+  # Frappe form scripts run in the browser desk, which provides jQuery.
+  environment = ["browser", "jquery"]
+
+[[analyzers]]
+name = "shell"
+
+[[analyzers]]
+name = "docker"

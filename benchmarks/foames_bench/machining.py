@@ -34,7 +34,7 @@ level floors in benchmarks/data/recommendations.json. The study itself (which se
 deviation, how often limits raise false alarms, whether one mill's limits carry over to another) is
 reported, never graded: an out-of-control point is not a confirmed defect.
 
-Standard library only. Imported by mfgdata, which owns fetch, stages and the report.
+Standard library only. Imported by mfgdata, which owns fetch, stages and the report; shared helpers come from common, so this module never imports mfgdata.
 """
 
 from __future__ import annotations
@@ -50,6 +50,7 @@ import statistics
 from datetime import datetime
 from pathlib import Path
 
+from .common import Check, _close, _foames, _published_paths, independent_imr
 from .paths import BENCH_ROOT
 
 RECOMMENDATIONS = BENCH_ROOT / "data" / "recommendations.json"
@@ -63,22 +64,12 @@ class SchemaMismatch(Exception):
 # ----------------------------------------------------------------------------- shared
 
 
-def _foames(*names):
-	from . import mfgdata
-
-	return mfgdata._foames(*names)
-
-
 def _imr(values, baseline):
-	from . import mfgdata
-
-	return mfgdata.independent_imr(values, baseline)
+	return independent_imr(values, baseline)
 
 
 def _visible(folder: Path, pattern: str):
-	from . import mfgdata
-
-	return [p for p in mfgdata._published_paths(folder, pattern) if p.is_file()]
+	return [p for p in _published_paths(folder, pattern) if p.is_file()]
 
 
 def _float(value) -> float | None:
@@ -137,7 +128,7 @@ def _chart_check(spc, series: dict, baselines: dict) -> tuple[float, int, int, d
 	return worst, mismatch, nan_leaks, signals
 
 
-def _spc_checks(Check, worst, mismatch, nan_leaks, n) -> list:
+def _spc_checks(worst, mismatch, nan_leaks, n) -> list:
 	return [
 		Check(
 			"spc/imr-limits",
@@ -169,7 +160,7 @@ def recommended_floors(path: Path | None = None) -> dict[int, str | None]:
 	return {int(k): v.get("min_tier") for k, v in levels.items()}
 
 
-def check_equipment(Check, equipment: list[dict]) -> tuple[list, dict]:
+def check_equipment(equipment: list[dict]) -> tuple[list, dict]:
 	"""What FoaMES's ECL module tells an equipment agent about each machine in the study, compared
 	with the level floors the benchmark recommends. The ratings come from the public ECL list and
 	are `ai-initial` drafts until a person reviews them."""
@@ -312,8 +303,6 @@ def load_turning(folder: Path, ds: dict, max_rows: int | None) -> dict:
 
 
 def check_turning(data: dict, ds: dict, max_features: int) -> tuple[list, dict, list[str]]:
-	from .mfgdata import Check, _close
-
 	spc, kpi = _foames("spc", "kpi")
 	parts = data["parts"]
 	study = ds.get("study", {})
@@ -349,7 +338,7 @@ def check_turning(data: dict, ds: dict, max_features: int) -> tuple[list, dict, 
 		raise SchemaMismatch("no feature present on every part with a varying baseline")
 	series = {k: [parts[i]["features"][k] for i in order] for k in chosen}
 	worst, mismatch, nan_leaks, signals = _chart_check(spc, series, {k: len(base_idx) for k in chosen})
-	checks = _spc_checks(Check, worst, mismatch, nan_leaks, len(chosen))
+	checks = _spc_checks(worst, mismatch, nan_leaks, len(chosen))
 
 	# Energy per part through FoaMES's specific-consumption KPI, per operation, normal parts only.
 	energy_ok, energy = True, {}
@@ -373,7 +362,7 @@ def check_turning(data: dict, ds: dict, max_features: int) -> tuple[list, dict, 
 		)
 	)
 
-	eq_checks, eq_metrics = check_equipment(Check, ds.get("equipment", []))
+	eq_checks, eq_metrics = check_equipment(ds.get("equipment", []))
 	checks += eq_checks
 
 	# The study: reported, not graded.
@@ -650,8 +639,6 @@ def load_milling(folder: Path, ds: dict, max_rows: int | None) -> dict:
 
 
 def check_milling(data: dict, ds: dict, max_features: int) -> tuple[list, dict, list[str]]:
-	from .mfgdata import Check
-
 	spc = _foames("spc")
 	share = ds.get("study", {}).get("baseline_share", 0.3)
 	min_base = ds.get("study", {}).get("min_baseline", 8)
@@ -685,8 +672,8 @@ def check_milling(data: dict, ds: dict, max_features: int) -> tuple[list, dict, 
 	if not series:
 		raise SchemaMismatch(f"no machine/operation group with {min_base}+ good files for a baseline")
 	worst, mismatch, nan_leaks, signals = _chart_check(spc, series, baselines)
-	checks = _spc_checks(Check, worst, mismatch, nan_leaks, len(series))
-	eq_checks, eq_metrics = check_equipment(Check, ds.get("equipment", []))
+	checks = _spc_checks(worst, mismatch, nan_leaks, len(series))
+	eq_checks, eq_metrics = check_equipment(ds.get("equipment", []))
 	checks += eq_checks
 
 	per_machine: dict = {}
