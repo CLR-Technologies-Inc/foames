@@ -66,6 +66,9 @@ jobs:
       - name: FreeCAD bridge
         working-directory: bridges/freecad
         run: python -m unittest discover -s tests -v
+      - name: OpenFOAM runner
+        working-directory: bridges/openfoam
+        run: python -m unittest discover -s tests -v
 
   unit-tests:
     runs-on: ubuntu-latest

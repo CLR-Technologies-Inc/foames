@@ -61,6 +61,7 @@ These ship in the app today. They are **alpha**: built against the vendors' publ
 | Process historians: AVEVA PI (PI Web API), InfluxDB, Ignition Tag Historian, TimescaleDB and SQL historians | Historian, read-only, through a bridge outside the app | [docs/vendors/historian/](docs/vendors/historian/README.md) |
 | CNC machine tools through an MTConnect agent | Machine data, read-only, through a bridge outside the app | [docs/vendors/mtconnect/](docs/vendors/mtconnect/README.md) |
 | FreeCAD | CAD, read-only document inspection, through a bridge outside the app | [docs/vendors/freecad/](docs/vendors/freecad/README.md) |
+| OpenFOAM | CFD solver, isolated runner and provider outside the app | [docs/vendors/openfoam/](docs/vendors/openfoam/README.md) |
 | Building automation (BMS / BAS) controllers and meters over BACnet/IP and Modbus TCP | Building management, read-only, through a gateway outside the app | [docs/building-management.md](docs/building-management.md) |
 | Onshape | CAD/PDM, read-only CAD references in the app | [docs/vendors/onshape/](docs/vendors/onshape/README.md) |
 
