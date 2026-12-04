@@ -1,11 +1,11 @@
-FoaMES connects the shop floor to the books. Every machine minute, good part, scrap part, stoppage and repair becomes a record your ERP can cost, so finance sees what production actually spent while the work is still running. Plants on ERPNext and other open-source ERPs get the same routing, BOM and valuation integration that SAP plants get, alongside the machine data, OEE and Floor View that people expect from an MES.
+FoaMES connects the shop floor to the books. Every machine minute, good part, scrap part, stoppage and repair becomes a record your ERP can cost, so finance sees what production actually spent while the work is still running. Plants on ERPNext get the same routing, BOM and valuation integration that SAP plants get today, and adapters for Odoo, Dolibarr and Axelor are next on the roadmap. All of it sits alongside the machine data, OEE and Floor View that people expect from an MES.
 
 This page explains what reaches finance, how it gets there safely, and what a site needs to switch it on.
 
 ## Who it is for
 
 - **Manufacturers on ERPNext**, where FoaMES runs on the same Frappe site and posts through ERPNext's own functions.
-- **Manufacturers on Odoo, Dolibarr, Axelor and other open-source ERPs**, connected through an adapter for each ERP (see [Other ERPs](#other-erps)).
+- **Manufacturers on Odoo, Dolibarr, Axelor and other open-source ERPs**, through adapters on the roadmap that a site can sponsor to bring forward (see [Other ERPs](#other-erps)).
 - **Manufacturers on SAP S/4HANA**, through the S/4HANA adapter, with the same floor data and the same posting rules.
 - **Controllers and plant accountants** who want actual operating cost, yield and scrap per job without waiting for month end.
 
