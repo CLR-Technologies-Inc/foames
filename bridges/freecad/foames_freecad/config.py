@@ -42,10 +42,12 @@ class Config:
 		roots = data.get("allowed_roots") or []
 		if not isinstance(roots, list) or not all(isinstance(r, str) for r in roots):
 			raise ConfigError("allowed_roots must be a list of directory paths")
-		max_bytes = int(data.get("max_bytes") or DEFAULT_MAX_BYTES)
+		raw_bytes = data.get("max_bytes")
+		max_bytes = int(DEFAULT_MAX_BYTES if raw_bytes is None else raw_bytes)
 		if max_bytes <= 0:
 			raise ConfigError("max_bytes must be positive")
-		timeout = float(data.get("timeout_seconds") or DEFAULT_TIMEOUT)
+		raw_timeout = data.get("timeout_seconds")
+		timeout = float(DEFAULT_TIMEOUT if raw_timeout is None else raw_timeout)
 		if timeout <= 0:
 			raise ConfigError("timeout_seconds must be positive")
 		return cls(

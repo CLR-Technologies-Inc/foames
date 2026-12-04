@@ -10,7 +10,15 @@ result into a stable JSON manifest. Standard library only.
 """
 
 from foames_freecad.manifest import MANIFEST_VERSION, ManifestError, build_manifest, validate_manifest
-from foames_freecad.protocol import PROTOCOL_VERSION, BridgeError, Response, Request, decode, encode
+from foames_freecad.protocol import (
+	PROTOCOL_VERSION,
+	BridgeError,
+	Request,
+	Response,
+	decode_request,
+	decode_response,
+	encode,
+)
 
 __version__ = "0.1.0"
 
@@ -22,7 +30,8 @@ __all__ = [
 	"Request",
 	"Response",
 	"build_manifest",
-	"decode",
+	"decode_request",
+	"decode_response",
 	"encode",
 	"validate_manifest",
 ]

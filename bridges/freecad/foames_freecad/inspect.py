@@ -33,7 +33,7 @@ class InspectError(Exception):
 def check_path(path: str, config: Config) -> str:
 	"""Resolve and confine `path`: .FCStd suffix, inside an allowed root, a real file."""
 	candidate = os.path.abspath(os.path.expanduser(path))
-	if not candidate.lower().endswith(DOCUMENT_SUFFIX):
+	if not candidate.lower().endswith(DOCUMENT_SUFFIX.lower()):
 		raise InspectError(protocol.ERR_PATH_REJECTED, "only .FCStd documents can be inspected")
 	if config.allowed_roots:
 		if not any(_within(candidate, root) for root in config.allowed_roots):
@@ -132,12 +132,13 @@ def health(config: Config, runner=None) -> dict:
 			payload = json.loads(stdout)
 		except ValueError:
 			return {"available": False, "detail": "probe did not return JSON"}
-		return {"available": True, **{k: payload.get(k) for k in ("freecad_version", "python_version") if payload.get(k)}}
+		return {
+			"available": True,
+			**{k: payload.get(k) for k in ("freecad_version", "python_version") if payload.get(k)},
+		}
 	python = config.freecad_python or "freecadcmd"
 	try:
-		proc = subprocess.run(
-			[python, "--version"], capture_output=True, text=True, timeout=15, check=False
-		)
+		proc = subprocess.run([python, "--version"], capture_output=True, text=True, timeout=15, check=False)
 	except FileNotFoundError:
 		return {"available": False, "detail": f"FreeCAD runtime not found: {python}"}
 	except subprocess.TimeoutExpired:

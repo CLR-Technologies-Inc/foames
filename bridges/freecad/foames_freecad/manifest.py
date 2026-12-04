@@ -80,8 +80,12 @@ def _bbox(value) -> dict | None:
 	if any(v is None for v in vals):
 		return None
 	return {
-		"xmin": vals[0], "ymin": vals[1], "zmin": vals[2],
-		"xmax": vals[3], "ymax": vals[4], "zmax": vals[5],
+		"xmin": vals[0],
+		"ymin": vals[1],
+		"zmin": vals[2],
+		"xmax": vals[3],
+		"ymax": vals[4],
+		"zmax": vals[5],
 	}
 
 

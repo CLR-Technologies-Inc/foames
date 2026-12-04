@@ -101,7 +101,9 @@ def decode_request(text: str) -> Request:
 		)
 	action = data.get("action")
 	if action not in ACTIONS:
-		raise BridgeError(ERR_UNKNOWN_ACTION, f"unknown action {action!r}; expected one of {', '.join(ACTIONS)}")
+		raise BridgeError(
+			ERR_UNKNOWN_ACTION, f"unknown action {action!r}; expected one of {', '.join(ACTIONS)}"
+		)
 	params = data.get("params") or {}
 	if not isinstance(params, dict):
 		raise BridgeError(ERR_BAD_REQUEST, "params must be an object")
@@ -116,7 +118,9 @@ def decode_response(text: str) -> Response:
 	if data.get("protocol", PROTOCOL_VERSION) != PROTOCOL_VERSION:
 		raise BridgeError(ERR_UNSUPPORTED_PROTOCOL, "response protocol mismatch")
 	if data.get("ok"):
-		return Response(ok=True, result=data.get("result") or {}, protocol=data.get("protocol", PROTOCOL_VERSION))
+		return Response(
+			ok=True, result=data.get("result") or {}, protocol=data.get("protocol", PROTOCOL_VERSION)
+		)
 	error = data.get("error") or {}
 	return Response(
 		ok=False,

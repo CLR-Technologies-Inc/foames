@@ -55,8 +55,13 @@ def _placement(obj):
 		base = pl.Base
 		rot = pl.Rotation
 		return {
-			"x": _num(base.x), "y": _num(base.y), "z": _num(base.z),
-			"qx": _num(rot.Q[0]), "qy": _num(rot.Q[1]), "qz": _num(rot.Q[2]), "qw": _num(rot.Q[3]),
+			"x": _num(base.x),
+			"y": _num(base.y),
+			"z": _num(base.z),
+			"qx": _num(rot.Q[0]),
+			"qy": _num(rot.Q[1]),
+			"qz": _num(rot.Q[2]),
+			"qw": _num(rot.Q[3]),
 		}
 	except Exception:
 		return {}
