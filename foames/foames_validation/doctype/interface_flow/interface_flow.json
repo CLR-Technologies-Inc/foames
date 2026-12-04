@@ -1,0 +1,263 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-03 22:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "flow_id",
+  "title",
+  "status",
+  "gxp_critical",
+  "cb_head",
+  "retired",
+  "reverify_days",
+  "changed_on",
+  "sb_flow",
+  "source_system",
+  "target_system",
+  "direction",
+  "cb_flow",
+  "mechanism",
+  "trigger",
+  "writes_to_other_system",
+  "connector",
+  "sb_data",
+  "data_carried",
+  "test_method",
+  "validation_protocol",
+  "sb_checks",
+  "checks",
+  "last_verified_on",
+  "last_result"
+ ],
+ "fields": [
+  {
+   "fieldname": "flow_id",
+   "fieldtype": "Data",
+   "label": "Flow ID",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "For example IF-01"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Not Verified\nVerified\nVerification Due\nFailed\nRetired",
+   "default": "Not Verified",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "gxp_critical",
+   "fieldtype": "Check",
+   "label": "Critical",
+   "description": "Its data decides product quality, release or a regulated record"
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "retired",
+   "fieldtype": "Check",
+   "label": "Retired"
+  },
+  {
+   "fieldname": "reverify_days",
+   "fieldtype": "Int",
+   "label": "Re-verify Every (Days)",
+   "default": "365",
+   "description": "0: only after a change"
+  },
+  {
+   "fieldname": "changed_on",
+   "fieldtype": "Date",
+   "label": "Last Changed",
+   "description": "Set when the flow's configuration changes; it then needs verifying again"
+  },
+  {
+   "fieldname": "sb_flow",
+   "fieldtype": "Section Break",
+   "label": "Flow"
+  },
+  {
+   "fieldname": "source_system",
+   "fieldtype": "Data",
+   "label": "Source System",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "target_system",
+   "fieldtype": "Data",
+   "label": "Target System",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "direction",
+   "fieldtype": "Select",
+   "label": "Direction",
+   "options": "Into FoaMES\nOut of FoaMES\nThrough FoaMES",
+   "default": "Into FoaMES"
+  },
+  {
+   "fieldname": "cb_flow",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "mechanism",
+   "fieldtype": "Select",
+   "label": "Mechanism",
+   "options": "Signed Webhook\nMQTT\nSparkplug B\nOPC UA\nBACnet/IP\nModbus TCP\nHistorian Bridge\nAdapter Outbox\nREST API\nMCP\nFile Transfer\nManual Entry\nOther",
+   "reqd": 1
+  },
+  {
+   "fieldname": "trigger",
+   "fieldtype": "Data",
+   "label": "Trigger",
+   "description": "An event, a schedule, a person"
+  },
+  {
+   "fieldname": "writes_to_other_system",
+   "fieldtype": "Check",
+   "label": "Writes to Another System"
+  },
+  {
+   "fieldname": "connector",
+   "fieldtype": "Data",
+   "label": "Connector Key",
+   "depends_on": "writes_to_other_system",
+   "description": "The key its writes pass the read-only gate under (a Connector Write Policy)"
+  },
+  {
+   "fieldname": "sb_data",
+   "fieldtype": "Section Break",
+   "label": "Data and Test"
+  },
+  {
+   "fieldname": "data_carried",
+   "fieldtype": "Small Text",
+   "label": "Data Carried",
+   "reqd": 1,
+   "description": "Records and fields, units, identifiers"
+  },
+  {
+   "fieldname": "test_method",
+   "fieldtype": "Small Text",
+   "label": "Test Method",
+   "reqd": 1,
+   "description": "How the OQ shows the flow carries the right data: a known record sent and compared at the other end, rejection of a bad one, behaviour when the link drops"
+  },
+  {
+   "fieldname": "validation_protocol",
+   "fieldtype": "Link",
+   "label": "OQ Protocol",
+   "options": "Validation Protocol"
+  },
+  {
+   "fieldname": "sb_checks",
+   "fieldtype": "Section Break",
+   "label": "Checks"
+  },
+  {
+   "fieldname": "checks",
+   "fieldtype": "Table",
+   "label": "Checks",
+   "options": "Interface Flow Check"
+  },
+  {
+   "fieldname": "last_verified_on",
+   "fieldtype": "Date",
+   "label": "Last Checked",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_result",
+   "fieldtype": "Data",
+   "label": "Last Result",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Validation",
+ "name": "Interface Flow",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Integration",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "field:flow_id",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "title,source_system,target_system",
+ "description": "One flow of data into or out of FoaMES, with its OQ test and the record of each check"
+}
