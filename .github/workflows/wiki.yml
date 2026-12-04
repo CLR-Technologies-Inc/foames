@@ -35,6 +35,7 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     name: Copy docs/wiki to the GitHub wiki
     # Pushing to the wiki repository is the only write; keep it on this job.
     permissions:

@@ -53,6 +53,7 @@ permissions:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
@@ -230,6 +231,7 @@ jobs:
     needs: bench
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       # Write only to commit the report back to a claude/ working branch (never to main).
       contents: write
