@@ -101,12 +101,16 @@ def urllib_transport(method: str, url: str, headers: dict, body: bytes | None, t
 		raise OnshapeUnavailable(f"refusing non-HTTPS Onshape URL: {url!r}")
 	req = urllib.request.Request(url, data=body, headers=headers, method=method)
 	try:
-		with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 -- operator-configured base URL
+		with urllib.request.urlopen(req, timeout=timeout) as resp:
 			raw = resp.read()
 			return resp.status, dict(resp.headers), _parse_body(resp.headers.get("Content-Type", ""), raw)
 	except urllib.error.HTTPError as e:
 		raw = e.read() if e.fp else b""
-		return e.code, dict(e.headers or {}), _parse_body(e.headers.get("Content-Type", "") if e.headers else "", raw)
+		return (
+			e.code,
+			dict(e.headers or {}),
+			_parse_body(e.headers.get("Content-Type", "") if e.headers else "", raw),
+		)
 	except OSError as e:
 		raise OnshapeUnavailable(str(e)) from e
 
@@ -196,7 +200,11 @@ class OnshapeClient:
 			error = error_from_response(status, payload, headers)
 			if not error.retryable or attempt >= self.max_retries:
 				raise error
-			delay = error.retry_after if isinstance(error, OnshapeRateLimited) and error.retry_after is not None else RETRY_BACKOFF_SECONDS[min(attempt, len(RETRY_BACKOFF_SECONDS) - 1)]
+			delay = (
+				error.retry_after
+				if isinstance(error, OnshapeRateLimited) and error.retry_after is not None
+				else RETRY_BACKOFF_SECONDS[min(attempt, len(RETRY_BACKOFF_SECONDS) - 1)]
+			)
 			self._sleep(delay)
 			attempt += 1
 

@@ -86,11 +86,11 @@ class Response:
 		return out
 
 	@classmethod
-	def success(cls, result: dict | None = None) -> "Response":
+	def success(cls, result: dict | None = None) -> Response:
 		return cls(ok=True, result=result or {})
 
 	@classmethod
-	def failure(cls, error: BridgeError) -> "Response":
+	def failure(cls, error: BridgeError) -> Response:
 		return cls(ok=False, error_code=error.code, error_message=error.message)
 
 

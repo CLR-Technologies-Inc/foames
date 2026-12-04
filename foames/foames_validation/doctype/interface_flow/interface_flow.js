@@ -37,8 +37,8 @@ frappe.ui.form.on("Interface Flow", {
 							args: { flow: frm.doc.name, ...values },
 						})
 						.then(() => frm.reload_doc()),
-				__("Record Check"),
-			),
+				__("Record Check")
+			)
 		);
 	},
 });

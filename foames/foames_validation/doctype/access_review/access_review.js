@@ -18,7 +18,7 @@ frappe.ui.form.on("Access Review", {
 	refresh(frm) {
 		if (frm.doc.docstatus !== 0 || frm.is_new()) return;
 		frm.add_custom_button(__("Load Accounts"), () =>
-			frm.call("load_accounts").then(() => frm.reload_doc()),
+			frm.call("load_accounts").then(() => frm.reload_doc())
 		);
 	},
 });

@@ -69,7 +69,9 @@ class LifecycleTests(unittest.TestCase):
 
 class ManifestTests(unittest.TestCase):
 	def test_valid_manifest_normalised(self):
-		clean = validate_manifest({"case": "pitzdaily", "params": {"end_time": 100}}, known_cases=tuple(BUILTIN_CASES))
+		clean = validate_manifest(
+			{"case": "pitzdaily", "params": {"end_time": 100}}, known_cases=tuple(BUILTIN_CASES)
+		)
 		self.assertEqual(clean["params"]["end_time"], 100.0)
 
 	def test_unknown_case_rejected(self):

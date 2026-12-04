@@ -52,7 +52,9 @@ class SimulationRun(Document):
 		"""Pull the provider's current status onto this record."""
 		from foames.foames_simulation.api import simulation_status
 
-		frappe.only_for(("System Manager", "FoaMES Engineer", "FoaMES Supervisor", "FoaMES Quality", "FoaMES Integration"))
+		frappe.only_for(
+			("System Manager", "FoaMES Engineer", "FoaMES Supervisor", "FoaMES Quality", "FoaMES Integration")
+		)
 		run = simulation_status(self.name)
 		status = run.get("status")
 		if status and status != self.status:
@@ -65,11 +67,14 @@ class SimulationRun(Document):
 				# local record skipped intermediate ones (e.g. draft -> succeeded).
 				if not is_terminal(status):
 					raise
-			self.db_set({
-				"status": status,
-				"error": run.get("error") or "",
-				"result_summary": frappe.as_json(run.get("result") or {}),
-				"finished_on": epoch_to_datetime(run.get("finished_at")),
-				"artifacts": "\n".join((run.get("artifacts") or [])),
-			}, update_modified=False)
+			self.db_set(
+				{
+					"status": status,
+					"error": run.get("error") or "",
+					"result_summary": frappe.as_json(run.get("result") or {}),
+					"finished_on": epoch_to_datetime(run.get("finished_at")),
+					"artifacts": "\n".join(run.get("artifacts") or []),
+				},
+				update_modified=False,
+			)
 		return _("Status: {0}").format(self.status)

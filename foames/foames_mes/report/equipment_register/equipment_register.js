@@ -29,6 +29,10 @@ frappe.query_reports["Equipment Register"] = {
 				"Topology Asset",
 			],
 		},
-		{ fieldname: "incomplete_only", label: __("Missing Make, Model or Serial"), fieldtype: "Check" },
+		{
+			fieldname: "incomplete_only",
+			label: __("Missing Make, Model or Serial"),
+			fieldtype: "Check",
+		},
 	],
 };

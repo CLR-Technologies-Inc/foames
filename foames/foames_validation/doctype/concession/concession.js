@@ -30,7 +30,7 @@ frappe.ui.form.on("Concession", {
 							args: { concession: frm.doc.name, ...values },
 						})
 						.then(() => frm.reload_doc()),
-				__("Record Use"),
+				__("Record Use")
 			);
 		});
 		frm.add_custom_button(__("Withdraw"), () =>
@@ -39,7 +39,7 @@ frappe.ui.form.on("Concession", {
 					method: "foames.foames_validation.doctype.concession.concession.withdraw",
 					args: { concession: frm.doc.name },
 				})
-				.then(() => frm.reload_doc()),
+				.then(() => frm.reload_doc())
 		);
 	},
 });

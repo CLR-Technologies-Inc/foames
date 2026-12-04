@@ -128,7 +128,7 @@ def _children_map(doc):
 
 
 def inspect(path):
-	import FreeCAD as App  # noqa: F401 -- only present inside a FreeCAD runtime
+	import FreeCAD as App
 
 	if not os.path.isfile(path):
 		return {"error": "not a file: " + path}

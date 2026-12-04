@@ -30,7 +30,7 @@ from frappe import _
 from foames.foames_simulation.client import ProviderClient, ProviderError
 
 WRITE_ROLES = ("System Manager", "FoaMES Engineer", "FoaMES Supervisor")
-READ_ROLES = WRITE_ROLES + ("FoaMES Quality", "FoaMES Integration")
+READ_ROLES = (*WRITE_ROLES, "FoaMES Quality", "FoaMES Integration")
 
 
 def _settings():

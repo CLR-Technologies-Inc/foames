@@ -51,7 +51,9 @@ def http_date(now: float | None = None) -> str:
 	return formatdate(now if now is not None else time.time(), usegmt=True)
 
 
-def signed_string(method: str, nonce_value: str, date: str, content_type: str, path: str, query: str) -> bytes:
+def signed_string(
+	method: str, nonce_value: str, date: str, content_type: str, path: str, query: str
+) -> bytes:
 	"""The exact byte string the HMAC covers: fields in order, lowercased, newline-separated."""
 	parts = [method, nonce_value, date, content_type, path, query]
 	return ("\n".join(parts) + "\n").lower().encode("utf-8")

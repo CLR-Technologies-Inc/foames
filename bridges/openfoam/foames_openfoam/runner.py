@@ -72,7 +72,7 @@ def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 	control = os.path.join(case_dir, CONTROL_DICT)
 	if not params or not os.path.isfile(control):
 		return applied
-	with open(control, "r", encoding="utf-8", errors="replace") as f:
+	with open(control, encoding="utf-8", errors="replace") as f:
 		text = f.read()
 	for key, value in params.items():
 		field = _PARAM_FIELDS.get(key)
@@ -95,8 +95,12 @@ def _run_command(cmd: list, cwd: str, log_path: str, timeout: float, work_dir: s
 	with open(log_path, "w", encoding="utf-8", errors="replace") as log:
 		try:
 			proc = subprocess.run(
-				cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT,
-				timeout=timeout, check=False,
+				cmd,
+				cwd=cwd,
+				stdout=log,
+				stderr=subprocess.STDOUT,
+				timeout=timeout,
+				check=False,
 			)
 		except subprocess.TimeoutExpired:
 			return "timeout", time.monotonic() - start
@@ -132,9 +136,16 @@ def residual_summary(log_text: str) -> dict:
 	return out
 
 
-def run_case(spec: CaseSpec, params: dict, work_dir: str, *, tutorials_root: str,
-	             command_timeout: float = 3600.0, run_timeout: float = 14400.0,
-	             cancel_check=None) -> dict:
+def run_case(
+	spec: CaseSpec,
+	params: dict,
+	work_dir: str,
+	*,
+	tutorials_root: str,
+	command_timeout: float = 3600.0,
+	run_timeout: float = 14400.0,
+	cancel_check=None,
+) -> dict:
 	"""Execute the case pipeline; returns result metadata. Raises RunnerError/Cancelled.
 
 	`work_dir` is created fresh per run; `tutorials_root` is where the case's
@@ -161,9 +172,7 @@ def run_case(spec: CaseSpec, params: dict, work_dir: str, *, tutorials_root: str
 			return {"status": "timed_out", "step": step, "logs": logs, "artifacts": artifacts}
 		log_name = f"{index:02d}-{step}.log"
 		log_path = os.path.join(work_dir, log_name)
-		code, seconds = _run_command(
-			[step], case_dir, log_path, min(command_timeout, remaining), work_dir
-		)
+		code, seconds = _run_command([step], case_dir, log_path, min(command_timeout, remaining), work_dir)
 		logs.append({"step": step, "returncode": code, "seconds": round(seconds, 3), "log": log_name})
 		artifacts.append(log_name)
 		if code == "timeout":
@@ -171,15 +180,27 @@ def run_case(spec: CaseSpec, params: dict, work_dir: str, *, tutorials_root: str
 		if index == 1:  # checkMesh
 			mesh_ok = code == 0
 			if not mesh_ok:
-				return {"status": "failed", "step": step, "reason": "checkMesh failed", "logs": logs, "artifacts": artifacts}
+				return {
+					"status": "failed",
+					"step": step,
+					"reason": "checkMesh failed",
+					"logs": logs,
+					"artifacts": artifacts,
+				}
 		if code != 0:
-			return {"status": "failed", "step": step, "reason": f"{step} exited {code}", "logs": logs, "artifacts": artifacts}
+			return {
+				"status": "failed",
+				"step": step,
+				"reason": f"{step} exited {code}",
+				"logs": logs,
+				"artifacts": artifacts,
+			}
 
 	# Collect result fields: residuals from the solver log and postProcess output listing.
 	solver_log = os.path.join(work_dir, f"{steps.index(spec.solver):02d}-{spec.solver}.log")
 	residuals = {}
 	try:
-		with open(solver_log, "r", encoding="utf-8", errors="replace") as f:
+		with open(solver_log, encoding="utf-8", errors="replace") as f:
 			residuals = residual_summary(f.read())
 	except OSError:
 		pass

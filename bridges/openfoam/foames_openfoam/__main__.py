@@ -42,7 +42,7 @@ DEFAULT_TUTORIALS = os.environ.get("FOAM_TUTORIALS", "")
 def _config(path: str) -> dict:
 	if not path:
 		return {}
-	with open(path, "r", encoding="utf-8") as f:
+	with open(path, encoding="utf-8") as f:
 		return json.load(f)
 
 
@@ -75,7 +75,8 @@ def main(argv=None) -> int:
 			print("tutorials_root (or FOAM_TUTORIALS) is required", file=sys.stderr)
 			return 2
 		provider = Provider(
-			work_root, tutorials,
+			work_root,
+			tutorials,
 			token=os.environ.get(cfg.get("token_env") or "FOAMES_OPENFOAM_TOKEN", ""),
 			command_timeout=float(cfg.get("command_timeout", 3600)),
 			run_timeout=float(cfg.get("run_timeout", 14400)),

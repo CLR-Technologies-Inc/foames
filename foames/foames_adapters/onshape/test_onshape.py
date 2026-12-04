@@ -49,8 +49,12 @@ def expected_signature(secret: str, method: str, url: str, nonce: str, date: str
 class AuthTests(unittest.TestCase):
 	def test_headers_carry_signature_inputs(self):
 		headers = auth.auth_headers(
-			"GET", "https://cad.onshape.com/api/documents/d1?limit=5",
-			"AK", "SK", nonce_value="n" * 25, date="Mon, 11 Apr 2016 20:08:56 GMT",
+			"GET",
+			"https://cad.onshape.com/api/documents/d1?limit=5",
+			"AK",
+			"SK",
+			nonce_value="n" * 25,
+			date="Mon, 11 Apr 2016 20:08:56 GMT",
 		)
 		self.assertEqual(headers["On-Nonce"], "n" * 25)
 		self.assertEqual(headers["Date"], "Mon, 11 Apr 2016 20:08:56 GMT")

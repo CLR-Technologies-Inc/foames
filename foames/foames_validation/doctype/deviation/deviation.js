@@ -24,12 +24,14 @@ frappe.ui.form.on("Deviation", {
 						method: "foames.foames_validation.doctype.deviation.deviation.make_capa",
 						args: { deviation: frm.doc.name },
 					})
-					.then((r) => frappe.set_route("Form", "CAPA", r.message)),
+					.then((r) => frappe.set_route("Form", "CAPA", r.message))
 			);
 		}
 		if (frm.doc.open_items) {
 			frm.dashboard.set_headline(
-				__("Open items: {0}", [frappe.utils.escape_html(frm.doc.open_items).replace(/\n/g, "; ")]),
+				__("Open items: {0}", [
+					frappe.utils.escape_html(frm.doc.open_items).replace(/\n/g, "; "),
+				])
 			);
 		}
 	},

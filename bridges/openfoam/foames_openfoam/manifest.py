@@ -66,5 +66,7 @@ def validate_manifest(data: dict, *, known_cases: tuple | list | None = None) ->
 
 def config_hash(manifest: dict, solver_version: str = "") -> str:
 	"""Hash of the canonical manifest plus solver version: provenance for results."""
-	canonical = json.dumps({"manifest": manifest, "solver_version": solver_version}, sort_keys=True, separators=(",", ":"))
+	canonical = json.dumps(
+		{"manifest": manifest, "solver_version": solver_version}, sort_keys=True, separators=(",", ":")
+	)
 	return hashlib.sha256(canonical.encode("utf-8")).hexdigest()

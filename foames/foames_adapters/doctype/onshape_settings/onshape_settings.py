@@ -44,11 +44,7 @@ class OnshapeSettings(Document):
 
 	def allows_document(self, document_id: str) -> bool:
 		"""Whether the configured scope permits reading this document."""
-		allowed = {
-			line.strip()
-			for line in (self.allowed_documents or "").splitlines()
-			if line.strip()
-		}
+		allowed = {line.strip() for line in (self.allowed_documents or "").splitlines() if line.strip()}
 		return not allowed or document_id in allowed
 
 	@frappe.whitelist()

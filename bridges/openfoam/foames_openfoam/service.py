@@ -50,9 +50,16 @@ MAX_BODY = 1024 * 1024
 class Provider:
 	"""Run registry + executor. One instance per service process."""
 
-	def __init__(self, work_root: str, tutorials_root: str, *, token: str = "",
-	             command_timeout: float = 3600.0, run_timeout: float = 14400.0,
-	             solver_version: str = ""):
+	def __init__(
+		self,
+		work_root: str,
+		tutorials_root: str,
+		*,
+		token: str = "",
+		command_timeout: float = 3600.0,
+		run_timeout: float = 14400.0,
+		solver_version: str = "",
+	):
 		self.store = RunStore(os.path.join(work_root, "runs"))
 		self.work_root = work_root
 		self.tutorials_root = tutorials_root
@@ -103,7 +110,9 @@ class Provider:
 			run.work_dir = os.path.join(self.work_root, "work", run.run_id)
 			self.store.save(run)
 			result = run_case(
-				spec, params, run.work_dir,
+				spec,
+				params,
+				run.work_dir,
 				tutorials_root=self.tutorials_root,
 				command_timeout=self.command_timeout,
 				run_timeout=self.run_timeout,
@@ -139,7 +148,8 @@ class Provider:
 	def artifact_names(self, run: Run) -> list:
 		directory = run.work_dir or os.path.join(self.work_root, "work", run.run_id)
 		return sorted(
-			name for name in (run.result or {}).get("artifacts", [])
+			name
+			for name in (run.result or {}).get("artifacts", [])
 			if os.path.isfile(os.path.join(directory, name))
 		)
 
@@ -187,14 +197,29 @@ def make_handler(provider: Provider):
 			if not self._auth_ok():
 				return self._send(401, {"ok": False, "error": "unauthorized"})
 			if path == "/cases":
-				return self._send(200, {"ok": True, "cases": [
-					{"name": s.name, "solver": s.solver, "description": s.description, "params": list(s.params)}
-					for s in BUILTIN_CASES.values()
-				]})
+				return self._send(
+					200,
+					{
+						"ok": True,
+						"cases": [
+							{
+								"name": s.name,
+								"solver": s.solver,
+								"description": s.description,
+								"params": list(s.params),
+							}
+							for s in BUILTIN_CASES.values()
+						],
+					},
+				)
 			parts = [p for p in path.split("/") if p]
 			if len(parts) == 2 and parts[0] == "runs":
 				run = provider.store.load(unquote(parts[1]))
-				return self._send(200, {"ok": True, "run": run.to_dict()}) if run else self._send(404, {"ok": False, "error": "not found"})
+				return (
+					self._send(200, {"ok": True, "run": run.to_dict()})
+					if run
+					else self._send(404, {"ok": False, "error": "not found"})
+				)
 			if len(parts) == 4 and parts[0] == "runs" and parts[2] == "artifacts":
 				run = provider.store.load(unquote(parts[1]))
 				if run is None:
@@ -225,14 +250,22 @@ def make_handler(provider: Provider):
 			if path == "/runs":
 				data = self._read_json()
 				try:
-					run, created = provider.submit(data.get("manifest") or {}, requester=str(data.get("requester") or ""))
+					run, created = provider.submit(
+						data.get("manifest") or {}, requester=str(data.get("requester") or "")
+					)
 				except ManifestError as e:
 					return self._send(400, {"ok": False, "error": str(e)})
-				return self._send(202 if created else 200, {"ok": True, "run": run.to_dict(), "deduplicated": not created})
+				return self._send(
+					202 if created else 200, {"ok": True, "run": run.to_dict(), "deduplicated": not created}
+				)
 			parts = [p for p in path.split("/") if p]
 			if len(parts) == 3 and parts[0] == "runs" and parts[2] == "cancel":
 				run = provider.cancel(unquote(parts[1]))
-				return self._send(200, {"ok": True, "run": run.to_dict()}) if run else self._send(404, {"ok": False, "error": "not found"})
+				return (
+					self._send(200, {"ok": True, "run": run.to_dict()})
+					if run
+					else self._send(404, {"ok": False, "error": "not found"})
+				)
 			self._send(404, {"ok": False, "error": "not found"})
 
 		def log_message(self, *args):

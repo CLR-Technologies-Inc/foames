@@ -25,8 +25,8 @@ from foames_freecad.inspect import InspectError, check_path, inspect_document
 from foames_freecad.manifest import ManifestError, build_manifest, normalise_object, validate_manifest
 from foames_freecad.protocol import (
 	ACTIONS,
-	BridgeError,
 	PROTOCOL_VERSION,
+	BridgeError,
 	decode_request,
 	decode_response,
 	encode,
@@ -41,13 +41,22 @@ def worker_payload(**over):
 		"document": {"name": "bracket", "label": "Bracket", "schema": "4"},
 		"objects": [
 			{
-				"id": "Body", "name": "Body", "label": "Body", "type": "PartDesign::Body",
-				"parent": "", "placement": {"x": 0.0, "y": 0.0, "z": 0.0},
-				"bbox": [0, 0, 0, 10, 20, 5], "properties": {"Tip": "Pad"},
+				"id": "Body",
+				"name": "Body",
+				"label": "Body",
+				"type": "PartDesign::Body",
+				"parent": "",
+				"placement": {"x": 0.0, "y": 0.0, "z": 0.0},
+				"bbox": [0, 0, 0, 10, 20, 5],
+				"properties": {"Tip": "Pad"},
 			},
 			{
-				"id": "Pad", "name": "Pad", "label": "Pad", "type": "PartDesign::Pad",
-				"parent": "Body", "bbox": None,
+				"id": "Pad",
+				"name": "Pad",
+				"label": "Pad",
+				"type": "PartDesign::Pad",
+				"parent": "Body",
+				"bbox": None,
 			},
 		],
 		"units": {"schema": "4"},
@@ -71,7 +80,9 @@ def _fail(code, message):
 
 class ProtocolTests(unittest.TestCase):
 	def test_round_trip(self):
-		request = decode_request(json.dumps({"protocol": 1, "action": "inspect", "params": {"path": "a.FCStd"}}))
+		request = decode_request(
+			json.dumps({"protocol": 1, "action": "inspect", "params": {"path": "a.FCStd"}})
+		)
 		self.assertEqual(request.action, "inspect")
 		self.assertEqual(request.params["path"], "a.FCStd")
 
@@ -181,6 +192,7 @@ class InspectTests(unittest.TestCase):
 	def fake_runner(payload=None, code=0, stderr=""):
 		def run(path, timeout):
 			return json.dumps(payload if payload is not None else worker_payload()), stderr, code
+
 		return run
 
 	def test_manifest_from_fake_runner(self):
@@ -200,12 +212,14 @@ class InspectTests(unittest.TestCase):
 	def test_non_json_probe_output_rejected(self):
 		def run(path, timeout):
 			return "not json", "", 0
+
 		with self.assertRaises(InspectError):
 			inspect_document(self.doc, self.config, runner=run)
 
 	def test_timeout_maps_to_error(self):
 		def run(path, timeout):
 			raise InspectError("timeout", "too slow")
+
 		with self.assertRaises(InspectError) as ctx:
 			inspect_document(self.doc, self.config, runner=run)
 		self.assertEqual(ctx.exception.code, "timeout")
@@ -217,7 +231,9 @@ class ManifestTests(unittest.TestCase):
 			{"id": "P", "name": "Pad", "type": "PartDesign::Pad", "bbox": [0, 0, 0, 1, 2, 3]}, 0
 		)
 		self.assertEqual(row["bbox"]["zmax"], 3.0)
-		_row2, warnings2 = normalise_object({"id": "S", "name": "Sketch", "type": "Sketcher::SketchObject"}, 1)
+		_row2, warnings2 = normalise_object(
+			{"id": "S", "name": "Sketch", "type": "Sketcher::SketchObject"}, 1
+		)
 		self.assertTrue(any("no geometry" in w for w in warnings2))
 
 	def test_bad_bbox_dropped(self):
@@ -228,7 +244,9 @@ class ManifestTests(unittest.TestCase):
 		with tempfile.NamedTemporaryFile(suffix=".FCStd", delete=False) as f:
 			path = f.name
 		self.addCleanup(os.unlink, path)
-		payload = worker_payload(objects=[{"id": str(i), "name": str(i), "type": "App::DocumentObject"} for i in range(6000)])
+		payload = worker_payload(
+			objects=[{"id": str(i), "name": str(i), "type": "App::DocumentObject"} for i in range(6000)]
+		)
 		manifest = build_manifest(path, payload)
 		self.assertEqual(len(manifest.objects), manifest_mod.MAX_OBJECTS)
 		self.assertTrue(any("truncated" in w for w in manifest.warnings))

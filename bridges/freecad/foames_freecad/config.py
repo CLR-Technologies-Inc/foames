@@ -49,7 +49,7 @@ class Config:
 	probe_script: str = ""
 
 	@classmethod
-	def from_dict(cls, data: dict) -> "Config":
+	def from_dict(cls, data: dict) -> Config:
 		if not isinstance(data, dict):
 			raise ConfigError("configuration must be a JSON object")
 		roots = data.get("allowed_roots") or []
@@ -72,9 +72,9 @@ class Config:
 		)
 
 	@classmethod
-	def load(cls, path: str) -> "Config":
+	def load(cls, path: str) -> Config:
 		try:
-			with open(path, "r", encoding="utf-8") as f:
+			with open(path, encoding="utf-8") as f:
 				data = json.load(f)
 		except OSError as e:
 			raise ConfigError(f"cannot read configuration {path}: {e}") from e

@@ -22,7 +22,7 @@ frappe.ui.form.on("Test Account", {
 				.call("foames.foames_validation.doctype.test_account.test_account.disable", {
 					test_account: frm.doc.name,
 				})
-				.then(() => frm.reload_doc()),
+				.then(() => frm.reload_doc())
 		);
 	},
 });

@@ -20,7 +20,14 @@ frappe.query_reports["Deviation Review"] = {
 			fieldname: "status",
 			label: __("Status"),
 			fieldtype: "Select",
-			options: ["", "Open", "Under Investigation", "Pending Approval", "Closed", "Cancelled"],
+			options: [
+				"",
+				"Open",
+				"Under Investigation",
+				"Pending Approval",
+				"Closed",
+				"Cancelled",
+			],
 		},
 		{
 			fieldname: "classification",

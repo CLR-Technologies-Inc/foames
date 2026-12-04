@@ -26,11 +26,11 @@ __version__ = "0.1.0"
 
 __all__ = [
 	"BUILTIN_CASES",
-	"CaseSpec",
+	"RUN_STATES",
 	"Cancelled",
+	"CaseSpec",
 	"ManifestError",
 	"Provider",
-	"RUN_STATES",
 	"Run",
 	"RunStore",
 	"RunnerError",

@@ -17,7 +17,9 @@
 frappe.ui.form.on("Validation Protocol", {
 	refresh(frm) {
 		if (frm.doc.docstatus === 0) {
-			frm.add_custom_button(__("Add Criteria from IQ Template"), () => add_from_template(frm));
+			frm.add_custom_button(__("Add Criteria from IQ Template"), () =>
+				add_from_template(frm)
+			);
 		}
 		if (frm.doc.docstatus === 1) {
 			frm.add_custom_button(__("New Execution"), () =>
@@ -29,7 +31,9 @@ frappe.ui.form.on("Validation Protocol", {
 
 function add_from_template(frm) {
 	frappe
-		.call("foames.foames_validation.doctype.validation_protocol.validation_protocol.get_iq_templates")
+		.call(
+			"foames.foames_validation.doctype.validation_protocol.validation_protocol.get_iq_templates"
+		)
 		.then((r) => {
 			const options = (r.message || []).map((t) => t.name);
 			frappe.prompt(
@@ -46,14 +50,14 @@ function add_from_template(frm) {
 					frappe
 						.call(
 							"foames.foames_validation.doctype.validation_protocol.validation_protocol.get_iq_template",
-							{ name: values.template },
+							{ name: values.template }
 						)
 						.then((rows) => {
 							(rows.message || []).forEach((row) => frm.add_child("criteria", row));
 							frm.refresh_field("criteria");
 							frm.dirty();
 						}),
-				__("Add Criteria from IQ Template"),
+				__("Add Criteria from IQ Template")
 			);
 		});
 }

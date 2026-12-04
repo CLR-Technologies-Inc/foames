@@ -52,10 +52,12 @@ class ClientTests(unittest.TestCase):
 		return ProviderClient(transport=fake_transport(routes), **values)
 
 	def test_health_and_cases(self):
-		client = self.client({
-			("GET", "/health"): (200, {"ok": True}),
-			("GET", "/cases"): (200, {"ok": True, "cases": [{"name": "pitzdaily"}]}),
-		})
+		client = self.client(
+			{
+				("GET", "/health"): (200, {"ok": True}),
+				("GET", "/cases"): (200, {"ok": True, "cases": [{"name": "pitzdaily"}]}),
+			}
+		)
 		self.assertTrue(client.health()["ok"])
 		self.assertEqual(client.cases()[0]["name"], "pitzdaily")
 
@@ -65,7 +67,11 @@ class ClientTests(unittest.TestCase):
 		def transport(method, url, headers, body, timeout):
 			seen["body"] = json.loads(body.decode())
 			seen["auth"] = headers.get("Authorization")
-			return 202, {"Content-Type": "application/json"}, json.dumps({"ok": True, "run": {"run_id": "r1", "status": "queued"}}).encode()
+			return (
+				202,
+				{"Content-Type": "application/json"},
+				json.dumps({"ok": True, "run": {"run_id": "r1", "status": "queued"}}).encode(),
+			)
 
 		client = ProviderClient("http://w:1", token="sekrit", transport=transport)
 		response = client.submit({"case": "pitzdaily", "params": {}}, requester="eng@x")

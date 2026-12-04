@@ -54,12 +54,16 @@ class ProviderError(Exception):
 def urllib_transport(method: str, url: str, headers: dict, body: bytes | None, timeout: float):
 	req = urllib.request.Request(url, data=body, headers=headers, method=method)
 	try:
-		with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 -- operator-configured URL
+		with urllib.request.urlopen(req, timeout=timeout) as resp:
 			raw = resp.read()
 			return resp.status, dict(resp.headers), _parse(resp.headers.get("Content-Type", ""), raw)
 	except urllib.error.HTTPError as e:
 		raw = e.read() if e.fp else b""
-		return e.code, dict(e.headers or {}), _parse(e.headers.get("Content-Type", "") if e.headers else "", raw)
+		return (
+			e.code,
+			dict(e.headers or {}),
+			_parse(e.headers.get("Content-Type", "") if e.headers else "", raw),
+		)
 	except OSError as e:
 		raise ProviderError(str(e), retryable=True) from e
 
@@ -133,7 +137,9 @@ class ProviderClient:
 		return self._call("POST", "/runs/" + urllib.parse.quote(run_id, safe="") + "/cancel")
 
 	def artifacts(self, run_id: str) -> list:
-		return self._call("GET", "/runs/" + urllib.parse.quote(run_id, safe="") + "/artifacts").get("artifacts", [])
+		return self._call("GET", "/runs/" + urllib.parse.quote(run_id, safe="") + "/artifacts").get(
+			"artifacts", []
+		)
 
 
 def _message(data) -> str:

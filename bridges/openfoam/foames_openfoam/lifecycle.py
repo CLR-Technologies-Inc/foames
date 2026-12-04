@@ -121,8 +121,8 @@ class Run:
 		}
 
 	@classmethod
-	def from_dict(cls, data: dict) -> "Run":
-		known = set(cls.__dataclass_fields__)  # noqa: SLF001 - same module family
+	def from_dict(cls, data: dict) -> Run:
+		known = set(cls.__dataclass_fields__)
 		return cls(**{k: v for k, v in data.items() if k in known})
 
 
@@ -145,6 +145,7 @@ class RunStore:
 
 	def _path(self, run_id: str) -> str:
 		import os
+
 		return os.path.join(self.directory, run_id + ".json")
 
 	def save(self, run: Run) -> None:
@@ -162,7 +163,7 @@ class RunStore:
 		path = self._path(run_id)
 		if not os.path.isfile(path):
 			return None
-		with open(path, "r", encoding="utf-8") as f:
+		with open(path, encoding="utf-8") as f:
 			return Run.from_dict(json.load(f))
 
 	def find_by_key(self, key: str) -> Run | None:
@@ -171,7 +172,7 @@ class RunStore:
 
 		for path in glob.glob(os.path.join(self.directory, "run-*.json")):
 			try:
-				with open(path, "r", encoding="utf-8") as f:
+				with open(path, encoding="utf-8") as f:
 					data = json.load(f)
 			except (OSError, ValueError):
 				continue
