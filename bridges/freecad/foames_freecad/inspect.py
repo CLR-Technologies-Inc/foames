@@ -39,14 +39,14 @@ def check_path(path: str, config: Config) -> str:
 		if not any(_within(candidate, root) for root in config.allowed_roots):
 			raise InspectError(
 				protocol.ERR_PATH_REJECTED,
-				"{0} is outside the configured allowed_roots".format(candidate),
+				f"{candidate} is outside the configured allowed_roots",
 			)
 	else:
 		# No roots configured: only the current directory and below.
 		if not _within(candidate, os.getcwd()):
-			raise InspectError(protocol.ERR_PATH_REJECTED, "{0} is outside the working directory".format(candidate))
+			raise InspectError(protocol.ERR_PATH_REJECTED, f"{candidate} is outside the working directory")
 	if not os.path.isfile(candidate):
-		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, "{0} is not a readable file".format(candidate))
+		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"{candidate} is not a readable file")
 	return candidate
 
 
@@ -60,10 +60,10 @@ def check_size(path: str, config: Config) -> int:
 	if size > config.max_bytes:
 		raise InspectError(
 			protocol.ERR_TOO_LARGE,
-			"{0} is {1} bytes; the limit is {2}".format(path, size, config.max_bytes),
+			f"{path} is {size} bytes; the limit is {config.max_bytes}",
 		)
 	if size == 0:
-		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, "{0} is empty".format(path))
+		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"{path} is empty")
 	return size
 
 
@@ -82,9 +82,9 @@ def subprocess_runner(config: Config):
 				check=False,
 			)
 		except FileNotFoundError as e:
-			raise InspectError(protocol.ERR_FREECAD_MISSING, "FreeCAD runtime not found: {0}".format(python)) from e
+			raise InspectError(protocol.ERR_FREECAD_MISSING, f"FreeCAD runtime not found: {python}") from e
 		except subprocess.TimeoutExpired as e:
-			raise InspectError(protocol.ERR_TIMEOUT, "inspection exceeded {0}s".format(timeout)) from e
+			raise InspectError(protocol.ERR_TIMEOUT, f"inspection exceeded {timeout}s") from e
 		return proc.stdout, proc.stderr, proc.returncode
 
 	return run
@@ -100,17 +100,17 @@ def inspect_document(path: str, config: Config, runner=None) -> Manifest:
 	except InspectError:
 		raise
 	except Exception as e:
-		raise InspectError(protocol.ERR_INTERNAL, "probe failed: {0}".format(e)) from e
+		raise InspectError(protocol.ERR_INTERNAL, f"probe failed: {e}") from e
 	if code != 0:
 		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, _probe_error(stderr, stdout))
 	try:
 		payload = json.loads(stdout)
 	except ValueError as e:
-		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, "probe did not return JSON: {0}".format(e)) from e
+		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"probe did not return JSON: {e}") from e
 	try:
 		return manifest_mod.build_manifest(resolved, payload, byte_size=size)
 	except ManifestError as e:
-		raise InspectError(protocol.ERR_INTERNAL, "bad manifest: {0}".format(e)) from e
+		raise InspectError(protocol.ERR_INTERNAL, f"bad manifest: {e}") from e
 
 
 def _probe_error(stderr: str, stdout: str) -> str:
@@ -139,7 +139,7 @@ def health(config: Config, runner=None) -> dict:
 			[python, "--version"], capture_output=True, text=True, timeout=15, check=False
 		)
 	except FileNotFoundError:
-		return {"available": False, "detail": "FreeCAD runtime not found: {0}".format(python)}
+		return {"available": False, "detail": f"FreeCAD runtime not found: {python}"}
 	except subprocess.TimeoutExpired:
 		return {"available": False, "detail": "FreeCAD --version timed out"}
 	text = (proc.stdout or proc.stderr or "").strip()

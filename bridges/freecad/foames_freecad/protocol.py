@@ -65,7 +65,7 @@ class Response:
 	protocol: int = PROTOCOL_VERSION
 
 	def to_dict(self) -> dict:
-		out = {"protocol": self.protocol, "ok": self.ok}
+		out: dict = {"protocol": self.protocol, "ok": self.ok}
 		if self.ok:
 			out["result"] = self.result or {}
 		else:
@@ -90,18 +90,18 @@ def decode_request(text: str) -> Request:
 	try:
 		data = json.loads(text)
 	except ValueError as e:
-		raise BridgeError(ERR_BAD_REQUEST, "request is not valid JSON: {0}".format(e)) from e
+		raise BridgeError(ERR_BAD_REQUEST, f"request is not valid JSON: {e}") from e
 	if not isinstance(data, dict):
 		raise BridgeError(ERR_BAD_REQUEST, "request must be a JSON object")
 	protocol = data.get("protocol", PROTOCOL_VERSION)
 	if protocol != PROTOCOL_VERSION:
 		raise BridgeError(
 			ERR_UNSUPPORTED_PROTOCOL,
-			"protocol {0} is not supported; this bridge speaks {1}".format(protocol, PROTOCOL_VERSION),
+			f"protocol {protocol} is not supported; this bridge speaks {PROTOCOL_VERSION}",
 		)
 	action = data.get("action")
 	if action not in ACTIONS:
-		raise BridgeError(ERR_UNKNOWN_ACTION, "unknown action {0!r}; expected one of {1}".format(action, ", ".join(ACTIONS)))
+		raise BridgeError(ERR_UNKNOWN_ACTION, f"unknown action {action!r}; expected one of {', '.join(ACTIONS)}")
 	params = data.get("params") or {}
 	if not isinstance(params, dict):
 		raise BridgeError(ERR_BAD_REQUEST, "params must be an object")

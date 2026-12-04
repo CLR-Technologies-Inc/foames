@@ -44,6 +44,18 @@ def worker_payload(**over):
 	return payload
 
 
+def _ok():
+	from foames_freecad.protocol import Response
+
+	return Response.success({"n": 1})
+
+
+def _fail(code, message):
+	from foames_freecad.protocol import Response
+
+	return Response(ok=False, error_code=code, error_message=message)
+
+
 class ProtocolTests(unittest.TestCase):
 	def test_round_trip(self):
 		request = decode_request(json.dumps({"protocol": 1, "action": "inspect", "params": {"path": "a.FCStd"}}))
@@ -75,16 +87,6 @@ class ProtocolTests(unittest.TestCase):
 		response = decode_response(text)
 		self.assertFalse(response.ok)
 		self.assertEqual(response.error_code, "timeout")
-
-	def _ok():
-		from foames_freecad.protocol import Response
-
-		return Response.success({"n": 1})
-
-	def _fail(code, message):
-		from foames_freecad.protocol import Response
-
-		return Response(ok=False, error_code=code, error_message=message)
 
 	def test_actions_cover_the_issue(self):
 		self.assertEqual(set(ACTIONS), {"health", "capabilities", "inspect"})
@@ -162,7 +164,8 @@ class InspectTests(unittest.TestCase):
 			{"allowed_roots": [self.tmp.name], "max_bytes": 1 << 20, "timeout_seconds": 5}
 		)
 
-	def fake_runner(self, payload=None, code=0, stderr=""):
+	@staticmethod
+	def fake_runner(payload=None, code=0, stderr=""):
 		def run(path, timeout):
 			return json.dumps(payload if payload is not None else worker_payload()), stderr, code
 		return run
@@ -197,11 +200,11 @@ class InspectTests(unittest.TestCase):
 
 class ManifestTests(unittest.TestCase):
 	def test_normalise_object_bbox_and_warnings(self):
-		row, warnings = normalise_object(
+		row, _ = normalise_object(
 			{"id": "P", "name": "Pad", "type": "PartDesign::Pad", "bbox": [0, 0, 0, 1, 2, 3]}, 0
 		)
 		self.assertEqual(row["bbox"]["zmax"], 3.0)
-		row2, warnings2 = normalise_object({"id": "S", "name": "Sketch", "type": "Sketcher::SketchObject"}, 1)
+		_row2, warnings2 = normalise_object({"id": "S", "name": "Sketch", "type": "Sketcher::SketchObject"}, 1)
 		self.assertTrue(any("no geometry" in w for w in warnings2))
 
 	def test_bad_bbox_dropped(self):

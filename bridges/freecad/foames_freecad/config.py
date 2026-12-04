@@ -62,12 +62,13 @@ class Config:
 			with open(path, "r", encoding="utf-8") as f:
 				data = json.load(f)
 		except OSError as e:
-			raise ConfigError("cannot read configuration {0}: {1}".format(path, e)) from e
+			raise ConfigError(f"cannot read configuration {path}: {e}") from e
 		except ValueError as e:
-			raise ConfigError("configuration {0} is not valid JSON: {1}".format(path, e)) from e
+			raise ConfigError(f"configuration {path} is not valid JSON: {e}") from e
 		return cls.from_dict(data)
 
-	def default_probe_script(self) -> str:
+	@staticmethod
+	def default_probe_script() -> str:
 		import foames_freecad
 
 		return os.path.join(os.path.dirname(os.path.abspath(foames_freecad.__file__)), PROBE_NAME)

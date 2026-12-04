@@ -93,9 +93,9 @@ def normalise_object(raw: dict, index: int) -> tuple[dict | None, list]:
 	"""One worker-reported object into a manifest row, plus warnings it earned."""
 	warnings = []
 	if not isinstance(raw, dict):
-		return None, ["object {0}: not an object, skipped".format(index)]
+		return None, [f"object {index}: not an object, skipped"]
 	obj_type = _text(raw.get("type")) or "Unknown"
-	row = {
+	row: dict = {
 		"id": _text(raw.get("id") or raw.get("Name")),
 		"name": _text(raw.get("name") or raw.get("Name")),
 		"label": _text(raw.get("label") or raw.get("Label")),
@@ -109,9 +109,9 @@ def normalise_object(raw: dict, index: int) -> tuple[dict | None, list]:
 	if bbox:
 		row["bbox"] = bbox
 	elif obj_type in _GEOMETRY_TYPES:
-		warnings.append("object {0} ({1}): no bounding box reported".format(row["name"] or index, obj_type))
+		warnings.append(f"object {row['name'] or index} ({obj_type}): no bounding box reported")
 	if obj_type not in _GEOMETRY_TYPES and obj_type != "App::Part":
-		warnings.append("object {0}: type {1} carries no geometry descriptors".format(row["name"] or index, obj_type))
+		warnings.append(f"object {row['name'] or index}: type {obj_type} carries no geometry descriptors")
 	props = raw.get("properties")
 	if isinstance(props, dict):
 		row["properties"] = {str(k)[:100]: _text(v, 200) for k, v in list(props.items())[:50]}
@@ -137,7 +137,7 @@ def build_manifest(path: str, worker_payload: dict, *, byte_size: int | None = N
 		if row is not None:
 			objects.append(row)
 	if len(objects_raw) > MAX_OBJECTS:
-		warnings.append("object list truncated at {0} entries".format(MAX_OBJECTS))
+		warnings.append(f"object list truncated at {MAX_OBJECTS} entries")
 	units = worker_payload.get("units")
 	manifest = Manifest(
 		version=MANIFEST_VERSION,
@@ -164,11 +164,11 @@ def validate_manifest(data: dict) -> None:
 	if not isinstance(data, dict):
 		raise ManifestError("manifest is not an object")
 	if data.get("manifest_version") != MANIFEST_VERSION:
-		raise ManifestError("unsupported manifest_version {0!r}".format(data.get("manifest_version")))
+		raise ManifestError(f"unsupported manifest_version {data.get('manifest_version')!r}")
 	for key in ("path", "sha256"):
 		if not data.get(key):
-			raise ManifestError("manifest is missing {0}".format(key))
+			raise ManifestError(f"manifest is missing {key}")
 	if not isinstance(data.get("objects"), list):
 		raise ManifestError("manifest objects must be a list")
 	if len(data["objects"]) > MAX_OBJECTS:
-		raise ManifestError("manifest exceeds {0} objects".format(MAX_OBJECTS))
+		raise ManifestError(f"manifest exceeds {MAX_OBJECTS} objects")

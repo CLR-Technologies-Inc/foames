@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import sys
 
@@ -36,7 +37,7 @@ def _num(value):
 		f = float(value)
 	except (TypeError, ValueError):
 		return None
-	return f if f == f and abs(f) != float("inf") else None
+	return f if math.isfinite(f) else None
 
 
 def _sha256(path):
@@ -136,12 +137,11 @@ def inspect(path):
 					}
 				)
 			except Exception as e:
-				warnings.append("object skipped: {0}".format(_text(e, 200)))
+				warnings.append(f"object skipped: {_text(e, 200)}")
 		if len(doc.Objects) > MAX_OBJECTS:
-			warnings.append("object list truncated at {0}".format(MAX_OBJECTS))
+			warnings.append(f"object list truncated at {MAX_OBJECTS}")
 		units = {}
 		try:
-			param = doc.getObject("Params") or {}
 			units = {"schema": _text(getattr(doc, "SchemaVersion", ""))}
 		except Exception:
 			pass
@@ -176,7 +176,7 @@ def main(argv):
 	try:
 		payload = inspect(argv[1])
 	except Exception as e:  # FreeCAD-level failure: report, do not traceback into FoaMES
-		print(json.dumps({"error": "{0}: {1}".format(type(e).__name__, _text(e, 300))}))
+		print(json.dumps({"error": f"{type(e).__name__}: {_text(e, 300)}"}))
 		return 1
 	if "error" in payload:
 		print(json.dumps(payload))
