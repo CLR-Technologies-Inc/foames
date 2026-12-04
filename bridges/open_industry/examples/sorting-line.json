@@ -1,0 +1,54 @@
+{
+	"$comment": "Colour sorting line in the Open Industry Project simulator, read over its OPC UA server. See examples/open-industry-sorting-line/README.md.",
+	"source": {
+		"name": "oip-sorting-1",
+		"type": "opcua",
+		"endpoint": "opc.tcp://127.0.0.1:4843"
+	},
+	"poll_seconds": 0.5,
+	"on_stop": "Unknown",
+	"tags": [
+		{
+			"tag": "Main.LineState",
+			"machine": "oip-conveyor-1",
+			"type": "State",
+			"states": {
+				"0": "Idle",
+				"1": "Running",
+				"2": "Down"
+			}
+		},
+		{
+			"tag": "Main.GoodOut",
+			"machine": "oip-conveyor-1",
+			"type": "Count",
+			"counter": "good"
+		},
+		{
+			"tag": "Main.RejectOut",
+			"machine": "oip-conveyor-1",
+			"type": "Count",
+			"counter": "scrap"
+		},
+		{
+			"tag": "Main.LastGap",
+			"machine": "oip-conveyor-1",
+			"name": "box_gap_s",
+			"scale": 0.001,
+			"unit": "s",
+			"sample_on": "Main.GapSeq"
+		},
+		{
+			"tag": "Main.JamAlarm",
+			"machine": "oip-conveyor-1",
+			"type": "Alarm",
+			"text": "Conveyor jam at the photo eye"
+		},
+		{
+			"tag": "Main.Strokes.CV",
+			"machine": "oip-diverter-1",
+			"type": "Count",
+			"counter": "strokes"
+		}
+	]
+}
