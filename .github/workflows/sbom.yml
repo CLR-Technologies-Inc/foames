@@ -39,6 +39,7 @@ permissions:
 jobs:
   sbom:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -108,6 +109,7 @@ jobs:
     if: github.event_name == 'release'
     needs: sbom
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
