@@ -1,4 +1,17 @@
-# Copyright (c) 2026 CLR Technologies Inc. and contributors
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 # SPDX-License-Identifier: Apache-2.0
 
 """Self-tests for the manufacturing-data track. Offline: synthetic fixtures and a fake downloader."""
@@ -178,7 +191,8 @@ class TestFetch(unittest.TestCase):
 		self.addCleanup(self.tmp.cleanup)
 		self.m = mfgdata.load_manifest()
 
-	def zenodo(self, license_id="cc-by-4.0", data=b"timestamp,session,phase\n", checksum=None):
+	@staticmethod
+	def zenodo(license_id="cc-by-4.0", data=b"timestamp,session,phase\n", checksum=None):
 		md5 = checksum or "md5:" + hashlib.md5(data).hexdigest()
 		record = {
 			"doi": "10.5281/zenodo.0",
@@ -324,7 +338,8 @@ class TestArchiveWrites(unittest.TestCase):
 			)
 		self.assertEqual(self.snapshot(), before)
 
-	def zenodo_files(self, payloads, *, invalid_checksum=False):
+	@staticmethod
+	def zenodo_files(payloads, *, invalid_checksum=False):
 		ds = {
 			"id": "multi-file",
 			"title": "Multi-file fixture",

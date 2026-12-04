@@ -1,4 +1,17 @@
-# Copyright (c) 2026 CLR Technologies Inc. and contributors
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 # SPDX-License-Identifier: Apache-2.0
 
 """Test fixtures for a site that has ERPNext installed: a company, a raw material with stock, a
@@ -113,6 +126,8 @@ def ensure_company():
 			}
 		).insert(ignore_permissions=True)
 	frappe.db.set_single_value("Stock Settings", "allow_negative_stock", 1)
+	# The fixtures make BOMs with operations and Job Cards; ERPNext gates both behind this.
+	frappe.db.set_single_value("Manufacturing Settings", "enable_operations_and_job_cards", 1)
 	# Scheduling Job Cards against workstation calendars is not what these tests are about.
 	frappe.db.set_single_value("Manufacturing Settings", "disable_capacity_planning", 1)
 
