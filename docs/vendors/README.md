@@ -20,7 +20,12 @@ Everything specific to one vendor's product lives here, one folder per vendor. T
 | Ignition | SCADA | [ignition/](ignition/README.md) | Connecting an Ignition gateway through Sparkplug B, OPC UA or a gateway script |
 | WireGuard | Native VPN transport and read-only topology collector | [wireguard/](wireguard/README.md) | OS-managed tunnels alongside existing data paths, interface and peer observations, handshake limits |
 | Bluesky and Tiled | Lab and beamline data acquisition, through a bridge | [bluesky/](bluesky/README.md) | Bluesky runs, live or from a Tiled catalog, as Measurement events with run provenance, for SPC |
+| FreeCAD | CAD, read-only document inspection, through a bridge | [freecad/](freecad/README.md) | `.FCStd` object tree, placements and bounding boxes as a versioned manifest, isolated from Frappe |
+| OpenFOAM | CFD solver, isolated runner + provider | [openfoam/](openfoam/README.md) | Version-pinned case runs as candidate validation evidence; solver never touches plant systems |
 | Process historians: AVEVA PI, InfluxDB, Ignition Tag Historian, TimescaleDB and SQL | Historian, read-only, through a bridge | [historian/](historian/README.md) | Tag history as Measurement, Count, State and Message events, raw or aggregated, with incremental sync and backfill |
+| MTConnect agents (CNC machine tools) | Machine data, read-only, through a bridge | [mtconnect/](mtconnect/README.md) | Execution state, part counts and alarms as State, Count, Alarm and Message events, following the agent's buffer by sequence |
+| Open Industry Project simulator | Simulator, read-only, through a bridge | [open_industry/](open_industry/README.md) | PLC variables from the simulator over OPC UA or MQTT, as FoaMES machine events and a topology report |
+| Onshape | CAD/PDM, read-only, in the app | [onshape/](onshape/README.md) | Revision-aware CAD references on Items, Work Orders and Job Cards, pinned to immutable versions |
 
 A vendor's folder here has the same name as its package under `foames/foames_adapters/`, so the guide and the code are found the same way. A vendor with no adapter package (a SCADA product that connects through a gateway) has a folder here only; one served by a bridge outside the app has its code under `bridges/<vendor>/`.
 

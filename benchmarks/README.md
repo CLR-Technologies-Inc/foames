@@ -7,7 +7,7 @@ It is written for senior design teams, master's students and PhD researchers who
 - **Standard library only.** Python 3.10 or later. No Frappe site and no database for the pure-Python tasks.
 - **Sandboxed.** Agents run where they can see their workspace and nothing of the benchmark: in a Docker container, or on Linux in a private mount namespace. See [Sandbox](#sandbox).
 - **Any agent.** Claude Code, Codex CLI, Gemini CLI, OpenCode, Aider, or your own script. An agent is a command line in [agents.json](agents.json).
-- **Outside the app.** Nothing here is imported by the `foames` app, and nothing here runs in CI.
+- **Outside the app.** Nothing here is imported by the `foames` app. The Benchmark checks workflow runs offline harness tests, reference/no-op controls and synthetic data checks on Linux and Windows; model runs remain explicit operator actions.
 
 ## Install
 
@@ -34,7 +34,13 @@ foames-bench report runs/<run id>
 foames-bench recommend --trl 5 --complexity medium --results runs/<run id>
 foames-bench recommend --trl 5 --complexity medium --ecl 3   # raise the tier to the machine's ECL
 foames-bench matrix                     # the TRL x complexity table, then the ECL table
+foames-bench replay verify --out runs/replay  # offline machine-data faults against golden expectations
 ```
+
+The [offline fault replay](docs/fault-replay.md) checks resets, rollover, late/repeated readings,
+heartbeat gaps, recovery and signed-message validation without a site or network connection.
+It produces JSON/Markdown evidence and a failing exit code for a violated expectation; its
+in-memory arrival/watchdog model is explicitly separate from Frappe integration tests.
 
 To run an agent by hand, or from another harness, make a workspace and grade it afterwards:
 

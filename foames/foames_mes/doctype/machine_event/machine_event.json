@@ -32,7 +32,8 @@
    "options": "Machine",
    "reqd": 1,
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "search_index": 1
   },
   {
    "fieldname": "event_type",
@@ -41,20 +42,22 @@
    "options": "State\nCount\nMeasurement\nAlarm\nMessage",
    "reqd": 1,
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "search_index": 1
   },
   {
    "fieldname": "timestamp",
    "fieldtype": "Datetime",
    "label": "Timestamp",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "search_index": 1
   },
   {
    "fieldname": "source",
    "fieldtype": "Select",
    "label": "Source",
-   "options": "Webhook\nMQTT\nOPC UA\nManual\nSystem",
+   "options": "Webhook\nMQTT\nOPC UA\nWAFT\nManual\nSystem",
    "default": "Manual",
    "in_standard_filter": 1
   },

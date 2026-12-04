@@ -334,6 +334,9 @@ scheduler_events = {
 		# Raises suggestions for Critical and High building alarms nobody acknowledged, and for hazardous
 		# material storage with no active hazard assessment or no monitored point.
 		"foames.foames_bms.tasks.check_bms",
+		# Pulls provider status into Simulation Run records; does nothing unless enabled in
+		# Simulation Settings.
+		"foames.foames_simulation.tasks.sync_runs",
 	],
 	"daily": [
 		# Raises suggestions for risks above tolerance, overdue risk reviews and control verifications,
@@ -352,6 +355,18 @@ scheduler_events = {
 		"foames.foames_mes.tasks.check_pfmeas",
 		# Raises suggestions for equipment and process qualifications that are due soon or expired.
 		"foames.foames_validation.tasks.check_requalification",
+		# Keeps concession statuses current and raises suggestions for overdue or recurring deviations,
+		# concessions ending or used up, overdue CAPAs and effectiveness checks that are due.
+		"foames.foames_validation.tasks.check_deviations",
+		# Keeps instrument calibration statuses current and raises suggestions for calibrations overdue or
+		# due soon, instruments out of tolerance and as-found failures without an impact assessment.
+		"foames.foames_mes.tasks.check_calibrations",
+		# Raises suggestions for interface flows that failed or are due for verification, test accounts
+		# left enabled and an overdue user access review.
+		"foames.foames_validation.tasks.check_system_oq",
+		# Re-evaluates open performance monitoring periods and raises suggestions for periods that failed,
+		# ended short of their sample target or reached it and wait for review.
+		"foames.foames_validation.tasks.check_monitoring_periods",
 		# Makes approved SOP revisions effective on their date and raises suggestions for SOP reviews
 		# coming due and for people not trained on the current revision in time.
 		"foames.foames_mes.doctype.standard_operating_procedure.standard_operating_procedure.check_sops",

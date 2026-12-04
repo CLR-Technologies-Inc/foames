@@ -13,6 +13,7 @@
   "source",
   "machine",
   "measurement",
+  "building_point",
   "units",
   "sb_limits",
   "limits",
@@ -40,12 +41,13 @@
   "cb_deviation",
   "disposition",
   "impact_assessment",
+  "deviation_record",
   "sb_evidence_data",
   "evidence_data"
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-14 12:00:00.000000",
+ "modified": "2026-12-03 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "FoaMES Validation",
  "owner": "Administrator",
@@ -102,10 +104,10 @@
    "fieldname": "source",
    "fieldtype": "Select",
    "label": "Source",
-   "options": "Manual\nMachine Data",
+   "options": "Manual\nMachine Data\nBuilding Data",
    "default": "Manual",
-   "depends_on": "eval:doc.check_type=='Numeric Range'",
-   "description": "Machine Data checks every reading of the measurement in the execution window",
+   "depends_on": "eval:doc.check_type!='Pass/Fail'",
+   "description": "Building Data reads a Building Point's readings (HVAC, cooling, room conditions)",
    "read_only": 1
   },
   {
@@ -113,7 +115,7 @@
    "fieldtype": "Link",
    "label": "Machine",
    "options": "Machine",
-   "depends_on": "eval:['Capability','Statistical Control'].includes(doc.check_type) || (doc.check_type=='Numeric Range' && doc.source=='Machine Data')",
+   "depends_on": "eval:doc.check_type!='Pass/Fail' && doc.source=='Machine Data'",
    "description": "Leave empty to use the protocol's machine",
    "read_only": 1
   },
@@ -121,9 +123,16 @@
    "fieldname": "measurement",
    "fieldtype": "Data",
    "label": "Measurement",
-   "depends_on": "eval:['Capability','Statistical Control'].includes(doc.check_type) || (doc.check_type=='Numeric Range' && doc.source=='Machine Data')",
+   "depends_on": "eval:doc.check_type!='Pass/Fail' && doc.source=='Machine Data'",
    "description": "The measurement name of Measurement-type Machine Events",
    "read_only": 1
+  },
+  {
+   "fieldname": "building_point",
+   "fieldtype": "Link",
+   "label": "Building Point",
+   "options": "Building Point",
+   "depends_on": "eval:doc.check_type!='Pass/Fail' && doc.source=='Building Data'"
   },
   {
    "fieldname": "units",
@@ -300,6 +309,16 @@
    "fieldname": "impact_assessment",
    "fieldtype": "Small Text",
    "label": "Impact Assessment"
+  },
+  {
+   "fieldname": "deviation_record",
+   "fieldtype": "Link",
+   "label": "Deviation Record",
+   "options": "Deviation",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1,
+   "description": "Raised in the deviation register when the execution was approved"
   },
   {
    "fieldname": "sb_evidence_data",

@@ -321,7 +321,7 @@ def assess_bin(
 	lead_hours = lead_minutes / 60.0
 	multiplier = MPC_SAFETY_MULTIPLIER.get(int(mpc_level or 1), 1.0)
 	margin = bin_.get("warn_margin_percent")
-	margin = DEFAULT_WARN_MARGIN if margin in (None, "") else max(float(margin), 0.0) / 100.0
+	margin = DEFAULT_WARN_MARGIN if margin in (None, "") else max(float(margin or 0), 0.0) / 100.0
 	horizon_hours = lead_hours * multiplier * (1 + margin)
 	left = hours_to_dry(on_hand, per_hour)
 	in_transit = max(float(bin_.get("in_transit_qty") or 0), 0.0)
@@ -444,7 +444,7 @@ def readiness(entry: dict, now: datetime, warn_percent: float | None = None) -> 
 	min_wait = max(float(entry.get("min_wait_minutes") or 0), 0.0)
 	max_wait = max(float(entry.get("max_wait_minutes") or 0), 0.0)
 	expires = _dt(entry.get("expires_at"))
-	warn = DEFAULT_QTIME_WARN_PERCENT if warn_percent in (None, "") else float(warn_percent)
+	warn = DEFAULT_QTIME_WARN_PERCENT if warn_percent in (None, "") else float(warn_percent or 0)
 	ready_at = arrived + timedelta(minutes=min_wait)
 	limit_at = arrived + timedelta(minutes=max_wait) if max_wait else None
 	if status in ("On Hold", "In Process"):

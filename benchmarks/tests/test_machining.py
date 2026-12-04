@@ -217,7 +217,8 @@ class TestKaggle(unittest.TestCase):
 	def setUp(self):
 		self.tmp = tempfile.TemporaryDirectory()
 		self.addCleanup(self.tmp.cleanup)
-		self.root = Path(self.tmp.name)
+		# Resolved, as mfgdata resolves its paths: on Windows the temp folder can be an 8.3 short name.
+		self.root = Path(self.tmp.name).resolve()
 		self.m = mfgdata.load_manifest()
 
 	def test_license_normalisation(self):

@@ -32,6 +32,7 @@ permissions:
 jobs:
   bridges:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -56,6 +57,18 @@ jobs:
       - name: BMS gateway
         working-directory: bridges/bms
         run: python -m unittest discover -s tests -v
+      - name: MTConnect bridge
+        working-directory: bridges/mtconnect
+        run: python -m unittest discover -s tests -v
+      - name: Open Industry bridge
+        working-directory: bridges/open_industry
+        run: python -m unittest discover -s tests -v
+      - name: FreeCAD bridge
+        working-directory: bridges/freecad
+        run: python -m unittest discover -s tests -v
+      - name: OpenFOAM runner
+        working-directory: bridges/openfoam
+        run: python -m unittest discover -s tests -v
 
   unit-tests:
     runs-on: ubuntu-latest
@@ -76,8 +89,29 @@ jobs:
         # the reference backend, so no requirements install is needed.
         run: python -m unittest discover -s tests -v
 
+  waft:
+    runs-on: ubuntu-latest
+    name: WAFT native bridge (Rust)
+    steps:
+      - name: Clone
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: rustfmt
+      - name: Test and build
+        working-directory: native/foames-waft
+        run: |
+          cargo test
+          cargo build --release
+      - name: Report artifact sizes
+        working-directory: native/foames-waft
+        run: |
+          ls -l target/release/foames-waft target/release/libfoames_waft.so 2>/dev/null || true
+
   agent-skills:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     name: Discovery skills
     steps:
       - name: Clone
@@ -95,6 +129,7 @@ jobs:
 
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

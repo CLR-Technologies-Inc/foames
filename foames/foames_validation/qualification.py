@@ -51,6 +51,19 @@ PROTOCOL_TYPES = {
 EQUIPMENT_TYPES = ("IQ", "OQ", "PQ")
 PROCESS_TYPES = ("PPQ", "CPV")
 
+# What an IQ, OQ or PQ qualifies: a production machine, a facility asset (HVAC, cooling, a server
+# room, storage racking), an asset of the topology graph (a host, a network device, a rack, a
+# cabling run) or another system named in words (a computerized system, a network segment).
+SUBJECT_TYPES = ("Machine", "Facility Asset", "Topology Asset", "Other System")
+SUBJECT_FIELDS = {
+	"Machine": "machine",
+	"Facility Asset": "facility_asset",
+	"Topology Asset": "topology_asset",
+	"Other System": "system_name",
+}
+# Where a criterion's readings come from
+DATA_SOURCES = ("Manual", "Machine Data", "Building Data")
+
 CHECK_TYPES = ("Pass/Fail", "Numeric Range", "Capability", "Statistical Control")
 MACHINE_DATA_TYPES = ("Capability", "Statistical Control")
 DEFAULT_MIN_INDEX = 1.33
@@ -83,6 +96,35 @@ def protocol_type(code: str) -> dict:
 		raise ValueError(f"unknown protocol type {code!r}; use one of {', '.join(PROTOCOL_TYPES)}")
 	name, stage, prerequisite, runs = PROTOCOL_TYPES[code]
 	return {"code": code, "name": name, "stage": stage, "prerequisite": prerequisite, "default_runs": runs}
+
+
+def subject_of(protocol: dict) -> tuple[str, str | None]:
+	"""(subject type, subject) a protocol or execution is about: ("Process", name) for PPQ and CPV,
+	otherwise the equipment subject named by its Subject Type. A record from before subject types
+	existed (no Subject Type) is about its machine."""
+	if protocol.get("protocol_type") in PROCESS_TYPES:
+		return "Process", (protocol.get("process_name") or "").strip() or None
+	subject_type = protocol.get("subject_type") or "Machine"
+	if subject_type not in SUBJECT_TYPES:
+		raise ValueError(f"unknown subject type {subject_type!r}; use one of {', '.join(SUBJECT_TYPES)}")
+	value = protocol.get(SUBJECT_FIELDS[subject_type])
+	value = value.strip() if isinstance(value, str) else value
+	return subject_type, value or None
+
+
+def subject_problem(protocol: dict) -> str | None:
+	"""Why a protocol does not name the subject its type needs, or None."""
+	code = protocol.get("protocol_type")
+	try:
+		subject_type, subject = subject_of(protocol)
+	except ValueError as e:
+		return str(e)
+	if subject:
+		return None
+	if code in PROCESS_TYPES:
+		return f"A {code} protocol validates a process; set the Process"
+	label = {"Other System": "System Name"}.get(subject_type, subject_type)
+	return f"A {code} protocol of a {subject_type.lower()} qualifies one; set the {label}"
 
 
 # --------------------------------------------------------------------- criteria
@@ -415,4 +457,4 @@ def findings(rows: list[dict]) -> list[dict]:
 
 
 def subject_type_noun(row) -> str:
-	return "machine" if row["subject_type"] == "Machine" else "process"
+	return {"Machine": "machine", "Process": "process"}.get(row["subject_type"], "equipment")

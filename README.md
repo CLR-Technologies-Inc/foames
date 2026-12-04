@@ -56,11 +56,16 @@ These ship in the app today. They are **alpha**: built against the vendors' publ
 | Proficy Smart Factory MES (Velotic) | MES (REST profile) | [docs/vendors/proficy/](docs/vendors/proficy/README.md) |
 | Ignition (Inductive Automation) | SCADA, through Sparkplug B, OPC UA or a gateway script | [docs/vendors/ignition/](docs/vendors/ignition/README.md) |
 | WireGuard | Native VPN transport with a read-only topology collector outside the app | [docs/vendors/wireguard/](docs/vendors/wireguard/README.md) |
+| Open Industry Project simulator | Simulated conveyor and sorting lines for demos and tests, read-only over OPC UA or MQTT, through a bridge outside the app | [docs/vendors/open_industry/](docs/vendors/open_industry/README.md) |
 | Bluesky and Tiled (NSLS-II) | Lab and beamline data acquisition, through a bridge outside the app | [docs/vendors/bluesky/](docs/vendors/bluesky/README.md) |
 | Process historians: AVEVA PI (PI Web API), InfluxDB, Ignition Tag Historian, TimescaleDB and SQL historians | Historian, read-only, through a bridge outside the app | [docs/vendors/historian/](docs/vendors/historian/README.md) |
+| CNC machine tools through an MTConnect agent | Machine data, read-only, through a bridge outside the app | [docs/vendors/mtconnect/](docs/vendors/mtconnect/README.md) |
+| FreeCAD | CAD, read-only document inspection, through a bridge outside the app | [docs/vendors/freecad/](docs/vendors/freecad/README.md) |
+| OpenFOAM | CFD solver, isolated runner and provider outside the app | [docs/vendors/openfoam/](docs/vendors/openfoam/README.md) |
 | Building automation (BMS / BAS) controllers and meters over BACnet/IP and Modbus TCP | Building management, read-only, through a gateway outside the app | [docs/building-management.md](docs/building-management.md) |
+| Onshape | CAD/PDM, read-only CAD references in the app | [docs/vendors/onshape/](docs/vendors/onshape/README.md) |
 
-Any machine, PLC or SCADA system that can publish Sparkplug B, serve OPC UA, publish JSON over MQTT or post to a signed webhook can send machine data without a vendor-specific integration; see [docs/machine-data.md](docs/machine-data.md).
+Any machine, PLC or SCADA system that can publish Sparkplug B, serve OPC UA, publish JSON over MQTT or post to a signed webhook can send machine data without a vendor-specific integration; see [docs/machine-data.md](docs/machine-data.md). For simulations and constrained edge devices, the native Rust **foames-waft** bridge streams events to the same signed webhook — see [native/foames-waft](native/foames-waft/README.md).
 
 ### Planned integrations
 

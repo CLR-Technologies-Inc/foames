@@ -1,0 +1,1260 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "outage-heartbeat-recovery",
+      "description": "Heartbeats refresh last-seen; silence beyond five minutes remains loss until a fresh state. Known run 0-13 and 20-29 = 22 minutes; unknown 13-20 and 29-30 = 8.",
+      "machine": {
+        "source_id": "line-1",
+        "counter_rollover": null
+      },
+      "window": {
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-01-01T00:30:00Z"
+      },
+      "stale_after_minutes": 5,
+      "ideal_cycle_seconds": 60,
+      "arrivals": [
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "run-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "good-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 100,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:04:00Z",
+          "event": {
+            "id": "heartbeat-4",
+            "timestamp": "2026-01-01T00:04:00Z",
+            "machine": "line-1",
+            "type": "Message",
+            "text": "heartbeat"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:08:00Z",
+          "event": {
+            "id": "good-8",
+            "timestamp": "2026-01-01T00:08:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 105,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:20:00Z",
+          "event": {
+            "id": "run-20",
+            "timestamp": "2026-01-01T00:20:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:20:00Z",
+          "event": {
+            "id": "good-20",
+            "timestamp": "2026-01-01T00:20:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 112,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:24:00Z",
+          "event": {
+            "id": "heartbeat-24",
+            "timestamp": "2026-01-01T00:24:00Z",
+            "machine": "line-1",
+            "type": "Message",
+            "text": "heartbeat"
+          }
+        }
+      ],
+      "expected": {
+        "totals": {
+          "good": 12
+        },
+        "deltas": [
+          null,
+          0,
+          null,
+          5,
+          null,
+          7,
+          null
+        ],
+        "outcomes": [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        "ledger": {
+          "planned_minutes": 30,
+          "run_minutes": 22,
+          "idle_minutes": 0,
+          "setup_minutes": 0,
+          "planned_downtime_minutes": 0,
+          "unplanned_downtime_minutes": 0,
+          "unknown_minutes": 8
+        },
+        "watchdog_events": [
+          "2026-01-01T00:13:00Z",
+          "2026-01-01T00:29:00Z"
+        ],
+        "oee": {
+          "availability": 0.7333333333333333,
+          "performance": 0.5454545454545454,
+          "quality": 1,
+          "oee": 0.4
+        }
+      }
+    },
+    {
+      "id": "counter-reset",
+      "description": "A first reading adds zero; 1000->1008 adds eight, reset to three adds zero, then three->nine adds six. Scrap zero->two adds two.",
+      "machine": {
+        "source_id": "line-1",
+        "counter_rollover": null
+      },
+      "window": {
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-01-01T00:10:00Z"
+      },
+      "stale_after_minutes": 60,
+      "ideal_cycle_seconds": 30,
+      "arrivals": [
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "run",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "good-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 1000,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "scrap-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 0,
+            "counter": "scrap"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:01:00Z",
+          "event": {
+            "id": "good-1",
+            "timestamp": "2026-01-01T00:01:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 1008,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:02:00Z",
+          "event": {
+            "id": "good-2",
+            "timestamp": "2026-01-01T00:02:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 3,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:02:00Z",
+          "event": {
+            "id": "scrap-2",
+            "timestamp": "2026-01-01T00:02:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 2,
+            "counter": "scrap"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:03:00Z",
+          "event": {
+            "id": "good-3",
+            "timestamp": "2026-01-01T00:03:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 9,
+            "counter": "good"
+          }
+        }
+      ],
+      "expected": {
+        "totals": {
+          "good": 14,
+          "scrap": 2
+        },
+        "deltas": [
+          null,
+          0,
+          0,
+          8,
+          0,
+          2,
+          6
+        ],
+        "outcomes": [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        "ledger": {
+          "planned_minutes": 10,
+          "run_minutes": 10,
+          "idle_minutes": 0,
+          "setup_minutes": 0,
+          "planned_downtime_minutes": 0,
+          "unplanned_downtime_minutes": 0,
+          "unknown_minutes": 0
+        },
+        "watchdog_events": [],
+        "oee": {
+          "availability": 1,
+          "performance": 0.8,
+          "quality": 0.875,
+          "oee": 0.7
+        }
+      }
+    },
+    {
+      "id": "configured-rollover",
+      "description": "Known modulus 100 unwraps 97->3 as six units and 98->4 as six energy units. Energy never counts as production.",
+      "machine": {
+        "source_id": "line-1",
+        "counter_rollover": 100
+      },
+      "window": {
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-01-01T00:10:00Z"
+      },
+      "stale_after_minutes": 60,
+      "ideal_cycle_seconds": 30,
+      "arrivals": [
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "run",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "good-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 97,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "energy-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 98,
+            "counter": "energy_kwh"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:01:00Z",
+          "event": {
+            "id": "good-1",
+            "timestamp": "2026-01-01T00:01:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 3,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:01:00Z",
+          "event": {
+            "id": "energy-1",
+            "timestamp": "2026-01-01T00:01:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 4,
+            "counter": "energy_kwh"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:02:00Z",
+          "event": {
+            "id": "good-2",
+            "timestamp": "2026-01-01T00:02:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 9,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:02:00Z",
+          "event": {
+            "id": "energy-2",
+            "timestamp": "2026-01-01T00:02:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 8,
+            "counter": "energy_kwh"
+          }
+        }
+      ],
+      "expected": {
+        "totals": {
+          "good": 12,
+          "energy_kwh": 10
+        },
+        "deltas": [
+          null,
+          0,
+          0,
+          6,
+          6,
+          6,
+          4
+        ],
+        "outcomes": [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        "ledger": {
+          "planned_minutes": 10,
+          "run_minutes": 10,
+          "idle_minutes": 0,
+          "setup_minutes": 0,
+          "planned_downtime_minutes": 0,
+          "unplanned_downtime_minutes": 0,
+          "unknown_minutes": 0
+        },
+        "watchdog_events": [],
+        "oee": {
+          "availability": 1,
+          "performance": 0.6,
+          "quality": 1,
+          "oee": 0.6
+        }
+      }
+    },
+    {
+      "id": "late-duplicates",
+      "description": "Arrival order matters: a late 110 cannot replace the timestamp-four 120 baseline. A repeated ID is rejected and an equal-value new reading adds zero.",
+      "machine": {
+        "source_id": "line-1",
+        "counter_rollover": null
+      },
+      "window": {
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-01-01T00:10:00Z"
+      },
+      "stale_after_minutes": 60,
+      "ideal_cycle_seconds": 10,
+      "arrivals": [
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "run",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "good-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 100,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:04:00Z",
+          "event": {
+            "id": "good-4",
+            "timestamp": "2026-01-01T00:04:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 120,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:05:00Z",
+          "event": {
+            "id": "good-2",
+            "timestamp": "2026-01-01T00:02:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 110,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:06:00Z",
+          "event": {
+            "id": "good-4",
+            "timestamp": "2026-01-01T00:04:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 120,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:07:00Z",
+          "event": {
+            "id": "good-repeat",
+            "timestamp": "2026-01-01T00:04:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 120,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:08:00Z",
+          "event": {
+            "id": "good-8",
+            "timestamp": "2026-01-01T00:08:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 130,
+            "counter": "good"
+          }
+        }
+      ],
+      "expected": {
+        "totals": {
+          "good": 30
+        },
+        "deltas": [
+          null,
+          0,
+          20,
+          0,
+          null,
+          0,
+          10
+        ],
+        "outcomes": [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "duplicate",
+          "accepted",
+          "accepted"
+        ],
+        "ledger": {
+          "planned_minutes": 10,
+          "run_minutes": 10,
+          "idle_minutes": 0,
+          "setup_minutes": 0,
+          "planned_downtime_minutes": 0,
+          "unplanned_downtime_minutes": 0,
+          "unknown_minutes": 0
+        },
+        "watchdog_events": [],
+        "oee": {
+          "availability": 1,
+          "performance": 0.5,
+          "quality": 1,
+          "oee": 0.5
+        }
+      }
+    },
+    {
+      "id": "recovery-backfill",
+      "description": "Lost signal becomes Unknown at minute five. Counts/messages on recovery do not restore Running; only the state at minute fifteen does. Historical counts preserve arrival-order baselines.",
+      "machine": {
+        "source_id": "line-1",
+        "counter_rollover": null
+      },
+      "window": {
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-01-01T00:20:00Z"
+      },
+      "stale_after_minutes": 5,
+      "ideal_cycle_seconds": 10,
+      "arrivals": [
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "run-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "good-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 100,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:12:00Z",
+          "event": {
+            "id": "gateway-online",
+            "timestamp": "2026-01-01T00:12:00Z",
+            "machine": "line-1",
+            "type": "Message",
+            "text": "heartbeat"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:13:00Z",
+          "event": {
+            "id": "good-backfill-2",
+            "timestamp": "2026-01-01T00:02:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 105,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:14:00Z",
+          "event": {
+            "id": "good-backfill-10",
+            "timestamp": "2026-01-01T00:10:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 115,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:15:00Z",
+          "event": {
+            "id": "run-15",
+            "timestamp": "2026-01-01T00:15:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:15:00Z",
+          "event": {
+            "id": "good-15",
+            "timestamp": "2026-01-01T00:15:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 120,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:16:00Z",
+          "event": {
+            "id": "good-late-6",
+            "timestamp": "2026-01-01T00:06:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 108,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:19:00Z",
+          "event": {
+            "id": "good-19",
+            "timestamp": "2026-01-01T00:19:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 122,
+            "counter": "good"
+          }
+        }
+      ],
+      "expected": {
+        "totals": {
+          "good": 22
+        },
+        "deltas": [
+          null,
+          0,
+          null,
+          5,
+          10,
+          null,
+          5,
+          0,
+          2
+        ],
+        "outcomes": [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        "ledger": {
+          "planned_minutes": 20,
+          "run_minutes": 10,
+          "idle_minutes": 0,
+          "setup_minutes": 0,
+          "planned_downtime_minutes": 0,
+          "unplanned_downtime_minutes": 0,
+          "unknown_minutes": 10
+        },
+        "watchdog_events": [
+          "2026-01-01T00:05:00Z"
+        ],
+        "oee": {
+          "availability": 0.5,
+          "performance": 0.3666666666666667,
+          "quality": 1,
+          "oee": 0.18333333333333332
+        }
+      }
+    },
+    {
+      "id": "wire-validation",
+      "description": "Reject a bad HMAC, an expired request and an unknown state; none may alter counting or machine state. Valid state aliases and counts still normalize.",
+      "machine": {
+        "source_id": "line-1",
+        "counter_rollover": null
+      },
+      "window": {
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-01-01T00:10:00Z"
+      },
+      "stale_after_minutes": 60,
+      "ideal_cycle_seconds": 30,
+      "arrivals": [
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "run",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "good-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 100,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:01:00Z",
+          "event": {
+            "id": "bad-hmac",
+            "timestamp": "2026-01-01T00:01:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 110,
+            "counter": "good"
+          },
+          "signature": "invalid"
+        },
+        {
+          "received_at": "2026-01-01T00:02:00Z",
+          "event": {
+            "id": "expired",
+            "timestamp": "2026-01-01T00:02:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 120,
+            "counter": "good"
+          },
+          "signature": "expired"
+        },
+        {
+          "received_at": "2026-01-01T00:03:00Z",
+          "event": {
+            "id": "bad-state",
+            "timestamp": "2026-01-01T00:03:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "levitate"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:04:00Z",
+          "event": {
+            "id": "good-4",
+            "timestamp": "2026-01-01T00:04:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 115,
+            "counter": "good"
+          }
+        }
+      ],
+      "expected": {
+        "totals": {
+          "good": 15
+        },
+        "deltas": [
+          null,
+          0,
+          null,
+          null,
+          null,
+          15
+        ],
+        "outcomes": [
+          "accepted",
+          "accepted",
+          "signature-rejected",
+          "signature-rejected",
+          "event-rejected",
+          "accepted"
+        ],
+        "ledger": {
+          "planned_minutes": 10,
+          "run_minutes": 10,
+          "idle_minutes": 0,
+          "setup_minutes": 0,
+          "planned_downtime_minutes": 0,
+          "unplanned_downtime_minutes": 0,
+          "unknown_minutes": 0
+        },
+        "watchdog_events": [],
+        "oee": {
+          "availability": 1,
+          "performance": 0.75,
+          "quality": 1,
+          "oee": 0.75
+        }
+      }
+    },
+    {
+      "id": "unknown-until-state",
+      "description": "A counter and a heartbeat after an outage establish liveness, not machine state. Unknown lasts from minute five to the new state at eighteen.",
+      "machine": {
+        "source_id": "line-1",
+        "counter_rollover": null
+      },
+      "window": {
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-01-01T00:20:00Z"
+      },
+      "stale_after_minutes": 5,
+      "ideal_cycle_seconds": 30,
+      "arrivals": [
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "run-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "good-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 100,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:12:00Z",
+          "event": {
+            "id": "good-12",
+            "timestamp": "2026-01-01T00:12:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 105,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:14:00Z",
+          "event": {
+            "id": "heartbeat-14",
+            "timestamp": "2026-01-01T00:14:00Z",
+            "machine": "line-1",
+            "type": "Message",
+            "text": "heartbeat"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:18:00Z",
+          "event": {
+            "id": "run-18",
+            "timestamp": "2026-01-01T00:18:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        }
+      ],
+      "expected": {
+        "totals": {
+          "good": 5
+        },
+        "deltas": [
+          null,
+          0,
+          5,
+          null,
+          null
+        ],
+        "outcomes": [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        "ledger": {
+          "planned_minutes": 20,
+          "run_minutes": 7,
+          "idle_minutes": 0,
+          "setup_minutes": 0,
+          "planned_downtime_minutes": 0,
+          "unplanned_downtime_minutes": 0,
+          "unknown_minutes": 13
+        },
+        "watchdog_events": [
+          "2026-01-01T00:05:00Z"
+        ],
+        "oee": {
+          "availability": 0.35,
+          "performance": 0.35714285714285715,
+          "quality": 1,
+          "oee": 0.125
+        }
+      }
+    },
+    {
+      "id": "empty-window",
+      "description": "No signal is entirely Unknown. Empty history must not imply Running or any production.",
+      "machine": {
+        "source_id": "line-1",
+        "counter_rollover": null
+      },
+      "window": {
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-01-01T00:15:00Z"
+      },
+      "stale_after_minutes": 60,
+      "ideal_cycle_seconds": 30,
+      "arrivals": [],
+      "expected": {
+        "totals": {},
+        "deltas": [],
+        "outcomes": [],
+        "ledger": {
+          "planned_minutes": 15,
+          "run_minutes": 0,
+          "idle_minutes": 0,
+          "setup_minutes": 0,
+          "planned_downtime_minutes": 0,
+          "unplanned_downtime_minutes": 0,
+          "unknown_minutes": 15
+        },
+        "watchdog_events": [],
+        "oee": {
+          "availability": 0,
+          "performance": 0,
+          "quality": 0,
+          "oee": 0
+        }
+      }
+    },
+    {
+      "id": "clipped-window",
+      "description": "State before the window carries in; half-open clipping counts minutes 5-15 exactly once and excludes a counter reading at the end.",
+      "machine": {
+        "source_id": "line-1",
+        "counter_rollover": null
+      },
+      "window": {
+        "start": "2026-01-01T00:05:00Z",
+        "end": "2026-01-01T00:15:00Z"
+      },
+      "stale_after_minutes": 60,
+      "ideal_cycle_seconds": 15,
+      "arrivals": [
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "run-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "good-0",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 100,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:06:00Z",
+          "event": {
+            "id": "good-6",
+            "timestamp": "2026-01-01T00:06:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 104,
+            "counter": "good"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:07:00Z",
+          "event": {
+            "id": "idle-7",
+            "timestamp": "2026-01-01T00:07:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "idle"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:10:00Z",
+          "event": {
+            "id": "setup-10",
+            "timestamp": "2026-01-01T00:10:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "changeover"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:12:00Z",
+          "event": {
+            "id": "down-12",
+            "timestamp": "2026-01-01T00:12:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "fault"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:15:00Z",
+          "event": {
+            "id": "run-15",
+            "timestamp": "2026-01-01T00:15:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:15:00Z",
+          "event": {
+            "id": "good-15",
+            "timestamp": "2026-01-01T00:15:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "value": 200,
+            "counter": "good"
+          }
+        }
+      ],
+      "expected": {
+        "totals": {
+          "good": 4
+        },
+        "deltas": [
+          null,
+          0,
+          4,
+          null,
+          null,
+          null,
+          null,
+          96
+        ],
+        "outcomes": [
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        "ledger": {
+          "planned_minutes": 10,
+          "run_minutes": 2,
+          "idle_minutes": 3,
+          "setup_minutes": 2,
+          "planned_downtime_minutes": 0,
+          "unplanned_downtime_minutes": 3,
+          "unknown_minutes": 0
+        },
+        "watchdog_events": [],
+        "oee": {
+          "availability": 0.2,
+          "performance": 0.5,
+          "quality": 1,
+          "oee": 0.1
+        }
+      }
+    },
+    {
+      "machine": {
+        "source_id": "line-1",
+        "counter_rollover": null
+      },
+      "window": {
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-01-01T00:10:00Z"
+      },
+      "stale_after_minutes": 5,
+      "ideal_cycle_seconds": 30,
+      "id": "rejected-does-not-refresh",
+      "description": "A duplicate ID and an invalid signature are not accepted heartbeats. Silence still becomes Unknown at minute five.",
+      "arrivals": [
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "run",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "baseline",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "counter": "good",
+            "value": 100
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:04:00Z",
+          "event": {
+            "id": "baseline",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "counter": "good",
+            "value": 100
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:07:00Z",
+          "event": {
+            "id": "invalid-heartbeat",
+            "timestamp": "2026-01-01T00:07:00Z",
+            "machine": "line-1",
+            "type": "Message",
+            "text": "heartbeat"
+          },
+          "signature": "invalid"
+        }
+      ],
+      "expected": {
+        "totals": {
+          "good": 0
+        },
+        "deltas": [
+          null,
+          0,
+          null,
+          null
+        ],
+        "outcomes": [
+          "accepted",
+          "accepted",
+          "duplicate",
+          "signature-rejected"
+        ],
+        "ledger": {
+          "planned_minutes": 10,
+          "run_minutes": 5,
+          "idle_minutes": 0,
+          "setup_minutes": 0,
+          "planned_downtime_minutes": 0,
+          "unplanned_downtime_minutes": 0,
+          "unknown_minutes": 5
+        },
+        "watchdog_events": [
+          "2026-01-01T00:05:00Z"
+        ],
+        "oee": {
+          "availability": 0.5,
+          "performance": 0,
+          "quality": 0,
+          "oee": 0
+        }
+      }
+    },
+    {
+      "machine": {
+        "source_id": "line-1",
+        "counter_rollover": null
+      },
+      "window": {
+        "start": "2026-01-01T00:00:00Z",
+        "end": "2026-01-01T00:20:00Z"
+      },
+      "stale_after_minutes": 5,
+      "ideal_cycle_seconds": 30,
+      "id": "alarm-stays-down",
+      "description": "An alarm at minute two records Down. A known Down state is not changed to Unknown merely because the source stays silent.",
+      "arrivals": [
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "run",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "State",
+            "state": "run"
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:00:00Z",
+          "event": {
+            "id": "baseline",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "machine": "line-1",
+            "type": "Count",
+            "counter": "good",
+            "value": 100
+          }
+        },
+        {
+          "received_at": "2026-01-01T00:02:00Z",
+          "event": {
+            "id": "fault",
+            "timestamp": "2026-01-01T00:02:00Z",
+            "machine": "line-1",
+            "type": "Alarm",
+            "code": "E42"
+          }
+        }
+      ],
+      "expected": {
+        "totals": {
+          "good": 0
+        },
+        "deltas": [
+          null,
+          0,
+          null
+        ],
+        "outcomes": [
+          "accepted",
+          "accepted",
+          "accepted"
+        ],
+        "ledger": {
+          "planned_minutes": 20,
+          "run_minutes": 2,
+          "idle_minutes": 0,
+          "setup_minutes": 0,
+          "planned_downtime_minutes": 0,
+          "unplanned_downtime_minutes": 18,
+          "unknown_minutes": 0
+        },
+        "watchdog_events": [],
+        "oee": {
+          "availability": 0.1,
+          "performance": 0,
+          "quality": 0,
+          "oee": 0
+        }
+      }
+    }
+  ]
+}

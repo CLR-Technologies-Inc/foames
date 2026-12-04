@@ -9,6 +9,11 @@
   "protocol_type",
   "validation_stage",
   "cb_head",
+  "subject_type",
+  "facility_asset",
+  "topology_asset",
+  "system_name",
+  "subject",
   "machine",
   "process_name",
   "approved_by",
@@ -28,7 +33,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-14 12:00:00.000000",
+ "modified": "2026-12-03 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "FoaMES Validation",
  "owner": "Administrator",
@@ -79,13 +84,54 @@
    "fieldtype": "Column Break"
   },
   {
+   "fieldname": "subject_type",
+   "fieldtype": "Select",
+   "label": "Subject Type",
+   "options": "Machine\nFacility Asset\nTopology Asset\nOther System",
+   "default": "Machine",
+   "depends_on": "eval:!['PPQ','CPV'].includes(doc.protocol_type)",
+   "in_standard_filter": 1,
+   "description": "What an IQ, OQ or PQ qualifies: a production machine, a facility asset (HVAC, cooling, storage racking), a topology asset (a host, network device, rack or cabling run) or another system named in words"
+  },
+  {
+   "fieldname": "facility_asset",
+   "fieldtype": "Link",
+   "label": "Facility Asset",
+   "options": "Facility Asset",
+   "depends_on": "eval:doc.subject_type=='Facility Asset' && !['PPQ','CPV'].includes(doc.protocol_type)"
+  },
+  {
+   "fieldname": "topology_asset",
+   "fieldtype": "Link",
+   "label": "Topology Asset",
+   "options": "Topology Asset",
+   "depends_on": "eval:doc.subject_type=='Topology Asset' && !['PPQ','CPV'].includes(doc.protocol_type)"
+  },
+  {
+   "fieldname": "system_name",
+   "fieldtype": "Data",
+   "label": "System Name",
+   "depends_on": "eval:doc.subject_type=='Other System' && !['PPQ','CPV'].includes(doc.protocol_type)",
+   "description": "For example the MES as a computerized system, or a network segment"
+  },
+  {
+   "fieldname": "subject",
+   "fieldtype": "Data",
+   "label": "Subject",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "The machine, asset, system or process this qualifies"
+  },
+  {
    "fieldname": "machine",
    "fieldtype": "Link",
    "label": "Machine",
    "options": "Machine",
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "description": "Required for IQ, OQ and PQ; for PPQ it names the equipment whose PQ must be current"
+   "description": "Required for IQ, OQ and PQ; for PPQ it names the equipment whose PQ must be current",
+   "depends_on": "eval:(doc.subject_type||'Machine')=='Machine' || ['PPQ','CPV'].includes(doc.protocol_type)"
   },
   {
    "fieldname": "process_name",

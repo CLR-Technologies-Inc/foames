@@ -1,0 +1,279 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-03 22:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "title",
+  "capa_type",
+  "deviation",
+  "cb_head",
+  "status",
+  "owner_user",
+  "due_on",
+  "machine",
+  "sb_plan",
+  "source_doctype",
+  "source_name",
+  "problem",
+  "root_cause",
+  "action_plan",
+  "sb_done",
+  "action_taken",
+  "implemented_on",
+  "sb_effect",
+  "effectiveness_criteria",
+  "effectiveness_due",
+  "effectiveness_result",
+  "cb_effect",
+  "effectiveness_evidence",
+  "effectiveness_checked_by",
+  "closed_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "CAPA-.YYYY.-",
+   "default": "CAPA-.YYYY.-",
+   "hidden": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "capa_type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "Corrective\nPreventive\nCorrective and Preventive",
+   "default": "Corrective",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "deviation",
+   "fieldtype": "Link",
+   "label": "Deviation",
+   "options": "Deviation",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nIn Progress\nImplemented\nClosed\nCancelled",
+   "default": "Open",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "owner_user",
+   "fieldtype": "Link",
+   "label": "Owner",
+   "options": "User",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "due_on",
+   "fieldtype": "Date",
+   "label": "Due On",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "machine",
+   "fieldtype": "Link",
+   "label": "Machine",
+   "options": "Machine"
+  },
+  {
+   "fieldname": "sb_plan",
+   "fieldtype": "Section Break",
+   "label": "Problem and Plan"
+  },
+  {
+   "fieldname": "source_doctype",
+   "fieldtype": "Link",
+   "label": "Source Type",
+   "options": "DocType"
+  },
+  {
+   "fieldname": "source_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Source",
+   "options": "source_doctype"
+  },
+  {
+   "fieldname": "problem",
+   "fieldtype": "Text Editor",
+   "label": "Problem"
+  },
+  {
+   "fieldname": "root_cause",
+   "fieldtype": "Text Editor",
+   "label": "Root Cause"
+  },
+  {
+   "fieldname": "action_plan",
+   "fieldtype": "Text Editor",
+   "label": "Action Plan",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sb_done",
+   "fieldtype": "Section Break",
+   "label": "Implementation"
+  },
+  {
+   "fieldname": "action_taken",
+   "fieldtype": "Text Editor",
+   "label": "Action Taken"
+  },
+  {
+   "fieldname": "implemented_on",
+   "fieldtype": "Date",
+   "label": "Implemented On"
+  },
+  {
+   "fieldname": "sb_effect",
+   "fieldtype": "Section Break",
+   "label": "Effectiveness Check"
+  },
+  {
+   "fieldname": "effectiveness_criteria",
+   "fieldtype": "Small Text",
+   "label": "Effectiveness Criteria",
+   "description": "How you will know it worked: no recurrence in N runs, a capability index, an audit result"
+  },
+  {
+   "fieldname": "effectiveness_due",
+   "fieldtype": "Date",
+   "label": "Effectiveness Check Due",
+   "description": "Left empty: 90 days after implementation"
+  },
+  {
+   "fieldname": "effectiveness_result",
+   "fieldtype": "Select",
+   "label": "Result",
+   "options": "\nEffective\nNot Effective"
+  },
+  {
+   "fieldname": "cb_effect",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "effectiveness_evidence",
+   "fieldtype": "Small Text",
+   "label": "Evidence"
+  },
+  {
+   "fieldname": "effectiveness_checked_by",
+   "fieldtype": "Link",
+   "label": "Checked By",
+   "options": "User"
+  },
+  {
+   "fieldname": "closed_on",
+   "fieldtype": "Date",
+   "label": "Closed On",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Validation",
+ "name": "CAPA",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Maintenance",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "naming_series:",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "status,owner_user,due_on",
+ "description": "A corrective or preventive action, closed after its effectiveness is checked by someone other than its owner"
+}

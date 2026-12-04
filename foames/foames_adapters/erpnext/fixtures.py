@@ -130,6 +130,17 @@ def ensure_company():
 	frappe.db.set_single_value("Manufacturing Settings", "enable_operations_and_job_cards", 1)
 	# Scheduling Job Cards against workstation calendars is not what these tests are about.
 	frappe.db.set_single_value("Manufacturing Settings", "disable_capacity_planning", 1)
+	# Newer ERPNext v16 releases also gate batch and serial items behind a Stock Settings switch that
+	# defaults to off. Older releases have no such field, so it is enabled only where it exists.
+	enable_setting_by_label("Stock Settings", "Activate Serial / Batch No for Item")
+
+
+def enable_setting_by_label(doctype: str, label: str) -> None:
+	"""Turn on a Check field of a Single DocType, found by its label, if this ERPNext has it."""
+	for field in frappe.get_meta(doctype).fields:
+		if field.fieldtype == "Check" and (field.label or "").strip() == label:
+			frappe.db.set_single_value(doctype, field.fieldname, 1)
+			return
 
 
 FINISHED_GOOD_BATCHED = "FOAMES-TEST-FG-B"

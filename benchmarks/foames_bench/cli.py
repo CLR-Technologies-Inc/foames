@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from foames_bench import agents as agents_mod
-from foames_bench import grading, mfgdata, recommend, report, runner, sandbox, scoring, workspace
+from foames_bench import grading, mfgdata, recommend, replay, report, runner, sandbox, scoring, workspace
 from foames_bench import tasks as tasks_mod
 from foames_bench.paths import BENCH_ROOT, repo_root
 
@@ -124,8 +124,7 @@ def cmd_prepare(opts):
 	"""Make a task workspace by hand, for running an agent yourself or from Inspect AI."""
 	repo = repo_root(opts.repo)
 	task = tasks_mod.select([opts.task])[0]
-	dest = Path(opts.dest).resolve()
-	workspace.create(repo, dest, task)
+	dest = workspace.create(repo, Path(opts.dest), task)
 	(dest.parent / f"{task.id}.prompt.md").write_text(task.prompt, encoding="utf-8")
 	print(f"workspace: {dest}\nprompt:    {dest.parent / (task.id + '.prompt.md')}")
 
@@ -300,6 +299,7 @@ def build_parser() -> argparse.ArgumentParser:
 	s.set_defaults(fn=cmd_matrix)
 
 	mfgdata.add_parser(sub)
+	replay.add_parser(sub)
 
 	s = sub.add_parser("estimate", help="pilot budget arithmetic")
 	s.add_argument("--agents", type=int, default=4)

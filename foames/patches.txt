@@ -10,3 +10,4 @@ foames.patches.backfill_machine_last_count
 foames.patches.create_default_andon_call_types
 foames.patches.create_default_risk_templates
 foames.patches.introduce_read_only_mode
+foames.patches.set_validation_subjects

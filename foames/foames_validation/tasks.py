@@ -27,3 +27,51 @@ def check_requalification(today=None) -> list[str]:
 	if not frappe.db.table_exists("Validation Execution"):
 		return []
 	return raise_suggestions(findings(qualification_rows(today=today)), agent="foames-validation")
+
+
+def check_deviations(today=None) -> list[str]:
+	"""Scheduled daily: keep concession statuses and the deviations' Overdue flag current, and raise
+	suggestions for overdue and recurring deviations, concessions that end soon, are used up or
+	expired while in use, overdue CAPAs and effectiveness checks that are due."""
+	from frappe.utils import getdate, nowdate
+
+	from foames.foames_mes.doctype.agent_suggestion.agent_suggestion import raise_suggestions
+	from foames.foames_validation import deviations as dv
+	from foames.foames_validation.deviation_api import capa_rows, concession_rows, deviation_rows
+	from foames.foames_validation.doctype.concession.concession import refresh_statuses
+
+	if not frappe.db.table_exists("Deviation"):
+		return []
+	today = getdate(today or nowdate())
+	refresh_statuses()
+	deviations = deviation_rows()
+	for d in deviations:
+		overdue = 1 if dv.is_overdue(d, today) else 0
+		if overdue != (d.get("overdue") or 0):
+			frappe.db.set_value("Deviation", d["name"], "overdue", overdue, update_modified=False)
+	found = dv.findings(deviations, concession_rows(), capa_rows(), today)
+	return raise_suggestions(found, agent="foames-validation")
+
+
+def check_system_oq(today=None) -> list[str]:
+	"""Scheduled daily: interface flows that failed or are due, test accounts left enabled, and an
+	overdue access review."""
+	from foames.foames_validation.system_oq_api import check_system_oq as check
+
+	return check(today)
+
+
+def check_monitoring_periods(today=None) -> list[str]:
+	"""Scheduled daily: re-evaluate open monitoring periods and raise suggestions for those that
+	failed, ended short of their sample target, or reached it and wait for review."""
+	from frappe.utils import getdate, nowdate
+
+	from foames.foames_mes.doctype.agent_suggestion.agent_suggestion import raise_suggestions
+	from foames.foames_validation.doctype.monitoring_period.monitoring_period import refresh_open_periods
+	from foames.foames_validation.monitoring import findings
+
+	if not frappe.db.table_exists("Monitoring Period"):
+		return []
+	return raise_suggestions(
+		findings(refresh_open_periods(), getdate(today or nowdate())), agent="foames-validation"
+	)

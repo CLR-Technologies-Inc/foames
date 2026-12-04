@@ -1,0 +1,153 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: Benchmark checks
+
+on:
+  pull_request:
+    paths:
+      - 'benchmarks/**'
+      - 'foames/foames_mes/counters.py'
+      - 'foames/foames_mes/oee.py'
+      - 'foames/foames_mes/spc.py'
+      - 'foames/foames_mes/gateway/mapping.py'
+      - 'foames/foames_mes/signing.py'
+      - 'foames/foames_process_mining/**'
+      - '.github/workflows/benchmark-checks.yml'
+      - '.github/workflows/codex-benchmark.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'benchmarks/**'
+      - 'foames/foames_mes/counters.py'
+      - 'foames/foames_mes/oee.py'
+      - 'foames/foames_mes/spc.py'
+      - 'foames/foames_mes/gateway/mapping.py'
+      - 'foames/foames_mes/signing.py'
+      - 'foames/foames_process_mining/**'
+      - '.github/workflows/benchmark-checks.yml'
+      - '.github/workflows/codex-benchmark.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-checks-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    name: Benchmarks (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.14']
+    defaults:
+      run:
+        working-directory: benchmarks
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build the keyless isolation-test image
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.10'
+        run: docker build --build-arg NPM_AGENTS="" -t foames-bench-agent sandbox
+      - name: Harness regression tests
+        run: python -m unittest discover -s tests -v
+      - name: Reference and no-op controls
+        run: python -m foames_bench validate --tasks counter-reset oee-unknown-time erp-retry-after process-spec-network-loss sector-325-chemicals --out runs/ci-controls
+      - name: Offline manufacturing-data checks
+        run: python -m foames_bench data validate --synthetic --stage smoke --synthetic-dir runs/ci-data/fixtures --out runs/ci-data/results
+      - name: Offline fault replay
+        run: python -m foames_bench replay verify --out runs/ci-replay
+      - name: Retain control and measurement evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark-checks-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            benchmarks/runs/ci-controls/manifest.json
+            benchmarks/runs/ci-controls/results.jsonl
+            benchmarks/runs/ci-controls/summary.json
+            benchmarks/runs/ci-controls/summary.md
+            benchmarks/runs/ci-data/results/
+            benchmarks/runs/ci-replay/
+          if-no-files-found: warn
+          retention-days: 7
+
+  codex-cli-compatibility:
+    name: Pinned Codex CLI (no model calls)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: benchmarks
+    env:
+      CODEX_CLI_VERSION: '0.172.0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Build the pinned Codex image without credentials
+        timeout-minutes: 15
+        run: docker build --build-arg "NPM_AGENTS=@openai/codex@${CODEX_CLI_VERSION}" -t "foames-bench-codex-compat:${CODEX_CLI_VERSION}" sandbox
+      - name: Record actual container version and help without network access
+        timeout-minutes: 2
+        run: |
+          OUT=runs/codex-cli-compatibility
+          IMAGE="foames-bench-codex-compat:${CODEX_CLI_VERSION}"
+          mkdir -p "$OUT"
+          docker image inspect "$IMAGE" > "$OUT/image.json"
+          docker run --rm --network none "$IMAGE" codex --version > "$OUT/codex-version.txt"
+          docker run --rm --network none "$IMAGE" codex exec --help > "$OUT/codex-exec-help.txt"
+          git rev-parse HEAD > "$OUT/source-commit.txt"
+      - name: Verify the pinned executable and required flags
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from scripts.configure_codex_run import verify_cli
+          out = Path('runs/codex-cli-compatibility')
+          version = (out / 'codex-version.txt').read_text()
+          verify_cli(version, (out / 'codex-exec-help.txt').read_text(), os.environ['CODEX_CLI_VERSION'])
+          evidence = {
+              'expected_version': os.environ['CODEX_CLI_VERSION'],
+              'actual_cli_version': version.strip(),
+              'image_id': json.loads((out / 'image.json').read_text())[0]['Id'],
+              'source_commit': (out / 'source-commit.txt').read_text().strip(),
+              'required_flags_verified': True,
+              'container_network': 'none',
+              'model_inference_performed': False,
+          }
+          (out / 'compatibility.json').write_text(json.dumps(evidence, indent=1))
+          PY
+      - name: Retain pinned CLI compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: codex-cli-compatibility-${{ github.sha }}
+          path: benchmarks/runs/codex-cli-compatibility/
+          if-no-files-found: warn
+          retention-days: 7

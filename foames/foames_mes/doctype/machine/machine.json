@@ -33,7 +33,14 @@
   "cb_source",
   "workstation_reference",
   "location_reference",
-  "asset_reference"
+  "asset_reference",
+  "sb_register",
+  "manufacturer",
+  "model_number",
+  "serial_number",
+  "cb_register",
+  "firmware_version",
+  "installed_on"
  ],
  "fields": [
   {
@@ -217,11 +224,45 @@
    "label": "ERP Asset Reference",
    "options": "External Reference",
    "description": "The ERP's fixed asset for this machine, for maintenance work orders posted to the ERP"
+  },
+  {
+   "fieldname": "sb_register",
+   "fieldtype": "Section Break",
+   "label": "Equipment Register"
+  },
+  {
+   "fieldname": "manufacturer",
+   "fieldtype": "Data",
+   "label": "Manufacturer"
+  },
+  {
+   "fieldname": "model_number",
+   "fieldtype": "Data",
+   "label": "Model"
+  },
+  {
+   "fieldname": "serial_number",
+   "fieldtype": "Data",
+   "label": "Serial Number"
+  },
+  {
+   "fieldname": "cb_register",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "firmware_version",
+   "fieldtype": "Data",
+   "label": "Firmware or Software Version"
+  },
+  {
+   "fieldname": "installed_on",
+   "fieldtype": "Date",
+   "label": "Installed On"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-16 06:00:00.000000",
+ "modified": "2026-12-03 23:30:00.000000",
  "modified_by": "Administrator",
  "module": "FoaMES MES",
  "name": "Machine",

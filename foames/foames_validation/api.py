@@ -26,12 +26,20 @@ from foames.foames_kernel import record_scope
 from foames.foames_kernel.access import readable
 from foames.foames_validation import qualification as q
 
+SUBJECT_COLUMNS = [
+	"subject_type",
+	"machine",
+	"facility_asset",
+	"topology_asset",
+	"system_name",
+	"process_name",
+]
 
-def subject_of(protocol_type: str, machine: str | None, process_name: str | None) -> tuple[str, str]:
-	"""("Machine", machine) for an equipment qualification, ("Process", process) for PPQ and CPV."""
-	if protocol_type in q.EQUIPMENT_TYPES:
-		return "Machine", machine
-	return "Process", process_name
+
+def subject_of(row) -> tuple[str, str | None]:
+	"""("Machine", machine), ("Facility Asset", asset), ("Topology Asset", asset) or ("Other System",
+	name) for an equipment qualification, ("Process", process) for PPQ and CPV."""
+	return q.subject_of(dict(row))
 
 
 def _list(for_user: bool):
@@ -53,8 +61,7 @@ def _approved_executions(filters: dict | None = None, for_user: bool = False) ->
 			"name",
 			"protocol",
 			"protocol_type",
-			"machine",
-			"process_name",
+			*SUBJECT_COLUMNS,
 			"outcome",
 			"reviewed_on",
 			"qualified_until",
@@ -89,9 +96,19 @@ def _status(executions: list[dict], today, due_soon_days: int) -> dict:
 def subject_status(
 	subject_type: str, subject: str, protocol_type: str, today=None, due_soon_days=q.DEFAULT_DUE_SOON_DAYS
 ) -> dict:
-	"""The qualification status of one machine or process for one protocol type."""
-	field = "machine" if subject_type == "Machine" else "process_name"
-	executions = _approved_executions({"protocol_type": protocol_type, field: subject})
+	"""The qualification status of one subject (a machine, facility asset, topology asset, other
+	system or process) for one protocol type."""
+	if subject_type == "Process":
+		filters = {"process_name": subject}
+	else:
+		field = q.SUBJECT_FIELDS[subject_type]
+		# records from before subject types existed have none set; subject_of reads them as machines
+		filters = {field: subject}
+	executions = [
+		e
+		for e in _approved_executions({"protocol_type": protocol_type, **filters})
+		if subject_of(e) == (subject_type, subject)
+	]
 	return _status(executions, getdate(today or nowdate()), due_soon_days)
 
 
@@ -115,10 +132,10 @@ def qualification_rows(
 	for p in _list(for_user)(
 		"Validation Protocol",
 		filters=protocol_filters,
-		fields=["name", "protocol_type", "machine", "process_name", "approved_on"],
+		fields=["name", "protocol_type", *SUBJECT_COLUMNS, "approved_on"],
 		order_by="approved_on asc, creation asc",
 	):
-		subject_type, subject = subject_of(p.protocol_type, p.machine, p.process_name)
+		subject_type, subject = subject_of(p)
 		if subject:
 			subjects[(subject_type, subject, p.protocol_type)] = {"protocol": p.name, "executions": []}
 	execution_filters = {"protocol_type": protocol_type} if protocol_type else {}
@@ -128,7 +145,7 @@ def qualification_rows(
 		readable_protocols = set(readable("Validation Protocol", sorted({e.protocol for e in executions})))
 		executions = [e for e in executions if e.protocol in readable_protocols]
 	for e in executions:
-		subject_type, subject = subject_of(e.protocol_type, e.machine, e.process_name)
+		subject_type, subject = subject_of(e)
 		if not subject:
 			continue
 		entry = subjects.setdefault(

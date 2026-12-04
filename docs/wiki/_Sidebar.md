@@ -12,6 +12,7 @@
 - [[Connect Ignition|How-to-Connect-Ignition]]
 - [[Read a process historian|How-to-Read-a-process-historian]]
 - [[Monitor building systems|How-to-Monitor-building-systems]]
+- [[Run a simulated line|How-to-Run-a-simulated-line]]
 - [[Connect ERPNext|How-to-Connect-ERPNext]]
 - [[Connect SAP S/4HANA|How-to-Connect-SAP-S4HANA]]
 - [[Connect an MES or Tulip|How-to-Connect-an-MES-or-Tulip]]

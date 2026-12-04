@@ -276,9 +276,17 @@ TOOLS: list[Tool] = [
 	Tool(
 		name="foames_get_floor_snapshot",
 		title="Floor snapshot",
-		description="The whole floor as one object: every enabled machine with its state, counts over the window, minutes since its last count and latest OEE; downtime per machine with the top reason; ERP references that resolved as Missing; open suggestions; and any section another app adds. Needs read on Machine.",
+		description="The floor as one object: every enabled machine with its state, counts over the window, minutes since its last count and latest OEE; downtime per machine with the top reason; ERP references that resolved as Missing; open suggestions; and any section another app adds. Needs read on Machine. Page through machines with offset/limit (limit 0 = the whole in-scope floor unpaged; a positive limit returns a page of at most 1000); total_machines reports the whole in-scope floor.",
 		method=f"{MES_API}.get_floor_snapshot",
-		input_schema=_schema({"days": _i("Window in days (default 1)", minimum=1, maximum=90)}),
+		input_schema=_schema(
+			{
+				"days": _i("Window in days (default 1)", minimum=1, maximum=90),
+				"offset": _i("Machines to skip, in name order (default 0)", minimum=0),
+				"limit": _i(
+					"Machines per page, 0 for the whole floor unpaged (default 0)", minimum=0, maximum=1000
+				),
+			}
+		),
 	),
 	# Material flow -------------------------------------------------------------------------
 	Tool(
@@ -463,6 +471,40 @@ TOOLS: list[Tool] = [
 				"min_edge_count": _i("Drop edges seen fewer times than this (default 1)", minimum=1),
 				"dot": _b("Also return the graph in Graphviz DOT"),
 			}
+		),
+	),
+	Tool(
+		name="foames_mining_compare_periods",
+		title="Compare process performance periods",
+		description="Read-only before/after comparison of two saved extracted event logs. Uses explicit UTC observation windows and declared process boundaries; reports completed-case throughput, observed cycle times, open-case coverage, rework and recorded waits. Missing or changed product cohorts withhold aggregate changes. Descriptive only, with no causal improvement verdict. Needs read on both Process Event Log documents.",
+		method=f"{MINING}.compare_periods",
+		input_schema=_schema(
+			{
+				"baseline_event_log": _s("Saved extracted baseline Process Event Log name"),
+				"after_event_log": _s("Saved extracted after Process Event Log name"),
+				"baseline_since": _s("Baseline observation start, inclusive, in UTC"),
+				"baseline_until": _s("Baseline observation end, exclusive, in UTC"),
+				"after_since": _s("After observation start, inclusive, in UTC"),
+				"after_until": _s("After observation end, exclusive, in UTC"),
+				"start_activity": _s("Activity whose recorded start defines the process boundary"),
+				"completion_activity": _s("Activity whose first complete event closes a case"),
+				"start_lifecycle": _s(
+					"Lifecycle at the start boundary (default start)", enum=["start", "complete"]
+				),
+				"cohort_attribute": _s(
+					"String-valued case attribute such as product; absent/conflicting values stay unknown"
+				),
+			},
+			[
+				"baseline_event_log",
+				"after_event_log",
+				"baseline_since",
+				"baseline_until",
+				"after_since",
+				"after_until",
+				"start_activity",
+				"completion_activity",
+			],
 		),
 	),
 	Tool(

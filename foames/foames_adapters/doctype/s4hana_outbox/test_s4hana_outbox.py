@@ -15,12 +15,16 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import json
+from datetime import datetime, timedelta
+from unittest.mock import patch
 
 import frappe
+from frappe.utils import get_datetime
 
 from foames.foames_adapters.doctype.s4hana_outbox.s4hana_outbox import enqueue, process_outbox
 from foames.foames_adapters.s4hana import outbox
 from foames.foames_adapters.s4hana.fake import FakeS4HANA, csrf, ok, sap_error
+from foames.foames_adapters.s4hana.odata import Response
 from foames.tests_compat import IntegrationTestCase
 
 CONFIRMATION = {"OrderID": "1000123", "OrderOperation": "0010", "ConfirmationYieldQuantity": "10"}
@@ -130,6 +134,45 @@ class TestS4HANAOutbox(IntegrationTestCase):
 		fake = confirmation_posted()
 		process_outbox(transport=fake)
 		self.assertEqual(fake.requests, [])
+
+	def test_retry_after_defers_the_row_and_holds_its_sequence(self):
+		first = enqueue(
+			"Production Order Confirmation", CONFIRMATION, "throttled-a", sequence_group="1000123"
+		)
+		second = enqueue(
+			"Production Order Confirmation", CONFIRMATION, "throttled-b", sequence_group="1000123"
+		)
+		fake = (
+			FakeS4HANA()
+			.on("FETCH", "CONFIRMATION", csrf())
+			.on("POST", "ProdnOrdConf2", Response(429, {"Retry-After": "900"}))
+		)
+		clock = datetime(2026, 12, 1, 12)
+		module = "foames.foames_adapters.doctype.s4hana_outbox.s4hana_outbox"
+		with patch(module + ".now_datetime", return_value=clock):
+			process_outbox(transport=fake)
+		doc = frappe.get_doc("S4HANA Outbox", first)
+		self.assertEqual(doc.status, "Retry")
+		self.assertEqual(get_datetime(doc.next_attempt_at), clock + timedelta(seconds=900))
+		self.assertEqual(frappe.db.get_value("S4HANA Outbox", second, "status"), "Queued")
+		blocked = confirmation_posted()
+		with patch(module + ".now_datetime", return_value=clock + timedelta(seconds=899)):
+			process_outbox(transport=blocked)
+		self.assertEqual(blocked.requests, [])
+
+	def test_unknown_verification_keeps_its_server_deadline_without_reposting(self):
+		name = enqueue("Production Order Confirmation", CONFIRMATION, "unknown-throttled")
+		frappe.db.set_value("S4HANA Outbox", name, "status", "Unknown")
+		fake = FakeS4HANA().on("GET", "ProdnOrdConf2", Response(503, {"Retry-After": "1200"}))
+		clock = datetime(2026, 12, 1, 12)
+		with patch(
+			"foames.foames_adapters.doctype.s4hana_outbox.s4hana_outbox.now_datetime", return_value=clock
+		):
+			process_outbox(transport=fake)
+		doc = frappe.get_doc("S4HANA Outbox", name)
+		self.assertEqual(doc.status, "Unknown")
+		self.assertEqual(get_datetime(doc.next_attempt_at), clock + timedelta(seconds=1200))
+		self.assertEqual([r["method"] for r in fake.requests], ["GET"])
 
 	def test_goods_movement_records_external_reference(self):
 		payload = {

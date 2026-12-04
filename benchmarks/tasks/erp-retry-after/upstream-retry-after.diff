@@ -1,0 +1,392 @@
+diff --git a/changelog.d/s4hana-retry-after.fixed.md b/changelog.d/s4hana-retry-after.fixed.md
+new file mode 100644
+index 0000000..9b26574
+--- /dev/null
++++ b/changelog.d/s4hana-retry-after.fixed.md
+@@ -0,0 +1,2 @@
++S/4HANA outbox retries now honour `Retry-After` seconds and HTTP dates across authentication,
++CSRF, entity and action requests, while retaining verification before retrying uncertain writes.
+diff --git a/docs/vendors/s4hana/postings.md b/docs/vendors/s4hana/postings.md
+index 00392b6..aba21d9 100644
+--- a/docs/vendors/s4hana/postings.md
++++ b/docs/vendors/s4hana/postings.md
+@@ -8,6 +8,21 @@ never posted twice ([the S/4HANA overview](README.md) describes the outbox).
+ Field names follow SAP's released APIs. Check them against your system's `$metadata`; the
+ payload builders accept an `extra` dict for fields a release adds or renames.
+ 
++## Throttling and uncertain answers
++
++When a transient response includes `Retry-After`, the outbox waits for the longer of that delay
++and its normal exponential backoff. Both whole seconds and HTTP dates are accepted; HTTP dates
++use UTC and are rounded up to avoid retrying early. Missing, malformed or unrepresentable values
++fall back to the normal backoff. A valid server delay can exceed the normal six-hour backoff cap.
++This applies to token and CSRF requests, entity creates, cancellation and reversal function imports,
++and the verification read before an uncertain posting is tried again.
++
++A failed write whose result is uncertain stays `Unknown`. A transient failure of its verification
++read also stays `Unknown` and does not send another write. The next due attempt checks the existing
++document or reversal before posting. Its sequence group remains blocked while it waits. Inspect
++`next_attempt_at`, `status` and `last_error` on the outbox record to see the schedule and cause.
++The scheduler does not sleep while a row waits, so unrelated sequence groups can proceed.
++
+ ## Confirmations
+ 
+ A confirmation (`ProdnOrdConf2`) reports work done on one operation of a production order: the
+diff --git a/foames/foames_adapters/doctype/s4hana_outbox/s4hana_outbox.py b/foames/foames_adapters/doctype/s4hana_outbox/s4hana_outbox.py
+index 67647d4..ac9e99d 100644
+--- a/foames/foames_adapters/doctype/s4hana_outbox/s4hana_outbox.py
++++ b/foames/foames_adapters/doctype/s4hana_outbox/s4hana_outbox.py
+@@ -92,7 +92,9 @@ class S4HANAOutbox(Document):
+ 					self.attempts, result.error
+ 				)
+ 			else:
+-				self.next_attempt_at = add_to_date(now_datetime(), seconds=outbox.retry_delay(self.attempts))
++				self.next_attempt_at = add_to_date(
++					now_datetime(), seconds=outbox.retry_delay(self.attempts, result.retry_after)
++				)
+ 		if self.status == "Failed":
+ 			self.next_attempt_at = None
+ 		self.flags.verify_first = None
+diff --git a/foames/foames_adapters/doctype/s4hana_outbox/test_s4hana_outbox.py b/foames/foames_adapters/doctype/s4hana_outbox/test_s4hana_outbox.py
+index 1084e2d..fdf65bd 100644
+--- a/foames/foames_adapters/doctype/s4hana_outbox/test_s4hana_outbox.py
++++ b/foames/foames_adapters/doctype/s4hana_outbox/test_s4hana_outbox.py
+@@ -15,12 +15,16 @@
+ # SPDX-License-Identifier: Apache-2.0
+ 
+ import json
++from datetime import datetime, timedelta
++from unittest.mock import patch
+ 
+ import frappe
++from frappe.utils import get_datetime
+ 
+ from foames.foames_adapters.doctype.s4hana_outbox.s4hana_outbox import enqueue, process_outbox
+ from foames.foames_adapters.s4hana import outbox
+ from foames.foames_adapters.s4hana.fake import FakeS4HANA, csrf, ok, sap_error
++from foames.foames_adapters.s4hana.odata import Response
+ from foames.tests_compat import IntegrationTestCase
+ 
+ CONFIRMATION = {"OrderID": "1000123", "OrderOperation": "0010", "ConfirmationYieldQuantity": "10"}
+@@ -131,6 +135,45 @@ class TestS4HANAOutbox(IntegrationTestCase):
+ 		process_outbox(transport=fake)
+ 		self.assertEqual(fake.requests, [])
+ 
++	def test_retry_after_defers_the_row_and_holds_its_sequence(self):
++		first = enqueue(
++			"Production Order Confirmation", CONFIRMATION, "throttled-a", sequence_group="1000123"
++		)
++		second = enqueue(
++			"Production Order Confirmation", CONFIRMATION, "throttled-b", sequence_group="1000123"
++		)
++		fake = (
++			FakeS4HANA()
++			.on("FETCH", "CONFIRMATION", csrf())
++			.on("POST", "ProdnOrdConf2", Response(429, {"Retry-After": "900"}))
++		)
++		clock = datetime(2026, 12, 1, 12)
++		module = "foames.foames_adapters.doctype.s4hana_outbox.s4hana_outbox"
++		with patch(module + ".now_datetime", return_value=clock):
++			process_outbox(transport=fake)
++		doc = frappe.get_doc("S4HANA Outbox", first)
++		self.assertEqual(doc.status, "Retry")
++		self.assertEqual(get_datetime(doc.next_attempt_at), clock + timedelta(seconds=900))
++		self.assertEqual(frappe.db.get_value("S4HANA Outbox", second, "status"), "Queued")
++		blocked = confirmation_posted()
++		with patch(module + ".now_datetime", return_value=clock + timedelta(seconds=899)):
++			process_outbox(transport=blocked)
++		self.assertEqual(blocked.requests, [])
++
++	def test_unknown_verification_keeps_its_server_deadline_without_reposting(self):
++		name = enqueue("Production Order Confirmation", CONFIRMATION, "unknown-throttled")
++		frappe.db.set_value("S4HANA Outbox", name, "status", "Unknown")
++		fake = FakeS4HANA().on("GET", "ProdnOrdConf2", Response(503, {"Retry-After": "1200"}))
++		clock = datetime(2026, 12, 1, 12)
++		with patch(
++			"foames.foames_adapters.doctype.s4hana_outbox.s4hana_outbox.now_datetime", return_value=clock
++		):
++			process_outbox(transport=fake)
++		doc = frappe.get_doc("S4HANA Outbox", name)
++		self.assertEqual(doc.status, "Unknown")
++		self.assertEqual(get_datetime(doc.next_attempt_at), clock + timedelta(seconds=1200))
++		self.assertEqual([r["method"] for r in fake.requests], ["GET"])
++
+ 	def test_goods_movement_records_external_reference(self):
+ 		payload = {
+ 			"GoodsMovementCode": "02",
+diff --git a/foames/foames_adapters/s4hana/actions.py b/foames/foames_adapters/s4hana/actions.py
+index 794a7c8..d0d71d1 100644
+--- a/foames/foames_adapters/s4hana/actions.py
++++ b/foames/foames_adapters/s4hana/actions.py
+@@ -176,7 +176,10 @@ def send(client: ODataClient, action: Action, parameters: dict, verify_first: bo
+ 		if not e.transient:
+ 			return Outcome("Failed", error=str(e), details=e.details)
+ 		return Outcome(
+-			"Unknown" if e.maybe_applied or verify_first else "Retry", error=str(e), details=e.details
++			"Unknown" if e.maybe_applied or verify_first else "Retry",
++			error=str(e),
++			details=e.details,
++			retry_after=e.retry_after,
+ 		)
+ 
+ 
+diff --git a/foames/foames_adapters/s4hana/odata.py b/foames/foames_adapters/s4hana/odata.py
+index 7492448..f2a8f38 100644
+--- a/foames/foames_adapters/s4hana/odata.py
++++ b/foames/foames_adapters/s4hana/odata.py
+@@ -25,12 +25,15 @@ The HTTP call itself goes through a transport function, so tests can run without
+ 
+ import base64
+ import json
++import math
+ import ssl
+ import time
+ import urllib.error
+ import urllib.parse
+ import urllib.request
+ from dataclasses import dataclass, field
++from datetime import datetime, timedelta, timezone
++from email.utils import parsedate_to_datetime
+ from http.cookiejar import CookieJar
+ 
+ 
+@@ -62,13 +65,23 @@ class ODataError(Exception):
+ 	retry must first check whether the posting already exists.
+ 	"""
+ 
+-	def __init__(self, message, status=None, code=None, details=None, transient=False, maybe_applied=False):
++	def __init__(
++		self,
++		message,
++		status=None,
++		code=None,
++		details=None,
++		transient=False,
++		maybe_applied=False,
++		retry_after=None,
++	):
+ 		super().__init__(message)
+ 		self.status = status
+ 		self.code = code
+ 		self.details = details or []
+ 		self.transient = transient
+ 		self.maybe_applied = maybe_applied
++		self.retry_after = retry_after
+ 
+ 
+ TRANSIENT_STATUSES = {408, 429, 500, 502, 503, 504}
+@@ -77,6 +90,32 @@ TRANSIENT_STATUSES = {408, 429, 500, 502, 503, 504}
+ AUTH_STATUSES = {401, 403}
+ 
+ 
++def retry_after_seconds(value: str | None, *, now: datetime | None = None) -> int | None:
++	"""Retry-After's delta-seconds or HTTP date as a minimum delay, rounded up.
++
++	Missing, malformed or unrepresentable deadlines leave the normal backoff in force.
++	Naive legacy HTTP dates and an injected naive clock are interpreted as UTC.
++	"""
++	if not isinstance(value, str) or not value.strip():
++		return None
++	value = value.strip()
++	now = now or datetime.now(timezone.utc)
++	if now.tzinfo is None:
++		now = now.replace(tzinfo=timezone.utc)
++	try:
++		if value.isascii() and value.isdecimal():
++			seconds = int(value)
++			# Validate that the scheduler can represent the resulting timestamp.
++			_ = now + timedelta(seconds=seconds)
++			return seconds
++		deadline = parsedate_to_datetime(value)
++		if deadline.tzinfo is None:
++			deadline = deadline.replace(tzinfo=timezone.utc)
++		return max(0, math.ceil((deadline - now).total_seconds()))
++	except (ValueError, TypeError, OverflowError):
++		return None
++
++
+ def urllib_transport(cookies: CookieJar, cafile: str | None = None):
+ 	"""Default transport: urllib with a cookie jar, so the CSRF token and session stay paired."""
+ 	context = ssl.create_default_context(cafile=cafile) if cafile else ssl.create_default_context()
+@@ -171,6 +210,7 @@ class ODataClient:
+ 				f"OAuth token request failed with HTTP {response.status}",
+ 				status=response.status,
+ 				transient=response.status in TRANSIENT_STATUSES or response.status in AUTH_STATUSES,
++				retry_after=retry_after_seconds(response.header("retry-after")),
+ 			)
+ 		data = response.json() or {}
+ 		if not isinstance(data, dict) or not data.get("access_token"):
+@@ -285,6 +325,7 @@ def error_from_response(
+ 		details=details,
+ 		transient=transient,
+ 		maybe_applied=write and status >= 500,
++		retry_after=retry_after_seconds(response.header("retry-after")),
+ 	)
+ 
+ 
+diff --git a/foames/foames_adapters/s4hana/outbox.py b/foames/foames_adapters/s4hana/outbox.py
+index f292dbc..16ad1fc 100644
+--- a/foames/foames_adapters/s4hana/outbox.py
++++ b/foames/foames_adapters/s4hana/outbox.py
+@@ -136,6 +136,7 @@ class Outcome:
+ 	error: str = ""
+ 	details: list | None = None
+ 	response: dict | None = None
++	retry_after: int | None = None
+ 
+ 
+ def send(client: ODataClient, operation: Operation, payload: dict, verify_first: bool) -> Outcome:
+@@ -154,13 +155,17 @@ def send(client: ODataClient, operation: Operation, payload: dict, verify_first:
+ 			return Outcome("Failed", error=str(e), details=e.details)
+ 		# A send that may have reached S/4HANA is checked by marker on the next attempt.
+ 		return Outcome(
+-			"Unknown" if e.maybe_applied or verify_first else "Retry", error=str(e), details=e.details
++			"Unknown" if e.maybe_applied or verify_first else "Retry",
++			error=str(e),
++			details=e.details,
++			retry_after=e.retry_after,
+ 		)
+ 
+ 
+-def retry_delay(attempts: int) -> int:
+-	"""Seconds to wait after the given number of failed attempts: 1, 2, 4 ... minutes, capped at 6 h."""
+-	return min(BASE_DELAY_SECONDS * 2 ** max(attempts - 1, 0), MAX_DELAY_SECONDS)
++def retry_delay(attempts: int, retry_after: int | None = None) -> int:
++	"""Capped exponential backoff, waiting longer when the server requests it."""
++	backoff = min(BASE_DELAY_SECONDS * 2 ** max(attempts - 1, 0), MAX_DELAY_SECONDS)
++	return max(backoff, retry_after or 0)
+ 
+ 
+ def give_up(attempts: int) -> bool:
+diff --git a/foames/foames_adapters/s4hana/test_retry_after.py b/foames/foames_adapters/s4hana/test_retry_after.py
+new file mode 100644
+index 0000000..b685de7
+--- /dev/null
++++ b/foames/foames_adapters/s4hana/test_retry_after.py
+@@ -0,0 +1,126 @@
++# Copyright 2026 CLR Technologies Inc.
++#
++# Licensed under the Apache License, Version 2.0 (the "License");
++# you may not use this file except in compliance with the License.
++# You may obtain a copy of the License at
++#
++#     http://www.apache.org/licenses/LICENSE-2.0
++#
++# Unless required by applicable law or agreed to in writing, software
++# distributed under the License is distributed on an "AS IS" BASIS,
++# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++# See the License for the specific language governing permissions and
++# limitations under the License.
++#
++# SPDX-License-Identifier: Apache-2.0
++
++"""Synthetic transport faults: server retry deadlines survive every outbox write path."""
++
++import unittest
++from datetime import datetime, timezone
++
++from foames.foames_adapters.s4hana import actions, odata, outbox
++from foames.foames_adapters.s4hana.fake import FakeS4HANA, csrf, ok
++from foames.foames_adapters.s4hana.odata import Connection, ODataClient, Response
++
++
++class TestRetryAfter(unittest.TestCase):
++	def test_delta_seconds_and_http_dates(self):
++		now = datetime(2026, 12, 1, 12, 0, 0, 500000, tzinfo=timezone.utc)
++		for value, expected in (
++			("900", 900),
++			(" 0 ", 0),
++			("Tue, 01 Dec 2026 12:15:00 GMT", 900),
++			("Tue, 01 Dec 2026 11:59:00 GMT", 0),
++		):
++			with self.subTest(value=value):
++				self.assertEqual(odata.retry_after_seconds(value, now=now), expected)
++
++	def test_bad_headers_fall_back_without_breaking_error_handling(self):
++		for value in (None, "", "-1", "+2", "1.5", "nan", "inf", "tomorrow", "9" * 5000):
++			with self.subTest(value=str(value)[:20]):
++				self.assertIsNone(odata.retry_after_seconds(value))
++
++	def test_server_hint_is_a_minimum_in_addition_to_exponential_backoff(self):
++		self.assertEqual(outbox.retry_delay(1, retry_after=900), 900)
++		self.assertEqual(outbox.retry_delay(3, retry_after=10), 240)
++		self.assertEqual(outbox.retry_delay(20, retry_after=86400), 86400)
++		self.assertEqual(outbox.retry_delay(20), outbox.MAX_DELAY_SECONDS)
++
++	def test_throttled_create_carries_hint_and_is_not_uncertain(self):
++		fake = (
++			FakeS4HANA()
++			.on("FETCH", "CONFIRMATION", csrf())
++			.on("POST", "ProdnOrdConf2", Response(429, {"rEtRy-AfTeR": "900"}))
++		)
++		result = self.send(fake)
++		self.assertEqual((result.status, result.retry_after), ("Retry", 900))
++
++	def test_csrf_throttling_does_not_send_a_post(self):
++		fake = FakeS4HANA().on("FETCH", "CONFIRMATION", Response(503, {"Retry-After": "600"}))
++		result = self.send(fake)
++		self.assertEqual((result.status, result.retry_after), ("Retry", 600))
++		self.assertEqual([r["method"] for r in fake.requests], ["GET"])
++
++	def test_oauth_throttling_preserves_server_hint(self):
++		fake = FakeS4HANA().on("POST", "/oauth/token", Response(429, {"Retry-After": "800"}))
++		client = ODataClient(
++			Connection(
++				base_url="https://s4.example.com",
++				auth="OAuth 2.0 Client Credentials",
++				token_url="https://s4.example.com/oauth/token",
++			),
++			transport=fake,
++		)
++		result = self.send(fake, client=client)
++		self.assertEqual((result.status, result.retry_after), ("Retry", 800))
++		self.assertEqual(len(fake.requests), 1)
++
++	def test_uncertain_post_and_failed_verification_never_resend(self):
++		fake = (
++			FakeS4HANA()
++			.on("FETCH", "CONFIRMATION", csrf())
++			.on("POST", "ProdnOrdConf2", Response(504, {"Retry-After": "3600"}))
++			.on("GET", "ProdnOrdConf2", Response(503, {"Retry-After": "300"}), once=True)
++			.on(
++				"GET",
++				"ProdnOrdConf2",
++				ok({"results": [{"ConfirmationGroup": "77", "ConfirmationCount": "1"}]}),
++			)
++		)
++		client = ODataClient(Connection(base_url="https://s4.example.com"), transport=fake)
++		first = self.send(fake, client=client)
++		second = self.send(fake, client=client, verify=True)
++		third = self.send(fake, client=client, verify=True)
++		self.assertEqual((first.status, first.retry_after), ("Unknown", 3600))
++		self.assertEqual((second.status, second.retry_after), ("Unknown", 300))
++		self.assertEqual((third.status, third.document), ("Posted", "77|1"))
++		self.assertEqual(sum(r["method"] == "POST" for r in fake.requests), 1)
++
++	def test_action_post_and_verification_carry_hints(self):
++		action = actions.ACTIONS["Confirmation Cancellation"]
++		parameters = {"ConfirmationGroup": "77", "ConfirmationCount": "1"}
++		for verify, status, expected in (
++			(False, 429, "Retry"),
++			(False, 504, "Unknown"),
++			(True, 503, "Unknown"),
++		):
++			with self.subTest(verify=verify, status=status):
++				fake = FakeS4HANA().on("FETCH", "CONFIRMATION", csrf())
++				fake.on(
++					"GET" if verify else "POST",
++					"ProdnOrdConf2" if verify else "CancelProdnOrdConf",
++					Response(status, {"Retry-After": "1200"}),
++				)
++				client = ODataClient(Connection(base_url="https://s4.example.com"), transport=fake)
++				result = outbox.send(client, action, parameters, verify_first=verify)
++				self.assertEqual((result.status, result.retry_after), (expected, 1200))
++				if verify:
++					self.assertFalse(any(r["method"] == "POST" for r in fake.requests))
++
++	@staticmethod
++	def send(fake, client=None, verify=False):
++		operation = outbox.OPERATIONS["Production Order Confirmation"]
++		payload = outbox.prepare(operation, {"OrderID": "1000123"}, "retry-evidence")
++		client = client or ODataClient(Connection(base_url="https://s4.example.com"), transport=fake)
++		return outbox.send(client, operation, payload, verify_first=verify)

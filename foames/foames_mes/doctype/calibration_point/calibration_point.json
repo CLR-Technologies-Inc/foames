@@ -1,0 +1,89 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-03 22:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "nominal",
+  "as_found",
+  "as_left",
+  "cb_point",
+  "allowed",
+  "as_found_error",
+  "as_found_result",
+  "as_left_error",
+  "as_left_result"
+ ],
+ "fields": [
+  {
+   "fieldname": "nominal",
+   "fieldtype": "Float",
+   "label": "Reference Value",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "as_found",
+   "fieldtype": "Data",
+   "label": "As Found",
+   "in_list_view": 1,
+   "description": "Reading before any adjustment"
+  },
+  {
+   "fieldname": "as_left",
+   "fieldtype": "Data",
+   "label": "As Left",
+   "in_list_view": 1,
+   "description": "Reading after adjustment; empty when not adjusted"
+  },
+  {
+   "fieldname": "cb_point",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "allowed",
+   "fieldtype": "Float",
+   "label": "Allowed Error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "as_found_error",
+   "fieldtype": "Float",
+   "label": "As Found Error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "as_found_result",
+   "fieldtype": "Data",
+   "label": "As Found",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "as_left_error",
+   "fieldtype": "Float",
+   "label": "As Left Error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "as_left_result",
+   "fieldtype": "Data",
+   "label": "As Left Result",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES MES",
+ "name": "Calibration Point",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

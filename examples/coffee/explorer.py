@@ -27,6 +27,9 @@ from __future__ import annotations
 from copy import deepcopy
 from datetime import datetime, timedelta
 
+from filling import filling_instructions, make_filling_line
+from rtd_filling import make_rtd_filling_line, rtd_filling_instructions
+
 from foames.foames_life_sciences.npi import STAGES as NPI_STAGES
 from foames.foames_life_sciences.npi import stage_progress
 from foames.foames_life_sciences.requirements import trace_matrix
@@ -62,10 +65,19 @@ ASSET_SPECS = (
 	("drying", "dryer", "Parchment dryer", "Machine", "Coffee parchment dryer"),
 	("green", "huller", "Huller and grading station", "Machine", "Coffee huller"),
 	("roasting", "roaster", "Drum roaster and cooling tray", "Machine", "Coffee drum roaster"),
-	("packaging", "packager", "Weigh-fill and seal station", "Machine", "Coffee bag packager"),
+	("packaging", "packager", "Automated weigh-fill-seal line", "Machine", "Coffee bag packager"),
+	("packaging", "manual_filler", "Manual filling workstation", "Machine", "Manual coffee bag filling"),
 	("brewing", "grinder", "Cafe grinder", "Machine", "Coffee grinder"),
 	("brewing", "brewer", "Filter brewer", "Machine", "Filter coffee brewer"),
 	("brewing", "espresso", "Gaggia Classic Pro · CLR PID", "Machine", "Espresso machine with custom PID"),
+	("brewing", "rtd_filler", "Ready-to-drink filling line", "Machine", "Ready-to-drink liquid filling"),
+	(
+		"brewing",
+		"manual_rtd_filler",
+		"Manual ready-to-drink filling workstation",
+		"Machine",
+		"Manual ready-to-drink filling",
+	),
 	("delivery", "handoff", "Manual cup handoff station", "Machine", "Manual handoff station"),
 )
 
@@ -171,6 +183,12 @@ STAGE_VIEWS = {
 
 
 def _asset_id(stage, kind):
+	if kind == "manual_filler":
+		return "DEMO-ASSET-MANUAL-FILLING"
+	if kind == "rtd_filler":
+		return "DEMO-ASSET-RTD-FILLING"
+	if kind == "manual_rtd_filler":
+		return "DEMO-ASSET-MANUAL-RTD-FILLING"
 	return f"DEMO-ASSET-{kind.upper() if stage == 'brewing' else stage.upper()}"
 
 
@@ -217,6 +235,14 @@ def _pid_signals(scenarios):
 
 def _signals(stage, kind, scenarios):
 	"""Only replay observations; single measurements remain single points."""
+	if kind in {"manual_filler", "rtd_filler", "manual_rtd_filler"}:
+		# A fallback definition is not evidence that an operator filled anything.
+		return []
+	return _recorded_signals(stage, kind, scenarios)
+
+
+def _recorded_signals(stage, kind, scenarios):
+	"""Describe signals only for assets represented in the recorded scenarios."""
 	specs = {
 		"land": [("Area", "ha")],
 		"nursery": [("Released seedlings", "plants")],
@@ -249,7 +275,7 @@ def _signals(stage, kind, scenarios):
 				"scenarios": values,
 			}
 		)
-	if stage == "packaging":
+	if kind == "packager":
 		for counter in ("good", "scrap"):
 			values = {}
 			for scenario in scenarios:
@@ -362,6 +388,8 @@ def _assets(scenarios):
 			)
 			if kind == "packager":
 				document["ideal_cycle_seconds"] = 6
+			if kind in {"manual_filler", "rtd_filler", "manual_rtd_filler"}:
+				document.pop("source_id")
 		assets.append(
 			{
 				"id": identity,
@@ -379,6 +407,44 @@ def _assets(scenarios):
 				"work_instruction_ids": [f"DEMO-WI-{stage.upper()}"],
 			}
 		)
+		if kind == "packager":
+			assets[-1]["work_instruction_ids"].append("DEMO-WI-FILLING-LINE")
+			assets[-1]["description"] = (
+				"Fictional automated bag line with weighing/dosing, filling and sealing stations. "
+				"The existing replay's counters belong to this line only; its illustration does not verify installed equipment."
+			)
+		elif kind == "manual_filler":
+			assets[-1].update(
+				description="Proposed operator workstation with a scale, filling tools and an approved sealing method. No manual filling run, tally, measurement or approval is recorded in these scenarios.",
+				supply=[
+					"An authorized lot split would preserve roast-to-package identity without duplicating line output."
+				],
+				manufacturing=[
+					"A person performs weighing, filling and sealing under the same release and quality controls; this is a fallback plan, not completed work."
+				],
+				engineering=[
+					"A manual workstation uses operator evidence, not the automated line's source counters or ideal cycle time. No readings are supplied."
+				],
+				work_instruction_ids=["DEMO-WI-PACKAGING", "DEMO-WI-FILLING-MANUAL"],
+			)
+		elif kind in {"rtd_filler", "manual_rtd_filler"}:
+			assets[-1].update(
+				description="Proposed ready-to-drink container-filling equipment. No bulk beverage batch, filled container, measurement, run or approval is recorded; the filter and espresso cups are separate examples.",
+				supply=[
+					"A future bulk beverage lot would feed its own container lot and custody records; none are produced by the existing cup samples."
+				],
+				manufacturing=[
+					"Review beverage/process release, container preparation, fill, closure, label and storage-release evidence before either RTD route is used."
+				],
+				engineering=[
+					"Proposed equipment definition only: no installed configuration, telemetry, throughput, validated process or shelf-life claim is supplied."
+				],
+				work_instruction_ids=[
+					"DEMO-WI-RTD-FILLING-MANUAL"
+					if kind == "manual_rtd_filler"
+					else "DEMO-WI-RTD-FILLING-LINE"
+				],
+			)
 		if kind == "espresso":
 			assets[-1].update(
 				description="Gaggia Classic Pro RI9380 form, with a fictional custom PID retrofit and CLR blue/olive powder-coated case. Original schematic illustration; not an OEM finish, measured machine or live connection.",
@@ -423,7 +489,7 @@ STEP_INSTRUCTIONS = {
 	"drying": "Use the site's sampling and moisture-meter method. Record the sample; retain the lot on hold when outside the demo band.",
 	"green": "Confirm upstream release before hulling; record green coffee and grading rejects separately.",
 	"roasting": "Confirm incoming lot and local operating authorization; record charge, cooled output and review evidence. No roast settings are supplied.",
-	"packaging": "Record baseline and final counters; reconcile good bags, rejects, retained sample and unfilled inventory. Never estimate missing output.",
+	"packaging": "Identify the route and reconcile released bags, rejects, retained sample and unfilled inventory. The recorded line uses baseline and final counters. A manual route would need separately identified operator tallies; never mix them with line counters or estimate missing output. These scenarios contain no manual output.",
 	"brewing": "Record the identified bag, dose, water, beverage and TDS. Calculate extraction as beverage mass times TDS fraction divided by dose.",
 	"delivery": "Match the order to the cup and explicitly record the handoff. Do not infer it from elapsed time.",
 }
@@ -434,7 +500,11 @@ def _work_instructions(assets, scenarios):
 	for stage in STAGE_IDS:
 		identity = f"DEMO-WI-{stage.upper()}"
 		title, metric, unit, lower, upper = CHECKS[stage]
-		scoped = [a for a in assets if stage in a["stage_ids"]]
+		scoped = [
+			a
+			for a in assets
+			if stage in a["stage_ids"] and a["kind"] not in {"rtd_filler", "manual_rtd_filler"}
+		]
 		capture = "Number" if metric else "Pass/Fail"
 		check = {
 			"doctype": "Work Instruction Step",
@@ -521,6 +591,8 @@ def _work_instructions(assets, scenarios):
 			}
 		)
 	instructions.append(_espresso_instruction(scenarios))
+	instructions.extend(filling_instructions(scenarios))
+	instructions.extend(rtd_filling_instructions(scenarios))
 	return instructions
 
 
@@ -829,6 +901,20 @@ def _npi(assets):
 def _coverage(assets):
 	rows = (
 		(
+			"Ready-to-drink filling and manual fallback",
+			"Proposed",
+			"Inspect bottle/cup filling and manual alternatives for a future bulk beverage lot. Product, hygiene, process and storage release need approved evidence; no RTD batch or filled-container output exists in the replay.",
+			["brewing"],
+			"work-instructions",
+		),
+		(
+			"Filling line and manual fallback",
+			"Proposed",
+			"Compare line-assisted filling with an operator workstation and inspect their Draft instructions. Route selection changes the plan only; no manual output or changeover approval is recorded.",
+			["packaging"],
+			"work-instructions",
+		),
+		(
 			"Espresso PID replay",
 			"Simulation",
 			"A custom Gaggia Classic Pro concept uses a synthetic PID temperature model, bounded heater output and its own traceable espresso cup. No real controller is connected.",
@@ -935,9 +1021,22 @@ def _coverage(assets):
 			"stage_ids": stages,
 			"asset_ids": ["DEMO-ASSET-ESPRESSO"]
 			if feature == "Espresso PID replay"
+			else ["DEMO-ASSET-RTD-FILLING", "DEMO-ASSET-MANUAL-RTD-FILLING"]
+			if feature == "Ready-to-drink filling and manual fallback"
 			else [a["id"] for a in assets if set(stages) & set(a["stage_ids"])],
-			"work_instruction_ids": [f"DEMO-WI-{stage.upper()}" for stage in stages] + ["DEMO-WI-ESPRESSO"]
+			"work_instruction_ids": [f"DEMO-WI-{stage.upper()}" for stage in stages]
+			+ [
+				"DEMO-WI-ESPRESSO",
+				"DEMO-WI-FILLING-LINE",
+				"DEMO-WI-FILLING-MANUAL",
+				"DEMO-WI-RTD-FILLING-LINE",
+				"DEMO-WI-RTD-FILLING-MANUAL",
+			]
 			if feature == "Work instructions"
+			else ["DEMO-WI-RTD-FILLING-LINE", "DEMO-WI-RTD-FILLING-MANUAL"]
+			if feature == "Ready-to-drink filling and manual fallback"
+			else ["DEMO-WI-FILLING-LINE", "DEMO-WI-FILLING-MANUAL"]
+			if feature == "Filling line and manual fallback"
 			else ["DEMO-WI-ESPRESSO"]
 			if feature == "Espresso PID replay"
 			else [],
@@ -950,6 +1049,7 @@ def _coverage(assets):
 def build_explorer(scenarios) -> dict:
 	"""Build independent static view records from the already-built scenario list."""
 	assets = _assets(scenarios)
+	filling_line = make_filling_line(scenarios)
 	return deepcopy(
 		{
 			"schema_version": 1,
@@ -960,5 +1060,7 @@ def build_explorer(scenarios) -> dict:
 			"npi": _npi(assets),
 			"coverage": _coverage(assets),
 			"stage_views": STAGE_VIEWS,
+			"filling_line": filling_line,
+			"filling_lines": [filling_line, make_rtd_filling_line(scenarios)],
 		}
 	)

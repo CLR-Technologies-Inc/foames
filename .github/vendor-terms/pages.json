@@ -219,6 +219,54 @@
       "vendor": "DEXPI",
       "url": "https://dexpi.org/specifications/",
       "mode": "fetch"
+    },
+    {
+      "id": "mtconnect-terms-of-use",
+      "vendor": "MTConnect Institute",
+      "url": "https://www.mtconnect.org/terms-of-use",
+      "mode": "manual",
+      "reason": "Rendered by JavaScript; a plain fetch returns only the site shell"
+    },
+    {
+      "id": "mtconnect-standard-terms-of-use",
+      "vendor": "MTConnect Institute",
+      "url": "https://www.mtconnect.org/standard-terms-of-use",
+      "mode": "manual",
+      "reason": "Rendered by JavaScript; a plain fetch returns only the site shell"
+    },
+    {
+      "id": "mtconnect-ip-policy",
+      "vendor": "MTConnect Institute",
+      "url": "https://docs.mtconnect.org/MTConnect+Institute+IP+Policy_2018_06_21.pdf",
+      "mode": "fetch",
+      "binary": true
+    },
+    {
+      "id": "onshape-api-limits",
+      "vendor": "Onshape",
+      "url": "https://onshape-public.github.io/docs/auth/limits/",
+      "mode": "manual",
+      "reason": "Documentation site; terms of use must be read by a person before relying on API quota terms"
+    },
+    {
+      "id": "onshape-terms-of-use",
+      "vendor": "Onshape",
+      "url": "https://www.onshape.com/en/terms",
+      "mode": "manual",
+      "reason": "Website terms; a person must confirm what they say about API use and redistribution"
+    },
+    {
+      "id": "freecad-license",
+      "vendor": "FreeCAD",
+      "url": "https://raw.githubusercontent.com/FreeCAD/FreeCAD/main/LICENSE",
+      "mode": "fetch"
+    },
+    {
+      "id": "openfoam-gpl",
+      "vendor": "OpenFOAM",
+      "url": "https://www.openfoam.com/legal/gpl-3.0",
+      "mode": "manual",
+      "reason": "GPL obligations for the solver must be reviewed by a person; binaries stay out of the FoaMES package"
     }
   ]
 }

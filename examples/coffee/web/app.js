@@ -28,6 +28,8 @@
 		npi: false,
 		dialogOpener: null,
 		espressoCleanup: null,
+		fillingRoute: "line",
+		fillingStep: 0,
 	};
 	const number = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
 	const shortTitles = {
@@ -174,6 +176,8 @@
 	}
 	function assetIllustration(kind) {
 		if (kind === "espresso") return espressoIllustration();
+		if (["packager", "manual_filler", "rtd_filler", "manual_rtd_filler"].includes(kind))
+			return fillingIllustration(kind.startsWith("manual"), kind.includes("rtd"));
 		const svg = svgNode("svg", {
 			viewBox: "0 0 140 112",
 			"aria-hidden": "true",
@@ -194,6 +198,242 @@
 				})
 			)
 		);
+		return svg;
+	}
+	function fillingIllustration(manual = false, rtd = false) {
+		const svg = svgNode("svg", {
+			viewBox: "0 0 640 260",
+			class: "asset-illustration filling-illustration",
+			"aria-hidden": "true",
+			focusable: "false",
+		});
+		const blue = "#3683a4";
+		const dark = "#244a5c";
+		const olive = "#a2a342";
+		const shapes = manual
+			? [
+					["rect", { x: 82, y: 190, width: 485, height: 12, rx: 4, fill: dark }],
+					["path", { d: "M105 202v30m438-30v30", stroke: dark, "stroke-width": 9 }],
+					[
+						"circle",
+						{
+							cx: 169,
+							cy: 68,
+							r: 23,
+							fill: "#ddd7bc",
+							stroke: dark,
+							"stroke-width": 3,
+						},
+					],
+					[
+						"path",
+						{
+							d: "M145 99h48l13 86h-75Z",
+							fill: blue,
+							stroke: dark,
+							"stroke-width": 3,
+						},
+					],
+					[
+						"path",
+						{
+							d: "M148 110l-24 34 47 25m20-59 35 20 53-18",
+							fill: "none",
+							stroke: dark,
+							"stroke-width": 12,
+							"stroke-linecap": "round",
+						},
+					],
+					[
+						"path",
+						{
+							d: "M276 105l25 9 10 18-31-8Z",
+							fill: olive,
+							stroke: dark,
+							"stroke-width": 2,
+						},
+					],
+					[
+						"path",
+						{
+							d: "M302 131l9 13m-3-15 9 12",
+							stroke: rtd ? blue : "#805536",
+							"stroke-width": 3,
+						},
+					],
+					["rect", { x: 281, y: 180, width: 87, height: 10, rx: 3, fill: blue }],
+					["rect", { x: 289, y: 158, width: 69, height: 22, rx: 3, fill: dark }],
+					[
+						"text",
+						{
+							x: 324,
+							y: 173,
+							fill: "white",
+							"text-anchor": "middle",
+							"font-size": 12,
+						},
+						"NET / TARE",
+					],
+					[
+						"path",
+						{
+							d: rtd
+								? "M317 111h14v12l14 10v24h-42v-24l14-10Z"
+								: "M303 113h42l4 44h-50Z",
+							fill: rtd ? "#c5e0e6" : "#e2ddbf",
+							stroke: dark,
+							"stroke-width": 2,
+						},
+					],
+					["ellipse", { cx: 324, cy: 114, rx: 21, ry: 5, fill: "#805536" }],
+					[
+						"rect",
+						{
+							x: 420,
+							y: 170,
+							width: 112,
+							height: 20,
+							rx: 4,
+							fill: blue,
+							stroke: dark,
+							"stroke-width": 2,
+						},
+					],
+					[
+						"path",
+						{
+							d: "M427 169l88-45 8 12-84 43Z",
+							fill: olive,
+							stroke: dark,
+							"stroke-width": 2,
+						},
+					],
+					[
+						"text",
+						{ x: 164, y: 251, fill: dark, "text-anchor": "middle", "font-size": 16 },
+						"Operator",
+					],
+					[
+						"text",
+						{ x: 324, y: 251, fill: dark, "text-anchor": "middle", "font-size": 16 },
+						rtd ? "Measured fill" : "Scale + fill",
+					],
+					[
+						"text",
+						{ x: 477, y: 251, fill: dark, "text-anchor": "middle", "font-size": 16 },
+						rtd ? "Close + label" : "Seal + label",
+					],
+			  ]
+			: [
+					["rect", { x: 53, y: 186, width: 534, height: 22, rx: 11, fill: dark }],
+					["path", { d: "M75 208v23m490-23v23", stroke: dark, "stroke-width": 9 }],
+					[
+						"path",
+						{
+							d: rtd ? "M100 35h110v58H100Z" : "M100 35h110l-32 58h-46Z",
+							fill: olive,
+							stroke: dark,
+							"stroke-width": 3,
+						},
+					],
+					[
+						"rect",
+						{
+							x: 124,
+							y: 93,
+							width: 63,
+							height: 37,
+							rx: 4,
+							fill: blue,
+							stroke: dark,
+							"stroke-width": 3,
+						},
+					],
+					[
+						"path",
+						{ d: "M155 130v20m-53-57v92m105-92v92", stroke: dark, "stroke-width": 6 },
+					],
+					[
+						"path",
+						{
+							d: rtd
+								? "M149 147h13v9l11 8v21h-36v-21l12-8Z"
+								: "M139 151h33l5 34h-43Z",
+							fill: rtd ? "#c5e0e6" : "#e2ddbf",
+							stroke: dark,
+							"stroke-width": 2,
+						},
+					],
+					[
+						"rect",
+						{
+							x: 310,
+							y: 80,
+							width: 90,
+							height: 106,
+							rx: 5,
+							fill: blue,
+							stroke: dark,
+							"stroke-width": 3,
+						},
+					],
+					["rect", { x: 328, y: 132, width: 54, height: 54, fill: "#eff3f0" }],
+					[
+						"path",
+						{
+							d: rtd
+								? "M349 147h13v9l11 8v21h-36v-21l12-8Z"
+								: "M338 147h33l5 38h-43Z",
+							fill: rtd ? "#c5e0e6" : "#e2ddbf",
+							stroke: dark,
+							"stroke-width": 2,
+						},
+					],
+					["path", { d: "M328 141h54", stroke: olive, "stroke-width": 8 }],
+					["rect", { x: 335, y: 94, width: 39, height: 22, rx: 3, fill: dark }],
+					[
+						"rect",
+						{
+							x: 475,
+							y: 104,
+							width: 63,
+							height: 30,
+							rx: 4,
+							fill: blue,
+							stroke: dark,
+							"stroke-width": 3,
+						},
+					],
+					["path", { d: "M507 134v17m-39 33h78", stroke: dark, "stroke-width": 3 }],
+					[
+						"path",
+						{
+							d: rtd
+								? "M500 147h13v9l11 8v20h-36v-20l12-8Z"
+								: "M490 148h33l5 36h-43Z",
+							fill: rtd ? "#c5e0e6" : "#e2ddbf",
+							stroke: dark,
+							"stroke-width": 2,
+						},
+					],
+					["rect", { x: 496, y: 156, width: 20, height: 14, fill: olive }],
+					[
+						"text",
+						{ x: 156, y: 251, fill: dark, "text-anchor": "middle", "font-size": 16 },
+						rtd ? "Tank + fill" : "Weigh + fill",
+					],
+					[
+						"text",
+						{ x: 355, y: 251, fill: dark, "text-anchor": "middle", "font-size": 16 },
+						rtd ? "Close / cap" : "Seal",
+					],
+					[
+						"text",
+						{ x: 508, y: 251, fill: dark, "text-anchor": "middle", "font-size": 16 },
+						"Label + check",
+					],
+			  ];
+		for (const [tag, attributes, text] of shapes) svg.append(svgNode(tag, attributes, text));
 		return svg;
 	}
 	function espressoCup(fill = 0) {
@@ -695,6 +935,103 @@
 			"journey-announcement"
 		).textContent = `${modes[mode].label} view. Stage, scenario and trace selection preserved.`;
 	}
+	function renderFillingLine() {
+		const lines = explorer().filling_lines || [];
+		const line = lines.find((item) => item.stage_id === state.data.stages[state.stage].id);
+		$("filling-line").hidden = !line;
+		if (!line) return;
+		$("filling-title").textContent = line.title;
+		$("filling-product-controls").replaceChildren(
+			...lines.map((item) => {
+				const button = actionButton(
+					item.product_kind === "rtd" ? "Ready-to-drink bottles" : "Roasted-coffee bags",
+					() => {
+						setStage(
+							state.data.stages.findIndex((stage) => stage.id === item.stage_id)
+						);
+						$(`filling-product-${item.product_kind}`).focus({ preventScroll: true });
+					},
+					"filling-product-button"
+				);
+				button.id = `filling-product-${item.product_kind}`;
+				button.setAttribute("aria-pressed", String(item.id === line.id));
+				return button;
+			})
+		);
+		const route = line.routes.find((item) => item.id === state.fillingRoute) || line.routes[0];
+		state.fillingRoute = route.id;
+		state.fillingStep = Math.min(state.fillingStep, route.steps.length - 1);
+		$("filling-description").textContent = line.description;
+		$("filling-route-controls").replaceChildren(
+			...line.routes.map((item) => {
+				const button = actionButton(
+					item.label,
+					() => {
+						state.fillingRoute = item.id;
+						renderFillingLine();
+						$(`filling-route-${item.id}`).focus({ preventScroll: true });
+					},
+					"filling-route-button"
+				);
+				button.id = `filling-route-${item.id}`;
+				button.setAttribute("aria-pressed", String(item.id === route.id));
+				return button;
+			})
+		);
+		const status = line.scenario_status[state.scenario.id];
+		$("filling-status").textContent = status.note;
+		$("filling-status").dataset.state = status.state;
+		$("filling-drawing").replaceChildren(
+			fillingIllustration(route.id === "manual", line.product_kind === "rtd")
+		);
+		$("filling-caption").textContent =
+			"Original equipment schematic · workflow preview · no live equipment state";
+		$("filling-route-title").textContent = route.label;
+		$("filling-route-summary").textContent = route.summary;
+		$("filling-actions").replaceChildren(
+			actionButton("Inspect asset & signals", () => openAsset(route.asset_id)),
+			actionButton("Open sample work instruction", () =>
+				openInstruction(route.instruction_id)
+			)
+		);
+		$("filling-steps").replaceChildren(
+			...route.steps.map((step, index) => {
+				const item = element("li");
+				const button = actionButton(
+					step.title,
+					() => {
+						state.fillingStep = index;
+						renderFillingLine();
+						$(`filling-step-${step.id}`).focus({ preventScroll: true });
+					},
+					"filling-step-button"
+				);
+				button.id = `filling-step-${step.id}`;
+				button.setAttribute("aria-pressed", String(index === state.fillingStep));
+				button.append(
+					element(
+						"span",
+						step.shared
+							? "Shared check"
+							: route.id === "manual"
+							? "Operator task"
+							: "Line-assisted task"
+					)
+				);
+				item.append(button);
+				return item;
+			})
+		);
+		const step = route.steps[state.fillingStep];
+		$("filling-step-detail").replaceChildren(
+			element("h4", step.title),
+			element("p", step.action),
+			element("p", `Evidence to record: ${step.evidence}`, "filling-evidence")
+		);
+		$("filling-changeover-checks").replaceChildren(
+			...line.changeover_checks.map((check) => element("li", check))
+		);
+	}
 	function renderExplorer() {
 		const config = explorer();
 		const enabled = Array.isArray(config.assets) && config.assets.length > 0;
@@ -869,6 +1206,7 @@
 		);
 		renderViewContext();
 		renderNPI();
+		renderFillingLine();
 	}
 	function renderNPI() {
 		const npi = explorer().npi;
@@ -1902,6 +2240,7 @@
 				stage: state.data.stages[state.stage].id,
 				trace: state.trace,
 				npi_proposal_visible: state.npi,
+				filling_route_preview: state.fillingRoute,
 			},
 		};
 		downloadFile(file, `foames-coffee-${state.scenario.id}.json`);
@@ -1971,6 +2310,7 @@
 			$("explore-espresso").hidden = !data.scenarios.some(
 				(scenario) => scenario.id === "espresso_pid"
 			);
+			$("explore-filling").hidden = !data.explorer?.filling_line;
 			renderCoverage();
 			$("demo").hidden = false;
 			$("loading").hidden = true;
@@ -1980,6 +2320,16 @@
 		}
 	}
 	$("scenario").addEventListener("change", (event) => selectScenario(event.target.value));
+	$("explore-filling").addEventListener("click", () => {
+		const stage = state.data.stages.findIndex(
+			(item) => item.id === explorer().filling_line?.stage_id
+		);
+		if (stage >= 0) setStage(stage, true);
+		$("filling-line").scrollIntoView({
+			behavior: reducedMotion() ? "auto" : "smooth",
+			block: "start",
+		});
+	});
 	$("explore-espresso").addEventListener("click", () => {
 		selectScenario("espresso_pid");
 		const stage = state.data.stages.findIndex((item) => item.id === "brewing");
