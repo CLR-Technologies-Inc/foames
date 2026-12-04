@@ -77,4 +77,4 @@ Use only the steps the plan names, one document at a time, with the limit parame
 - [Onshape REST API quick start](https://onshape-public.github.io/docs/api-intro/quickstart/)
 - [API key authentication](https://onshape-public.github.io/docs/auth/apikeys/)
 - [API limits](https://onshape-public.github.io/docs/auth/limits/)
-- [The FoaMES Onshape guide](../../../vendors/onshape/README.md) and [the connector](../../../../foames/foames_adapters/onshape/)
+- [The FoaMES Onshape guide](../../../vendors/onshape/README.md) and the connector in `foames/foames_adapters/onshape/`

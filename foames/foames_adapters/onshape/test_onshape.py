@@ -1,4 +1,17 @@
-# Copyright (c) 2026 CLR Technologies Inc. and contributors
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 # SPDX-License-Identifier: Apache-2.0
 
 """Tests for the Onshape connector's pure pieces: signatures, model parsing,
@@ -115,9 +128,13 @@ class ModelTests(unittest.TestCase):
 class ClientTests(unittest.TestCase):
 	@staticmethod
 	def client(fake: FakeOnshape, **kw) -> OnshapeClient:
+		max_retries = kw.pop("max_retries", None)
 		values = {"base_url": "https://cad.onshape.com", "access_key": "AK", "secret_key": "SK"}
 		values.update(kw)
-		return OnshapeClient(Connection(**values), transport=fake, _sleep=lambda s: None)
+		client = OnshapeClient(Connection(**values), transport=fake, _sleep=lambda s: None)
+		if max_retries is not None:
+			client.max_retries = max_retries
+		return client
 
 	def test_get_document_round_trip(self):
 		fake = FakeOnshape().document("d1", "Widget")
