@@ -57,6 +57,25 @@ jobs:
         working-directory: bridges/bms
         run: python -m unittest discover -s tests -v
 
+  unit-tests:
+    runs-on: ubuntu-latest
+    name: Unit tests (benchmarks, smells)
+    steps:
+      - name: Clone
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Benchmark harness tests
+        working-directory: benchmarks
+        run: python -m unittest discover -s tests -v
+      - name: foaMES-smells tests
+        working-directory: smells/py
+        # Stdlib only: the ONNX backend imports onnxruntime lazily, and the tests exercise
+        # the reference backend, so no requirements install is needed.
+        run: python -m unittest discover -s tests -v
+
   agent-skills:
     runs-on: ubuntu-latest
     name: Discovery skills
