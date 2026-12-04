@@ -126,6 +126,8 @@ def ensure_company():
 			}
 		).insert(ignore_permissions=True)
 	frappe.db.set_single_value("Stock Settings", "allow_negative_stock", 1)
+	# The fixtures make BOMs with operations and Job Cards; ERPNext gates both behind this.
+	frappe.db.set_single_value("Manufacturing Settings", "enable_operations_and_job_cards", 1)
 	# Scheduling Job Cards against workstation calendars is not what these tests are about.
 	frappe.db.set_single_value("Manufacturing Settings", "disable_capacity_planning", 1)
 	# Newer ERPNext v16 releases gate batch/serial items and BOM operations behind settings that

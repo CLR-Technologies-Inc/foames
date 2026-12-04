@@ -56,13 +56,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from itertools import pairwise
 from pathlib import Path
+from typing import Any
 
 from . import machining
-from .paths import BENCH_ROOT, repo_root
+from .common import Check, _close, _foames, _published_paths, independent_imr
+from .paths import BENCH_ROOT
 
 MANIFEST = BENCH_ROOT / "datasets" / "manifest.json"
-D2_N2 = 2 / math.sqrt(math.pi)  # d2 for moving ranges of two, written out rather than taken from FoaMES
-TOL = 1e-9
 
 
 # ----------------------------------------------------------------------------- manifest
@@ -443,26 +443,6 @@ def _store(folder: Path, name: str, data: bytes) -> None:
 # ----------------------------------------------------------------------------- helpers
 
 
-def _foames(*names):
-	"""FoaMES's pure modules, by name, from the checkout under test."""
-	root = repo_root()
-	if str(root) not in sys.path:
-		sys.path.insert(0, str(root))
-	from foames.foames_mes import counters, ecl, kpi, oee, spc
-	from foames.foames_process_mining import discovery, eventlog
-
-	mods = {
-		"counters": counters,
-		"ecl": ecl,
-		"kpi": kpi,
-		"oee": oee,
-		"spc": spc,
-		"discovery": discovery,
-		"eventlog": eventlog,
-	}
-	return tuple(mods[n] for n in names) if len(names) != 1 else mods[names[0]]
-
-
 def _pick(headers: list[str], candidates, what: str, path) -> str:
 	if isinstance(candidates, str):
 		candidates = [candidates]
@@ -502,19 +482,6 @@ def _ts(value: str, fmt: str | None = None) -> datetime:
 	raise ValueError(f"unrecognised timestamp {value!r}")
 
 
-def _published_paths(folder: Path, pattern: str):
-	"""Ignore internal staging directories left behind by an interrupted fetch or extraction.
-
-	Inspect relative directory components so the staging root itself remains publishable, and an
-	ordinary file whose name starts with ``.fetch-`` remains usable.
-	"""
-	for path in folder.rglob(pattern):
-		relative = path.relative_to(folder)
-		directories = relative.parts if path.is_dir() else relative.parent.parts
-		if not any(part.startswith(".fetch-") for part in directories):
-			yield path
-
-
 def _csvs(folder: Path) -> list[Path]:
 	return sorted(p for p in _published_paths(folder, "*.csv") if p.is_file())
 
@@ -543,24 +510,6 @@ def _find_file(folder: Path, hints) -> Path:
 
 
 @dataclass
-class Check:
-	id: str
-	passed: bool
-	expected: object = None
-	observed: object = None
-	detail: str = ""
-
-	def as_dict(self):
-		return {
-			"id": self.id,
-			"passed": self.passed,
-			"expected": self.expected,
-			"observed": self.observed,
-			"detail": self.detail,
-		}
-
-
-@dataclass
 class Result:
 	dataset: str
 	stage: str
@@ -585,10 +534,6 @@ class Result:
 			"metrics": self.metrics,
 			"notes": self.notes,
 		}
-
-
-def _close(a, b, tol=TOL) -> bool:
-	return abs(float(a) - float(b)) <= tol * max(1.0, abs(float(a)), abs(float(b)))
 
 
 # ------------------------------------------------------------------------- phase timeline
@@ -641,7 +586,8 @@ def check_phase_timeline(rows, ds: dict) -> tuple[list[Check], dict]:
 	oee, discovery, eventlog = _foames("oee", "discovery", "eventlog")
 	segs = segments(rows)
 	states = ds.get("phase_states", {})
-	checks, metrics = [], {"sessions": len(segs), "rows": len(rows)}
+	checks: list[Check] = []
+	metrics: dict[str, Any] = {"sessions": len(segs), "rows": len(rows)}
 
 	# Process mining: start/complete events per segment, session as case.
 	events = []
@@ -651,7 +597,7 @@ def check_phase_timeline(rows, ds: dict) -> tuple[list[Check], dict]:
 			events.append(eventlog.Event(session, phase, b, lifecycle=eventlog.COMPLETE))
 	log = eventlog.EventLog(events, name=ds["id"])
 
-	expected_variants = {}
+	expected_variants: dict[tuple[str, ...], list[str]] = {}
 	for session, ss in segs.items():
 		expected_variants.setdefault(tuple(p for p, _, _ in ss), []).append(session)
 	observed = {tuple(v["variant"]): v["cases"] for v in discovery.variant_table(log)}
@@ -681,9 +627,9 @@ def check_phase_timeline(rows, ds: dict) -> tuple[list[Check], dict]:
 	setup = {s: sum((b - a).total_seconds() for p, a, b in ss if p in setup_phases) for s, ss in segs.items()}
 	metrics["setup_seconds_by_session"] = setup
 	rw = discovery.rework(eventlog.EventLog([e for e in events if e.lifecycle == eventlog.COMPLETE]))
-	exp_rw = {}
+	exp_rw: dict[str, int] = {}
 	for ss in segs.values():
-		seen = {}
+		seen: dict[str, int] = {}
 		for p, _, _ in ss:
 			seen[p] = seen.get(p, 0) + 1
 		for p, n in seen.items():
@@ -758,7 +704,8 @@ def merge_intervals(intervals):
 
 def check_bottling(downtime, counts, ds: dict, seed: int = 7) -> tuple[list[Check], dict]:
 	counters, oee = _foames("counters", "oee")
-	checks, metrics = [], {"downtime_events": len(downtime), "count_rows": len(counts)}
+	checks: list[Check] = []
+	metrics: dict[str, Any] = {"downtime_events": len(downtime), "count_rows": len(counts)}
 	if not counts:
 		raise SchemaMismatch("no production counts")
 
@@ -872,17 +819,10 @@ def load_secom(folder: Path, ds: dict, max_rows: int | None):
 	return rows[:max_rows] if max_rows else rows
 
 
-def independent_imr(values, baseline):
-	base = values[:baseline]
-	mr = [abs(b - a) for a, b in pairwise(base)]
-	cl = sum(base) / len(base)
-	sigma = (sum(mr) / len(mr)) / D2_N2
-	return cl, cl + 3 * sigma, cl - 3 * sigma, sigma
-
-
 def check_secom(rows, ds: dict, max_features: int, baseline_share: float = 0.3) -> tuple[list[Check], dict]:
 	spc = _foames("spc")
-	checks, metrics = [], {"samples": len(rows), "fail_rate": sum(r[1] for r in rows) / len(rows)}
+	checks: list[Check] = []
+	metrics: dict[str, Any] = {"samples": len(rows), "fail_rate": sum(r[1] for r in rows) / len(rows)}
 	n_feat = len(rows[0][2])
 	cut = max(20, int(len(rows) * baseline_share))
 	chosen = []
@@ -898,7 +838,7 @@ def check_secom(rows, ds: dict, max_features: int, baseline_share: float = 0.3) 
 	if not chosen:
 		raise SchemaMismatch("SECOM: no feature with enough non-missing, varying baseline values")
 	worst, signal_mismatch, nan_leaks = 0.0, 0, 0
-	flagged = set()
+	flagged: set[int] = set()
 	for j in chosen:
 		idx = [i for i, r in enumerate(rows) if not math.isnan(r[2][j])]
 		values = [rows[i][2][j] for i in idx]
