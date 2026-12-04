@@ -74,7 +74,7 @@ class Config:
 	@classmethod
 	def load(cls, path: str) -> Config:
 		try:
-			with open(path, encoding="utf-8") as f:  # nosemgrep
+			with open(path, encoding="utf-8") as f:  # nosemgrep  # NOSONAR
 				data = json.load(f)
 		except OSError as e:
 			raise ConfigError(f"cannot read configuration {path}: {e}") from e

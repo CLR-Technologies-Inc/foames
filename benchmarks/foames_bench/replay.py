@@ -100,7 +100,16 @@ def _keys(value, required, optional=(), *, label):
 		raise ReplayInputError(f"{label}: missing {sorted(missing)}, unexpected {sorted(extra)}")
 
 
+SIGNATURES = {"valid", "invalid", "expired"}
+
+
 def validate_scenario(spec):
+	_validate_header(spec)
+	_validate_arrivals(spec)
+	_validate_expected(spec)
+
+
+def _validate_header(spec):
 	_keys(
 		spec,
 		{"id", "description", "machine", "window", "stale_after_minutes", "arrivals", "expected"},
@@ -123,6 +132,9 @@ def validate_scenario(spec):
 	_number(spec["stale_after_minutes"], "stale_after_minutes", positive=True)
 	if spec.get("ideal_cycle_seconds") is not None:
 		_number(spec["ideal_cycle_seconds"], "ideal_cycle_seconds", positive=True)
+
+
+def _validate_arrivals(spec):
 	if not isinstance(spec["arrivals"], list):
 		raise ReplayInputError("arrivals must be an array in reception order")
 	previous = None
@@ -132,16 +144,21 @@ def validate_scenario(spec):
 		if previous is not None and received < previous:
 			raise ReplayInputError("received_at must be nondecreasing; do not sort away arrival order")
 		previous = received
-		event = arrival["event"]
-		if not isinstance(event, dict) or not isinstance(event.get("id"), str) or not event["id"]:
-			raise ReplayInputError("each event needs an explicit nonempty string id")
-		_time(event.get("timestamp"))
-		if event.get("machine", event.get("source_id")) != spec["machine"]["source_id"]:
-			raise ReplayInputError("an event must name the scenario's machine")
-		if not isinstance(arrival.get("signature", "valid"), str) or arrival.get(
-			"signature", "valid"
-		) not in {"valid", "invalid", "expired"}:
+		_validate_event(arrival["event"], spec["machine"]["source_id"])
+		signature = arrival.get("signature", "valid")
+		if not isinstance(signature, str) or signature not in SIGNATURES:
 			raise ReplayInputError("signature must be valid, invalid or expired")
+
+
+def _validate_event(event, source_id):
+	if not isinstance(event, dict) or not isinstance(event.get("id"), str) or not event["id"]:
+		raise ReplayInputError("each event needs an explicit nonempty string id")
+	_time(event.get("timestamp"))
+	if event.get("machine", event.get("source_id")) != source_id:
+		raise ReplayInputError("an event must name the scenario's machine")
+
+
+def _validate_expected(spec):
 	expected = spec["expected"]
 	_keys(expected, {"totals", "outcomes", "deltas", "ledger", "watchdog_events"}, {"oee"}, label="expected")
 	if not isinstance(expected["totals"], dict):
@@ -150,9 +167,7 @@ def validate_scenario(spec):
 		if not isinstance(name, str) or not name:
 			raise ReplayInputError("expected counter names must be nonempty strings")
 		_number(value, f"expected.totals.{name}")
-	_keys(expected["ledger"], LEDGER_FIELDS, label="expected.ledger")
-	for key, value in expected["ledger"].items():
-		_number(value, f"expected.ledger.{key}")
+	_numbers(expected["ledger"], LEDGER_FIELDS, "expected.ledger")
 	for key in ("outcomes", "deltas"):
 		if not isinstance(expected[key], list) or len(expected[key]) != len(spec["arrivals"]):
 			raise ReplayInputError(f"expected.{key} must have one item per arrival")
@@ -166,9 +181,14 @@ def validate_scenario(spec):
 	for value in expected["watchdog_events"]:
 		_time(value)
 	if "oee" in expected:
-		_keys(expected["oee"], OEE_FIELDS, label="expected.oee")
-		for key, value in expected["oee"].items():
-			_number(value, f"expected.oee.{key}")
+		_numbers(expected["oee"], OEE_FIELDS, "expected.oee")
+
+
+def _numbers(mapping, fields, label):
+	"""An object with exactly `fields`, each a number."""
+	_keys(mapping, fields, label=label)
+	for key, value in mapping.items():
+		_number(value, f"{label}.{key}")
 
 
 def load_scenarios(path=SCENARIOS) -> list[dict]:
@@ -220,6 +240,85 @@ def load_components(root: Path) -> dict[str, ModuleType]:
 	return components
 
 
+def _admit(arrival, received, row, signing, mapping, seen):
+	"""Verify the signature, normalise the event and drop duplicates. Returns the event, or None
+	with the row's outcome set."""
+	raw = arrival["event"]
+	body = json.dumps(raw, sort_keys=True, separators=(",", ":")).encode()
+	now = int(received.replace(tzinfo=timezone.utc).timestamp())
+	stamp = now - 301 if arrival.get("signature") == "expired" else now
+	digest = hmac.new(TEST_KEY.encode(), f"{stamp}.".encode() + body, hashlib.sha256).hexdigest()
+	if arrival.get("signature") == "invalid":
+		digest = "0" * 64
+	if not signing.verify(TEST_KEY, stamp, body, digest, now=now):
+		row["outcome"] = "signature-rejected"
+		return None
+	try:
+		event = mapping.normalise_event(raw, source="Webhook", tz=timezone.utc)
+	except mapping.EventError as error:
+		row.update(outcome="event-rejected", reason=str(error))
+		return None
+	if event["event_key"] in seen:
+		row["outcome"] = "duplicate"
+		return None
+	seen.add(event["event_key"])
+	return event
+
+
+def _count_delta(event, latest, counters, rollover):
+	"""The counter delta of a Count event; a reading older than the latest one adds nothing."""
+	at, name, value = event["timestamp"], event["counter_name"], event["counter_value"]
+	before = latest.get(name)
+	if before and at < before[0]:
+		return 0.0
+	latest[name] = (at, value)
+	return counters.counter_delta(before[1] if before else None, value, rollover)
+
+
+def _state_intervals(changes, start, end):
+	"""(minutes, state, planned) intervals over the window from timestamped state changes."""
+	state, cursor, intervals = "Unknown", start, []
+	for at, new_state in sorted(changes, key=lambda x: x[0]):
+		if at <= start:
+			state = new_state
+		elif at < end:
+			intervals.append(((at - cursor).total_seconds() / 60, state, False))
+			cursor, state = at, new_state
+	intervals.append(((end - cursor).total_seconds() / 60, state, False))
+	return intervals
+
+
+class _Live:
+	"""Reception-time state: last seen, the live state and the watchdog that expires it."""
+
+	def __init__(self, threshold):
+		self.threshold = threshold
+		self.last_seen = None
+		self.last_state_at = None
+		self.state = "Unknown"
+		self.changes: list[tuple[datetime, str]] = []
+		self.watchdog: list[str] = []
+
+	def advance(self, clock):
+		if self.last_seen is None or self.state in {"Unknown", "Down"}:
+			return
+		if self.last_seen + self.threshold < clock:
+			at = self.last_seen + self.threshold
+			self.changes.append((at, "Unknown"))
+			self.watchdog.append(_iso(at))
+			self.state = "Unknown"
+
+	def record_state(self, at, state):
+		self.changes.append((at, state))
+		if (self.last_state_at is None or at >= self.last_state_at) and (
+			self.last_seen is None or at >= self.last_seen
+		):
+			self.last_state_at, self.state = at, state
+
+	def saw(self, at):
+		self.last_seen = max(self.last_seen, at) if self.last_seen is not None else at
+
+
 def simulate(spec: dict, components: dict) -> dict:
 	"""Execute real pure functions within the explicit reception-time/watchdog projection.
 
@@ -231,28 +330,16 @@ def simulate(spec: dict, components: dict) -> dict:
 	validate_scenario(spec)
 	mapping, counters, oee, signing = (components[k] for k in ("mapping", "counters", "oee", "signing"))
 	start, end = (_time(spec["window"][k]) for k in ("start", "end"))
-	threshold = timedelta(minutes=spec["stale_after_minutes"])
+	rollover = spec["machine"].get("counter_rollover")
+	live = _Live(timedelta(minutes=spec["stale_after_minutes"]))
 	seen: set[str] = set()
 	latest: dict[str, tuple[datetime, float]] = {}
 	totals: dict[str, float] = {}
 	trace: list[dict] = []
-	changes: list[tuple[datetime, str]] = []
-	watchdog: list[str] = []
-	last_seen: datetime | None = None
-	last_state_at: datetime | None = None
-	live_state = "Unknown"
-
-	def advance(clock):
-		nonlocal live_state
-		if last_seen is not None and live_state not in {"Unknown", "Down"} and last_seen + threshold < clock:
-			at = last_seen + threshold
-			changes.append((at, "Unknown"))
-			watchdog.append(_iso(at))
-			live_state = "Unknown"
 
 	for arrival in spec["arrivals"]:
 		received = _time(arrival["received_at"])
-		advance(received)
+		live.advance(received)
 		raw = arrival["event"]
 		row: dict = {
 			"id": raw["id"],
@@ -260,61 +347,23 @@ def simulate(spec: dict, components: dict) -> dict:
 			"source_timestamp": raw["timestamp"],
 			"delta": None,
 		}
-		body = json.dumps(raw, sort_keys=True, separators=(",", ":")).encode()
-		now = int(received.replace(tzinfo=timezone.utc).timestamp())
-		stamp = now - 301 if arrival.get("signature") == "expired" else now
-		digest = hmac.new(TEST_KEY.encode(), f"{stamp}.".encode() + body, hashlib.sha256).hexdigest()
-		if arrival.get("signature") == "invalid":
-			digest = "0" * 64
-		if not signing.verify(TEST_KEY, stamp, body, digest, now=now):
-			row["outcome"] = "signature-rejected"
-			trace.append(row)
+		trace.append(row)
+		event = _admit(arrival, received, row, signing, mapping, seen)
+		if event is None:
 			continue
-		try:
-			event = mapping.normalise_event(raw, source="Webhook", tz=timezone.utc)
-		except mapping.EventError as error:
-			row.update(outcome="event-rejected", reason=str(error))
-			trace.append(row)
-			continue
-		if event["event_key"] in seen:
-			row["outcome"] = "duplicate"
-			trace.append(row)
-			continue
-		seen.add(event["event_key"])
 		at, kind = event["timestamp"], event["event_type"]
 		row.update(outcome="accepted", event_type=kind, source_timestamp=_iso(at))
 		if kind == "Count":
-			name, value = event["counter_name"], event["counter_value"]
-			before = latest.get(name)
-			delta = (
-				0.0
-				if before and at < before[0]
-				else counters.counter_delta(
-					before[1] if before else None, value, spec["machine"].get("counter_rollover")
-				)
-			)
-			row.update(counter=name, delta=delta)
-			if before is None or at >= before[0]:
-				latest[name] = (at, value)
+			delta = _count_delta(event, latest, counters, rollover)
+			row.update(counter=event["counter_name"], delta=delta)
 			if start <= at < end:
-				totals[name] = totals.get(name, 0.0) + delta
+				totals[event["counter_name"]] = totals.get(event["counter_name"], 0.0) + delta
 		elif kind in {"State", "Alarm"}:
-			state = "Down" if kind == "Alarm" else event["state"]
-			changes.append((at, state))
-			if (last_state_at is None or at >= last_state_at) and (last_seen is None or at >= last_seen):
-				last_state_at, live_state = at, state
-			row["state"] = state
-		last_seen = max(last_seen, at) if last_seen is not None else at
-		trace.append(row)
-	advance(max(end, _time(spec["arrivals"][-1]["received_at"])) if spec["arrivals"] else end)
-	state, cursor, intervals = "Unknown", start, []
-	for at, new_state in sorted(changes, key=lambda x: x[0]):
-		if at <= start:
-			state = new_state
-		elif at < end:
-			intervals.append(((at - cursor).total_seconds() / 60, state, False))
-			cursor, state = at, new_state
-	intervals.append(((end - cursor).total_seconds() / 60, state, False))
+			row["state"] = "Down" if kind == "Alarm" else event["state"]
+			live.record_state(at, row["state"])
+		live.saw(at)
+	live.advance(max(end, _time(spec["arrivals"][-1]["received_at"])) if spec["arrivals"] else end)
+	intervals = _state_intervals(live.changes, start, end)
 	ledger = oee.ledger_from_states(intervals, (end - start).total_seconds() / 60)
 	good, scrap = counters.good_and_scrap(totals)
 	result = oee.compute_oee(ledger, good, scrap, spec.get("ideal_cycle_seconds"))
@@ -322,7 +371,7 @@ def simulate(spec: dict, components: dict) -> dict:
 		"totals": totals,
 		"outcomes": [r["outcome"] for r in trace],
 		"deltas": [r["delta"] for r in trace],
-		"watchdog_events": watchdog,
+		"watchdog_events": live.watchdog,
 		"ledger": asdict(ledger),
 		"oee": {name: getattr(result, name) for name in sorted(OEE_FIELDS)},
 		"trace": trace,

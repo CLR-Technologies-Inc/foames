@@ -39,7 +39,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
 from foames_openfoam.cases import BUILTIN_CASES, get_case
-from foames_openfoam.lifecycle import Run, RunStore, idempotency_key, new_run_id
+from foames_openfoam.lifecycle import RUN_ID, Run, RunStore, idempotency_key, new_run_id
 from foames_openfoam.manifest import ManifestError, config_hash, validate_manifest
 from foames_openfoam.runner import Cancelled, RunnerError, request_cancel, run_case
 
@@ -87,8 +87,9 @@ class Provider:
 			solver_version=self.solver_version,
 			config_hash=config_hash(clean, self.solver_version),
 			requester=requester,
-			work_dir=os.path.join(self.work_root, "work", new_run_id()),
+			work_dir="",
 		)
+		run.work_dir = self.work_dir(run)
 		# Stash the validated manifest on the run for the worker thread.
 		run.result = {"manifest": clean}
 		self.store.save(run)
@@ -107,7 +108,7 @@ class Provider:
 		spec = get_case(run.case)
 		try:
 			run.set_status("running")
-			run.work_dir = os.path.join(self.work_root, "work", run.run_id)
+			run.work_dir = self.work_dir(run)
 			self.store.save(run)
 			result = run_case(
 				spec,
@@ -139,14 +140,21 @@ class Provider:
 		if run.status == "queued":
 			run.set_status("cancelled")
 		elif run.status == "running":
-			request_cancel(run.work_dir or os.path.join(self.work_root, "work", run.run_id))
+			request_cancel(self.work_dir(run))
 		else:
 			return run
 		self.store.save(run)
 		return run
 
+	def work_dir(self, run: Run) -> str:
+		"""The run's work directory, always derived from its id under the work root. The path
+		stored on a run record is informational: records are files, so it is never trusted."""
+		if not RUN_ID.fullmatch(run.run_id or ""):
+			raise RunnerError(f"not a run id: {run.run_id!r}")
+		return os.path.join(os.path.abspath(self.work_root), "work", run.run_id)
+
 	def artifact_names(self, run: Run) -> list:
-		directory = run.work_dir or os.path.join(self.work_root, "work", run.run_id)
+		directory = self.work_dir(run)
 		return sorted(
 			name
 			for name in (run.result or {}).get("artifacts", [])
@@ -157,7 +165,7 @@ class Provider:
 		"""Confine artifact reads to the run's work directory."""
 		if not name or "/" in name or "\\" in name or name.startswith("."):
 			return None
-		directory = os.path.abspath(run.work_dir or os.path.join(self.work_root, "work", run.run_id))
+		directory = self.work_dir(run)
 		path = os.path.abspath(os.path.join(directory, name))
 		if os.path.commonpath([directory, path]) != directory or not os.path.isfile(path):
 			return None
@@ -277,5 +285,6 @@ def make_handler(provider: Provider):
 
 def serve(provider: Provider, host: str = "127.0.0.1", port: int = 8765) -> None:
 	server = ThreadingHTTPServer((host, port), make_handler(provider))
-	print(f"foames-openfoam provider on http://{host}:{port} (api v{API_VERSION})")
+	# Plain HTTP on loopback by default: put TLS in front (a reverse proxy) before binding wider.
+	print(f"foames-openfoam provider on http://{host}:{port} (api v{API_VERSION})")  # NOSONAR
 	server.serve_forever()
