@@ -92,7 +92,9 @@ class S4HANAOutbox(Document):
 					self.attempts, result.error
 				)
 			else:
-				self.next_attempt_at = add_to_date(now_datetime(), seconds=outbox.retry_delay(self.attempts))
+				self.next_attempt_at = add_to_date(
+					now_datetime(), seconds=outbox.retry_delay(self.attempts, result.retry_after)
+				)
 		if self.status == "Failed":
 			self.next_attempt_at = None
 		self.flags.verify_first = None

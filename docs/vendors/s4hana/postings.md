@@ -8,6 +8,21 @@ never posted twice ([the S/4HANA overview](README.md) describes the outbox).
 Field names follow SAP's released APIs. Check them against your system's `$metadata`; the
 payload builders accept an `extra` dict for fields a release adds or renames.
 
+## Throttling and uncertain answers
+
+When a transient response includes `Retry-After`, the outbox waits for the longer of that delay
+and its normal exponential backoff. Both whole seconds and HTTP dates are accepted; HTTP dates
+use UTC and are rounded up to avoid retrying early. Missing, malformed or unrepresentable values
+fall back to the normal backoff. A valid server delay can exceed the normal six-hour backoff cap.
+This applies to token and CSRF requests, entity creates, cancellation and reversal function imports,
+and the verification read before an uncertain posting is tried again.
+
+A failed write whose result is uncertain stays `Unknown`. A transient failure of its verification
+read also stays `Unknown` and does not send another write. The next due attempt checks the existing
+document or reversal before posting. Its sequence group remains blocked while it waits. Inspect
+`next_attempt_at`, `status` and `last_error` on the outbox record to see the schedule and cause.
+The scheduler does not sleep while a row waits, so unrelated sequence groups can proceed.
+
 ## Confirmations
 
 A confirmation (`ProdnOrdConf2`) reports work done on one operation of a production order: the

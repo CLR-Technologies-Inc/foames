@@ -176,7 +176,10 @@ def send(client: ODataClient, action: Action, parameters: dict, verify_first: bo
 		if not e.transient:
 			return Outcome("Failed", error=str(e), details=e.details)
 		return Outcome(
-			"Unknown" if e.maybe_applied or verify_first else "Retry", error=str(e), details=e.details
+			"Unknown" if e.maybe_applied or verify_first else "Retry",
+			error=str(e),
+			details=e.details,
+			retry_after=e.retry_after,
 		)
 
 
