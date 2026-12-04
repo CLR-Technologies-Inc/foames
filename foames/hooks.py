@@ -361,6 +361,9 @@ scheduler_events = {
 		# Raises suggestions for interface flows that failed or are due for verification, test accounts
 		# left enabled and an overdue user access review.
 		"foames.foames_validation.tasks.check_system_oq",
+		# Re-evaluates open performance monitoring periods and raises suggestions for periods that failed,
+		# ended short of their sample target or reached it and wait for review.
+		"foames.foames_validation.tasks.check_monitoring_periods",
 		# Makes approved SOP revisions effective on their date and raises suggestions for SOP reviews
 		# coming due and for people not trained on the current revision in time.
 		"foames.foames_mes.doctype.standard_operating_procedure.standard_operating_procedure.check_sops",
