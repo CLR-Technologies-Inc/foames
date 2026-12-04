@@ -1,0 +1,312 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-03 22:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "instrument_id",
+  "title",
+  "instrument_type",
+  "critical",
+  "cb_head",
+  "status",
+  "out_of_service",
+  "sb_where",
+  "machine",
+  "facility_asset",
+  "cb_where",
+  "pid_component",
+  "location",
+  "sb_make",
+  "manufacturer",
+  "model_number",
+  "cb_make",
+  "serial_number",
+  "sb_range",
+  "range_low",
+  "range_high",
+  "unit",
+  "cb_range",
+  "tolerance",
+  "tolerance_type",
+  "sb_cal",
+  "calibration_interval_days",
+  "calibration_provider",
+  "cb_cal",
+  "last_calibrated_on",
+  "last_result",
+  "last_record",
+  "next_due_on"
+ ],
+ "fields": [
+  {
+   "fieldname": "instrument_id",
+   "fieldtype": "Data",
+   "label": "Instrument ID",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "The tag or asset number on the instrument, for example TT-101"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Description",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "instrument_type",
+   "fieldtype": "Data",
+   "label": "Instrument Type",
+   "description": "Thermometer, pressure gauge, balance, flow meter, torque wrench..."
+  },
+  {
+   "fieldname": "critical",
+   "fieldtype": "Check",
+   "label": "Critical",
+   "description": "Its readings decide product quality or safety"
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Calibration Status",
+   "options": "Not Calibrated\nCalibrated\nDue Soon\nOverdue\nOut of Tolerance\nOut of Service",
+   "default": "Not Calibrated",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "out_of_service",
+   "fieldtype": "Check",
+   "label": "Out of Service"
+  },
+  {
+   "fieldname": "sb_where",
+   "fieldtype": "Section Break",
+   "label": "Where"
+  },
+  {
+   "fieldname": "machine",
+   "fieldtype": "Link",
+   "label": "Machine",
+   "options": "Machine",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "facility_asset",
+   "fieldtype": "Link",
+   "label": "Facility Asset",
+   "options": "Facility Asset"
+  },
+  {
+   "fieldname": "cb_where",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "pid_component",
+   "fieldtype": "Link",
+   "label": "P&ID Tag",
+   "options": "PID Component"
+  },
+  {
+   "fieldname": "location",
+   "fieldtype": "Data",
+   "label": "Location"
+  },
+  {
+   "fieldname": "sb_make",
+   "fieldtype": "Section Break",
+   "label": "Make"
+  },
+  {
+   "fieldname": "manufacturer",
+   "fieldtype": "Data",
+   "label": "Manufacturer"
+  },
+  {
+   "fieldname": "model_number",
+   "fieldtype": "Data",
+   "label": "Model"
+  },
+  {
+   "fieldname": "cb_make",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "serial_number",
+   "fieldtype": "Data",
+   "label": "Serial Number"
+  },
+  {
+   "fieldname": "sb_range",
+   "fieldtype": "Section Break",
+   "label": "Range and Tolerance"
+  },
+  {
+   "fieldname": "range_low",
+   "fieldtype": "Float",
+   "label": "Range Low"
+  },
+  {
+   "fieldname": "range_high",
+   "fieldtype": "Float",
+   "label": "Range High"
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Data",
+   "label": "Unit"
+  },
+  {
+   "fieldname": "cb_range",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tolerance",
+   "fieldtype": "Float",
+   "label": "Tolerance",
+   "description": "The largest error a calibration point may show"
+  },
+  {
+   "fieldname": "tolerance_type",
+   "fieldtype": "Select",
+   "label": "Tolerance Type",
+   "options": "Absolute\nPercent of Span\nPercent of Reading",
+   "default": "Absolute"
+  },
+  {
+   "fieldname": "sb_cal",
+   "fieldtype": "Section Break",
+   "label": "Calibration"
+  },
+  {
+   "fieldname": "calibration_interval_days",
+   "fieldtype": "Int",
+   "label": "Interval (Days)",
+   "default": "365"
+  },
+  {
+   "fieldname": "calibration_provider",
+   "fieldtype": "Data",
+   "label": "Provider",
+   "description": "In-house, or the accredited laboratory"
+  },
+  {
+   "fieldname": "cb_cal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_calibrated_on",
+   "fieldtype": "Date",
+   "label": "Last Calibrated",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_result",
+   "fieldtype": "Data",
+   "label": "Last Result",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_record",
+   "fieldtype": "Link",
+   "label": "Last Record",
+   "options": "Calibration Record",
+   "read_only": 1
+  },
+  {
+   "fieldname": "next_due_on",
+   "fieldtype": "Date",
+   "label": "Next Due",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES MES",
+ "name": "Measuring Instrument",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Maintenance",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "field:instrument_id",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "title,machine,status",
+ "description": "An instrument whose readings are calibrated against traceable standards at a set interval"
+}

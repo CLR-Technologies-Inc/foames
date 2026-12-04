@@ -101,3 +101,45 @@ def check_pfmeas():
 	from foames.foames_mes.doctype.pfmea.pfmea import check_pfmeas as check
 
 	return check()
+
+
+def check_calibrations(today=None) -> list[str]:
+	"""Scheduled daily: keep each instrument's calibration status current and raise suggestions for
+	calibrations overdue or due soon, instruments out of tolerance or never calibrated, and as-found
+	failures still waiting for an impact assessment."""
+	from frappe.utils import getdate, nowdate
+
+	from foames.foames_mes import calibration as cal
+	from foames.foames_mes.doctype.agent_suggestion.agent_suggestion import raise_suggestions
+	from foames.foames_mes.doctype.measuring_instrument.measuring_instrument import refresh_statuses
+
+	if not frappe.db.table_exists("Measuring Instrument"):
+		return []
+	today = getdate(today or nowdate())
+	refresh_statuses(today)
+	open_assessments = {}
+	for record in frappe.get_all(
+		"Calibration Record",
+		filters={"docstatus": 1, "result": ("in", (cal.ADJUSTED, cal.OUT_AS_FOUND, cal.FAILED))},
+		fields=["name", "instrument", "impact_assessment"],
+		order_by="calibrated_on asc",
+	):
+		if not (record.impact_assessment or "").strip():
+			open_assessments[record.instrument] = record.name
+	instruments = [
+		{**doc, "open_assessment": open_assessments.get(doc.name)}
+		for doc in frappe.get_all(
+			"Measuring Instrument",
+			fields=[
+				"name",
+				"title",
+				"critical",
+				"machine",
+				"out_of_service",
+				"last_result",
+				"last_calibrated_on",
+				"next_due_on",
+			],
+		)
+	]
+	return raise_suggestions(cal.findings(instruments, today), agent="foames-calibration")

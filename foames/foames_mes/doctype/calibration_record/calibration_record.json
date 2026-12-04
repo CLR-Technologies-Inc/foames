@@ -1,0 +1,282 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-03 22:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "instrument",
+  "calibrated_on",
+  "result",
+  "cb_head",
+  "performed_by",
+  "external",
+  "certificate_number",
+  "certificate",
+  "sb_method",
+  "reference_standard",
+  "environment",
+  "cb_method",
+  "tolerance",
+  "tolerance_type",
+  "span",
+  "sb_points",
+  "points",
+  "sb_impact",
+  "impact_assessment",
+  "deviation_reference",
+  "cb_impact",
+  "impact_assessed_by",
+  "impact_assessed_on",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "CAL-.YYYY.-",
+   "default": "CAL-.YYYY.-",
+   "hidden": 1
+  },
+  {
+   "fieldname": "instrument",
+   "fieldtype": "Link",
+   "label": "Instrument",
+   "options": "Measuring Instrument",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "calibrated_on",
+   "fieldtype": "Date",
+   "label": "Calibrated On",
+   "reqd": 1,
+   "default": "Today",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "result",
+   "fieldtype": "Data",
+   "label": "Result",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "performed_by",
+   "fieldtype": "Data",
+   "label": "Performed By",
+   "reqd": 1,
+   "description": "The person, or the laboratory"
+  },
+  {
+   "fieldname": "external",
+   "fieldtype": "Check",
+   "label": "External Laboratory"
+  },
+  {
+   "fieldname": "certificate_number",
+   "fieldtype": "Data",
+   "label": "Certificate Number"
+  },
+  {
+   "fieldname": "certificate",
+   "fieldtype": "Attach",
+   "label": "Certificate"
+  },
+  {
+   "fieldname": "sb_method",
+   "fieldtype": "Section Break",
+   "label": "Method"
+  },
+  {
+   "fieldname": "reference_standard",
+   "fieldtype": "Data",
+   "label": "Reference Standard",
+   "reqd": 1,
+   "description": "The standard used and its traceability (certificate number, due date)"
+  },
+  {
+   "fieldname": "environment",
+   "fieldtype": "Small Text",
+   "label": "Conditions"
+  },
+  {
+   "fieldname": "cb_method",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tolerance",
+   "fieldtype": "Float",
+   "label": "Tolerance",
+   "description": "Copied from the instrument when empty"
+  },
+  {
+   "fieldname": "tolerance_type",
+   "fieldtype": "Select",
+   "label": "Tolerance Type",
+   "options": "Absolute\nPercent of Span\nPercent of Reading"
+  },
+  {
+   "fieldname": "span",
+   "fieldtype": "Float",
+   "label": "Span",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_points",
+   "fieldtype": "Section Break",
+   "label": "Points"
+  },
+  {
+   "fieldname": "points",
+   "fieldtype": "Table",
+   "label": "Points",
+   "options": "Calibration Point",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sb_impact",
+   "fieldtype": "Section Break",
+   "label": "Impact of an As-Found Failure"
+  },
+  {
+   "fieldname": "impact_assessment",
+   "fieldtype": "Text Editor",
+   "label": "Impact Assessment",
+   "allow_on_submit": 1,
+   "description": "What the instrument measured since its last good calibration, and whether it matters"
+  },
+  {
+   "fieldname": "deviation_reference",
+   "fieldtype": "Data",
+   "label": "Deviation",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "cb_impact",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "impact_assessed_by",
+   "fieldtype": "Link",
+   "label": "Assessed By",
+   "options": "User",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "impact_assessed_on",
+   "fieldtype": "Datetime",
+   "label": "Assessed On",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "Calibration Record",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES MES",
+ "name": "Calibration Record",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1
+  },
+  {
+   "role": "FoaMES Maintenance",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "amend": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "submit": 1,
+   "amend": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "is_submittable": 1,
+ "autoname": "naming_series:",
+ "search_fields": "instrument,result",
+ "description": "One calibration of a measuring instrument, with as-found and as-left readings at each point"
+}
