@@ -1,0 +1,355 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-03 22:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "title",
+  "classification",
+  "category",
+  "cb_head",
+  "status",
+  "discovered_on",
+  "due_on",
+  "overdue",
+  "sb_where",
+  "machine",
+  "process_name",
+  "concession",
+  "cb_where",
+  "source_doctype",
+  "source_name",
+  "source_row",
+  "sb_description",
+  "requirement",
+  "description",
+  "immediate_action",
+  "sb_investigation",
+  "investigator",
+  "root_cause",
+  "impact_assessment",
+  "cb_investigation",
+  "disposition",
+  "conditions",
+  "capa",
+  "no_capa_reason",
+  "sb_close",
+  "raised_by",
+  "closed_by",
+  "cb_close",
+  "closed_on",
+  "open_items"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "DEV-.YYYY.-",
+   "default": "DEV-.YYYY.-",
+   "hidden": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "classification",
+   "fieldtype": "Select",
+   "label": "Classification",
+   "options": "Minor\nMajor\nCritical",
+   "default": "Minor",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Minor: no impact on quality or compliance expected. Major: possible impact. Critical: likely impact on product quality, safety or data integrity"
+  },
+  {
+   "fieldname": "category",
+   "fieldtype": "Select",
+   "label": "Category",
+   "options": "Equipment\nProcess\nMaterial\nMethod or Procedure\nDocumentation\nEnvironment or Facility\nComputerized System\nPersonnel\nValidation\nOther",
+   "default": "Other",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Open\nUnder Investigation\nPending Approval\nClosed\nCancelled",
+   "default": "Open",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "discovered_on",
+   "fieldtype": "Date",
+   "label": "Discovered On",
+   "reqd": 1,
+   "default": "Today"
+  },
+  {
+   "fieldname": "due_on",
+   "fieldtype": "Date",
+   "label": "Due On",
+   "description": "Left empty: 15 days after discovery for Critical, 30 for Major and Minor"
+  },
+  {
+   "fieldname": "overdue",
+   "fieldtype": "Check",
+   "label": "Overdue",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_where",
+   "fieldtype": "Section Break",
+   "label": "What and Where"
+  },
+  {
+   "fieldname": "machine",
+   "fieldtype": "Link",
+   "label": "Machine",
+   "options": "Machine",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "process_name",
+   "fieldtype": "Data",
+   "label": "Process"
+  },
+  {
+   "fieldname": "concession",
+   "fieldtype": "Link",
+   "label": "Concession",
+   "options": "Concession",
+   "description": "The concession this use went beyond, if any"
+  },
+  {
+   "fieldname": "cb_where",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "source_doctype",
+   "fieldtype": "Link",
+   "label": "Source Type",
+   "options": "DocType",
+   "description": "The record the deviation was found on: a Validation Execution, Commissioning Test, Punch Item, SOP, Work Instruction Run, Safety Incident and so on"
+  },
+  {
+   "fieldname": "source_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Source",
+   "options": "source_doctype"
+  },
+  {
+   "fieldname": "source_row",
+   "fieldtype": "Data",
+   "label": "Source Row",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_description",
+   "fieldtype": "Section Break",
+   "label": "Description"
+  },
+  {
+   "fieldname": "requirement",
+   "fieldtype": "Small Text",
+   "label": "Requirement Departed From",
+   "description": "The instruction, specification, protocol criterion or procedure that was not met"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text Editor",
+   "label": "What Happened",
+   "reqd": 1
+  },
+  {
+   "fieldname": "immediate_action",
+   "fieldtype": "Small Text",
+   "label": "Immediate Action"
+  },
+  {
+   "fieldname": "sb_investigation",
+   "fieldtype": "Section Break",
+   "label": "Investigation"
+  },
+  {
+   "fieldname": "investigator",
+   "fieldtype": "Link",
+   "label": "Investigator",
+   "options": "User"
+  },
+  {
+   "fieldname": "root_cause",
+   "fieldtype": "Text Editor",
+   "label": "Root Cause",
+   "description": "Needed for Major and Critical deviations"
+  },
+  {
+   "fieldname": "impact_assessment",
+   "fieldtype": "Text Editor",
+   "label": "Impact Assessment",
+   "description": "Effect on product, process, validated state, data and other batches or machines"
+  },
+  {
+   "fieldname": "cb_investigation",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "disposition",
+   "fieldtype": "Select",
+   "label": "Disposition",
+   "options": "\nAccept: no impact\nAccept with conditions\nRework or repeat\nReject"
+  },
+  {
+   "fieldname": "conditions",
+   "fieldtype": "Small Text",
+   "label": "Conditions",
+   "depends_on": "eval:doc.disposition=='Accept with conditions'"
+  },
+  {
+   "fieldname": "capa",
+   "fieldtype": "Link",
+   "label": "CAPA",
+   "options": "CAPA"
+  },
+  {
+   "fieldname": "no_capa_reason",
+   "fieldtype": "Small Text",
+   "label": "Why No CAPA",
+   "description": "For a Major or Critical deviation without a CAPA"
+  },
+  {
+   "fieldname": "sb_close",
+   "fieldtype": "Section Break",
+   "label": "Closure"
+  },
+  {
+   "fieldname": "raised_by",
+   "fieldtype": "Link",
+   "label": "Raised By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "closed_by",
+   "fieldtype": "Link",
+   "label": "Closed By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_close",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "closed_on",
+   "fieldtype": "Date",
+   "label": "Closed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "open_items",
+   "fieldtype": "Small Text",
+   "label": "Open Items",
+   "read_only": 1,
+   "description": "What still stops the deviation from being closed"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-03 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Validation",
+ "name": "Deviation",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Maintenance",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "naming_series:",
+ "title_field": "title",
+ "show_title_field_in_link": 1,
+ "search_fields": "classification,status,machine",
+ "description": "A departure from an approved requirement, found after it happened: classified, investigated, dispositioned and closed by a reviewer"
+}

@@ -27,3 +27,27 @@ def check_requalification(today=None) -> list[str]:
 	if not frappe.db.table_exists("Validation Execution"):
 		return []
 	return raise_suggestions(findings(qualification_rows(today=today)), agent="foames-validation")
+
+
+def check_deviations(today=None) -> list[str]:
+	"""Scheduled daily: keep concession statuses and the deviations' Overdue flag current, and raise
+	suggestions for overdue and recurring deviations, concessions that end soon, are used up or
+	expired while in use, overdue CAPAs and effectiveness checks that are due."""
+	from frappe.utils import getdate, nowdate
+
+	from foames.foames_mes.doctype.agent_suggestion.agent_suggestion import raise_suggestions
+	from foames.foames_validation import deviations as dv
+	from foames.foames_validation.deviation_api import capa_rows, concession_rows, deviation_rows
+	from foames.foames_validation.doctype.concession.concession import refresh_statuses
+
+	if not frappe.db.table_exists("Deviation"):
+		return []
+	today = getdate(today or nowdate())
+	refresh_statuses()
+	deviations = deviation_rows()
+	for d in deviations:
+		overdue = 1 if dv.is_overdue(d, today) else 0
+		if overdue != (d.get("overdue") or 0):
+			frappe.db.set_value("Deviation", d["name"], "overdue", overdue, update_modified=False)
+	found = dv.findings(deviations, concession_rows(), capa_rows(), today)
+	return raise_suggestions(found, agent="foames-validation")

@@ -117,6 +117,8 @@ this run was judged against. The run number counts the protocol's executions.
    in your deviation system), an **Impact Assessment**, and a **Disposition**: *Accepted: no impact
    on the conclusion* or *Rejected: the criterion is not met*.
 
+When the execution is approved, each failed result's deviation is also entered in the [deviation register](deviations.md#from-validation-executions), where it is reviewed, aged and trended with the others.
+
 **Open Items** lists what still stops approval. The status moves from Draft (not started) to In
 Progress to Ready for Review.
 
