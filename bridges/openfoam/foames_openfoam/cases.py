@@ -60,4 +60,4 @@ def get_case(name: str) -> CaseSpec:
 	try:
 		return BUILTIN_CASES[name]
 	except KeyError:
-		raise ManifestError("unknown case {0!r}; known cases: {1}".format(name, ", ".join(case_names())))
+		raise ManifestError(f"unknown case {name!r}; known cases: {', '.join(case_names())}")

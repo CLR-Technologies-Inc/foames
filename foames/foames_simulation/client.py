@@ -47,8 +47,8 @@ def urllib_transport(method: str, url: str, headers: dict, body: bytes | None, t
 	except urllib.error.HTTPError as e:
 		raw = e.read() if e.fp else b""
 		return e.code, dict(e.headers or {}), _parse(e.headers.get("Content-Type", "") if e.headers else "", raw)
-	except (urllib.error.URLError, TimeoutError, OSError) as e:
-	raise ProviderError(str(e), retryable=True) from e
+	except OSError as e:
+		raise ProviderError(str(e), retryable=True) from e
 
 
 def _parse(content_type: str, raw: bytes):
@@ -93,9 +93,9 @@ class ProviderClient:
 		if status == 400:
 			raise ProviderError(_message(data) or "provider rejected the request", status=status)
 		if status >= 500:
-			raise ProviderError("provider error HTTP {0}".format(status), status=status, retryable=True)
+			raise ProviderError(f"provider error HTTP {status}", status=status, retryable=True)
 		if not 200 <= status < 300:
-			raise ProviderError("provider error HTTP {0}".format(status), status=status)
+			raise ProviderError(f"provider error HTTP {status}", status=status)
 		if isinstance(data, dict):
 			return data
 		try:

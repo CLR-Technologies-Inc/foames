@@ -32,7 +32,7 @@ class SimulationRun(Document):
 	def before_insert(self):
 		self.submitted_on = self.submitted_on or frappe.utils.now_datetime()
 		if not self.title:
-			self.title = "{0} {1}".format(self.case or "simulation", self.run_id or "")
+			self.title = f"{self.case or 'simulation'} {self.run_id or ''}"
 
 	@frappe.whitelist()
 	def refresh(self):

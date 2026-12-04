@@ -15,7 +15,7 @@ FROM ${OPENFOAM_IMAGE}
 
 # The runner itself is standard-library Python; install it without dependencies.
 COPY bridges/openfoam /opt/foames-openfoam
-RUN python3 -m pip install --no-deps /opt/foames-openfoam
+RUN python3 -m pip install --no-cache-dir --no-deps /opt/foames-openfoam
 
 # Non-root execution: the solver never needs root.
 RUN useradd --create-home --uid 10001 foames && chown -R foames /work 2>/dev/null || true

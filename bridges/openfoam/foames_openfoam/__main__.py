@@ -55,7 +55,7 @@ def main(argv=None) -> int:
 	tutorials = cfg.get("tutorials_root") or DEFAULT_TUTORIALS
 	if args.command == "cases":
 		for spec in BUILTIN_CASES.values():
-			print("{0}: {1} ({2}) params={3}".format(spec.name, spec.solver, spec.tutorial, ",".join(spec.params) or "-"))
+			print(f"{spec.name}: {spec.solver} ({spec.tutorial}) params={','.join(spec.params) or '-'}")
 		return 0
 	if args.command == "serve":
 		if not tutorials:
@@ -74,7 +74,7 @@ def main(argv=None) -> int:
 	try:
 		params = json.loads(args.params)
 	except ValueError as e:
-		print("--params is not valid JSON: {0}".format(e), file=sys.stderr)
+		print(f"--params is not valid JSON: {e}", file=sys.stderr)
 		return 2
 	try:
 		manifest = validate_manifest({"case": args.case, "params": params}, known_cases=tuple(BUILTIN_CASES))
@@ -86,7 +86,7 @@ def main(argv=None) -> int:
 	try:
 		result = run_case(spec, manifest["params"], work_dir, tutorials_root=tutorials)
 	except RunnerError as e:
-		print("runner: {0}".format(e), file=sys.stderr)
+		print(f"runner: {e}", file=sys.stderr)
 		return 1
 	print(json.dumps(result, indent=1, sort_keys=True))
 	return 0 if result.get("status") == "succeeded" else 1

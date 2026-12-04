@@ -37,13 +37,13 @@ class TransitionError(Exception):
 def transition(current: str, target: str) -> str:
 	"""Validate a state change; returns the target state."""
 	if current not in RUN_STATES:
-		raise TransitionError("unknown state {0!r}".format(current))
+		raise TransitionError(f"unknown state {current!r}")
 	if target not in RUN_STATES:
-		raise TransitionError("unknown state {0!r}".format(target))
+		raise TransitionError(f"unknown state {target!r}")
 	if current in TERMINAL_STATES:
-		raise TransitionError("run is already terminal ({0}); cannot move to {1}".format(current, target))
+		raise TransitionError(f"run is already terminal ({current}); cannot move to {target}")
 	if target not in _ALLOWED.get(current, set()):
-		raise TransitionError("cannot move a run from {0} to {1}".format(current, target))
+		raise TransitionError(f"cannot move a run from {current} to {target}")
 	return target
 
 
@@ -79,7 +79,7 @@ class Run:
 
 	def __post_init__(self):
 		if self.status not in RUN_STATES:
-			raise TransitionError("unknown state {0!r}".format(self.status))
+			raise TransitionError(f"unknown state {self.status!r}")
 
 	def set_status(self, target: str) -> None:
 		self.status = transition(self.status, target)
@@ -109,7 +109,7 @@ class Run:
 
 	@classmethod
 	def from_dict(cls, data: dict) -> "Run":
-		known = {f for f in cls.__dataclass_fields__}  # noqa: SLF001 - same module family
+		known = set(cls.__dataclass_fields__)  # noqa: SLF001 - same module family
 		return cls(**{k: v for k, v in data.items() if k in known})
 
 
@@ -135,7 +135,6 @@ class RunStore:
 		return os.path.join(self.directory, run_id + ".json")
 
 	def save(self, run: Run) -> None:
-		import json
 		import os
 
 		path = self._path(run.run_id)
@@ -145,7 +144,6 @@ class RunStore:
 		os.replace(tmp, path)
 
 	def load(self, run_id: str) -> Run | None:
-		import json
 		import os
 
 		path = self._path(run_id)
@@ -156,7 +154,6 @@ class RunStore:
 
 	def find_by_key(self, key: str) -> Run | None:
 		import glob
-		import json
 		import os
 
 		for path in glob.glob(os.path.join(self.directory, "run-*.json")):

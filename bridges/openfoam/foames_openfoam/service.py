@@ -22,7 +22,6 @@ from __future__ import annotations
 import json
 import os
 import threading
-import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
@@ -48,7 +47,7 @@ class Provider:
 		self.command_timeout = command_timeout
 		self.run_timeout = run_timeout
 		self.solver_version = solver_version
-		self._threads = {}
+		self._threads: dict = {}
 		self._lock = threading.Lock()
 
 	def submit(self, manifest: dict, requester: str = "") -> tuple:
@@ -107,7 +106,7 @@ class Provider:
 			run.error = str(e)
 			run.set_status("failed")
 		except Exception as e:  # never leave a run stuck in running
-			run.error = "{0}: {1}".format(type(e).__name__, e)
+			run.error = f"{type(e).__name__}: {e}"
 			run.set_status("failed")
 		self.store.save(run)
 
@@ -224,6 +223,7 @@ def make_handler(provider: Provider):
 			self._send(404, {"ok": False, "error": "not found"})
 
 		def log_message(self, *args):
+			# silenced: request logs are noise in tests and the worker journal
 			pass
 
 	return Handler
@@ -231,5 +231,5 @@ def make_handler(provider: Provider):
 
 def serve(provider: Provider, host: str = "127.0.0.1", port: int = 8765) -> None:
 	server = ThreadingHTTPServer((host, port), make_handler(provider))
-	print("foames-openfoam provider on http://{0}:{1} (api v{2})".format(host, port, API_VERSION))
+	print(f"foames-openfoam provider on http://{host}:{port} (api v{API_VERSION})")
 	server.serve_forever()

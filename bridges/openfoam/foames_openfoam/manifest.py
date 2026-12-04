@@ -35,18 +35,18 @@ def validate_manifest(data: dict, *, known_cases: tuple | list | None = None) ->
 	if not isinstance(case, str) or not _NAME.match(case):
 		raise ManifestError("case must be a lowercase name (a-z, 0-9, -, _)")
 	if known_cases is not None and case not in known_cases:
-		raise ManifestError("unknown case {0!r}; known cases: {1}".format(case, ", ".join(known_cases)))
+		raise ManifestError(f"unknown case {case!r}; known cases: {', '.join(known_cases)}")
 	params = data.get("params") or {}
 	if not isinstance(params, dict) or len(params) > MAX_PARAMS:
-		raise ManifestError("params must be an object of at most {0} entries".format(MAX_PARAMS))
+		raise ManifestError(f"params must be an object of at most {MAX_PARAMS} entries")
 	clean = {}
 	for key, value in params.items():
 		if not isinstance(key, str) or not _NAME.match(key):
-			raise ManifestError("param name {0!r} is not a safe identifier".format(key))
+			raise ManifestError(f"param name {key!r} is not a safe identifier")
 		if isinstance(value, bool) or not isinstance(value, (int, float)):
-			raise ManifestError("param {0!r} must be numeric".format(key))
+			raise ManifestError(f"param {key!r} must be numeric")
 		if abs(float(value)) > MAX_VALUE:
-			raise ManifestError("param {0!r} is out of range".format(key))
+			raise ManifestError(f"param {key!r} is out of range")
 		clean[key] = float(value)
 	return {"case": case, "params": clean}
 

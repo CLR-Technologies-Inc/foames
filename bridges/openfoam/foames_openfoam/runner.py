@@ -66,10 +66,10 @@ def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 		if field is None or field not in spec.params:
 			continue
 		pattern = re.compile(r"(\b" + re.escape(field) + r"\s+)[0-9.eE+-]+")
-		new_text, count = pattern.subn(r"\g<1>{0:g}".format(float(value)), text, count=1)
+		new_text, count = pattern.subn(rf"\g<1>{float(value):g}", text, count=1)
 		if count:
 			text = new_text
-			applied.append("{0}={1:g}".format(field, float(value)))
+			applied.append(f"{field}={float(value):g}")
 	with open(control, "w", encoding="utf-8") as f:
 		f.write(text)
 	return applied
@@ -85,10 +85,10 @@ def _run_command(cmd: list, cwd: str, log_path: str, timeout: float, work_dir: s
 				cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT,
 				timeout=timeout, check=False,
 			)
-			except subprocess.TimeoutExpired:
+		except subprocess.TimeoutExpired:
 			return "timeout", time.monotonic() - start
 		except FileNotFoundError as e:
-			raise RunnerError("solver command not found: {0}".format(cmd[0])) from e
+			raise RunnerError(f"solver command not found: {cmd[0]}") from e
 	return proc.returncode, time.monotonic() - start
 
 
@@ -129,7 +129,7 @@ def run_case(spec: CaseSpec, params: dict, work_dir: str, *, tutorials_root: str
 	"""
 	case_src = os.path.join(tutorials_root, spec.tutorial)
 	if not os.path.isdir(case_src):
-		raise RunnerError("case files not found: {0}".format(case_src))
+		raise RunnerError(f"case files not found: {case_src}")
 	os.makedirs(work_dir, exist_ok=True)
 	case_dir = os.path.join(work_dir, "case")
 	if os.path.exists(case_dir):
@@ -146,7 +146,7 @@ def run_case(spec: CaseSpec, params: dict, work_dir: str, *, tutorials_root: str
 		remaining = deadline - time.monotonic()
 		if remaining <= 0:
 			return {"status": "timed_out", "step": step, "logs": logs, "artifacts": artifacts}
-		log_name = "{0:02d}-{1}.log".format(index, step)
+		log_name = f"{index:02d}-{step}.log"
 		log_path = os.path.join(work_dir, log_name)
 		code, seconds = _run_command(
 			[step], case_dir, log_path, min(command_timeout, remaining), work_dir
@@ -160,10 +160,10 @@ def run_case(spec: CaseSpec, params: dict, work_dir: str, *, tutorials_root: str
 			if not mesh_ok:
 				return {"status": "failed", "step": step, "reason": "checkMesh failed", "logs": logs, "artifacts": artifacts}
 		if code != 0:
-			return {"status": "failed", "step": step, "reason": "{0} exited {1}".format(step, code), "logs": logs, "artifacts": artifacts}
+			return {"status": "failed", "step": step, "reason": f"{step} exited {code}", "logs": logs, "artifacts": artifacts}
 
 	# Collect result fields: residuals from the solver log and postProcess output listing.
-	solver_log = os.path.join(work_dir, "{0:02d}-{1}.log".format(steps.index(spec.solver), spec.solver))
+	solver_log = os.path.join(work_dir, f"{steps.index(spec.solver):02d}-{spec.solver}.log")
 	residuals = {}
 	try:
 		with open(solver_log, "r", encoding="utf-8", errors="replace") as f:

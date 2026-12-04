@@ -46,6 +46,7 @@ def simulation_cases() -> list:
 		return _client().cases()
 	except ProviderError as e:
 		frappe.throw(str(e), title=_("Simulation provider unreachable"))
+		return []
 
 
 @frappe.whitelist()

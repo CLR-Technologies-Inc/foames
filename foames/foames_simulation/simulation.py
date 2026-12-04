@@ -27,13 +27,13 @@ class TransitionError(Exception):
 
 def transition(current: str, target: str) -> str:
 	if current not in RUN_STATES:
-		raise TransitionError("unknown state {0!r}".format(current))
+		raise TransitionError(f"unknown state {current!r}")
 	if target not in RUN_STATES:
-		raise TransitionError("unknown state {0!r}".format(target))
+		raise TransitionError(f"unknown state {target!r}")
 	if current in TERMINAL_STATES:
-		raise TransitionError("run is already terminal ({0}); cannot move to {1}".format(current, target))
+		raise TransitionError(f"run is already terminal ({current}); cannot move to {target}")
 	if target not in _ALLOWED.get(current, set()):
-		raise TransitionError("cannot move a run from {0} to {1}".format(current, target))
+		raise TransitionError(f"cannot move a run from {current} to {target}")
 	return target
 
 
