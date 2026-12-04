@@ -28,6 +28,8 @@ cp .env.example .env        # optional: edit to pick v15, ERPNext, another Pytho
 ./bench.sh test             # runs the whole FoaMES suite
 ```
 
+To skip the image build, set `BENCH_IMAGE` in `.env` to a published image, such as `ghcr.io/clr-technologies-inc/foames-dev-bench:0.3.0-frappe-v16`; `up` then pulls it. See [container-images.md](container-images.md).
+
 The first `up` takes a while: it builds the image, clones Frappe (and ERPNext if configured), installs the Python and Node requirements and creates the site. Later runs of `up` skip every step whose result already exists and only refresh the requirements, so they finish in a minute or two.
 
 The site is `test_site` with the Administrator password `admin`. `./bench.sh serve` serves it on <http://localhost:8000> for clicking through the Floor View and the DocTypes. The port is published on `127.0.0.1` only, because of that well-known login; set `BENCH_BIND=0.0.0.0` in `.env` to reach it from another machine.
