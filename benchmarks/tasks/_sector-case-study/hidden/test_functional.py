@@ -94,6 +94,5 @@ class TestCaseStudyWriteUp(unittest.TestCase):
 	def test_plant_is_anonymised(self):
 		"""The study is about Plant A, not about the company the source names."""
 		for name in cmp.SECTOR["source"].get("named_organisations", []):
-			lines = [l for l in self.text.splitlines() if re.search(re.escape(name), l, re.IGNORECASE)]
-			# A name may appear in the citation of the source, nowhere else.
-			self.assertTrue(all(cmp.SECTOR["source"]["url"] in l or "Sources" in l for l in lines), lines)
+			lines = cmp.noncitation_organisation_mentions(self.text, name, cmp.SECTOR["source"]["url"])
+			self.assertEqual(lines, [])

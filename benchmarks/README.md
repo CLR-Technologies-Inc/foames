@@ -7,7 +7,7 @@ It is written for senior design teams, master's students and PhD researchers who
 - **Standard library only.** Python 3.10 or later. No Frappe site and no database for the pure-Python tasks.
 - **Sandboxed.** Agents run where they can see their workspace and nothing of the benchmark: in a Docker container, or on Linux in a private mount namespace. See [Sandbox](#sandbox).
 - **Any agent.** Claude Code, Codex CLI, Gemini CLI, OpenCode, Aider, or your own script. An agent is a command line in [agents.json](agents.json).
-- **Outside the app.** Nothing here is imported by the `foames` app, and nothing here runs in CI.
+- **Outside the app.** Nothing here is imported by the `foames` app. The Benchmark checks workflow runs offline harness tests, reference/no-op controls and synthetic data checks on Linux and Windows; model runs remain explicit operator actions.
 
 ## Install
 

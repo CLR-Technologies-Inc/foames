@@ -1,0 +1,87 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+name: Benchmark checks
+
+on:
+  pull_request:
+    paths:
+      - 'benchmarks/**'
+      - 'foames/foames_mes/counters.py'
+      - 'foames/foames_mes/oee.py'
+      - 'foames/foames_mes/spc.py'
+      - 'foames/foames_process_mining/**'
+      - '.github/workflows/benchmark-checks.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'benchmarks/**'
+      - 'foames/foames_mes/counters.py'
+      - 'foames/foames_mes/oee.py'
+      - 'foames/foames_mes/spc.py'
+      - 'foames/foames_process_mining/**'
+      - '.github/workflows/benchmark-checks.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark-checks-${{ github.event.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  offline:
+    name: Benchmarks (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.14']
+    defaults:
+      run:
+        working-directory: benchmarks
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Build the keyless isolation-test image
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.10'
+        run: docker build --build-arg NPM_AGENTS="" -t foames-bench-agent sandbox
+      - name: Harness regression tests
+        run: python -m unittest discover -s tests -v
+      - name: Reference and no-op controls
+        run: python -m foames_bench validate --tasks counter-reset oee-unknown-time erp-retry-after process-spec-network-loss sector-325-chemicals --out runs/ci-controls
+      - name: Offline manufacturing-data checks
+        run: python -m foames_bench data validate --synthetic --stage smoke --synthetic-dir runs/ci-data/fixtures --out runs/ci-data/results
+      - name: Retain control and measurement evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: benchmark-checks-${{ matrix.os }}-py${{ matrix.python }}
+          path: |
+            benchmarks/runs/ci-controls/manifest.json
+            benchmarks/runs/ci-controls/results.jsonl
+            benchmarks/runs/ci-controls/summary.json
+            benchmarks/runs/ci-controls/summary.md
+            benchmarks/runs/ci-data/results/
+          if-no-files-found: warn
+          retention-days: 7

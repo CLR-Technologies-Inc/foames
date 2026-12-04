@@ -1,0 +1,178 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+"""Real Git preparation and collection at worktree and Windows filesystem boundaries."""
+
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+
+from foames_bench import workspace
+from foames_bench.paths import BENCH_ROOT
+
+
+class TestWorkspace(unittest.TestCase):
+	def setUp(self):
+		self.tmp = tempfile.TemporaryDirectory()
+		self.addCleanup(self.tmp.cleanup)
+		self.root = Path(self.tmp.name).resolve()
+		self.repo = self.root / "source"
+		self.repo.mkdir()
+		(self.repo / "ordinary.txt").write_text("source", encoding="utf-8")
+		self.task = SimpleNamespace(module=lambda _name: None)
+
+	def test_sibling_worktrees_and_benchmark_answers_are_not_copied(self):
+		for name in (".git", ".worktrees", "worktrees", "benchmarks"):
+			folder = self.repo / name / "sibling"
+			folder.mkdir(parents=True)
+			(folder / "hidden-answer.txt").write_text("must stay outside", encoding="utf-8")
+		ws = workspace.create(self.repo, self.root / "workspace", self.task)
+		self.assertEqual((ws / "ordinary.txt").read_text(encoding="utf-8"), "source")
+		for name in (".worktrees", "worktrees", "benchmarks"):
+			self.assertFalse((ws / name).exists(), name)
+		self.assertFalse((ws / ".git/sibling/hidden-answer.txt").exists())
+		self.assertTrue((ws / ".foames-bench/stubs/frappe/__init__.py").is_file())
+		self.assertEqual(workspace._git(ws, "tag").strip(), "task-start")
+
+	def test_workspace_below_worktree_roots_does_not_copy_itself(self):
+		for name in (".worktrees", "worktrees"):
+			with self.subTest(root=name):
+				ws = workspace.create(self.repo, self.repo / name / "evaluation", self.task)
+				self.assertTrue((ws / "ordinary.txt").is_file())
+				self.assertFalse((ws / name).exists())
+
+	def test_reprepare_removes_read_only_git_objects(self):
+		ws = workspace.create(self.repo, self.root / "workspace", self.task)
+		marker = ws / ".git/objects/readonly-probe"
+		marker.write_text("old workspace", encoding="utf-8")
+		marker.chmod(stat.S_IRUSR)
+		workspace.create(self.repo, ws, self.task)
+		self.assertFalse(marker.exists())
+		self.assertEqual(workspace._git(ws, "rev-list", "--count", "HEAD").strip(), "1")
+
+	def test_prepare_and_collect_support_long_paths(self):
+		relative = Path(*(["long-directory-" + "x" * 70] * 3)) / "reading.txt"
+		original = self.repo / relative
+		original.parent.mkdir(parents=True)
+		original.write_text("baseline", encoding="utf-8")
+		ws = workspace.create(self.repo, self.root / "workspace", self.task)
+		self.assertEqual(workspace._git(ws, "config", "--get", "core.longpaths").strip(), "true")
+		(ws / relative).write_text("changed", encoding="utf-8")
+		change = workspace.collect(ws)
+		self.assertEqual(change["changed"], [{"status": "M", "path": relative.as_posix()}])
+		self.assertIn("+changed", change["patch"])
+
+	def test_read_only_cleanup_does_not_change_a_symlink_target(self):
+		error = PermissionError("cannot unlink the workspace entry")
+		with (
+			patch.object(workspace.os, "lstat", return_value=SimpleNamespace(st_mode=stat.S_IFLNK)),
+			patch.object(workspace.os, "chmod") as chmod,
+			self.assertRaises(PermissionError) as raised,
+		):
+			workspace._remove_readonly(os.unlink, self.root / "link", (PermissionError, error, None))
+		self.assertIs(raised.exception, error)
+		chmod.assert_not_called()
+
+	def test_unsafe_destination_is_refused_before_existing_files_are_removed(self):
+		ws = self.repo / "outputs/workspace"
+		ws.mkdir(parents=True)
+		marker = ws / "keep.txt"
+		marker.write_text("keep", encoding="utf-8")
+		with self.assertRaises(SystemExit):
+			workspace.create(self.repo, ws, self.task)
+		self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
+
+	def test_source_and_ancestor_destinations_preserve_the_source(self):
+		for destination in (self.repo, self.root):
+			with self.subTest(destination=destination):
+				with self.assertRaises(SystemExit):
+					workspace.create(self.repo, destination, self.task)
+				self.assertEqual((self.repo / "ordinary.txt").read_text(encoding="utf-8"), "source")
+
+	def test_existing_linked_checkout_is_never_cleared(self):
+		destination = self.repo / ".worktrees/another-task"
+		destination.mkdir(parents=True)
+		git_pointer = destination / ".git"
+		git_pointer.write_text("gitdir: protected-worktree-metadata", encoding="utf-8")
+		marker = destination / "uncommitted.txt"
+		marker.write_text("unfinished work", encoding="utf-8")
+		with self.assertRaises(SystemExit):
+			workspace.create(self.repo, destination, self.task)
+		self.assertEqual(marker.read_text(encoding="utf-8"), "unfinished work")
+		self.assertEqual(git_pointer.read_text(encoding="utf-8"), "gitdir: protected-worktree-metadata")
+
+	def _assert_linked_destination_is_preserved(self, create_link):
+		target = self.root / "unrelated-target"
+		target.mkdir()
+		marker = target / "keep.txt"
+		marker.write_text("unfinished work", encoding="utf-8")
+		alias = self.root / "alias"
+		create_link(target, alias)
+		try:
+			for destination in (
+				alias,
+				alias / "nested/workspace",
+				alias / ".." / "workspace",
+				self.root / "missing" / ".." / "alias/workspace",
+			):
+				with self.subTest(destination=destination):
+					with self.assertRaisesRegex(SystemExit, "symlink or reparse point"):
+						workspace.create(self.repo, destination, self.task)
+					command = subprocess.run(
+						[
+							sys.executable,
+							"-m",
+							"foames_bench",
+							"prepare",
+							"--task",
+							"counter-reset",
+							"--repo",
+							str(BENCH_ROOT.parent),
+							"--dest",
+							str(destination),
+						],
+						cwd=BENCH_ROOT,
+						capture_output=True,
+						text=True,
+						check=False,
+					)
+					self.assertNotEqual(command.returncode, 0, command.stdout)
+					self.assertIn("symlink or reparse point", command.stderr)
+					self.assertEqual(marker.read_text(encoding="utf-8"), "unfinished work")
+					self.assertFalse((target / "nested").exists())
+		finally:
+			# Remove the alias itself, never recursively delete through it into the target.
+			alias.unlink() if alias.is_symlink() else alias.rmdir()
+
+	@unittest.skipIf(os.name == "nt", "POSIX directory symlink; Windows junction is tested separately")
+	def test_symlink_destinations_and_parents_are_never_cleared(self):
+		self._assert_linked_destination_is_preserved(
+			lambda target, alias: alias.symlink_to(target, target_is_directory=True)
+		)
+
+	@unittest.skipUnless(os.name == "nt", "Windows directory junction")
+	def test_junction_destinations_and_parents_are_never_cleared(self):
+		import _winapi
+
+		self._assert_linked_destination_is_preserved(
+			lambda target, alias: _winapi.CreateJunction(str(target), str(alias))
+		)
