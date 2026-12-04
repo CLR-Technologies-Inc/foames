@@ -1,4 +1,17 @@
-# Copyright (c) 2026 CLR Technologies Inc. and contributors
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 # SPDX-License-Identifier: Apache-2.0
 
 name: CI
@@ -26,9 +39,9 @@ jobs:
     name: Bridges (Python ${{ matrix.python-version }})
     steps:
       - name: Clone
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
       - name: Bluesky bridge
@@ -47,14 +60,33 @@ jobs:
         working-directory: bridges/openfoam
         run: python -m unittest discover -s tests -v
 
+  unit-tests:
+    runs-on: ubuntu-latest
+    name: Unit tests (benchmarks, smells)
+    steps:
+      - name: Clone
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Benchmark harness tests
+        working-directory: benchmarks
+        run: python -m unittest discover -s tests -v
+      - name: foaMES-smells tests
+        working-directory: smells/py
+        # Stdlib only: the ONNX backend imports onnxruntime lazily, and the tests exercise
+        # the reference backend, so no requirements install is needed.
+        run: python -m unittest discover -s tests -v
+
   agent-skills:
     runs-on: ubuntu-latest
     name: Discovery skills
     steps:
       - name: Clone
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.10'
       - name: Check the discovery skills
@@ -111,21 +143,21 @@ jobs:
 
     steps:
       - name: Clone
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python-version }}
 
       - name: Setup Node
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: ${{ matrix.node-version }}
           check-latest: true
 
       - name: Cache pip
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/pip
           key: ${{ runner.os }}-${{ matrix.frappe-branch }}-pip-${{ hashFiles('**/pyproject.toml') }}

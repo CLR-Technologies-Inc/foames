@@ -1,4 +1,17 @@
-# Copyright (c) 2026 CLR Technologies Inc. and contributors
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 # SPDX-License-Identifier: Apache-2.0
 
 """A clean copy of FoaMES for one run. The copy leaves out benchmarks/ (so the hidden tests and the
@@ -24,7 +37,7 @@ GIT = [
 ]
 
 
-def _ignore(directory, names):
+def _ignore(_directory, names):
 	return [n for n in names if n in EXCLUDE or n.endswith(".pyc")]
 
 
@@ -47,7 +60,10 @@ def create(repo: Path, workspace: Path, task) -> Path:
 	# in place.
 	workspace.mkdir(parents=True, exist_ok=True)
 	for child in workspace.iterdir():
-		shutil.rmtree(child) if child.is_dir() and not child.is_symlink() else child.unlink()
+		if child.is_dir() and not child.is_symlink():
+			shutil.rmtree(child)
+		else:
+			child.unlink()
 	shutil.copytree(repo, workspace, ignore=_ignore, dirs_exist_ok=True)
 	# The Frappe stub lets the agent run pure tests the same way the grader does.
 	shutil.copytree(STUBS_DIR, workspace / ".foames-bench" / "stubs", ignore=_ignore)

@@ -1,4 +1,17 @@
-# Copyright (c) 2026 CLR Technologies Inc. and contributors
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 # SPDX-License-Identifier: Apache-2.0
 
 import unittest
@@ -31,7 +44,8 @@ class TestNoDuplicatePostings(unittest.TestCase):
 			self.operation, {"OrderID": "1000123", "ConfirmationYieldQuantity": "40"}, "conf-1"
 		)
 
-	def posts(self, fake):
+	@staticmethod
+	def posts(fake):
 		return [r for r in fake.requests if r["method"] == "POST"]
 
 	def test_gateway_timeout_then_retry_posts_once(self):

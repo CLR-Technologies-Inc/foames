@@ -1,4 +1,17 @@
-# Copyright (c) 2026 CLR Technologies Inc. and contributors
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 # SPDX-License-Identifier: Apache-2.0
 
 """Run an agent, and the tests it wrote, where it can see its workspace and nothing of the benchmark.
@@ -72,20 +85,25 @@ class NoSandbox:
 	name = "none"
 	python = sys.executable
 
-	def available(self) -> tuple[bool, str]:
+	@staticmethod
+	def available() -> tuple[bool, str]:
 		return True, "no isolation"
 
-	def inside(self, workspace: Path, path: Path) -> str:
+	@staticmethod
+	def inside(workspace: Path, path: Path) -> str:
 		"""A host path as the sandboxed process sees it."""
 		return str(path)
 
-	def wrap(self, argv: list[str], workspace: Path, env: dict, forward=()) -> tuple[list[str], dict]:
+	@staticmethod
+	def wrap(argv: list[str], workspace: Path, env: dict, forward=()) -> tuple[list[str], dict]:
 		"""The command line to run, and the environment to run it with. `forward` names the
 		variables of `env` that the sandboxed process must see (the host environment is inherited
 		where the backend allows it)."""
 		return argv, env
 
-	def cleanup(self):
+	@staticmethod
+	def cleanup():
+		# nothing to tear down: there is no isolation
 		pass
 
 

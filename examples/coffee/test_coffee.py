@@ -1,5 +1,19 @@
-# Copyright (c) 2026 CLR Technologies Inc. and contributors
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
 # SPDX-License-Identifier: Apache-2.0
+
 """Acceptance checks for the public replay, with independent expected arithmetic."""
 
 import json
@@ -10,6 +24,7 @@ from unittest.mock import patch
 
 import build as coffee_builder
 from build import (
+	SCENARIO_IDS,
 	STAGES,
 	build,
 	build_data,
@@ -137,7 +152,7 @@ class CoffeeAcceptanceTests(unittest.TestCase):
 							{"DEMO-GREEN-01", "DEMO-BREW-01", "DEMO-CUP-01", "DEMO-ORDER-01"} & objects.keys()
 						)
 						continue
-					pending, reached = ["DEMO-CUP-01"], set()
+					pending, reached = [scenario["cup"]["id"]], set()
 					while pending:
 						identity = pending.pop()
 						if identity not in reached:
@@ -194,6 +209,7 @@ class CoffeeAcceptanceTests(unittest.TestCase):
 			"moisture_hold.ocel.json",
 			"network_gap.ocel.json",
 			"recall.ocel.json",
+			"espresso_pid.ocel.json",
 		)
 		with tempfile.TemporaryDirectory() as folder:
 			root = Path(folder)
@@ -223,13 +239,13 @@ class CoffeeAcceptanceTests(unittest.TestCase):
 	def test_catalog_and_portable_build(self):
 		data = build_data()
 		self.assertEqual(len(data["stages"]), 12)
-		self.assertEqual(len(data["scenarios"]), 4)
+		self.assertEqual(tuple(s["id"] for s in data["scenarios"]), SCENARIO_IDS)
 		with tempfile.TemporaryDirectory() as folder:
 			build(folder)
 			output = Path(folder)
 			self.assertTrue((output / "index.html").is_file())
 			self.assertEqual(json.loads((output / "data.json").read_text(encoding="utf-8")), data)
-			self.assertEqual(len(list(output.glob("*.ocel.json"))), 4)
+			self.assertEqual(len(list(output.glob("*.ocel.json"))), len(SCENARIO_IDS))
 
 
 if __name__ == "__main__":
