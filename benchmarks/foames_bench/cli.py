@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from foames_bench import agents as agents_mod
-from foames_bench import grading, mfgdata, recommend, report, runner, sandbox, scoring, workspace
+from foames_bench import grading, mfgdata, recommend, replay, report, runner, sandbox, scoring, workspace
 from foames_bench import tasks as tasks_mod
 from foames_bench.paths import BENCH_ROOT, repo_root
 
@@ -299,6 +299,7 @@ def build_parser() -> argparse.ArgumentParser:
 	s.set_defaults(fn=cmd_matrix)
 
 	mfgdata.add_parser(sub)
+	replay.add_parser(sub)
 
 	s = sub.add_parser("estimate", help="pilot budget arithmetic")
 	s.add_argument("--agents", type=int, default=4)

@@ -1,0 +1,1 @@
+An offline machine-data replay command checks synthetic outage, heartbeat, counter, recovery and signed-message scenarios against independent expectations and writes reproducible verification evidence.
