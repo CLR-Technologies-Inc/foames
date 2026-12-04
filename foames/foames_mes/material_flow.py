@@ -340,7 +340,7 @@ def material_readiness(machine: str, hours: float = 0) -> dict:
 		for b in bins
 		if b.status == "Dry" or (b.hours_to_dry is not None and hours and b.hours_to_dry < hours)
 	]
-	ready = []
+	ready: list[dict] = []
 	for queue in frappe.get_all("Material Queue", filters={"disabled": 0, "machine": machine}, pluck="name"):
 		ready.extend({**e, "queue": queue} for e in dispatch_list(queue))
 	return {"machine": machine, "hours": hours, "ok": not short, "short": short, "ready": ready}

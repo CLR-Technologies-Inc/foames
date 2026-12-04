@@ -128,7 +128,7 @@ def problems(shifts: list[Shift]) -> list[str]:
 		for b in windows[i + 1 :]:
 			if b.start >= a.end:
 				break
-			pair = tuple(sorted((a.shift, b.shift)))
+			pair = tuple(sorted((a.shift or "", b.shift or "")))
 			if pair not in seen:
 				seen.add(pair)
 				found.append(f"Shifts {pair[0]} and {pair[1]} overlap")

@@ -134,14 +134,16 @@ def set_current_job(machine: str, reference: str | None = None, at=None) -> dict
 
 
 @frappe.whitelist()
-def get_floor_snapshot(days: int = 1) -> dict:
+def get_floor_snapshot(days: int = 1, offset: int = 0, limit: int = 0) -> dict:
 	"""The whole floor as one dict: machines with their counts and latest OEE, downtime by machine,
 	missing ERP references and open suggestions. For the visual floor page and for external agents.
-	Holds only the machines and records the caller may read."""
+	Holds only the machines and records the caller may read. `offset`/`limit` page through the
+	machines (limit 0 returns the whole in-scope floor unpaged; a positive limit returns a page
+	of at most 1000); `total_machines` reports the whole in-scope floor either way."""
 	from foames.foames_mes.floor import floor_snapshot
 
 	frappe.has_permission("Machine", "read", throw=True)
-	return floor_snapshot(int(days), for_user=True)
+	return floor_snapshot(int(days), for_user=True, offset=offset, limit=limit)
 
 
 @frappe.whitelist()

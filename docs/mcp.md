@@ -98,7 +98,7 @@ Permissions are the DocType permissions of the user behind the key, checked by t
 | `foames_list_downtime_reasons()` | Reason codes, categories, planned flag |
 | `foames_get_oee(machine, from_time, to_time, planned_minutes)` | OEE and the time ledger for any window, computed now |
 | `foames_list_oee_periods(machine, since, until, limit)` | Saved daily OEE Periods |
-| `foames_get_floor_snapshot(days)` | The whole floor as one object ([floor-view.md](floor-view.md#the-floor-snapshot)) |
+| `foames_get_floor_snapshot(days, offset, limit)` | The floor as one object, machines paged by offset/limit ([floor-view.md](floor-view.md#the-floor-snapshot)) |
 | `foames_get_material_status(machine)` | Lineside bins and material queues: stock on hand, use per hour, hours to dry, quantity to call for, MPC levels ([material-flow.md](material-flow.md)) |
 | `foames_get_dispatch_list(queue)` | Material that may start now in one queue, in its dispatch-rule order |
 | `foames_get_material_readiness(machine, hours)` | Bins that run dry inside the window and queue entries ready to start |

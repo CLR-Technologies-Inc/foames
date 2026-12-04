@@ -385,7 +385,7 @@ def active_runs(now=None, machine: str | None = None, for_user: bool = False) ->
 	snapshot and the stalled-run rule. A system read sees every run; `for_user=True` keeps the runs
 	the session user may read, before any step detail is loaded."""
 	now = now or now_datetime()
-	filters = {"status": ("in", list(RUN_ACTIVE))}
+	filters: dict = {"status": ("in", list(RUN_ACTIVE))}
 	if machine:
 		filters["machine"] = machine
 	runs = (frappe.get_list if for_user else frappe.get_all)(

@@ -198,7 +198,7 @@ Whitelisted methods, called as `/api/method/<dotted path>`. Authentication is Fr
 | Method | Verb | Permission | Purpose |
 | --- | --- | --- | --- |
 | `foames.foames_mes.api.ingest_machine_events` | POST | HMAC signature with the webhook secret, or a user with FoaMES Operator, Engineer or System Manager | Record machine events; body `{"events": [...]}` or one event |
-| `foames.foames_mes.api.get_floor_snapshot` | GET | read on Machine | The whole floor as one dict (`days` parameter) |
+| `foames.foames_mes.api.get_floor_snapshot` | GET | read on Machine | The floor as one dict (`days`, `offset`, `limit` parameters page the machines) |
 | `foames.foames_mes.api.run_suggestion_rules` | POST | create on Agent Suggestion | Run the rules now; returns the names created |
 | `foames.foames_mes.api.post_suggestion` | POST | create on Agent Suggestion | An external agent posts one suggestion |
 | `foames.foames_mes.spc_monitor.get_control_chart` | GET | read on Machine Event | I-MR or X-bar R chart of one machine measurement with run-rule signals |
