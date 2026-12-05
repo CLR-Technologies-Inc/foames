@@ -31,6 +31,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import time
 
@@ -40,6 +41,10 @@ CONTROL_DICT = os.path.join("system", "controlDict")
 _PARAM_FIELDS = {"end_time": "endTime", "write_interval": "writeInterval"}
 _SOLVING = re.compile(r"Solving for (\w+)")
 _FINAL_RESIDUAL = re.compile(r"Final residual =\s*([0-9.eE+-]+)")
+# How often a running command checks for cancellation, and how long it gets to stop after SIGTERM
+# (OpenFOAM solvers write their current time step on SIGTERM when configured to) before SIGKILL.
+POLL_SECONDS = 0.25
+STOP_GRACE_SECONDS = 10.0
 
 
 class RunnerError(Exception):
@@ -55,15 +60,11 @@ def _cancel_flag(work_dir: str) -> str:
 
 
 def request_cancel(work_dir: str) -> None:
-	"""Ask a running job to stop at the next command boundary."""
+	"""Ask a running job to stop. The running command and every process it started are stopped
+	within POLL_SECONDS plus the grace period, and no further command starts."""
 	os.makedirs(work_dir, exist_ok=True)
 	with open(_cancel_flag(work_dir), "w") as f:  # nosemgrep
 		f.write("cancel")
-
-
-def _check_cancel(work_dir: str) -> None:
-	if os.path.exists(_cancel_flag(work_dir)):
-		raise Cancelled()
 
 
 def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
@@ -88,25 +89,83 @@ def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 	return applied
 
 
-def _run_command(cmd: list, cwd: str, log_path: str, timeout: float, work_dir: str) -> tuple:
-	"""One allowlisted command; logs to file; returns (returncode, seconds)."""
-	_check_cancel(work_dir)
+def _cancel_requested(work_dir: str) -> bool:
+	return os.path.exists(_cancel_flag(work_dir))
+
+
+def _group_options() -> dict:
+	"""Start the command in its own process group, so stopping it also stops what it started
+	(decomposePar, mpirun ranks, a solver started by a wrapper script)."""
+	if os.name == "nt":
+		return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+	return {"start_new_session": True}
+
+
+def _signal_group(proc: subprocess.Popen, sig) -> None:
+	try:
+		if os.name == "nt":
+			if sig == signal.SIGTERM:
+				proc.send_signal(signal.CTRL_BREAK_EVENT)
+			else:
+				proc.kill()
+		else:
+			os.killpg(proc.pid, sig)
+	except OSError:
+		pass  # already gone (ProcessLookupError) or not ours to signal (PermissionError)
+
+
+def _stop(proc: subprocess.Popen, grace: float) -> None:
+	"""SIGTERM to the whole group, then SIGKILL to the group if it is still running after `grace`."""
+	_signal_group(proc, signal.SIGTERM)
+	try:
+		proc.wait(timeout=grace)
+	except subprocess.TimeoutExpired:
+		pass
+	# The leader may have exited while children it started still run in the group.
+	_signal_group(proc, getattr(signal, "SIGKILL", signal.SIGTERM))
+	proc.wait()
+
+
+def _run_command(
+	cmd: list,
+	cwd: str,
+	log_path: str,
+	timeout: float,
+	work_dir: str,
+	*,
+	poll: float | None = None,
+	grace: float | None = None,
+) -> tuple:
+	"""One allowlisted command; logs to file; returns (returncode, seconds). A cancellation request
+	or the timeout stops the running command and its process group. Raises Cancelled."""
+	poll = POLL_SECONDS if poll is None else poll
+	grace = STOP_GRACE_SECONDS if grace is None else grace
+	if _cancel_requested(work_dir):
+		raise Cancelled()
 	start = time.monotonic()
 	with open(log_path, "w", encoding="utf-8", errors="replace") as log:  # nosemgrep
 		try:
-			proc = subprocess.run(
-				cmd,
-				cwd=cwd,
-				stdout=log,
-				stderr=subprocess.STDOUT,
-				timeout=timeout,
-				check=False,
-			)
-		except subprocess.TimeoutExpired:
-			return "timeout", time.monotonic() - start
+			proc = subprocess.Popen(cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, **_group_options())
 		except FileNotFoundError as e:
 			raise RunnerError(f"solver command not found: {cmd[0]}") from e
-	return proc.returncode, time.monotonic() - start
+		try:
+			while True:
+				try:
+					code = proc.wait(timeout=poll)
+					break
+				except subprocess.TimeoutExpired:
+					pass
+				if _cancel_requested(work_dir):
+					_stop(proc, grace)
+					raise Cancelled()
+				if time.monotonic() - start >= timeout:
+					_stop(proc, grace)
+					return "timeout", time.monotonic() - start
+		except BaseException:
+			if proc.poll() is None:
+				_stop(proc, grace)
+			raise
+	return code, time.monotonic() - start
 
 
 def residual_summary(log_text: str) -> dict:
@@ -144,7 +203,6 @@ def run_case(
 	tutorials_root: str,
 	command_timeout: float = 3600.0,
 	run_timeout: float = 14400.0,
-	cancel_check=None,
 ) -> dict:
 	"""Execute the case pipeline; returns result metadata. Raises RunnerError/Cancelled.
 
@@ -166,7 +224,8 @@ def run_case(
 	deadline = time.monotonic() + run_timeout
 	mesh_ok = None
 	for index, step in enumerate(steps):
-		_check_cancel(work_dir)
+		if _cancel_requested(work_dir):
+			raise Cancelled()
 		remaining = deadline - time.monotonic()
 		if remaining <= 0:
 			return {"status": "timed_out", "step": step, "logs": logs, "artifacts": artifacts}

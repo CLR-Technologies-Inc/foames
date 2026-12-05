@@ -16,7 +16,10 @@
 
 import json
 import os
+import sys
 import tempfile
+import threading
+import time
 import unittest
 
 from foames_openfoam.cases import BUILTIN_CASES
@@ -29,7 +32,7 @@ from foames_openfoam.lifecycle import (
 	transition,
 )
 from foames_openfoam.manifest import ManifestError, config_hash, validate_manifest
-from foames_openfoam.runner import residual_summary
+from foames_openfoam.runner import Cancelled, _run_command, request_cancel, residual_summary
 
 
 class LifecycleTests(unittest.TestCase):
@@ -156,6 +159,93 @@ class ResidualTests(unittest.TestCase):
 
 	def test_empty_log(self):
 		self.assertEqual(residual_summary("nothing here"), {})
+
+
+# A stand-in solver: starts a child (as mpirun starts ranks), records both pids, then runs on.
+SOLVER = """
+import os, subprocess, sys, time
+child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+with open(sys.argv[1], "w") as f:
+    f.write(f"{os.getpid()} {child.pid}")
+time.sleep(120)
+"""
+
+
+def _alive(pid: int) -> bool:
+	try:
+		os.kill(pid, 0)
+	except ProcessLookupError:
+		return False
+	except PermissionError:
+		return True
+	# A killed child stays a zombie until its parent reaps it; a zombie is not running.
+	try:
+		with open(f"/proc/{pid}/stat") as f:
+			return f.read().split(")")[-1].split()[0] != "Z"
+	except OSError:
+		return True
+
+
+@unittest.skipIf(os.name == "nt", "POSIX process groups")
+class CancellationTests(unittest.TestCase):
+	def setUp(self):
+		self.tmp = tempfile.TemporaryDirectory()
+		self.addCleanup(self.tmp.cleanup)
+		self.work = self.tmp.name
+		self.pids = os.path.join(self.work, "pids")
+		self.cmd = [sys.executable, "-c", SOLVER, self.pids]
+
+	def _wait_for_pids(self):
+		deadline = time.monotonic() + 20
+		while time.monotonic() < deadline:
+			if os.path.exists(self.pids):
+				with open(self.pids) as f:
+					text = f.read().split()
+				if len(text) == 2:
+					return [int(p) for p in text]
+			time.sleep(0.05)
+		self.fail("the stand-in solver did not start")
+
+	def _run(self, timeout=60.0):
+		return _run_command(
+			self.cmd,
+			self.work,
+			os.path.join(self.work, "solver.log"),
+			timeout,
+			self.work,
+			poll=0.05,
+			grace=2.0,
+		)
+
+	def test_cancel_stops_the_running_solver_and_its_children(self):
+		def cancel_when_started():
+			self.started = self._wait_for_pids()
+			request_cancel(self.work)
+
+		thread = threading.Thread(target=cancel_when_started)
+		thread.start()
+		began = time.monotonic()
+		with self.assertRaises(Cancelled):
+			self._run()
+		thread.join()
+		self.assertLess(time.monotonic() - began, 30)
+		time.sleep(0.2)
+		for pid in self.started:
+			self.assertFalse(_alive(pid), f"process {pid} still running after cancel")
+
+	def test_timeout_stops_the_solver_group(self):
+		code, seconds = self._run(timeout=1.5)
+		self.assertEqual(code, "timeout")
+		self.assertLess(seconds, 30)
+		time.sleep(0.2)
+		for pid in self._wait_for_pids():
+			self.assertFalse(_alive(pid))
+
+	def test_cancel_before_start_runs_nothing(self):
+		request_cancel(self.work)
+		with self.assertRaises(Cancelled):
+			self._run()
+		self.assertFalse(os.path.exists(self.pids))
 
 
 if __name__ == "__main__":

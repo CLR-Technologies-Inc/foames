@@ -22,7 +22,7 @@ Endpoints (all JSON; mutating calls need `Authorization: Bearer <token>`):
     GET  /cases                       registered case names and descriptions
     POST /runs                        {"manifest": {...}, "requester": "..."} -> run record (202)
     GET  /runs/{id}                   run status, timestamps, result summary
-    POST /runs/{id}/cancel            request cancellation at the next step boundary
+    POST /runs/{id}/cancel            stop the running solver and every later step
     GET  /runs/{id}/artifacts         artifact names (logs)
     GET  /runs/{id}/artifacts/{name}  one artifact's content (confined to the run dir)
 

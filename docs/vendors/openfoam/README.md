@@ -48,7 +48,7 @@ FoaMES (Simulation Run) ──POST /runs──▶ foames-openfoam provider ─�
 ## Guardrails
 
 - Non-root worker, per-run work directories, allowlisted binaries and commands, no shell, no arbitrary paths — manifests can only pick registered cases and numeric params.
-- CPU/RAM/time budgets via `command_timeout`/`run_timeout`; cancellation at command boundaries; retries cannot duplicate jobs (idempotency key).
+- CPU/RAM/time budgets via `command_timeout`/`run_timeout`; cancellation stops the running command and every process it started (SIGTERM to its process group, SIGKILL after a grace period), and no later step starts; a timeout stops the group the same way; retries cannot duplicate jobs (idempotency key).
 - GPL: OpenFOAM binaries/source stay in the worker image; nothing is copied into the Apache-2.0 package. Review GPL obligations for your deployment.
 - Results carry provenance: solver version, config hash (manifest + solver version), per-step logs and residual summaries. No claim of physical validation from convergence alone.
 
