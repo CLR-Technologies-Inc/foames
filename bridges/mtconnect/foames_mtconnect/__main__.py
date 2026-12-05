@@ -193,7 +193,9 @@ def _deliver_outbox(args, poller, sender, sleep, log) -> None:
 	pending = poller.checkpoint.pending
 	if not pending:
 		return
-	log.warning("sending %d events from a post that was not confirmed before the bridge stopped", len(pending))
+	log.warning(
+		"sending %d events from a post that was not confirmed before the bridge stopped", len(pending)
+	)
 	failures = 0
 	while True:
 		try:
