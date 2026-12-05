@@ -89,8 +89,8 @@ def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 	return applied
 
 
-def _cancel_requested(work_dir: str, cancel_check) -> bool:
-	return os.path.exists(_cancel_flag(work_dir)) or bool(cancel_check and cancel_check())
+def _cancel_requested(work_dir: str) -> bool:
+	return os.path.exists(_cancel_flag(work_dir))
 
 
 def _group_options() -> dict:
@@ -132,7 +132,6 @@ def _run_command(
 	log_path: str,
 	timeout: float,
 	work_dir: str,
-	cancel_check=None,
 	*,
 	poll: float | None = None,
 	grace: float | None = None,
@@ -141,7 +140,7 @@ def _run_command(
 	or the timeout stops the running command and its process group. Raises Cancelled."""
 	poll = POLL_SECONDS if poll is None else poll
 	grace = STOP_GRACE_SECONDS if grace is None else grace
-	if _cancel_requested(work_dir, cancel_check):
+	if _cancel_requested(work_dir):
 		raise Cancelled()
 	start = time.monotonic()
 	with open(log_path, "w", encoding="utf-8", errors="replace") as log:  # nosemgrep
@@ -156,7 +155,7 @@ def _run_command(
 					break
 				except subprocess.TimeoutExpired:
 					pass
-				if _cancel_requested(work_dir, cancel_check):
+				if _cancel_requested(work_dir):
 					_stop(proc, grace)
 					raise Cancelled()
 				if time.monotonic() - start >= timeout:
@@ -204,7 +203,6 @@ def run_case(
 	tutorials_root: str,
 	command_timeout: float = 3600.0,
 	run_timeout: float = 14400.0,
-	cancel_check=None,
 ) -> dict:
 	"""Execute the case pipeline; returns result metadata. Raises RunnerError/Cancelled.
 
@@ -226,16 +224,14 @@ def run_case(
 	deadline = time.monotonic() + run_timeout
 	mesh_ok = None
 	for index, step in enumerate(steps):
-		if _cancel_requested(work_dir, cancel_check):
+		if _cancel_requested(work_dir):
 			raise Cancelled()
 		remaining = deadline - time.monotonic()
 		if remaining <= 0:
 			return {"status": "timed_out", "step": step, "logs": logs, "artifacts": artifacts}
 		log_name = f"{index:02d}-{step}.log"
 		log_path = os.path.join(work_dir, log_name)
-		code, seconds = _run_command(
-			[step], case_dir, log_path, min(command_timeout, remaining), work_dir, cancel_check
-		)
+		code, seconds = _run_command([step], case_dir, log_path, min(command_timeout, remaining), work_dir)
 		logs.append({"step": step, "returncode": code, "seconds": round(seconds, 3), "log": log_name})
 		artifacts.append(log_name)
 		if code == "timeout":

@@ -206,14 +206,13 @@ class CancellationTests(unittest.TestCase):
 			time.sleep(0.05)
 		self.fail("the stand-in solver did not start")
 
-	def _run(self, timeout=60.0, cancel_check=None):
+	def _run(self, timeout=60.0):
 		return _run_command(
 			self.cmd,
 			self.work,
 			os.path.join(self.work, "solver.log"),
 			timeout,
 			self.work,
-			cancel_check,
 			poll=0.05,
 			grace=2.0,
 		)
@@ -233,19 +232,6 @@ class CancellationTests(unittest.TestCase):
 		time.sleep(0.2)
 		for pid in self.started:
 			self.assertFalse(_alive(pid), f"process {pid} still running after cancel")
-
-	def test_cancel_check_callable_also_stops_it(self):
-		flag = threading.Event()
-
-		def cancel_when_started():
-			self.started = self._wait_for_pids()
-			flag.set()
-
-		thread = threading.Thread(target=cancel_when_started)
-		thread.start()
-		with self.assertRaises(Cancelled):
-			self._run(cancel_check=flag.is_set)
-		thread.join()
 
 	def test_timeout_stops_the_solver_group(self):
 		code, seconds = self._run(timeout=1.5)
