@@ -137,7 +137,7 @@ def record_ai_calls(entries) -> dict:
 		# A link saved concurrently may not be visible to this request's snapshot; check again
 		# from a fresh transaction once these calls are committed.
 		frappe.enqueue(
-			"foames.foames_unit_trace.trace.relink_sessions",
+			"foames.foames_unit_trace.trace.relink_sessions_job",
 			session_ids=sorted(sessions),
 			queue="short",
 			enqueue_after_commit=True,
@@ -191,6 +191,16 @@ def relink_sessions(session_ids: list[str]) -> None:
 		)
 		if row:
 			relink_calls(session_id, *row)
+
+
+def relink_sessions_job(session_ids: list[str]) -> None:
+	"""The queued form of relink_sessions: each session runs in its own fresh transaction, so the
+	locking read has no earlier snapshot behind it (MariaDB 11.8 snapshot isolation refuses a
+	locking read of a row changed after the snapshot)."""
+	for session_id in session_ids:
+		frappe.db.commit()  # nosemgrep
+		relink_sessions([session_id])
+	frappe.db.commit()  # nosemgrep
 
 
 # Unit visits -------------------------------------------------------------------------------------
