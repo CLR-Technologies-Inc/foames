@@ -103,6 +103,12 @@ def fake_asyncua():
 
 
 class TestOPCUASecurity(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.cert = None
+		self.key = None
+		self.server = None
+
 	def setUp(self):
 		super().setUp()
 		self.cert = attach("gw-cert.der", private=False)

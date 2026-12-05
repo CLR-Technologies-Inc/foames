@@ -344,6 +344,10 @@ class SiteStandIn:
 
 
 class TestBridge(unittest.TestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.site = None
+
 	def setUp(self):
 		self.site = SiteStandIn({"foames_list_machines": [{"name": "M-01", "status": "Running"}]})
 		self.addCleanup(self.site.close)
@@ -417,6 +421,10 @@ except ImportError:  # the SDK is only a test aid; the bridge itself needs nothi
 @unittest.skipIf(ClientSession is None, "the mcp SDK is not installed")
 class TestWithTheOfficialClient(unittest.TestCase):
 	"""The real bridge process, driven by the official MCP client SDK over stdio."""
+
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.site = None
 
 	def setUp(self):
 		self.site = SiteStandIn({"foames_get_floor_snapshot": {"machines": [{"name": "M-01"}]}})

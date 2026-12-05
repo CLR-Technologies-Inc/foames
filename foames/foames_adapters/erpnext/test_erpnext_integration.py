@@ -311,6 +311,10 @@ class TestFloor(ERPNextTestCase):
 class TestJobCardRollUp(ERPNextTestCase):
 	"""A machine assigned to a Job Card: its counts and running time end up on the card."""
 
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.machine = None
+
 	def setUp(self):
 		super().setUp()
 		from foames.foames_mes.doctype.oee_period.test_oee_period import make_machine
@@ -413,6 +417,12 @@ class TestJobCardRollUp(ERPNextTestCase):
 class TestFollowJobCards(ERPNextTestCase):
 	"""A Job Card started and completed in ERPNext sets and ends the current job of the machines at
 	its workstation."""
+
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.restore = None
+		self.machine = None
+		self.busy = None
 
 	def setUp(self):
 		super().setUp()
@@ -540,6 +550,10 @@ class TestFollowJobCards(ERPNextTestCase):
 class TestWorkstationStatus(ERPNextTestCase):
 	"""A machine's state shows on its ERPNext Workstation, through the outbox, latest state only."""
 
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.machine = None
+
 	def setUp(self):
 		super().setUp()
 		from foames.foames_mes.doctype.oee_period.test_oee_period import make_machine
@@ -609,6 +623,11 @@ class TestWorkstationStatus(ERPNextTestCase):
 
 class TestDowntimeEntries(ERPNextTestCase):
 	"""A closed Downtime Record becomes an ERPNext Downtime Entry, and follows the record's reason."""
+
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.machine = None
+		self.reason = None
 
 	def setUp(self):
 		super().setUp()
@@ -686,6 +705,13 @@ class TestDowntimeEntries(ERPNextTestCase):
 class TestAssetRepairs(ERPNextTestCase):
 	"""A Maintenance Work Order that starts becomes an ERPNext Asset Repair on the machine's Asset,
 	and the repair follows the work order to completion or cancellation."""
+
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.restore = None
+		self.asset = None
+		self.machine = None
+		self.plan = None
 
 	def setUp(self):
 		super().setUp()

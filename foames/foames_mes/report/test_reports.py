@@ -130,6 +130,14 @@ class TestDashboardRecords(IntegrationTestCase):
 
 
 class TestReports(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.day = None
+		self.line = None
+		self.machine = None
+		self.other = None
+		self.filters = None
+
 	def setUp(self):
 		super().setUp()
 		self.day = add_days(getdate(now_datetime()), -3)
@@ -343,6 +351,10 @@ class TestReports(IntegrationTestCase):
 
 class TestRoleAccess(IntegrationTestCase):
 	"""Each role sees its own workspace and can run the reports on it."""
+
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.users = None
 
 	def setUp(self):
 		super().setUp()

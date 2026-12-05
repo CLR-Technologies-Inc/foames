@@ -561,6 +561,11 @@ class TestDesigns(unittest.TestCase):
 
 
 class TestModels(unittest.TestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.points = None
+		self.y = None
+
 	def setUp(self):
 		design = doe.build_design("Central Composite (Face-Centred)", 2, center_points=3, randomise=False)
 		self.points = [r["coded"] for r in design["runs"]]

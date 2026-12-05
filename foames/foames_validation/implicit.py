@@ -337,6 +337,182 @@ def _points(series: dict) -> list[dict]:
 	return [p for p in series.get("points") or [] if isinstance(p, dict)]
 
 
+def _part(label, outcome, summary, **evidence):
+	return {"part": label, "outcome": outcome, "summary": summary, **evidence}
+
+
+def _in_check_unit(value, difference, expected_unit, data_unit):
+	"""`value` in the check's unit; a difference scales without the temperature offset. None when
+	the units do not convert (the unit part has already failed)."""
+	if value is None or not expected_unit or not data_unit:
+		return value
+	try:
+		if difference:
+			return value * (
+				convert(1.0, data_unit, expected_unit) - convert(0.0, data_unit, expected_unit)
+			)
+		return convert(value, data_unit, expected_unit)
+	except ValueError:
+		return None
+
+
+def _metrology_unit_part(expected_unit, data_unit) -> list:
+	if not expected_unit or not data_unit:
+		return [_part("unit", INDETERMINATE, "Unit not declared", expected=expected_unit, data=data_unit)]
+	try:
+		convert(1.0, data_unit, expected_unit)
+	except ValueError as error:
+		return [_part("unit", FAIL, f"Wrong unit: {error}", expected=expected_unit, data=data_unit)]
+	return [
+		_part(
+			"unit",
+			PASS,
+			f"{data_unit} is compatible with {expected_unit}",
+			expected=expected_unit,
+			data=data_unit,
+		)
+	]
+
+
+def _metrology_calibration_parts(check, series, as_of) -> list:
+	instrument = check.get("instrument") or series.get("instrument") or {}
+	due, calibrated = _time(instrument.get("calibration_due")), _time(instrument.get("calibrated_on"))
+	if not instrument.get("id") or due is None:
+		parts = [_part("calibration", INDETERMINATE, "No instrument or calibration due date on record")]
+	elif due < as_of:
+		parts = [
+			_part(
+				"calibration",
+				FAIL,
+				f"Calibration of {instrument['id']} lapsed on {due:%Y-%m-%d}",
+				instrument=instrument.get("id"),
+			)
+		]
+	elif calibrated is not None and calibrated > as_of:
+		parts = [
+			_part(
+				"calibration",
+				INDETERMINATE,
+				"Calibration date is after the evaluation time",
+				instrument=instrument.get("id"),
+			)
+		]
+	else:
+		parts = [
+			_part(
+				"calibration",
+				PASS,
+				f"{instrument['id']} calibrated until {due:%Y-%m-%d}",
+				instrument=instrument.get("id"),
+			)
+		]
+	if check.get("require_traceability", True):
+		if instrument.get("traceability"):
+			parts.append(_part("traceability", PASS, "Calibration traceable", reference=instrument["traceability"]))
+		else:
+			parts.append(_part("traceability", INDETERMINATE, "No calibration certificate or traceability reference"))
+	return parts
+
+
+def _metrology_time_parts(check, points, times, as_of) -> list:
+	if not points:
+		return [_part("time", INDETERMINATE, "No readings")]
+	if any(t is None for t in times):
+		return [
+			_part(
+				"time",
+				INDETERMINATE,
+				f"{sum(t is None for t in times)} readings have no or an unreadable time stamp",
+			)
+		]
+	if any(t > as_of for t in times):
+		return [_part("time", INDETERMINATE, "Readings stamped after the evaluation time")]
+	if any(b < a for a, b in pairwise(times)):
+		return [_part("time", FAIL, "Readings are out of time order")]
+	parts = []
+	max_interval = _num(check.get("max_interval_seconds"))
+	gaps = [(b - a).total_seconds() for a, b in pairwise(times)]
+	worst_gap = max(gaps) if gaps else 0.0
+	if max_interval is not None and worst_gap > max_interval:
+		parts.append(
+			_part(
+				"time",
+				FAIL,
+				f"Sampling gap of {worst_gap:g} s exceeds {max_interval:g} s",
+				worst_gap=worst_gap,
+			)
+		)
+	else:
+		parts.append(_part("time", PASS, f"{len(points)} readings in order", worst_gap=worst_gap))
+	max_age = _num(check.get("max_age_seconds"))
+	if max_age is not None:
+		age = (as_of - times[-1]).total_seconds()
+		if age > max_age:
+			parts.append(_part("freshness", FAIL, f"Latest reading is {age:g} s old (limit {max_age:g} s)", age=age))
+		else:
+			parts.append(_part("freshness", PASS, f"Latest reading is {age:g} s old", age=age))
+	return parts
+
+
+def _metrology_uncertainty_part(check, series, expected_unit, data_unit) -> list:
+	tolerance = _num(check.get("tolerance"))
+	if check.get("uncertainty") is not None:
+		uncertainty = _num(check.get("uncertainty"))
+	else:
+		uncertainty = _in_check_unit(
+			_num(series.get("uncertainty")), True, expected_unit, data_unit
+		)
+	if tolerance is None:
+		return []
+	if uncertainty is None or uncertainty <= 0:
+		return [_part("uncertainty", INDETERMINATE, "No expanded measurement uncertainty on record")]
+	minimum = _num(check.get("min_tur")) or DEFAULT_MIN_TUR
+	tur = tolerance / uncertainty
+	return [
+		_part(
+			"uncertainty",
+			PASS if tur >= minimum else FAIL,
+			f"Test uncertainty ratio {tur:.2f} (needs {minimum:g})",
+			tur=tur,
+		)
+	]
+
+
+def _metrology_bias_part(check, points, expected_unit, data_unit) -> list:
+	reference, bias_limit = _num(check.get("reference_value")), _num(check.get("bias_limit"))
+	if reference is None or bias_limit is None:
+		return []
+	values = [
+		v
+		for v in (_in_check_unit(_num(p.get("v")), False, expected_unit, data_unit) for p in points)
+		if v is not None
+	]
+	if len(values) < 2:
+		return [_part("bias", INDETERMINATE, "Too few readings of the reference to judge bias")]
+	bias = statistics.fmean(values) - reference
+	return [
+		_part(
+			"bias",
+			PASS if abs(bias) <= bias_limit else FAIL,
+			f"Bias {bias:.4g} (limit ±{bias_limit:g})",
+			bias=bias,
+		)
+	]
+
+
+def _metrology_grr_part(check) -> list:
+	if "grr_percent" not in check:
+		return []
+	grr = _num(check.get("grr_percent"))
+	if grr is None:
+		return [_part("grr", INDETERMINATE, "No gauge R&R study result")]
+	if grr < GRR_ACCEPT:
+		return [_part("grr", PASS, f"%GRR {grr:g} (acceptable below {GRR_ACCEPT:g})", grr=grr)]
+	if grr <= GRR_REJECT:
+		return [_part("grr", MANUAL, f"%GRR {grr:g}: marginal, a person decides", grr=grr)]
+	return [_part("grr", FAIL, f"%GRR {grr:g} (unacceptable above {GRR_REJECT:g})", grr=grr)]
+
+
 def evaluate_metrology(check: dict, dataset: dict | None, as_of: datetime) -> dict:
 	"""Whether a measurement can be trusted: unit, calibration and traceability, time stamps and
 	sampling interval, uncertainty against tolerance, bias against a reference, and %GRR from an MSA
@@ -344,159 +520,26 @@ def evaluate_metrology(check: dict, dataset: dict | None, as_of: datetime) -> di
 	key, blocking = check["key"], check["blocking"]
 	name = check["measurement"]
 	series = _series(dataset, name)
-	parts: list[dict] = []
-
-	def part(label, outcome, summary, **evidence):
-		parts.append({"part": label, "outcome": outcome, "summary": summary, **evidence})
-
 	if series is None:
 		return _result(key, "metrology", INDETERMINATE, f"No data for {name}", blocking, parts=[])
 
 	# Unit
 	expected_unit, data_unit = normalise_unit(check.get("unit")), normalise_unit(series.get("unit"))
-	if not expected_unit or not data_unit:
-		part("unit", INDETERMINATE, "Unit not declared", expected=expected_unit, data=data_unit)
-	else:
-		try:
-			convert(1.0, data_unit, expected_unit)
-			part(
-				"unit",
-				PASS,
-				f"{data_unit} is compatible with {expected_unit}",
-				expected=expected_unit,
-				data=data_unit,
-			)
-		except ValueError as error:
-			part("unit", FAIL, f"Wrong unit: {error}", expected=expected_unit, data=data_unit)
+	parts = _metrology_unit_part(expected_unit, data_unit)
 
 	# Calibration and traceability
-	instrument = check.get("instrument") or series.get("instrument") or {}
-	due, calibrated = _time(instrument.get("calibration_due")), _time(instrument.get("calibrated_on"))
-	if not instrument.get("id") or due is None:
-		part("calibration", INDETERMINATE, "No instrument or calibration due date on record")
-	elif due < as_of:
-		part(
-			"calibration",
-			FAIL,
-			f"Calibration of {instrument['id']} lapsed on {due:%Y-%m-%d}",
-			instrument=instrument.get("id"),
-		)
-	elif calibrated is not None and calibrated > as_of:
-		part(
-			"calibration",
-			INDETERMINATE,
-			"Calibration date is after the evaluation time",
-			instrument=instrument.get("id"),
-		)
-	else:
-		part(
-			"calibration",
-			PASS,
-			f"{instrument['id']} calibrated until {due:%Y-%m-%d}",
-			instrument=instrument.get("id"),
-		)
-	if check.get("require_traceability", True):
-		if instrument.get("traceability"):
-			part("traceability", PASS, "Calibration traceable", reference=instrument["traceability"])
-		else:
-			part("traceability", INDETERMINATE, "No calibration certificate or traceability reference")
+	parts += _metrology_calibration_parts(check, series, as_of)
 
 	# Time stamps and sampling interval
 	points = _points(series)
 	times = [_time(p.get("t")) for p in points]
-	if not points:
-		part("time", INDETERMINATE, "No readings")
-	elif any(t is None for t in times):
-		part(
-			"time",
-			INDETERMINATE,
-			f"{sum(t is None for t in times)} readings have no or an unreadable time stamp",
-		)
-	elif any(t > as_of for t in times):
-		part("time", INDETERMINATE, "Readings stamped after the evaluation time")
-	elif any(b < a for a, b in pairwise(times)):
-		part("time", FAIL, "Readings are out of time order")
-	else:
-		max_interval = _num(check.get("max_interval_seconds"))
-		gaps = [(b - a).total_seconds() for a, b in pairwise(times)]
-		worst_gap = max(gaps) if gaps else 0.0
-		if max_interval is not None and worst_gap > max_interval:
-			part(
-				"time",
-				FAIL,
-				f"Sampling gap of {worst_gap:g} s exceeds {max_interval:g} s",
-				worst_gap=worst_gap,
-			)
-		else:
-			part("time", PASS, f"{len(points)} readings in order", worst_gap=worst_gap)
-		max_age = _num(check.get("max_age_seconds"))
-		if max_age is not None:
-			age = (as_of - times[-1]).total_seconds()
-			if age > max_age:
-				part("freshness", FAIL, f"Latest reading is {age:g} s old (limit {max_age:g} s)", age=age)
-			else:
-				part("freshness", PASS, f"Latest reading is {age:g} s old", age=age)
+	parts += _metrology_time_parts(check, points, times, as_of)
 
-	# Data-side numbers are compared with check-side numbers in the check's unit. A difference
-	# (an uncertainty) scales without the temperature offset; a reading converts in full.
-	def in_check_unit(value, difference=False):
-		if value is None or not expected_unit or not data_unit:
-			return value
-		try:
-			if difference:
-				return value * (
-					convert(1.0, data_unit, expected_unit) - convert(0.0, data_unit, expected_unit)
-				)
-			return convert(value, data_unit, expected_unit)
-		except ValueError:
-			return None  # the unit part has already failed
-
-	# Uncertainty against tolerance (test uncertainty ratio)
-	tolerance = _num(check.get("tolerance"))
-	if check.get("uncertainty") is not None:
-		uncertainty = _num(check.get("uncertainty"))
-	else:
-		uncertainty = in_check_unit(_num(series.get("uncertainty")), difference=True)
-	if tolerance is not None:
-		if uncertainty is None or uncertainty <= 0:
-			part("uncertainty", INDETERMINATE, "No expanded measurement uncertainty on record")
-		else:
-			tur = tolerance / uncertainty
-			minimum = _num(check.get("min_tur")) or DEFAULT_MIN_TUR
-			part(
-				"uncertainty",
-				PASS if tur >= minimum else FAIL,
-				f"Test uncertainty ratio {tur:.2f} (needs {minimum:g})",
-				tur=tur,
-			)
-
-	# Bias against a reference standard
-	reference, bias_limit = _num(check.get("reference_value")), _num(check.get("bias_limit"))
-	if reference is not None and bias_limit is not None:
-		values = [in_check_unit(_num(p.get("v"))) for p in points]
-		values = [v for v in values if v is not None]
-		if len(values) < 2:
-			part("bias", INDETERMINATE, "Too few readings of the reference to judge bias")
-		else:
-			bias = statistics.fmean(values) - reference
-			part(
-				"bias",
-				PASS if abs(bias) <= bias_limit else FAIL,
-				f"Bias {bias:.4g} (limit ±{bias_limit:g})",
-				bias=bias,
-			)
-
-	# Gauge repeatability and reproducibility from an MSA study
-	if "grr_percent" in check:
-		grr = _num(check.get("grr_percent"))
-		if grr is None:
-			part("grr", INDETERMINATE, "No gauge R&R study result")
-		elif grr < GRR_ACCEPT:
-			part("grr", PASS, f"%GRR {grr:g} (acceptable below {GRR_ACCEPT:g})", grr=grr)
-		elif grr <= GRR_REJECT:
-			part("grr", MANUAL, f"%GRR {grr:g}: marginal, a person decides", grr=grr)
-		else:
-			part("grr", FAIL, f"%GRR {grr:g} (unacceptable above {GRR_REJECT:g})", grr=grr)
+	# Uncertainty against tolerance (test uncertainty ratio); bias against a reference standard;
+	# gauge repeatability and reproducibility from an MSA study.
+	parts += _metrology_uncertainty_part(check, series, expected_unit, data_unit)
+	parts += _metrology_bias_part(check, points, expected_unit, data_unit)
+	parts += _metrology_grr_part(check)
 
 	outcome = worst(p["outcome"] for p in parts)
 	failing = [p["summary"] for p in parts if p["outcome"] != PASS]

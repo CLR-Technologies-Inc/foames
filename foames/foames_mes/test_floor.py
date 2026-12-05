@@ -51,6 +51,11 @@ def extra_rule(snapshot):
 
 
 class TestDowntimeByReason(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.since = None
+		self.until = None
+
 	def setUp(self):
 		super().setUp()
 		make_machine("T-FL-DT")
@@ -133,6 +138,10 @@ class TestCountsSince(IntegrationTestCase):
 
 
 class TestFloorSnapshot(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.now = None
+
 	def setUp(self):
 		super().setUp()
 		EXTENDED.clear()

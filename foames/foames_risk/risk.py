@@ -381,51 +381,61 @@ def findings(risk: dict, today: date) -> list[dict]:
 			"look for elimination, substitution or an engineering control",
 			{"strongest_control": strongest_control(controls)},
 		)
-	for c in controls:
-		if c.get("status") != "In Place":
-			continue
-		label = c.get("control") or c.get("control_level") or "control"
-		cid = c.get("name") or label
-		nxt = c.get("next_verification_on")
-		if nxt and nxt < today:
+	def control_findings():
+		for c in controls:
+			if c.get("status") != "In Place":
+				continue
+			label = c.get("control") or c.get("control_level") or "control"
+			cid = c.get("name") or label
+			nxt = c.get("next_verification_on")
+			if nxt and nxt < today:
+				add(
+					"verify",
+					"Warning" if high else "Info",
+					f"control '{label}' ({c.get('control_level')}) was due for verification on {nxt.isoformat()}",
+					{"control": label, "next_verification_on": nxt.isoformat()},
+					cid,
+				)
+			if c.get("verification_result") == "Fail" or c.get("effectiveness") == "Ineffective":
+				add(
+					"ineffective",
+					"Critical" if high else "Warning",
+					f"control '{label}' failed verification or was found ineffective; reassess the residual risk",
+					{
+						"control": label,
+						"verification_result": c.get("verification_result"),
+						"effectiveness": c.get("effectiveness"),
+					},
+					cid,
+				)
+
+	def evidence_findings():
+		for issue in risk.get("evidence_issues") or []:
 			add(
-				"verify",
-				"Warning" if high else "Info",
-				f"control '{label}' ({c.get('control_level')}) was due for verification on {nxt.isoformat()}",
-				{"control": label, "next_verification_on": nxt.isoformat()},
-				cid,
-			)
-		if c.get("verification_result") == "Fail" or c.get("effectiveness") == "Ineffective":
-			add(
-				"ineffective",
-				"Critical" if high else "Warning",
-				f"control '{label}' failed verification or was found ineffective; reassess the residual risk",
-				{
-					"control": label,
-					"verification_result": c.get("verification_result"),
-					"effectiveness": c.get("effectiveness"),
-				},
-				cid,
-			)
-	for issue in risk.get("evidence_issues") or []:
-		add(
-			"evidence",
-			"Warning",
-			f"control '{issue['control']}' rests on {issue['doctype']} {issue['name']}, which {issue['problem']}",
-			issue,
-			f"{issue['doctype']}:{issue['name']}",
-		)
-	for ind in risk.get("indicators") or []:
-		if ind.get("breached"):
-			label = ind.get("indicator") or "indicator"
-			add(
-				"indicator",
+				"evidence",
 				"Warning",
-				f"key risk indicator '{label}' is at {ind.get('current_value')} against a threshold of "
-				f"{ind.get('threshold')}",
-				{k: ind.get(k) for k in ("indicator", "current_value", "threshold", "as_of")},
-				ind.get("name") or label,
+				f"control '{issue['control']}' rests on {issue['doctype']} {issue['name']}, which {issue['problem']}",
+				issue,
+				f"{issue['doctype']}:{issue['name']}",
 			)
+
+	def indicator_findings():
+		for ind in risk.get("indicators") or []:
+			if ind.get("breached"):
+				label = ind.get("indicator") or "indicator"
+				add(
+					"indicator",
+					"Warning",
+					f"key risk indicator '{label}' is at {ind.get('current_value')} against a threshold of "
+					f"{ind.get('threshold')}",
+					{k: ind.get(k) for k in ("indicator", "current_value", "threshold", "as_of")},
+					ind.get("name") or label,
+				)
+
+	control_findings()
+	evidence_findings()
+	indicator_findings()
+
 	target_date = risk.get("target_date")
 	if (
 		target_date

@@ -63,6 +63,10 @@ def make_user(email, roles):
 
 
 class TestMCPEndpoint(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.machine = None
+
 	def setUp(self):
 		super().setUp()
 		self.machine = "T-MCP-" + frappe.generate_hash(length=6).upper()

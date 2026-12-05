@@ -266,6 +266,10 @@ def make_board(quorum=3):
 
 
 class TestPhaseReview(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.board = None
+
 	def setUp(self):
 		super().setUp()
 		make_user(ENGINEER, "FoaMES Engineer")

@@ -60,6 +60,11 @@ def suggestion(machine, title):
 
 
 class TestRecordScope(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.hidden_a = None
+		self.hidden_b = None
+
 	def setUp(self):
 		super().setUp()
 		for machine in (AREA_A, AREA_B):
