@@ -51,7 +51,18 @@ def execute(filters=None):
 		{"label": _("Tokens"), "value": sum(r["total_tokens"] for r in data), "datatype": "Int"},
 		{"label": _("Cost (USD)"), "value": round(sum(r["cost"] for r in data), 4), "datatype": "Float"},
 	]
-	return columns(bool(filters.include_measurements)), data, None, None, summary
+	message = _measurement_notice(data) if filters.include_measurements else None
+	return columns(bool(filters.include_measurements)), data, message, None, summary
+
+
+def _measurement_notice(data):
+	"""A line above the report when some units' measurement counts are partial or not looked up."""
+	partial = sum(1 for r in data if r.get("measurements") == _("Partial"))
+	skipped = max(0, len(data) - MAX_UNITS_MEASURED)
+	if not (partial or skipped):
+		return None
+	notice = _("Measurement counts are partial for {0} units and not looked up for {1} units.")
+	return notice.format(partial, skipped) + " " + _("Narrow the period or unit type for complete counts.")
 
 
 def _add_calls(rows, since, until, unit_type):
