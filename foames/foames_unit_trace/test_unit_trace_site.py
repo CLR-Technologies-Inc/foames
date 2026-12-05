@@ -134,6 +134,23 @@ class TestUnitTraceSite(IntegrationTestCase):
 		trace.record_ai_calls([entry("c8", session_id="conv-1")])
 		self.assertEqual(self.call("c8").unit_resolution, "Session")
 
+	def test_link_saved_during_intake_is_reconciled_after_commit(self):
+		# The link's own backfill ran before these calls existed, as when two requests overlap.
+		trace.record_ai_calls(
+			[entry("c11", session_id="conv-2"), entry("c12", session_id="conv-2", foames_unit="serial:SN-Y")]
+		)
+		link = frappe.get_doc(
+			{"doctype": "AI Session Link", "session_id": "conv-2", "unit_type": "Lot", "unit_id": "L-2"}
+		)
+		link.run_method("validate")
+		link.db_insert()  # skips on_update, so no backfill
+		self.assertNotEqual(self.call("c11").unit_resolution, "Session")
+		trace.relink_sessions(["conv-2"])
+		self.assertEqual(
+			(self.call("c11").unit_key, self.call("c11").unit_resolution), ("lot:L-2", "Session")
+		)
+		self.assertEqual(self.call("c12").unit_resolution, "Explicit")
+
 	def test_open_visit_twice_is_refused(self):
 		self.visit("SN-3")
 		with self.assertRaises(frappe.ValidationError):

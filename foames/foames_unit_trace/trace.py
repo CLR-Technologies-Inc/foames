@@ -120,6 +120,7 @@ def record_ai_calls(entries) -> dict:
 
 	conf, tz = settings(), site_timezone()
 	accepted, duplicates, rejected = [], [], []
+	sessions: set[str] = set()
 	for entry in entries:
 		try:
 			fields = units.ai_call_from_gateway(entry, store_text=bool(conf.store_message_text), tz=tz)
@@ -130,6 +131,17 @@ def record_ai_calls(entries) -> dict:
 			duplicates.append(fields["call_id"])
 			continue
 		accepted.append(_insert_call(fields, conf))
+		if fields.get("session_id"):
+			sessions.add(fields["session_id"])
+	if sessions:
+		# A link saved concurrently may not be visible to this request's snapshot; check again
+		# from a fresh transaction once these calls are committed.
+		frappe.enqueue(
+			"foames.foames_unit_trace.trace.relink_sessions",
+			session_ids=sorted(sessions),
+			queue="short",
+			enqueue_after_commit=True,
+		)
 	return {"accepted": accepted, "duplicates": duplicates, "rejected": rejected}
 
 
@@ -158,19 +170,22 @@ def _insert_call(fields: dict, conf) -> str:
 	except (frappe.DuplicateEntryError, frappe.UniqueValidationError):
 		# Another worker recorded the same call between the check and the insert.
 		return frappe.db.get_value("AI Call Record", {"call_id": fields["call_id"]})
-	if resolution not in ("Explicit", "Session") and fields.get("session_id"):
-		# A session link saved while this call was being resolved reaches it here.
-		linked = session_unit(fields["session_id"])
-		if linked:
-			doc.db_set(
-				{
-					"unit_type": linked[0],
-					"unit_id": linked[1],
-					"unit_key": units.unit_key(*linked),
-					"unit_resolution": "Session",
-				}
-			)
 	return doc.name
+
+
+def relink_sessions(session_ids: list[str]) -> None:
+	"""Tie calls to a session link saved while they were being recorded.
+
+	Runs as a job after the intake commits, so it reads links committed by any request, including
+	one whose backfill ran before these calls existed."""
+	from foames.foames_unit_trace.doctype.ai_session_link.ai_session_link import relink_calls
+
+	for session_id in session_ids:
+		row = frappe.db.get_value(
+			"AI Session Link", {"session_id": session_id}, ["unit_type", "unit_id", "unit_key"]
+		)
+		if row:
+			relink_calls(session_id, *row)
 
 
 # Unit visits -------------------------------------------------------------------------------------

@@ -31,12 +31,17 @@ class AISessionLink(Document):
 
 	def on_update(self):
 		"""Tie the session's calls recorded so far to the unit."""
-		call = frappe.qb.DocType("AI Call Record")
-		(
-			frappe.qb.update(call)
-			.set(call.unit_type, self.unit_type)
-			.set(call.unit_id, self.unit_id)
-			.set(call.unit_key, self.unit_key)
-			.set(call.unit_resolution, "Session")
-			.where((call.session_id == self.session_id) & call.unit_resolution.isin(RELINKABLE))
-		).run()
+		relink_calls(self.session_id, self.unit_type, self.unit_id, self.unit_key)
+
+
+def relink_calls(session_id: str, unit_type: str, unit_id: str, unit_key: str) -> None:
+	"""Move a session's calls to its linked unit, leaving calls that named their own unit alone."""
+	call = frappe.qb.DocType("AI Call Record")
+	(
+		frappe.qb.update(call)
+		.set(call.unit_type, unit_type)
+		.set(call.unit_id, unit_id)
+		.set(call.unit_key, unit_key)
+		.set(call.unit_resolution, "Session")
+		.where((call.session_id == session_id) & call.unit_resolution.isin(RELINKABLE))
+	).run()
