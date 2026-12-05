@@ -174,6 +174,8 @@ class TestUnitTraceSite(IntegrationTestCase):
 		report = run_report(
 			"Unit Trace", {"from_date": "2026-12-01", "to_date": "2026-12-04", "include_measurements": 1}
 		)
-		row = next(r for r in report["result"] if isinstance(r, dict) and r.get("unit_key") == "serial:SN-6")
-		self.assertEqual((row["ai_calls"], row["total_tokens"]), (1, 120))
+		rows = [r for r in report["result"] if isinstance(r, dict) and r.get("unit_key") == "serial:SN-6"]
+		self.assertEqual(len(rows), 1)
+		self.assertEqual((rows[0]["ai_calls"], rows[0]["total_tokens"]), (1, 120))
+		self.assertEqual(rows[0]["measurements"], "Complete")
 		self.assertEqual([t.name for t in mcp_tools()], ["foames_get_unit_trace"])

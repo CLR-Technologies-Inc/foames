@@ -85,6 +85,8 @@ class TestUnitKeys(unittest.TestCase):
 			unit_key("Serial", "a\nb")
 		with self.assertRaises(UnitError):
 			normalise_type("Widget")
+		with self.assertRaises(UnitError):
+			unit_from_mapping({"foames_unit": 42})
 
 	def test_unit_from_mapping_forms(self):
 		self.assertEqual(unit_from_mapping({"foames_unit": "batch:B-17"}), ("Batch", "B-17"))
@@ -159,11 +161,17 @@ class TestResolution(unittest.TestCase):
 		self.assertEqual(to_datetime("2026-12-04T03:00:00-05:00"), T0)
 		self.assertIsNone(to_datetime("not a time"))
 		self.assertIsNone(to_datetime(float("nan")))
+		self.assertIsNone(to_datetime(1e100))  # out of range: no time, not an error
 		from zoneinfo import ZoneInfo
 
 		eastern = ZoneInfo("America/New_York")
 		self.assertEqual(to_datetime("2026-12-04T13:00:00Z", eastern), T0)
 		self.assertEqual(to_datetime(T0.replace(tzinfo=None), eastern), T0)  # naive: already local
+		pacific = ZoneInfo("America/Los_Angeles")
+		call = ai_call_from_gateway(
+			gateway_entry(startTime="2020-11-01T08:59:59Z", endTime="2020-11-01T09:00:01Z"), tz=pacific
+		)
+		self.assertEqual(call["latency_ms"], 2000.0)  # across the clocks going back
 
 
 class TestGatewayPayload(unittest.TestCase):

@@ -117,7 +117,7 @@ def record_ai_calls(entries) -> dict:
 	for entry in entries:
 		try:
 			fields = units.ai_call_from_gateway(entry, store_text=bool(conf.store_message_text), tz=tz)
-		except (ValueError, units.UnitError) as e:
+		except (ValueError, OverflowError, units.UnitError) as e:
 			rejected.append({"id": entry.get("id") if isinstance(entry, dict) else None, "reason": str(e)})
 			continue
 		if frappe.db.exists("AI Call Record", {"call_id": fields["call_id"]}):
@@ -152,6 +152,18 @@ def _insert_call(fields: dict, conf) -> str:
 	except (frappe.DuplicateEntryError, frappe.UniqueValidationError):
 		# Another worker recorded the same call between the check and the insert.
 		return frappe.db.get_value("AI Call Record", {"call_id": fields["call_id"]})
+	if resolution not in ("Explicit", "Session") and fields.get("session_id"):
+		# A session link saved while this call was being resolved reaches it here.
+		linked = session_unit(fields["session_id"])
+		if linked:
+			doc.db_set(
+				{
+					"unit_type": linked[0],
+					"unit_id": linked[1],
+					"unit_key": units.unit_key(*linked),
+					"unit_resolution": "Session",
+				}
+			)
 	return doc.name
 
 
@@ -220,6 +232,7 @@ def unit_readings(key: str, visits: list[dict], limit: int) -> list[dict]:
 		)
 	}
 	for visit in visits:
+		# A reading that names another unit is that unit's, even on a shared machine.
 		filters = [
 			["Machine Event", "event_type", "=", "Measurement"],
 			["Machine Event", "machine", "=", visit.machine],
@@ -227,10 +240,14 @@ def unit_readings(key: str, visits: list[dict], limit: int) -> list[dict]:
 		]
 		if visit.ended_on:
 			filters.append(["Machine Event", "timestamp", "<", visit.ended_on])
-		for r in frappe.get_list("Machine Event", filters=filters, fields=fields, limit_page_length=limit):
-			# A reading that names another unit is that unit's, even on a shared machine.
-			if not r.unit_key or r.unit_key == key:
-				rows.setdefault(r.name, r)
+		owned_by = [
+			["Machine Event", "unit_key", "is", "not set"],
+			["Machine Event", "unit_key", "=", key],
+		]
+		for r in frappe.get_list(
+			"Machine Event", filters=filters, or_filters=owned_by, fields=fields, limit_page_length=limit
+		):
+			rows.setdefault(r.name, r)
 	return sorted(rows.values(), key=lambda r: (get_datetime(r.timestamp), r.name))[:limit]
 
 
@@ -289,5 +306,5 @@ def unit_trace(unit_type, unit_id, limit: int = 200) -> dict:
 		"visits": visits,
 		"ai_calls": calls,
 		"ledger": ledger,
-		"truncated": len(calls) >= limit or len(readings) >= limit,
+		"truncated": len(visits) >= limit or len(calls) >= limit or len(readings) >= limit,
 	}

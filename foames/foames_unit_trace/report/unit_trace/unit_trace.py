@@ -17,7 +17,8 @@
 
 """Unit Trace: AI use and metrology per produced unit. One row per unit with AI calls or machine
 visits in the period: calls, tokens, cost, failed calls, machines visited and, when asked, the unit's
-readings with how many fell outside the machine's control limits or the spec."""
+readings with how many fell outside the machine's control limits or the spec. Calls and visits
+are counted within the period; readings cover each unit's whole history."""
 
 import frappe
 from frappe import _
@@ -25,7 +26,7 @@ from frappe.utils import add_days, get_datetime, getdate, nowdate
 
 from foames.foames_unit_trace import trace
 
-MAX_UNITS_WITH_MEASUREMENTS = 200
+MAX_UNITS_MEASURED = 200
 
 
 def execute(filters=None):
@@ -34,10 +35,29 @@ def execute(filters=None):
 	from_date = getdate(filters.from_date or add_days(to_date, -7))
 	since, until = get_datetime(from_date), get_datetime(add_days(to_date, 1))
 	rows: dict[str, dict] = {}
+	_add_calls(rows, since, until, filters.unit_type)
+	_add_visits(rows, since, until, filters.unit_type)
 
+	data = sorted(rows.values(), key=lambda r: (-(r["cost"] or 0), r["unit_key"]))
+	if filters.include_measurements:
+		_add_measurements(data)
+	for row in data:
+		row["models"] = ", ".join(sorted(m for m in row["models"] if m))
+		row["machines"] = ", ".join(sorted(row["machines"]))
+		row["cost"] = round(row["cost"], 6)
+	summary = [
+		{"label": _("Units"), "value": len(data), "datatype": "Int"},
+		{"label": _("AI Calls"), "value": sum(r["ai_calls"] for r in data), "datatype": "Int"},
+		{"label": _("Tokens"), "value": sum(r["total_tokens"] for r in data), "datatype": "Int"},
+		{"label": _("Cost (USD)"), "value": round(sum(r["cost"] for r in data), 4), "datatype": "Float"},
+	]
+	return columns(bool(filters.include_measurements)), data, None, None, summary
+
+
+def _add_calls(rows, since, until, unit_type):
 	call_filters = [["started_on", ">=", since], ["started_on", "<", until], ["unit_key", "is", "set"]]
-	if filters.unit_type:
-		call_filters.append(["unit_type", "=", filters.unit_type])
+	if unit_type:
+		call_filters.append(["unit_type", "=", unit_type])
 	for call in frappe.get_list(
 		"AI Call Record",
 		filters=call_filters,
@@ -52,9 +72,11 @@ def execute(filters=None):
 		row["models"].add(call.model or "")
 		row["last_activity"] = max(row["last_activity"] or call.started_on, call.started_on)
 
+
+def _add_visits(rows, since, until, unit_type):
 	visit_filters = [["started_on", "<", until]]
-	if filters.unit_type:
-		visit_filters.append(["unit_type", "=", filters.unit_type])
+	if unit_type:
+		visit_filters.append(["unit_type", "=", unit_type])
 	for visit in frappe.get_list(
 		"Unit Visit",
 		filters=visit_filters,
@@ -66,27 +88,22 @@ def execute(filters=None):
 		row["machines"].add(visit.machine)
 		row["last_activity"] = max(row["last_activity"] or visit.started_on, visit.started_on)
 
-	data = sorted(rows.values(), key=lambda r: (-(r["cost"] or 0), r["unit_key"]))
-	measured = 0
-	for row in data:
-		if filters.include_measurements and measured < MAX_UNITS_WITH_MEASUREMENTS:
-			ledger = trace.unit_trace(row["unit_type"], row["unit_id"])["ledger"]
-			row.update(
-				readings=ledger["readings"],
-				out_of_control=ledger["out_of_control"],
-				out_of_spec=ledger["out_of_spec"],
-			)
-			measured += 1
-		row["models"] = ", ".join(sorted(m for m in row["models"] if m))
-		row["machines"] = ", ".join(sorted(row["machines"]))
-		row["cost"] = round(row["cost"], 6)
-	summary = [
-		{"label": _("Units"), "value": len(data), "datatype": "Int"},
-		{"label": _("AI Calls"), "value": sum(r["ai_calls"] for r in data), "datatype": "Int"},
-		{"label": _("Tokens"), "value": sum(r["total_tokens"] for r in data), "datatype": "Int"},
-		{"label": _("Cost (USD)"), "value": round(sum(r["cost"] for r in data), 4), "datatype": "Float"},
-	]
-	return columns(bool(filters.include_measurements)), data, None, None, summary
+
+def _add_measurements(data):
+	"""Readings over each unit's whole history, for the first MAX_UNITS_MEASURED units by cost.
+	The Measurements column says when a unit's counts are partial or were not looked up."""
+	for index, row in enumerate(data):
+		if index >= MAX_UNITS_MEASURED:
+			row["measurements"] = _("Not looked up (first {0} units only)").format(MAX_UNITS_MEASURED)
+			continue
+		result = trace.unit_trace(row["unit_type"], row["unit_id"])
+		ledger = result["ledger"]
+		row.update(
+			readings=ledger["readings"],
+			out_of_control=ledger["out_of_control"],
+			out_of_spec=ledger["out_of_spec"],
+			measurements=_("Partial") if result["truncated"] else _("Complete"),
+		)
 
 
 def _row(rows, rec):
@@ -124,5 +141,6 @@ def columns(with_measurements: bool):
 			{"fieldname": "readings", "label": _("Readings"), "fieldtype": "Int", "width": 90},
 			{"fieldname": "out_of_control", "label": _("Out of Control"), "fieldtype": "Int", "width": 110},
 			{"fieldname": "out_of_spec", "label": _("Out of Spec"), "fieldtype": "Int", "width": 100},
+			{"fieldname": "measurements", "label": _("Measurements"), "fieldtype": "Data", "width": 200},
 		]
 	return cols

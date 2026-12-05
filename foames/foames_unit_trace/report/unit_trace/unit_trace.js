@@ -14,7 +14,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-
 frappe.query_reports["Unit Trace"] = {
 	filters: [
 		{

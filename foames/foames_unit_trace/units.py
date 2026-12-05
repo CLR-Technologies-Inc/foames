@@ -126,6 +126,8 @@ def unit_from_mapping(mapping) -> tuple[str, str] | None:
 		)
 	if isinstance(value, str):
 		return parse_unit_key(value)
+	if value is not None:
+		raise UnitError(f"foames_unit must be text or an object, not {type(value).__name__}")
 	unit_type, unit_id = _first(mapping, TYPE_KEYS), _first(mapping, ID_KEYS)
 	if unit_type or unit_id:
 		return normalise_type(unit_type), normalise_id(unit_id)
@@ -155,7 +157,10 @@ def to_datetime(value, tz=None) -> datetime | None:
 	elif isinstance(value, (int, float)):
 		if not math.isfinite(value):
 			return None
-		dt = datetime.fromtimestamp(float(value), tz=timezone.utc)
+		try:
+			dt = datetime.fromtimestamp(float(value), tz=timezone.utc)
+		except (OverflowError, OSError, ValueError):
+			return None  # outside the range a datetime can hold
 	else:
 		text = str(value).strip()
 		try:
@@ -254,9 +259,11 @@ def ai_call_from_gateway(payload: dict, store_text: bool = False, tz=None) -> di
 	explicit = unit_from_mapping(context)
 
 	started, ended = to_datetime(payload.get("startTime"), tz), to_datetime(payload.get("endTime"), tz)
+	# Elapsed time from UTC values, so a daylight-saving change in `tz` cannot skew it.
+	started_utc, ended_utc = to_datetime(payload.get("startTime")), to_datetime(payload.get("endTime"))
 	latency = None
-	if started and ended:
-		latency = round((ended - started).total_seconds() * 1000, 1)
+	if started_utc and ended_utc:
+		latency = round((ended_utc - started_utc).total_seconds() * 1000, 1)
 	elif _number(payload.get("response_time")) is not None:
 		latency = round(_number(payload.get("response_time")) * 1000, 1)
 	hidden = payload.get("hidden_params") if isinstance(payload.get("hidden_params"), dict) else {}

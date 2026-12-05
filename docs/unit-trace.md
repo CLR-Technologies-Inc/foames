@@ -105,7 +105,10 @@ read-only tool `foames_get_unit_trace`.
 
 **Unit Trace** (script report): one row per unit with AI calls or machine visits in the period,
 with calls, failed calls, tokens, cost, models and machines. **Include Measurements** adds each
-unit's readings and how many were out of control or out of spec, for up to 200 units.
+unit's readings and how many were out of control or out of spec, for the 200 units with the
+highest AI cost. Calls and visits are counted within the selected period; readings cover each
+unit's whole history. The **Measurements** column marks each unit's counts as Complete, Partial
+(the unit has more readings than one trace returns) or Not looked up (beyond the first 200 units).
 
 ## Permissions
 
