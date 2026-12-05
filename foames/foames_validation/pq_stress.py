@@ -50,6 +50,7 @@ import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from typing import Any
 
 from foames.foames_mes.signing import SIGNATURE_HEADER, TIMESTAMP_HEADER, sign
 from foames.foames_validation import implicit, pq_load
@@ -135,7 +136,8 @@ class Client:
 
 class Recorder:
 	def __init__(self, t0: float):
-		self.t0, self.samples, self.lock = t0, [], threading.Lock()
+		self.t0, self.lock = t0, threading.Lock()
+		self.samples: list[dict] = []
 
 	def add(self, **sample):
 		sample.setdefault("t", time.monotonic() - self.t0)
@@ -317,7 +319,7 @@ def main(argv=None) -> int:
 	samples = list(rec.samples)
 	wins = pq_load.windows(samples, prof["duration"], prof["window"])
 	dataset = pq_load.dataset(run_tag, started, prof, wins)
-	result = {
+	result: dict[str, Any] = {
 		"run_tag": run_tag,
 		"site": base,
 		"started": started.isoformat(),
