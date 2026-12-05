@@ -108,7 +108,7 @@
           <div id="filling-product-controls" class="filling-product-controls" role="group" aria-label="Filling product"></div><p id="filling-description"></p>
           <div id="filling-route-controls" class="filling-route-controls" role="group" aria-label="Filling route preview"></div>
           <p id="filling-status" class="filling-status" role="status"></p>
-          <div class="filling-layout"><figure><div id="filling-drawing"></div><figcaption id="filling-caption"></figcaption></figure><div class="filling-route-detail"><h4 id="filling-route-title"></h4><p id="filling-route-summary"></p><div id="filling-actions" class="sample-actions"></div></div></div>
+          <div class="filling-layout"><figure><div id="filling-drawing"></div><figcaption id="filling-caption"></figcaption></figure><div class="filling-route-detail"><h4 id="filling-route-title">Filling route</h4><p id="filling-route-summary"></p><div id="filling-actions" class="sample-actions"></div></div></div>
           <ol id="filling-steps" class="filling-steps" aria-label="Filling workflow steps"></ol>
           <div id="filling-step-detail" class="filling-step-detail" role="region" aria-label="Selected filling step"></div>
           <details class="filling-changeover"><summary>Before a manual changeover</summary><ul id="filling-changeover-checks"></ul></details>
@@ -119,8 +119,11 @@
       </section>
 
       <section class="operations-band" aria-labelledby="operations-heading"><div class="wrap">
-        <div class="section-heading"><div><p class="eyebrow">02 / THE OPERATION</p><h2 id="operations-heading">Understand the loss.<br>Keep the evidence.</h2></div><p>Packaging overall equipment effectiveness (OEE),<br>computed with FoaMES. Unknown time remains loss.</p></div>
-        <div class="operations-grid"><div class="oee-card"><div class="oee-top"><span>PACKAGING OEE</span><strong id="oee-value"></strong></div><div class="oee-factors" id="oee-factors"></div><div class="ledger-chart" id="ledger-chart" role="img"></div><div id="ledger-legend" class="ledger-legend"></div><p id="oee-counts" class="small-copy"></p><div id="oee-notes" class="small-copy"></div></div><div class="suggestion-card"><p class="eyebrow">A PERSON MAKES THE DECISION</p><div id="suggestions"></div></div></div>
+        <div class="section-heading">
+          <h2 id="operations-heading">Packaging line results</h2>
+          <p>Availability is the percentage of scheduled production time the line spent running.<sup><a id="availability-reference" href="#availability-note" aria-label="Footnote 1 on packaging availability">1</a></sup> Performance compares filling speed with the target. Quality is the percentage of bags that passed inspection.</p>
+        </div>
+        <div class="operations-grid"><div class="oee-card"><div class="oee-top"><span>Overall equipment effectiveness (OEE)</span><strong id="oee-value"></strong></div><div class="oee-factors" id="oee-factors"></div><div class="ledger-chart" id="ledger-chart" role="img"></div><div id="ledger-legend" class="ledger-legend"></div><p id="oee-counts" class="small-copy"></p></div><div class="suggestion-card"><p class="eyebrow">Suggested actions</p><div id="suggestions"></div></div></div>
       </div></section>
 
       <section class="wrap trace-section" id="traceability" aria-labelledby="trace-heading">
@@ -134,7 +137,15 @@
 
       <section class="evidence-band" id="evidence" aria-labelledby="evidence-heading"><div class="wrap"><div class="section-heading"><div><p class="eyebrow">04 / THE EVIDENCE</p><h2 id="evidence-heading">Sources, with their limits.</h2></div><p>Videos, extension guidance and research<br>support the process. Papers can build on it.</p></div><div class="evidence-filter"><p>Showing evidence for <strong id="evidence-stage"></strong></p><label class="checkbox-label"><input type="checkbox" id="all-sources"> Show all sources</label></div><div id="source-list" class="source-grid"></div><div class="research-note"><span aria-hidden="true">＋</span><p><strong>A place for the next paper.</strong> Each stage has an evidence slot. New papers can add a supported claim, a method or a limitation without turning a producer’s claim into a measured result. The independent paper for the Kona Joe trellis system is still pending.</p></div></div></section>
 
-      <section class="wrap data-section" aria-labelledby="data-heading"><div><p class="eyebrow">OPEN THE RECORD</p><h2 id="data-heading">Take the example with you.</h2><p>Inspect the current scenario’s records or its object-centric event log.</p><p id="engine-details" class="small-copy"></p></div><div class="download-actions"><button class="button secondary" id="download-json">Download scenario JSON ↓</button><a class="button secondary" id="download-ocel" download>Download OCEL event log ↓</a></div></section>
+      <section class="wrap data-section" aria-labelledby="data-heading">
+        <div><p class="eyebrow">OPEN THE RECORD</p><h2 id="data-heading">Take the example with you.</h2><p>Inspect the current scenario’s records or its object-centric event log.</p><p id="engine-details" class="small-copy"></p>
+          <section class="takeaways" aria-labelledby="takeaways-heading">
+            <h3 id="takeaways-heading">Takeaways</h3>
+            <p id="availability-note" tabindex="-1"><a href="#availability-reference" aria-label="Return to the packaging availability explanation">1.</a> In “Missing machine signal,” the line was scheduled for 90 minutes, including a 5-minute planned stop. It ran for 60 of the 85 production minutes, giving 70.6% availability. The 10 minutes marked Unknown count toward those 85 minutes.</p>
+            <div id="oee-notes"></div>
+          </section>
+        </div><div class="download-actions"><button class="button secondary" id="download-json">Download scenario JSON ↓</button><a class="button secondary" id="download-ocel" download>Download OCEL event log ↓</a></div>
+      </section>
     </div>
   </main>
   <dialog id="sample-dialog" class="sample-dialog" aria-labelledby="sample-title" aria-describedby="sample-disclaimer"><div class="dialog-shell"><div class="dialog-heading"><div><p class="eyebrow" id="sample-kind">ILLUSTRATIVE SAMPLE</p><h2 id="sample-title" tabindex="-1">Sample record</h2></div><button type="button" id="sample-close" class="dialog-close" aria-label="Close sample">×</button></div><p id="sample-disclaimer" class="dialog-disclaimer">A fictional educational sample. No equipment is controlled and no site record is changed.</p><div id="sample-content"></div></div></dialog>
