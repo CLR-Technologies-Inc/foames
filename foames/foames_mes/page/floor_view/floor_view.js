@@ -445,6 +445,14 @@ function start_work_instruction_dialog(view) { // skipcq: JS-0067 -- Frappe clie
 	load_instructions();
 }
 
+function sign_off_note(step) {
+	if (!step.sign_off_role) return "";
+	const esc = frappe.utils.escape_html;
+	return step.signed_off_by
+		? ` · ${__("signed off by {0}", [esc(step.signed_off_by)])}`
+		: ` · ${__("needs sign-off by {0}", [esc(step.sign_off_role)])}`;
+}
+
 function step_mark(step, current) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	if (step.result === "Fail") return "✗";
 	if (step.result === "Skipped") return "–";
@@ -494,11 +502,7 @@ class WorkInstructionRunner {
 		const list = run.steps
 			.map((s) => {
 				const mark = step_mark(s, run.current_step);
-				const signed = s.sign_off_role
-					? s.signed_off_by
-						? ` · ${__("signed off by {0}", [esc(s.signed_off_by)])}`
-						: ` · ${__("needs sign-off by {0}", [esc(s.sign_off_role)])}`
-					: "";
+				const signed = sign_off_note(s);
 				return `<div style="padding:2px 0"><b>${mark}</b> ${s.step_no}. ${esc(s.title)}${
 					s.value_text
 						? ` · <b>${esc(s.value_text)}</b>${s.unit ? ` ${esc(s.unit)}` : ""}`

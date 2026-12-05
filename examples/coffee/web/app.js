@@ -61,7 +61,7 @@
 		return node;
 	}
 	function format(value, unit = "") {
-		if (value === null || value === undefined || value === "") return "Not recorded";
+		if (value == null || value === "") return "Not recorded";
 		return `${typeof value === "number" ? number.format(value) : value}${
 			unit ? ` ${unit}` : ""
 		}`;
@@ -879,14 +879,16 @@
 		button.addEventListener("click", action);
 		return button;
 	}
+	function isRepositoryPath(path) {
+		return (
+			typeof path === "string" &&
+			path &&
+			!path.split("/").some((part) => ["", ".", ".."].includes(part))
+		);
+	}
 	function repositoryLink(label, path) {
 		const wrapper = element("span", null, "definition-source");
-		if (
-			typeof path !== "string" ||
-			!path ||
-			path.split("/").some((part) => ["", ".", ".."].includes(part))
-		)
-			return wrapper;
+		if (!isRepositoryPath(path)) return wrapper;
 		const revision = /^[a-f0-9]{40}$/i.test(state.data.engine?.revision)
 			? state.data.engine.revision
 			: "main";
@@ -2067,7 +2069,7 @@
 			const record = records.get(id);
 			if (!record) return;
 			chain.push(record);
-			for (const parent of record.parent_ids || []) visit(parent);
+			(record.parent_ids || []).forEach(visit);
 		}
 		visit(state.trace);
 		let selectedTitle = $("trace-selected-title");
