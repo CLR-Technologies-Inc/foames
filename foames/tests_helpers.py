@@ -50,7 +50,10 @@ def make_user(email, *roles):
 		)
 	for role in roles:
 		user.append("roles", {"role": role})
-	user.save(ignore_permissions=True) if not user.is_new() else user.insert(ignore_permissions=True)
+	if user.is_new():
+		user.insert(ignore_permissions=True)
+	else:
+		user.save(ignore_permissions=True)
 	return user
 
 

@@ -40,7 +40,7 @@ class TopologyAsset(Document):
 	def validate_parent(self):
 		if not self.parent_asset:
 			return
-		if self.parent_asset == self.name or self.parent_asset == self.asset_id:
+		if self.parent_asset in (self.name, self.asset_id):
 			frappe.throw(_("An asset cannot be part of itself"))
 		seen = {self.asset_id}
 		current = self.parent_asset

@@ -465,7 +465,7 @@ def record_acknowledgement(doc, user: str, method: str, recorded_by=None, note=N
 	existing = frappe.db.get_value(ACK_DOCTYPE, {"sop": doc.name, "user": user}, "name")
 	if existing:
 		ack = frappe.get_doc(ACK_DOCTYPE, existing)
-		if method != "Read and Understood" and ack.method != method:
+		if method not in ("Read and Understood", ack.method):
 			ack.update({"method": method, "recorded_by": recorded_by, "note": note})
 			ack.save(ignore_permissions=True)
 	else:

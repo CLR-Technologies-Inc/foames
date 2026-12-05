@@ -71,7 +71,7 @@ class TagMapping:
 	def from_dict(cls, raw: dict) -> TagMapping:
 		if not isinstance(raw, dict):
 			raise MappingError(f"a tag map entry must be an object, not {raw!r}")
-		unknown = set(raw) - {f for f in cls.__dataclass_fields__}
+		unknown = set(raw) - set(cls.__dataclass_fields__)
 		if unknown:
 			raise MappingError(f"tag map entry {raw.get('tag')!r}: unknown keys {', '.join(sorted(unknown))}")
 		entry = dict(raw)

@@ -103,7 +103,7 @@ class ProviderClient:
 			raise
 		except Exception as e:
 			raise ProviderError(str(e), retryable=True) from e
-		if status == 401 or status == 403:
+		if status in (401, 403):
 			raise ProviderError("provider rejected the token", status=status)
 		if status == 404:
 			raise ProviderError("provider has no such resource", status=status)
