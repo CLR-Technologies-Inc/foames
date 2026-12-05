@@ -99,7 +99,8 @@ class Bridge:
 		with urllib.request.urlopen(request, timeout=self.timeout, context=self.context) as response:  # skipcq: BAN-B310 -- the endpoint is operator configuration
 			return response.status, response.read()
 
-	def _failure(self, request_id, code: int, message: str) -> str | None:
+	@staticmethod
+	def _failure(request_id, code: int, message: str) -> str | None:
 		print(message, file=sys.stderr, flush=True)
 		if request_id is None:
 			return None

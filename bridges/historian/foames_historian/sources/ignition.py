@@ -142,7 +142,8 @@ class IgnitionSQLSource(_DBSource):
 					out.append(self._sample(tag, row, datatypes.get(row[0])))
 		return out
 
-	def _sample(self, tag, row, datatype):
+	@staticmethod
+	def _sample(tag, row, datatype):
 		index = DATATYPE_COLUMNS.get(datatype)
 		raw = row[index] if index is not None else next((v for v in row[1:5] if v is not None), None)
 		if datatype == 3 and raw is not None:

@@ -118,7 +118,8 @@ class UnshareSandbox(NoSandbox):
 		if any(exe.is_relative_to(p) for p in self.hide):
 			self.python = shutil.which("python3", path="/usr/local/bin:/usr/bin:/bin") or "python3"
 
-	def _base(self) -> list[str]:
+	@staticmethod
+	def _base() -> list[str]:
 		# --kill-child: when the harness kills unshare on a timeout, the agent and everything it
 		# started go with it.
 		return [
