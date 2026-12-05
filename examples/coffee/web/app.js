@@ -2357,5 +2357,5 @@
 		(opener?.isConnected ? opener : $("stage-title")).focus({ preventScroll: true });
 	});
 	window.addEventListener("pagehide", stopEspressoReplay);
-	load();
+	void load(); // skipcq: JS-0098 -- fire-and-forget; load() handles its own errors
 })();
