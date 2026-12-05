@@ -56,9 +56,9 @@ def _cancel_flag(work_dir: str) -> str:
 def request_cancel(work_dir: str) -> None:
 	"""Ask a running job to stop at the next command boundary."""
 	os.makedirs(work_dir, exist_ok=True)
-	with open(
+	with open(  # nosemgrep  # skipcq: PTC-W6004 -- work_dir is derived from the validated run id
 		_cancel_flag(work_dir), "w"
-	) as f:  # nosemgrep  # skipcq: PTC-W6004 -- work_dir is derived from the validated run id
+	) as f:
 		f.write("cancel")
 
 
@@ -94,9 +94,9 @@ def _run_command(cmd: list, cwd: str, log_path: str, timeout: float, work_dir: s
 	_check_cancel(work_dir)
 	cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
 	start = time.monotonic()
-	with open(
+	with open(  # nosemgrep  # NOSONAR  # skipcq: PTC-W6004 -- log_path is derived inside the per-run work dir
 		log_path, "w", encoding="utf-8", errors="replace"
-	) as log:  # nosemgrep  # skipcq: PTC-W6004 -- log_path is derived inside the per-run work dir
+	) as log:
 		try:
 			proc = subprocess.run(
 				cmd,

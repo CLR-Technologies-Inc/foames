@@ -179,7 +179,8 @@ def run(agent: Agent, task, workspace: Path, run_dir: Path, sandbox=None) -> Run
 		"reasoning_effort": agent.reasoning_effort,
 	}
 	command = [_expand(a, values) for a in agent.command]
-	if command:
+	# Resolve on the host only: a container sees its own filesystem, not the host's PATH lookup.
+	if command and box.name != "docker":
 		command[0] = shutil.which(command[0]) or command[0]
 	env = {**os.environ, **{k: _expand(str(v), values) for k, v in agent.env.items()}}
 	runtime: dict = {

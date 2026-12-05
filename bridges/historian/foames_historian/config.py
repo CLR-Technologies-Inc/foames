@@ -64,9 +64,9 @@ def load(path: str, *, env=None, opener=None, driver_loader=None):
 	"""(source, tag map) from the file at `path`."""
 	try:
 		# The path is one the operator named on the command line of a local tool, not request input.
-		with open(
+		with open(  # nosemgrep  # skipcq: PTC-W6004 -- the path is one the operator named on the command line
 			path, encoding="utf-8"
-		) as f:  # nosemgrep  # skipcq: PTC-W6004 -- the path is one the operator named on the command line
+		) as f:
 			raw = json.load(f)
 	except (OSError, ValueError) as e:
 		raise HistorianError(f"cannot read the configuration {path}: {e}") from e

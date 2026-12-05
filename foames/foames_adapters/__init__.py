@@ -34,8 +34,8 @@ __all__ = [
 	"ERPAdapter",
 	"ResolvedReference",
 	"UnsupportedReferenceType",
-	"get_adapters",
 	"get_adapter",
+	"get_adapters",
 	"get_available_erp_systems",
 ]
 

@@ -123,7 +123,7 @@ def merge(intervals) -> list[tuple[datetime, datetime]]:
 			out[-1][1] = max(out[-1][1], b)
 		else:
 			out.append([a, b])
-	return list(map(tuple, out))
+	return [tuple(row) for row in out]
 
 
 def subtract(windows, blocks) -> list[tuple[datetime, datetime]]:

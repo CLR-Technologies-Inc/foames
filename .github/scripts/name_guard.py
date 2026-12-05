@@ -297,7 +297,9 @@ _GIT = shutil.which("git") or "git"
 
 
 def git(*args: str) -> str:
-	return subprocess.run([_GIT, *args], capture_output=True, text=True, check=True).stdout
+	return subprocess.run(  # NOSONAR -- args are fixed subcommands built inside this script
+		[_GIT, *args], capture_output=True, text=True, check=True
+	).stdout
 
 
 def tracked_files() -> list[str]:

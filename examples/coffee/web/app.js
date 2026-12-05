@@ -2356,6 +2356,6 @@
 		state.dialogOpener = null;
 		(opener?.isConnected ? opener : $("stage-title")).focus({ preventScroll: true });
 	});
-	window.addEventListener("pagehide", () => state.espressoCleanup?.());
+	window.addEventListener("pagehide", stopEspressoReplay);
 	load();
 })();
