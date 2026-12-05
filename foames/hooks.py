@@ -154,6 +154,8 @@ foames_mcp_tools = [
 	"foames.foames_adapters.tulip.reads.mcp_tools",
 	# Building management: facility assets, building alarms, point history, utility consumption.
 	"foames.foames_bms.api.mcp_tools",
+	# Unit trace: a produced unit's machine visits, AI calls (tokens, cost, traces) and measurements.
+	"foames.foames_unit_trace.api.mcp_tools",
 ]
 
 # Permissions

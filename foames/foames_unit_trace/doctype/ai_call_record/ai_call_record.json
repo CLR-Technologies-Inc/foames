@@ -1,0 +1,359 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-04 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "call_id",
+  "status",
+  "started_on",
+  "ended_on",
+  "latency_ms",
+  "cb_head",
+  "model",
+  "model_group",
+  "provider",
+  "call_type",
+  "cache_hit",
+  "sb_unit",
+  "unit_type",
+  "unit_id",
+  "cb_unit",
+  "unit_key",
+  "unit_resolution",
+  "machine",
+  "sb_usage",
+  "prompt_tokens",
+  "completion_tokens",
+  "total_tokens",
+  "cb_usage",
+  "cost",
+  "sb_trace",
+  "trace_id",
+  "trace_url",
+  "session_id",
+  "workflow_run_id",
+  "cb_trace",
+  "purpose",
+  "key_alias",
+  "team",
+  "end_user",
+  "tags",
+  "sb_error",
+  "error",
+  "sb_text",
+  "prompt_text",
+  "response_text"
+ ],
+ "fields": [
+  {
+   "fieldname": "call_id",
+   "fieldtype": "Data",
+   "label": "Call ID",
+   "reqd": 1,
+   "unique": 1,
+   "length": 140,
+   "description": "The gateway's request id; a repeated id is not recorded twice"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Succeeded\nFailed",
+   "default": "Succeeded",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "started_on",
+   "fieldtype": "Datetime",
+   "label": "Started On",
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "ended_on",
+   "fieldtype": "Datetime",
+   "label": "Ended On"
+  },
+  {
+   "fieldname": "latency_ms",
+   "fieldtype": "Float",
+   "label": "Latency (ms)"
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "model",
+   "fieldtype": "Data",
+   "label": "Model",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "model_group",
+   "fieldtype": "Data",
+   "label": "Model Group"
+  },
+  {
+   "fieldname": "provider",
+   "fieldtype": "Data",
+   "label": "Provider"
+  },
+  {
+   "fieldname": "call_type",
+   "fieldtype": "Data",
+   "label": "Call Type"
+  },
+  {
+   "fieldname": "cache_hit",
+   "fieldtype": "Check",
+   "label": "Cache Hit"
+  },
+  {
+   "fieldname": "sb_unit",
+   "fieldtype": "Section Break",
+   "label": "Unit"
+  },
+  {
+   "fieldname": "unit_type",
+   "fieldtype": "Select",
+   "label": "Unit Type",
+   "options": "\nSerial\nBatch\nLot\nContainer\nWork Order",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "unit_id",
+   "fieldtype": "Data",
+   "label": "Unit ID",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "length": 140
+  },
+  {
+   "fieldname": "cb_unit",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "unit_key",
+   "fieldtype": "Data",
+   "label": "Unit Key",
+   "read_only": 1,
+   "search_index": 1,
+   "length": 160
+  },
+  {
+   "fieldname": "unit_resolution",
+   "fieldtype": "Select",
+   "label": "Unit Resolution",
+   "options": "Explicit\nSession\nMachine Visit\nAmbiguous\nUnresolved",
+   "default": "Unresolved",
+   "in_standard_filter": 1,
+   "description": "How the unit was found: named in the request, by a linked session, or by the unit on the machine"
+  },
+  {
+   "fieldname": "machine",
+   "fieldtype": "Link",
+   "label": "Machine",
+   "options": "Machine",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sb_usage",
+   "fieldtype": "Section Break",
+   "label": "Usage"
+  },
+  {
+   "fieldname": "prompt_tokens",
+   "fieldtype": "Int",
+   "label": "Prompt Tokens"
+  },
+  {
+   "fieldname": "completion_tokens",
+   "fieldtype": "Int",
+   "label": "Completion Tokens"
+  },
+  {
+   "fieldname": "total_tokens",
+   "fieldtype": "Int",
+   "label": "Total Tokens",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb_usage",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cost",
+   "fieldtype": "Float",
+   "label": "Cost (USD)",
+   "precision": "6",
+   "in_list_view": 1,
+   "description": "As priced by the gateway"
+  },
+  {
+   "fieldname": "sb_trace",
+   "fieldtype": "Section Break",
+   "label": "Trace"
+  },
+  {
+   "fieldname": "trace_id",
+   "fieldtype": "Data",
+   "label": "Trace ID",
+   "search_index": 1
+  },
+  {
+   "fieldname": "trace_url",
+   "fieldtype": "Data",
+   "label": "Trace",
+   "options": "URL",
+   "read_only": 1
+  },
+  {
+   "fieldname": "session_id",
+   "fieldtype": "Data",
+   "label": "Session ID",
+   "search_index": 1,
+   "description": "A chat conversation or agent session; link it to a unit with AI Session Link"
+  },
+  {
+   "fieldname": "workflow_run_id",
+   "fieldtype": "Data",
+   "label": "Workflow Run"
+  },
+  {
+   "fieldname": "cb_trace",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "purpose",
+   "fieldtype": "Data",
+   "label": "Purpose"
+  },
+  {
+   "fieldname": "key_alias",
+   "fieldtype": "Data",
+   "label": "Gateway Key"
+  },
+  {
+   "fieldname": "team",
+   "fieldtype": "Data",
+   "label": "Team"
+  },
+  {
+   "fieldname": "end_user",
+   "fieldtype": "Data",
+   "label": "End User"
+  },
+  {
+   "fieldname": "tags",
+   "fieldtype": "Small Text",
+   "label": "Tags"
+  },
+  {
+   "fieldname": "sb_error",
+   "fieldtype": "Section Break",
+   "label": "Error",
+   "collapsible": 1,
+   "depends_on": "eval:doc.error"
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Error"
+  },
+  {
+   "fieldname": "sb_text",
+   "fieldtype": "Section Break",
+   "label": "Prompt and Response",
+   "collapsible": 1,
+   "depends_on": "eval:doc.prompt_text || doc.response_text"
+  },
+  {
+   "fieldname": "prompt_text",
+   "fieldtype": "Long Text",
+   "label": "Prompt",
+   "read_only": 1
+  },
+  {
+   "fieldname": "response_text",
+   "fieldtype": "Long Text",
+   "label": "Response",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Unit Trace",
+ "name": "AI Call Record",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "autoname": "hash",
+ "naming_rule": "Random",
+ "in_create": 1,
+ "title_field": "model",
+ "search_fields": "unit_key,model,session_id",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "FoaMES Integration",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "description": "One AI model call made through the gateway, with its tokens, cost, timing and the unit it concerns"
+}
