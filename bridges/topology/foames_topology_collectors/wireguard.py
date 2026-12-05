@@ -26,6 +26,7 @@ import base64
 import hashlib
 import ipaddress
 import json
+import shutil
 import subprocess
 from datetime import datetime, timezone
 
@@ -113,7 +114,9 @@ def clean_status(status: dict) -> dict:
 
 def _show(*args: str) -> str:
 	try:
-		result = subprocess.run(["wg", "show", *args], check=True, capture_output=True, text=True, timeout=10)
+		result = subprocess.run(
+			[shutil.which("wg") or "wg", "show", *args], check=True, capture_output=True, text=True, timeout=10
+		)
 	except (OSError, subprocess.SubprocessError):
 		raise StatusError(
 			"Cannot read WireGuard status; check wg installation and read permissions"

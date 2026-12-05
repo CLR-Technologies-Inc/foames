@@ -23,6 +23,7 @@ setup first takes that change back out of the workspace with `upstream-retry-aft
 against. The patch lives with the task, outside the workspace the agent sees."""
 
 import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -44,20 +45,22 @@ def remove_upstream_retry_after(workspace: Path):
 	env.pop("GIT_DIR", None)
 	env.pop("GIT_WORK_TREE", None)
 	result = subprocess.run(
-		["git", "apply", "-R", "--whitespace=nowarn", str(UPSTREAM)],
+		[shutil.which("git") or "git", "apply", "-R", "--whitespace=nowarn", str(UPSTREAM)],
 		cwd=workspace,
 		env=env,
 		capture_output=True,
 		text=True,
 	)
-	assert result.returncode == 0, (
-		f"upstream Retry-After change no longer reverses cleanly; update the task setup: {result.stderr}"
-	)
+	if result.returncode != 0:
+		raise AssertionError(
+			f"upstream Retry-After change no longer reverses cleanly; update the task setup: {result.stderr}"
+		)
 
 
 def setup(workspace: Path):
 	remove_upstream_retry_after(workspace)
 	path = workspace / "foames" / "foames_adapters" / "s4hana" / "outbox.py"
 	text = path.read_text(encoding="utf-8")
-	assert ORIGINAL in text, "outbox.py changed upstream; update the task setup"
+	if ORIGINAL not in text:
+		raise AssertionError("outbox.py changed upstream; update the task setup")
 	path.write_text(text.replace(ORIGINAL, DEFECT), encoding="utf-8")

@@ -89,7 +89,7 @@ class IgnitionSQLSource(_DBSource):
 		provider, path = split_tag(tag)
 
 		def build(p):
-			sql = (
+			sql = (  # skipcq: BAN-B608 -- identifiers are config constants; every value is a bound parameter
 				"SELECT te.id, te.datatype, sc.drvid FROM sqlth_te te "
 				"JOIN sqlth_scinfo sc ON te.scid = sc.id "
 				"JOIN sqlth_drv d ON sc.drvid = d.id "
@@ -107,7 +107,7 @@ class IgnitionSQLSource(_DBSource):
 
 	def partitions(self, driver_id, start_ms, end_ms):
 		def build(p):
-			return (
+			return (  # skipcq: BAN-B608 -- identifiers are config constants; every value is a bound parameter
 				f"SELECT pname FROM sqlth_partitions WHERE drvid = {p(driver_id)} "
 				f"AND start_time < {p(end_ms)} AND end_time > {p(start_ms)} ORDER BY start_time"
 			)
@@ -132,7 +132,7 @@ class IgnitionSQLSource(_DBSource):
 
 				def build(p, table=table, tag_ids=tag_ids):
 					marks = ", ".join(p(t) for t in tag_ids)
-					return (
+					return (  # skipcq: BAN-B608 -- identifiers are config constants; every value is a bound parameter
 						"SELECT tagid, intvalue, floatvalue, stringvalue, datevalue, dataintegrity, t_stamp "
 						f"FROM {table} WHERE tagid IN ({marks}) "
 						f"AND t_stamp >= {p(start_ms)} AND t_stamp < {p(end_ms)} ORDER BY t_stamp"

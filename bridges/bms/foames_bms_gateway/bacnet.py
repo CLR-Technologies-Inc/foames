@@ -29,6 +29,7 @@ number and its MAC address (DNET/DADR).
 
 from __future__ import annotations
 
+import ipaddress
 import itertools
 import socket
 import struct
@@ -313,6 +314,16 @@ def _read_property_ack(data: bytes, at: int):
 # Transport
 
 
+def _any_interface(ip: str) -> bool:
+	"""True for an empty address or an unspecified one (0.0.0.0, ::)."""
+	if not ip:
+		return True
+	try:
+		return ipaddress.ip_address(ip).is_unspecified
+	except ValueError:
+		return False
+
+
 class Client:
 	"""Reads properties from BACnet/IP devices over UDP. `transport` is a socket-like object with
 	sendto, recvfrom and settimeout (a real UDP socket by default); tests pass a stand-in.
@@ -328,7 +339,7 @@ class Client:
 			transport = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 			if local_address:
 				ip, port = local_address
-				if not ip or ip == "0.0.0.0":
+				if _any_interface(ip):
 					raise BACnetError("local_address must name one interface, not all of them")
 				transport.bind((ip, int(port)))
 		self.transport = transport

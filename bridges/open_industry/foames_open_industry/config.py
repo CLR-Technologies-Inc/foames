@@ -229,7 +229,7 @@ def from_dict(raw: dict) -> Config:
 def load(path: str) -> Config:
 	try:
 		# The configuration file the operator named on the command line.
-		with open(path, encoding="utf-8") as f:  # nosemgrep  # NOSONAR
+		with open(path, encoding="utf-8") as f:  # nosemgrep  # NOSONAR  # skipcq: PTC-W6004 -- the operator names the config file
 			raw = json.load(f)
 	except (OSError, ValueError) as e:
 		raise MappingError(f"cannot read {path}: {e}") from e

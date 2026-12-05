@@ -121,7 +121,7 @@ def from_dict(data: dict, *, checkpoint: str | None = None, opener=None) -> Poll
 
 
 def load(path: str, *, checkpoint: str | None = None, opener=None) -> Poller:
-	with open(path, encoding="utf-8") as f:  # nosemgrep  # NOSONAR
+	with open(path, encoding="utf-8") as f:  # nosemgrep  # NOSONAR  # skipcq: PTC-W6004 -- the operator names the config file
 		try:
 			data = json.load(f)
 		except ValueError as e:

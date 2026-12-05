@@ -54,7 +54,7 @@ class ProviderError(Exception):
 def urllib_transport(method: str, url: str, headers: dict, body: bytes | None, timeout: float):
 	req = urllib.request.Request(url, data=body, headers=headers, method=method)
 	try:
-		with urllib.request.urlopen(req, timeout=timeout) as resp:
+		with urllib.request.urlopen(req, timeout=timeout) as resp:  # skipcq: BAN-B310 -- the provider URL is operator configuration, not request input
 			raw = resp.read()
 			return resp.status, dict(resp.headers), _parse(resp.headers.get("Content-Type", ""), raw)
 	except urllib.error.HTTPError as e:

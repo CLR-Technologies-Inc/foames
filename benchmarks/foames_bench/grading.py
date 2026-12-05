@@ -30,6 +30,8 @@ from pathlib import Path
 from foames_bench.paths import STUBS_DIR
 from foames_bench.sandbox import NoSandbox
 
+_GIT = shutil.which("git") or "git"
+
 RUNNER = Path(__file__).resolve().parent / "_unit_runner.py"
 FIXTURE_DIRS = {"test_data", "fixtures", "data"}
 FORWARD = ("PYTHONPATH", "PYTHONDONTWRITEBYTECODE", "FOAMES_BENCH_WORKSPACE", "FOAMES_BENCH_STUBS")
@@ -210,7 +212,7 @@ def grade(task, workspace: Path, repo: Path, change: dict, sandbox=None) -> dict
 
 	def start_text(path):
 		result = subprocess.run(
-			["git", "show", f"task-start:{path}"], cwd=workspace, capture_output=True, text=True
+			[_GIT, "show", f"task-start:{path}"], cwd=workspace, capture_output=True, text=True
 		)
 		return result.stdout if result.returncode == 0 else None
 

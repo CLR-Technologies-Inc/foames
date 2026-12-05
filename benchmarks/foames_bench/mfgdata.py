@@ -100,7 +100,7 @@ def _get(url: str, timeout: int = 120, auth: str | None = None) -> bytes:
 		# Unredirected: Kaggle answers a download with a redirect to signed storage, which must not
 		# receive the Kaggle credentials.
 		req.add_unredirected_header("Authorization", auth)
-	with urllib.request.urlopen(req, timeout=timeout) as resp:
+	with urllib.request.urlopen(req, timeout=timeout) as resp:  # skipcq: BAN-B310 -- the dataset URL is a repo constant or operator --dataset, not request input
 		return resp.read()
 
 

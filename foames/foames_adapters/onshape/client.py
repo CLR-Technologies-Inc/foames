@@ -101,7 +101,7 @@ def urllib_transport(method: str, url: str, headers: dict, body: bytes | None, t
 		raise OnshapeUnavailable(f"refusing non-HTTPS Onshape URL: {url!r}")
 	req = urllib.request.Request(url, data=body, headers=headers, method=method)
 	try:
-		with urllib.request.urlopen(req, timeout=timeout) as resp:
+		with urllib.request.urlopen(req, timeout=timeout) as resp:  # skipcq: BAN-B310 -- the URL is refused above unless it is https
 			raw = resp.read()
 			return resp.status, dict(resp.headers), _parse_body(resp.headers.get("Content-Type", ""), raw)
 	except urllib.error.HTTPError as e:

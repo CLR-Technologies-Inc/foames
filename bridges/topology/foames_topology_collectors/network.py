@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 from datetime import datetime, timezone
 
@@ -54,7 +55,12 @@ def read_status(path: str | None = None) -> dict:
 		# The operator names the file on the command line.
 		with open(path, encoding="utf-8") as f:  # nosemgrep
 			return json.load(f)
-	out = subprocess.run(["tailscale", "status", "--json"], check=True, capture_output=True, text=True)
+	out = subprocess.run(
+		[shutil.which("tailscale") or "tailscale", "status", "--json"],
+		check=True,
+		capture_output=True,
+		text=True,
+	)
 	return json.loads(out.stdout)
 
 

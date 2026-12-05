@@ -55,7 +55,7 @@ def _num(value):
 
 def _sha256(path):
 	digest = hashlib.sha256()
-	with open(path, "rb") as f:  # nosemgrep  # NOSONAR
+	with open(path, "rb") as f:  # nosemgrep  # NOSONAR  # skipcq: PTC-W6004 -- the path passed check_path's allowed-roots guard
 		for chunk in iter(lambda: f.read(1024 * 1024), b""):
 			digest.update(chunk)
 	return digest.hexdigest()

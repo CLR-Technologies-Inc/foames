@@ -43,7 +43,7 @@ entity expansion; DEXPI files never need one.
 from __future__ import annotations
 
 import re
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
 from dataclasses import dataclass, field
 
 from foames.foames_pid.isa51 import compose_tag
