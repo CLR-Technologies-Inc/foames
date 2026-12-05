@@ -96,10 +96,8 @@ fn run(args: &[String]) -> ExitCode {
             if !batch.is_empty() {
                 if let Err(e) = sender.send_batch(&batch) {
                     eprintln!("send: {e} ({} events affected)", batch.len());
-                    // Requeue in order so the next batch keeps FIFO sequence.
-                    for event in batch {
-                        let _ = batcher.push(event);
-                    }
+                    // Requeue at the head so the next batch keeps FIFO sequence.
+                    batcher.requeue_front(batch);
                 }
             }
             last_flush = Instant::now();
@@ -107,11 +105,23 @@ fn run(args: &[String]) -> ExitCode {
         if once {
             // One-shot mode: flush everything queued, then exit.
             let batch = batcher.drain_all(cfg.batch_size * 100);
-            if !batch.is_empty() {
-                let _ = sender.send_batch(&batch);
-            }
+            let sent = if batch.is_empty() {
+                Ok(())
+            } else {
+                sender.send_batch(&batch).map_err(|e| {
+                    let n = batch.len();
+                    batcher.requeue_front(batch);
+                    format!("{e} ({n} events not delivered)")
+                })
+            };
             report(&sender, &batcher);
-            return ExitCode::SUCCESS;
+            return match one_shot_outcome(sent, batcher.len(), batcher.dropped) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("waft --once failed: {e}");
+                    ExitCode::from(1)
+                }
+            };
         }
         thread::sleep(Duration::from_millis(5));
     }
@@ -184,6 +194,20 @@ fn bench(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// A one-shot run succeeds only when the final flush was delivered, nothing is left in the
+/// buffer and no event was dropped. Schedulers and scripts read the exit code, so any lost or
+/// undelivered event makes it non-zero.
+fn one_shot_outcome(sent: Result<(), String>, buffered: usize, dropped: u64) -> Result<(), String> {
+    sent?;
+    if buffered > 0 {
+        return Err(format!("{buffered} events still buffered after the final flush"));
+    }
+    if dropped > 0 {
+        return Err(format!("{dropped} events dropped because the buffer was full"));
+    }
+    Ok(())
+}
+
 fn report(sender: &Sender<impl foames_waft::sender::Transport>, batcher: &Batcher) {
     eprintln!(
         "waft: sent={} failed={} buffered={} dropped={}",
@@ -192,4 +216,30 @@ fn report(sender: &Sender<impl foames_waft::sender::Transport>, batcher: &Batche
         batcher.len(),
         batcher.dropped
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use super::one_shot_outcome;
+
+    #[test]
+    fn one_shot_succeeds_only_when_everything_was_delivered() {
+        assert!(one_shot_outcome(Ok(()), 0, 0).is_ok());
+    }
+
+    #[test]
+    fn one_shot_reports_a_failed_final_send() {
+        let err = one_shot_outcome(Err("http 503: busy (4 events not delivered)".into()), 4, 0);
+        assert!(err.unwrap_err().contains("503"));
+    }
+
+    #[test]
+    fn one_shot_reports_events_left_in_the_buffer() {
+        assert!(one_shot_outcome(Ok(()), 7, 0).unwrap_err().contains("7 events still buffered"));
+    }
+
+    #[test]
+    fn one_shot_reports_dropped_events() {
+        assert!(one_shot_outcome(Ok(()), 0, 3).unwrap_err().contains("3 events dropped"));
+    }
 }
