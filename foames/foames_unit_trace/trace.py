@@ -24,6 +24,7 @@ module reads and writes the records. See docs/unit-trace.md.
 from datetime import timedelta
 
 import frappe
+from frappe import _
 from frappe.utils import get_datetime
 
 from foames.foames_mes.doctype.machine.machine import get_machine_by_source
@@ -108,7 +109,7 @@ def record_ai_calls(entries) -> dict:
 	if not isinstance(entries, list):
 		entries = [entries]
 	if len(entries) > MAX_BATCH:
-		frappe.throw(f"send at most {MAX_BATCH} calls at a time")
+		frappe.throw(_("Send at most {0} calls at a time").format(MAX_BATCH))
 	from foames.foames_mes.api import site_timezone
 
 	conf, tz = settings(), site_timezone()
