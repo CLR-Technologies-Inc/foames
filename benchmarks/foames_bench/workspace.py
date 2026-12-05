@@ -38,6 +38,9 @@ EXCLUDE = {
 	"runs",
 	".pytest_cache",
 }
+# Written by create(); a non-empty directory without it is never cleared.
+OWNER_MARKER = Path(".foames-bench") / "workspace-owner"
+OWNER_TEXT = "foames-bench workspace; create() may clear this directory\n"
 GIT = [
 	"git",
 	"-c",
@@ -70,6 +73,28 @@ def _remove_readonly(function, path, exc_info):
 		raise exc_info[1]
 	os.chmod(path, mode | stat.S_IWUSR)
 	function(path)
+
+
+def _require_harness_owned(workspace: Path) -> None:
+	"""Refuse to clear a directory that holds files unless this harness wrote it. The marker sits in
+	.foames-bench, which collect() leaves out of the patch, and holds a fixed text so an unrelated
+	file of the same name does not qualify."""
+	if not any(workspace.iterdir()):
+		return
+	marker = workspace / OWNER_MARKER
+	try:
+		owned = (
+			not marker.is_symlink()
+			and marker.is_file()
+			and marker.read_text(encoding="utf-8") == OWNER_TEXT
+		)
+	except (OSError, UnicodeDecodeError):
+		owned = False
+	if not owned:
+		raise SystemExit(
+			f"{workspace} already holds files that foames-bench did not prepare; choose a new or "
+			"empty directory, or remove its contents yourself"
+		)
 
 
 def _destination_without_links(destination: Path) -> Path:
@@ -112,8 +137,9 @@ def create(repo: Path, workspace: Path, task) -> Path:
 				"put run directories outside it, under benchmarks/runs, or under .worktrees"
 			)
 	# Clear the directory rather than remove it, so a sandbox's working directory can be prepared
-	# in place.
+	# in place. Only an empty directory or one this harness prepared before is ever cleared.
 	workspace.mkdir(parents=True, exist_ok=True)
+	_require_harness_owned(workspace)
 	for child in workspace.iterdir():
 		if child.is_dir() and not child.is_symlink():
 			shutil.rmtree(child, onerror=_remove_readonly)
@@ -122,6 +148,7 @@ def create(repo: Path, workspace: Path, task) -> Path:
 	shutil.copytree(repo, workspace, ignore=_ignore, dirs_exist_ok=True)
 	# The Frappe stub lets the agent run pure tests the same way the grader does.
 	shutil.copytree(STUBS_DIR, workspace / ".foames-bench" / "stubs", ignore=_ignore)
+	(workspace / OWNER_MARKER).write_text(OWNER_TEXT, encoding="utf-8")
 	setup = task.module("setup")
 	if setup:
 		setup.setup(workspace)

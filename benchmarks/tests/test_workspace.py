@@ -101,6 +101,32 @@ class TestWorkspace(unittest.TestCase):
 			workspace.create(self.repo, ws, self.task)
 		self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
 
+	def test_existing_directory_without_the_harness_marker_is_never_cleared(self):
+		destination = self.root / "someone-elses-work"
+		destination.mkdir()
+		marker = destination / "notes.txt"
+		marker.write_text("keep", encoding="utf-8")
+		with self.assertRaisesRegex(SystemExit, "did not prepare"):
+			workspace.create(self.repo, destination, self.task)
+		self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
+		self.assertFalse((destination / "ordinary.txt").exists())
+
+	def test_marker_with_other_content_does_not_grant_clearing(self):
+		destination = self.root / "lookalike"
+		(destination / ".foames-bench").mkdir(parents=True)
+		(destination / workspace.OWNER_MARKER).write_text("not ours", encoding="utf-8")
+		(destination / "keep.txt").write_text("keep", encoding="utf-8")
+		with self.assertRaises(SystemExit):
+			workspace.create(self.repo, destination, self.task)
+		self.assertTrue((destination / "keep.txt").is_file())
+
+	def test_empty_existing_directory_is_prepared_and_marked(self):
+		destination = self.root / "sandbox-mount"
+		destination.mkdir()
+		ws = workspace.create(self.repo, destination, self.task)
+		self.assertEqual((ws / workspace.OWNER_MARKER).read_text(encoding="utf-8"), workspace.OWNER_TEXT)
+		self.assertEqual(workspace.collect(ws)["changed"], [])
+
 	def test_source_and_ancestor_destinations_preserve_the_source(self):
 		for destination in (self.repo, self.root):
 			with self.subTest(destination=destination):
