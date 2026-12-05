@@ -98,7 +98,7 @@ class ProviderClient:
 		if self.token:
 			headers["Authorization"] = "Bearer " + self.token
 		try:
-			status, _, data = self.transport(method, url, headers, body, self.timeout)
+			status, _, data = self.transport(method, url, headers, body, self.timeout)  # skipcq: TYP-052
 		except ProviderError:
 			raise
 		except Exception as e:

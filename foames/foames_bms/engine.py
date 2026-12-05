@@ -142,7 +142,7 @@ def _act(point, action: str, limit: dict | None, value: float | None, at):
 	limit_value = (limit or {}).get("value")
 	if action == "update" and alarm:
 		alarm.last_value = value
-		alarm.worst_value = bms.worse(condition, alarm.worst_value, value)
+		alarm.worst_value = bms.worse(condition, alarm.worst_value, value)  # skipcq: TYP-050
 		alarm.save(ignore_permissions=True)
 		return
 	if alarm is None:

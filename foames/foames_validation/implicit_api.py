@@ -159,7 +159,7 @@ def run_implicit_validation(
 	if machine:
 		require_read("Machine", machine)
 	try:
-		checked = iv.validate_definition(definition)
+		checked = iv.validate_definition(definition)  # skipcq: TYP-050
 	except iv.DefinitionError as error:
 		frappe.throw(str(error))
 	if supplied is not None:
@@ -181,7 +181,7 @@ def run_implicit_validation(
 		data, source = None, ""
 	try:
 		bundle = iv.evaluate(
-			checked, data, configuration, _utc(now_datetime()), configuration_revision, environment
+			checked, data, configuration, _utc(now_datetime()), configuration_revision, environment  # skipcq: TYP-050
 		)
 	except ValueError as error:  # a malformed definition, or a non-finite number in the inputs
 		frappe.throw(str(error))

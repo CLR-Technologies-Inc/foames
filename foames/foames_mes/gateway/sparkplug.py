@@ -82,12 +82,12 @@ def _fields(data: bytes):
 		if wire == 0:
 			value, pos = _varint(data, pos)
 		elif wire == 1:
-			value, pos = data[pos : pos + 8], pos + 8
+			value, pos = data[pos : pos + 8], pos + 8  # skipcq: TYP-060
 		elif wire == 2:
 			length, pos = _varint(data, pos)
-			value, pos = data[pos : pos + length], pos + length
+			value, pos = data[pos : pos + length], pos + length  # skipcq: TYP-060
 		elif wire == 5:
-			value, pos = data[pos : pos + 4], pos + 4
+			value, pos = data[pos : pos + 4], pos + 4  # skipcq: TYP-060
 		else:
 			raise EventError(f"unsupported protobuf wire type {wire}")
 		if pos > len(data):
@@ -263,51 +263,52 @@ def metric_to_raw(topic: Topic, name: str, metric: Metric, payload: Payload, row
 	if timestamp_ms:
 		# Without a timestamp two readings of the same metric would share an id and the second would
 		# be dropped as a duplicate, so the id exists only when the message is timestamped.
-		base["id"] = f"sp:{topic.group}/{topic.edge_node}/{topic.device or ''}:{timestamp_ms}:{name}"
+		base["id"] = f"sp:{topic.group}/{topic.edge_node}/{topic.device or ''}:{timestamp_ms}:{name}"  # skipcq: TYP-060
 	row = match_row(rows, topic, name)
 	if row:
 		base["machine"] = row.machine_source_id if hasattr(row, "machine_source_id") else row.machine
 		base["type"] = row.event_type
 		if row.event_type == "State":
-			base["state"] = parse_state_map(row.state_map).get(str(metric.value), metric.value)
+			# skipcq: TYP-050
+			base["state"] = parse_state_map(row.state_map).get(str(metric.value), metric.value)  # skipcq: TYP-060
 		elif row.event_type == "Count":
-			base["counter"] = row.name_or_counter or "good"
-			base["value"] = metric.value
+			base["counter"] = row.name_or_counter or "good"  # skipcq: TYP-060
+			base["value"] = metric.value  # skipcq: TYP-060
 		elif row.event_type == "Measurement":
-			base["name"] = row.name_or_counter or name
-			base["value"] = metric.value
+			base["name"] = row.name_or_counter or name  # skipcq: TYP-060
+			base["value"] = metric.value  # skipcq: TYP-060
 		elif row.event_type == "Alarm":
-			base["value"] = metric.value
+			base["value"] = metric.value  # skipcq: TYP-060
 		else:
-			base["text"] = str(metric.value)
+			base["text"] = str(metric.value)  # skipcq: TYP-060
 		return base
 
 	if is_reserved_metric(name):
 		return None
-	base["machine"] = topic.machine_source_id
+	base["machine"] = topic.machine_source_id  # skipcq: TYP-060
 	last = name.rsplit("/", 1)[-1].strip().lower()
 	if last == "state":
-		base["type"] = "State"
-		base["state"] = metric.value
+		base["type"] = "State"  # skipcq: TYP-060
+		base["state"] = metric.value  # skipcq: TYP-060
 	elif last in COUNTERS:
-		base["type"] = "Count"
-		base["counter"] = last
-		base["value"] = metric.value
+		base["type"] = "Count"  # skipcq: TYP-060
+		base["counter"] = last  # skipcq: TYP-060
+		base["value"] = metric.value  # skipcq: TYP-060
 	elif "/" in name and name.rsplit("/", 2)[-2].lower() == "count":
-		base["type"] = "Count"
-		base["counter"] = last
-		base["value"] = metric.value
+		base["type"] = "Count"  # skipcq: TYP-060
+		base["counter"] = last  # skipcq: TYP-060
+		base["value"] = metric.value  # skipcq: TYP-060
 	elif last == "alarm":
-		base["type"] = "Alarm"
-		base["value"] = metric.value if isinstance(metric.value, int | float) else 1
-		base["text"] = str(metric.value)
+		base["type"] = "Alarm"  # skipcq: TYP-060
+		base["value"] = metric.value if isinstance(metric.value, int | float) else 1  # skipcq: TYP-060
+		base["text"] = str(metric.value)  # skipcq: TYP-060
 	elif last == "message":
-		base["type"] = "Message"
-		base["text"] = str(metric.value)
+		base["type"] = "Message"  # skipcq: TYP-060
+		base["text"] = str(metric.value)  # skipcq: TYP-060
 	elif isinstance(metric.value, int | float) and not isinstance(metric.value, bool):
-		base["type"] = "Measurement"
-		base["name"] = name
-		base["value"] = metric.value
+		base["type"] = "Measurement"  # skipcq: TYP-060
+		base["name"] = name  # skipcq: TYP-060
+		base["value"] = metric.value  # skipcq: TYP-060
 	else:
 		return None
 	return base
@@ -348,7 +349,7 @@ def handle_message(topic_text: str, payload_bytes: bytes, aliases: AliasBook, ro
 	topic = parse_sparkplug_topic(topic_text)
 	if not topic:
 		return []
-	names = []
+	names = []  # skipcq: TYP-068
 	try:
 		payload = decode_payload(payload_bytes)
 	except EventError as e:

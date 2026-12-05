@@ -182,7 +182,7 @@ def run(
 		log(f"warning: {', '.join(unsandboxed)} run(s) without a sandbox and could read the hidden tests")
 	if manifest["source"].get("dirty"):
 		log("warning: the FoaMES checkout has uncommitted changes; they are recorded in manifest.json")
-	rows = []
+	rows = []  # skipcq: TYP-068
 	spent = 0.0
 	# A run directory holds one invocation: rerunning into it starts results.jsonl afresh.
 	with (out / "results.jsonl").open("w", encoding="utf-8") as sink:

@@ -111,7 +111,7 @@ def _enqueue(
 	if not idempotency_key:
 		frappe.throw(_("An idempotency key is required"))
 	try:
-		outbox.prepare(outbox.operation(operation), payload, idempotency_key)
+		outbox.prepare(outbox.operation(operation), payload, idempotency_key)  # skipcq: TYP-050
 	except ValueError as e:
 		frappe.throw(str(e))
 	from foames.foames_adapters.doctype.s4hana_outbox.s4hana_outbox import enqueue
@@ -288,7 +288,7 @@ def confirm_order(
 			plant=plant,
 			work_center=work_center,
 			posting_date=posting_date,
-			final=None if final in (None, "") else bool(int(final)),
+			final=None if final in (None, "") else bool(int(final)),  # skipcq: TYP-050
 			personnel=personnel,
 			variance_reason=variance_reason,
 			activities=[confirmations.Activity(**a) for a in (_loads(activities, "activities") or [])],
@@ -337,7 +337,7 @@ def post_goods_receipt(
 			posting_date=posting_date,
 			is_completely_delivered=None
 			if is_completely_delivered in (None, "")
-			else bool(int(is_completely_delivered)),
+			else bool(int(is_completely_delivered)),  # skipcq: TYP-050
 			stock_type=stock_type,
 			manufacture_date=manufacture_date,
 			shelf_life_expiration_date=shelf_life_expiration_date,

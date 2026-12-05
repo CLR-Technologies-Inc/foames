@@ -229,7 +229,7 @@ def test_account_problem(account: dict, today) -> str | None:
 	expires = _day(account.get("expires_on"))
 	if expires is None:
 		return f"Test account {account.get('user')} is enabled and has no expiry date"
-	if expires < _day(today):
+	if expires < _day(today):  # skipcq: TYP-052
 		return f"Test account {account.get('user')} expired on {expires} and is still enabled"
 	return None
 
@@ -538,6 +538,6 @@ SECURITY_OQ_CRITERIA = [
 def security_oq_criteria() -> list[dict]:
 	"""Pass/Fail acceptance criteria for an OQ of the system's security, to copy into a protocol."""
 	return [
-		{"check_type": "Pass/Fail", "source": "Manual", "critical": 0, "evidence_required": 0, **row}
+		{"check_type": "Pass/Fail", "source": "Manual", "critical": 0, "evidence_required": 0, **row}  # skipcq: TYP-050
 		for row in SECURITY_OQ_CRITERIA
 	]

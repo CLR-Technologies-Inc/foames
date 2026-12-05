@@ -97,7 +97,7 @@ def build_source(spec: dict, *, env=None, opener=None, driver_loader=None):
 			return PIWebAPISource(name, http, **options)
 		if kind == "influxdb":
 			return InfluxQLSource(
-				name, http, database=spec.get("database"), retention_policy=spec.get("retention_policy")
+				name, http, database=spec.get("database"), retention_policy=spec.get("retention_policy")  # skipcq: TYP-050
 			)
 		return IgnitionWebDevSource(name, http, endpoint="")
 

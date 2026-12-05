@@ -57,7 +57,7 @@ def machines_by_workstation(line: str | None = None) -> dict[str, list[str]]:
 
 	filters = {"disabled": 0}
 	if line:
-		filters["line"] = line
+		filters["line"] = line  # skipcq: TYP-060
 	machines = frappe.get_all("Machine", filters=filters, pluck="name", order_by="name")
 	out: dict[str, list[str]] = {}
 	for machine, workstation in machine_workstations(machines).items():

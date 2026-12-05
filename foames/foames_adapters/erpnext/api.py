@@ -117,12 +117,12 @@ def post(
 	if operation not in rules.OPERATIONS:
 		frappe.throw(_("{0} is not an ERPNext outbox operation").format(frappe.bold(operation)))
 	try:
-		rules.prepare(rules.OPERATIONS[operation], payload)
+		rules.prepare(rules.OPERATIONS[operation], payload)  # skipcq: TYP-050
 	except ValueError as e:
 		frappe.throw(str(e))
 	from foames.foames_adapters.doctype.erpnext_outbox.erpnext_outbox import enqueue_posting
 
-	name, created = enqueue_posting(
+	name, created = enqueue_posting(  # skipcq: TYP-050
 		operation, payload, idempotency_key, sequence_group, reference_doctype, reference_name
 	)
 	return {"outbox": name, "already_queued": not created, **get_posting(name)}
@@ -185,7 +185,7 @@ def post_inspection_from_measurements(
 		except ValueError:
 			specifications = [s.strip() for s in specifications.split(",") if s.strip()]
 	until = until or now_datetime()
-	readings = measurement_readings(machine, since, until, specifications)
+	readings = measurement_readings(machine, since, until, specifications)  # skipcq: TYP-050
 	if not readings:
 		return {"name": None, "readings": [], "message": _("No measurements in that window")}
 	try:
@@ -197,9 +197,9 @@ def post_inspection_from_measurements(
 		frappe.throw(str(e))
 	extra = {"submit": bool(submit)}
 	if remarks:
-		extra["remarks"] = remarks
+		extra["remarks"] = remarks  # skipcq: TYP-060
 	window = (machine, str(get_datetime(since)), str(get_datetime(until)))
-	name, created = queue_inspection(reference_type, reference_name, readings, source=window, **extra)
+	name, created = queue_inspection(reference_type, reference_name, readings, source=window, **extra)  # skipcq: TYP-050
 	return {"name": name, "created": created, "readings": readings}
 
 

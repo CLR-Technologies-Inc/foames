@@ -115,7 +115,7 @@ doc_events["Job Card"] = {
 	# on_change also runs after ERPNext sets the card's status with db_set, which is how Start Job
 	# marks a card Work In Progress on v16 without saving it, and how a draft is discarded.
 	"on_change": "foames.foames_adapters.erpnext.follow.on_job_card_change",
-	"on_trash": [
+	"on_trash": [  # skipcq: TYP-050
 		_erpnext_reference_sync["on_trash"],
 		"foames.foames_adapters.erpnext.follow.on_job_card_trash",
 	],

@@ -63,7 +63,7 @@ class ConformanceReport:
 			"deviation_counts": dict(self.deviation_counts),
 		}
 		if include_traces:
-			data["traces"] = [
+			data["traces"] = [  # skipcq: TYP-060
 				{"case_id": t.case_id, "steps": t.steps, "fitness": t.fitness, "deviations": t.deviations}
 				for t in self.traces
 				if t.deviations

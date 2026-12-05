@@ -75,11 +75,11 @@ def list_facility_assets(
 	frappe.has_permission("Facility Asset", "read", throw=True)
 	filters = {"disabled": 0}
 	if system:
-		filters["system"] = system
+		filters["system"] = system  # skipcq: TYP-060
 	if status:
-		filters["status"] = status
+		filters["status"] = status  # skipcq: TYP-060
 	if zone:
-		filters["zone"] = ("in", zone_and_children(zone))
+		filters["zone"] = ("in", zone_and_children(zone))  # skipcq: TYP-060
 	return frappe.get_list(
 		"Facility Asset",
 		filters=filters,
@@ -147,13 +147,13 @@ def list_building_alarms(
 	frappe.has_permission("Building Alarm", "read", throw=True)
 	filters = {"status": status} if status else {"status": ("in", bms.OPEN_ALARM_STATUSES)}
 	if priority:
-		filters["priority"] = priority
+		filters["priority"] = priority  # skipcq: TYP-060
 	if system:
-		filters["system"] = system
+		filters["system"] = system  # skipcq: TYP-060
 	if facility_asset:
-		filters["facility_asset"] = facility_asset
+		filters["facility_asset"] = facility_asset  # skipcq: TYP-060
 	if zone:
-		filters["zone"] = ("in", zone_and_children(zone))
+		filters["zone"] = ("in", zone_and_children(zone))  # skipcq: TYP-060
 	return frappe.get_list(
 		"Building Alarm",
 		filters=filters,

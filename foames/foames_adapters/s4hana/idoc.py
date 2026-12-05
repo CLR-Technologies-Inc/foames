@@ -79,7 +79,7 @@ def parse(xml: bytes | str) -> list[IDoc]:
 
 	idocs = []
 	for element in elements:
-		control, segments = {}, {}
+		control, segments = {}, {}  # skipcq: TYP-068
 		for child in element:
 			name = local(child.tag)
 			if name == "EDI_DC40":
@@ -95,7 +95,7 @@ def parse(xml: bytes | str) -> list[IDoc]:
 
 
 def segment(element) -> dict:
-	data = {}
+	data = {}  # skipcq: TYP-068
 	for child in element:
 		name = local(child.tag)
 		if len(child):

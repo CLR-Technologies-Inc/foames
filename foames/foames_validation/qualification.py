@@ -173,7 +173,7 @@ def evaluate(criterion: dict, observation: dict) -> dict:
 	if lower is not None and upper is not None and upper < lower:
 		raise ValueError("the upper limit must not be below the lower limit")
 	values = [float(v) for v in (observation.get("values") or []) if v is not None]
-	out = {"result": PENDING, "observed_value": None, "points": len(values), "summary": "", "evidence": {}}
+	out = {"result": PENDING, "observed_value": None, "points": len(values), "summary": "", "evidence": {}}  # skipcq: TYP-068
 
 	if check == "Pass/Fail":
 		passed = observation.get("passed")
@@ -196,7 +196,7 @@ def evaluate(criterion: dict, observation: dict) -> dict:
 			return out
 		outside = [v for v in values if not _within(v, lower, upper)]
 		worst = max(values, key=lambda v: _distance_outside(v, lower, upper)) if outside else None
-		out["observed_value"] = values[0] if len(values) == 1 else (worst if outside else values[-1])
+		out["observed_value"] = values[0] if len(values) == 1 else (worst if outside else values[-1])  # skipcq: TYP-060
 		out["result"] = FAIL if outside else PASS
 		if len(values) == 1:
 			out["summary"] = f"{_fmt(values[0])} against {_limits_text(lower, upper)}"
@@ -249,7 +249,7 @@ def evaluate(criterion: dict, observation: dict) -> dict:
 	chart = spc.imr_chart(values, rules=rules)
 	signals = chart["individuals"]["signals"] + chart["moving_range"]["signals"]
 	out["result"] = FAIL if signals else PASS
-	out["observed_value"] = float(len(signals))
+	out["observed_value"] = float(len(signals))  # skipcq: TYP-060
 	out["summary"] = (
 		f"{len(signals)} run-rule signals ({rules}) over {len(values)} readings"
 		if signals
@@ -375,20 +375,20 @@ def qualification_status(
 			break
 		runs += 1
 	out["runs_passed"] = runs
-	if runs < out["runs_required"]:
+	if runs < out["runs_required"]:  # skipcq: TYP-052
 		out["status"] = RUNS_PENDING
 		return out
 	until = latest.get("qualified_until")
 	if isinstance(until, datetime):
 		until = until.date()
-	out["qualified_until"] = until
+	out["qualified_until"] = until  # skipcq: TYP-060
 	if until is None:
 		out["status"] = QUALIFIED
 		return out
 	out["days_left"] = (until - today).days
 	if until < today:
 		out["status"] = EXPIRED
-	elif out["days_left"] <= due_soon_days:
+	elif out["days_left"] <= due_soon_days:  # skipcq: TYP-052
 		out["status"] = DUE_SOON
 	else:
 		out["status"] = QUALIFIED

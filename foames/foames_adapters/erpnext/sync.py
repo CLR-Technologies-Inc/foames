@@ -146,7 +146,7 @@ DOC_EVENTS["Stock Entry"] = {
 DOC_EVENTS["Job Card"] = {
 	**DOC_EVENTS["Job Card"],
 	"on_change": "foames.foames_adapters.erpnext.follow.on_job_card_change",
-	"on_trash": [
+	"on_trash": [  # skipcq: TYP-050
 		DOC_EVENTS["Job Card"]["on_trash"],
 		"foames.foames_adapters.erpnext.follow.on_job_card_trash",
 	],

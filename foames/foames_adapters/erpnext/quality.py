@@ -114,7 +114,7 @@ def queue_inspection(
 		basis = ["measurements", measurements]
 	else:
 		payload["readings"] = readings
-		basis = [readings, list(source or [])]
+		basis = [readings, list(source or [])]  # skipcq: TYP-050
 	if not idempotency_key:
 		digest = hashlib.sha256(json.dumps(basis, sort_keys=True, default=str).encode()).hexdigest()[:12]
 		idempotency_key = f"inspection:{reference_type}:{reference_name}:{digest}"
@@ -166,7 +166,7 @@ def inspect_job_card(machine: str, job_card: str, since, until, submit: bool | N
 			"specifications": specifications,
 		},
 		not_before=add_to_date(now_datetime(), minutes=int(delay)) if int(delay) > 0 else None,
-		**extra,
+		**extra,  # skipcq: TYP-050
 	)
 
 

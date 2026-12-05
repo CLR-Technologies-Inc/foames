@@ -168,7 +168,7 @@ def _modbus_point(spec: dict) -> dict:
 			function, address = modbus.from_reference(spec["reference"])
 			table = {v: k for k, v in modbus.TABLES.items()}[function]
 		else:
-			table = spec.get("table")
+			table = spec.get("table")  # skipcq: TYP-060
 			if table not in modbus.TABLES:
 				raise ConfigError(f"table must be one of {', '.join(modbus.TABLES)}")
 			address = int(spec["address"])

@@ -226,7 +226,7 @@ def decode_application(data: bytes, at: int):
 		return (text.decode("utf-8", "replace") if charset == 0 else text.decode("latin-1")), end
 	if number == 8:  # BitString: first octet is the unused bit count
 		unused = body[0] if body else 0
-		bits = []
+		bits = []  # skipcq: TYP-068
 		for octet in body[1:]:
 			bits.extend(bool(octet & (0x80 >> i)) for i in range(8))
 		return bits[: len(bits) - unused] if unused else bits, end

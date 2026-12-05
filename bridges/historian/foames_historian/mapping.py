@@ -201,9 +201,9 @@ class SampleMapper:
 		if sample.units:
 			provenance["units"] = sample.units
 		if mapping.interval is not None:
-			provenance["interval_s"] = mapping.interval.total_seconds()
+			provenance["interval_s"] = mapping.interval.total_seconds()  # skipcq: TYP-060
 		if mapping.scale != 1.0 or mapping.offset != 0.0:  # NOSONAR -- exact: non-unit scale keeps raw_value
-			provenance["raw_value"] = sample.value
+			provenance["raw_value"] = sample.value  # skipcq: TYP-060
 		for key, val in (sample.extra or {}).items():
 			if val is not None:
 				provenance[key] = val

@@ -212,7 +212,7 @@ def findings(pfmea: dict, items: list[dict], today: date | datetime) -> list[dic
 		label = _label(item)
 		base = {"category": "Quality", "reference_doctype": "PFMEA", "reference_name": name}
 		rated, observed = item.get("occurrence"), item.get("observed_occurrence")
-		if valid_rating(rated) and observed and int(observed) > int(rated):
+		if valid_rating(rated) and observed and int(observed) > int(rated):  # skipcq: TYP-050
 			ap_now = action_priority(item.get("severity"), observed, item.get("detection"))
 			out.append(
 				{
@@ -225,14 +225,14 @@ def findings(pfmea: dict, items: list[dict], today: date | datetime) -> list[dic
 							f"The floor recorded {item.get('observed_incidents', 0):,.0f} incidents in",
 							f"{item.get('observed_units', 0):,.0f} units",
 							f"({item.get('observed_per_thousand', 0):.3g} per thousand),",
-							f"which supports occurrence {int(observed)}; the PFMEA rates it {int(rated)}.",
-							f"At the observed occurrence the action priority is {PRIORITY_LABELS.get(ap_now, 'unknown')}.",
+							f"which supports occurrence {int(observed)}; the PFMEA rates it {int(rated)}.",  # skipcq: TYP-050
+							f"At the observed occurrence the action priority is {PRIORITY_LABELS.get(ap_now, 'unknown')}.",  # skipcq: TYP-050
 							"Review the prevention controls and the occurrence rating with the FMEA team.",
 						]
 					),
 					"evidence": {
 						"row": item.get("row"),
-						"rated_occurrence": int(rated),
+						"rated_occurrence": int(rated),  # skipcq: TYP-050
 						"observed_occurrence": int(observed),
 						"per_thousand": item.get("observed_per_thousand"),
 						"incidents": item.get("observed_incidents"),

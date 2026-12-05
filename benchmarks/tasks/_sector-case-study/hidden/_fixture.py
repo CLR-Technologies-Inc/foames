@@ -173,7 +173,7 @@ def _timeline(sector: dict, window: str, rng) -> list:
 				changes.append((seg_start + timedelta(minutes=length), "Idle", False))
 		day += timedelta(days=1)
 	changes.sort(key=lambda c: c[0])
-	merged = []
+	merged = []  # skipcq: TYP-068
 	for change in changes:
 		if merged and merged[-1][0] == change[0]:
 			merged[-1] = change

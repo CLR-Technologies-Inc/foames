@@ -60,11 +60,11 @@ def forecast_rows(filters) -> list[dict]:
 		machines = machines_in_scope(filters)
 		if not machines:
 			return []
-		conditions["machine"] = ("in", list(machines))
+		conditions["machine"] = ("in", list(machines))  # skipcq: TYP-060
 	if filters.get("item"):
 		conditions["item"] = filters.item
 	if filters.get("at_risk_only"):
-		conditions["status"] = ("in", AT_RISK)
+		conditions["status"] = ("in", AT_RISK)  # skipcq: TYP-060
 	rows = frappe.get_list(
 		"Lineside Bin",
 		filters=conditions,

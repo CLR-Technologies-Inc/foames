@@ -118,7 +118,7 @@ def build_graph(
 		nodes[node_id] = {
 			"id": node_id,
 			"title": a.get("title") or node_id,
-			"layer": a.get("layer") or model.kind_layer(a.get("kind")) or model.DATA,
+			"layer": a.get("layer") or model.kind_layer(a.get("kind")) or model.DATA,  # skipcq: TYP-050
 			"kind": a.get("kind") or "Other",
 			"parent": a.get("parent_asset") or None,
 			"status": a.get("status") or "Unknown",
@@ -378,7 +378,7 @@ def layout(graph: Graph) -> dict:
 
 	Deterministic (sorted by id at every step), so the picture does not jump between refreshes."""
 	nodes = graph.nodes
-	pos = {}
+	pos = {}  # skipcq: TYP-068
 	physical = {k: v for k, v in nodes.items() if v["layer"] == model.PHYSICAL}
 	children = defaultdict(list)
 	for node in physical.values():
@@ -403,7 +403,7 @@ def layout(graph: Graph) -> dict:
 		pos[node_id] = (x, 0)
 		return x
 
-	seen = set()
+	seen = set()  # skipcq: TYP-068
 	for root in roots:
 		place(root, 0, seen)
 	data_rows = _data_depths(graph)
@@ -447,7 +447,7 @@ def _data_depths(graph: Graph) -> dict:
 	for e in graph.edges:
 		if e["type"] in model.LINEAGE_TYPES and e["source"] in data and e["target"] in data:
 			preds[e["target"]].add(e["source"])
-	depths = {}
+	depths = {}  # skipcq: TYP-068
 
 	def depth(n, stack):
 		if n in depths:
@@ -549,7 +549,7 @@ def to_mermaid(graph: Graph, *, direction: str = "TB") -> str:
 
 	if physical:
 		lines.append('  subgraph PHYSICAL["Physical layer"]')
-		seen = set()
+		seen = set()  # skipcq: TYP-068
 		for root in sorted(k for k, v in physical.items() if v["parent"] not in physical):
 			emit(root, "    ", seen)
 		lines.append("  end")

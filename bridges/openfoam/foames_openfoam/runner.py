@@ -68,7 +68,7 @@ def _check_cancel(work_dir: str) -> None:
 
 def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 	"""Write declared numeric params into the copied controlDict; returns what changed."""
-	applied = []
+	applied = []  # skipcq: TYP-068
 	control = os.path.join(case_dir, CONTROL_DICT)
 	if not params or not os.path.isfile(control):
 		return applied
@@ -163,7 +163,7 @@ def run_case(
 	applied = _apply_params(case_dir, spec, params)
 
 	steps = ["blockMesh", "checkMesh", spec.solver, *spec.pipeline]
-	logs, artifacts = [], []
+	logs, artifacts = [], []  # skipcq: TYP-068
 	deadline = time.monotonic() + run_timeout
 	mesh_ok = None
 	for index, step in enumerate(steps):

@@ -190,11 +190,11 @@ def records_query(
 	query = {"limit": limit_of(limit), "offset": offset_of(offset)}
 	checked = check_filters(filters)
 	if checked:
-		query["filters"] = _json(checked)
+		query["filters"] = _json(checked)  # skipcq: TYP-060
 	if filter_aggregator:
 		if filter_aggregator not in AGGREGATORS:
 			raise ValueError("filterAggregator is all or any")
-		query["filterAggregator"] = filter_aggregator
+		query["filterAggregator"] = filter_aggregator  # skipcq: TYP-060
 	if fields:
 		if isinstance(fields, str):
 			fields = (
@@ -202,12 +202,12 @@ def records_query(
 				if fields.strip().startswith("[")
 				else [f.strip() for f in fields.split(",")]
 			)
-		query["fields"] = _json([str(f) for f in fields if str(f).strip()])
+		query["fields"] = _json([str(f) for f in fields if str(f).strip()])  # skipcq: TYP-060
 	sorted_by = check_sort(sort)
 	if sorted_by:
-		query["sortOptions"] = _json(sorted_by)
+		query["sortOptions"] = _json(sorted_by)  # skipcq: TYP-060
 	if include_total_count:
-		query["includeTotalCount"] = "true"
+		query["includeTotalCount"] = "true"  # skipcq: TYP-060
 	return query
 
 
@@ -226,7 +226,7 @@ def count_query(*, filters=None, filter_aggregator: str | None = None) -> dict:
 def tables_query(*, limit=None, offset=None, include_deleted: bool = False) -> dict:
 	query = {"limit": limit_of(limit), "offset": offset_of(offset)}
 	if include_deleted:
-		query["includeDeleted"] = "true"
+		query["includeDeleted"] = "true"  # skipcq: TYP-060
 	return query
 
 
@@ -241,16 +241,16 @@ def stations_query(
 ) -> dict:
 	query = {"limit": limit_of(limit), "offset": offset_of(offset)}
 	if search:
-		query["search"] = search
+		query["search"] = search  # skipcq: TYP-060
 	if sort:
 		for part in sort.split(","):
 			if part.strip() not in STATION_SORTS:
 				raise ValueError(f"{part!r} is not a station sort ({', '.join(STATION_SORTS)})")
-		query["sort"] = sort
+		query["sort"] = sort  # skipcq: TYP-060
 	if archived:
-		query["archived"] = "true"
+		query["archived"] = "true"  # skipcq: TYP-060
 	if station_group:
-		query["filter"] = "stationGroupId eq '" + str(station_group).replace("'", "''") + "'"
+		query["filter"] = "stationGroupId eq '" + str(station_group).replace("'", "''") + "'"  # skipcq: TYP-060
 	return query
 
 

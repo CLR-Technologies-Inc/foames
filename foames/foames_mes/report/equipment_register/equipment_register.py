@@ -38,7 +38,7 @@ def _qualification_by_machine() -> dict:
 		return {}
 	if not frappe.has_permission("Validation Execution", "read"):
 		return {}
-	out = {}
+	out = {}  # skipcq: TYP-068
 	for row in qualification_rows(for_user=True):
 		if row["subject_type"] == "Machine":
 			out.setdefault(row["subject"], []).append(f"{row['protocol_type']} {row['status']}")

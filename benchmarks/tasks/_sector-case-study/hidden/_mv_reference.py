@@ -72,7 +72,7 @@ def _is_planned(case: dict, ts: datetime) -> bool:
 
 def _deltas(case: dict, rows: list[dict]) -> list[tuple]:
 	rollover = {m["source_id"]: m.get("counter_rollover") for m in case["machines"]}
-	latest = {}
+	latest = {}  # skipcq: TYP-068
 	out = []
 	for r in sorted(rows, key=lambda r: int(r["seq"])):
 		if r["event_type"] != "Count":

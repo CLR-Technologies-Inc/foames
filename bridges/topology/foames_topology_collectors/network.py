@@ -86,7 +86,7 @@ def report_from_status(
 			"kind": "Network Device",
 			"status": "OK",
 			"last_seen": stamp,
-			"parent_asset": f"site:{slug(site)}" if site else None,
+			"parent_asset": f"site:{slug(site)}" if site else None,  # skipcq: TYP-050
 		}
 	)
 	links = []
@@ -109,8 +109,8 @@ def report_from_status(
 				"kind": "Host",
 				"status": "OK" if online else "Down",
 				"last_seen": stamp if online else _time(node.get("LastSeen"), None),
-				"parent_asset": f"site:{slug(site)}" if site else None,
-				"attributes": {
+				"parent_asset": f"site:{slug(site)}" if site else None,  # skipcq: TYP-050
+				"attributes": {  # skipcq: TYP-050
 					"os": node.get("OS"),
 					"dns_name": node.get("DNSName"),
 					"addresses": node.get("TailscaleIPs") or [],

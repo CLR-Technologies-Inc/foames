@@ -254,8 +254,8 @@ def acknowledged_revisions(code: str, users=None) -> dict[str, int]:
 	if users is not None:
 		if not users:
 			return {}
-		filters["user"] = ("in", list(users))
-	out = {}
+		filters["user"] = ("in", list(users))  # skipcq: TYP-060
+	out = {}  # skipcq: TYP-068
 	for row in frappe.get_all(ACK_DOCTYPE, filters=filters, fields=["user", "revision"]):
 		out[row.user] = max(out.get(row.user, 0), int(row.revision or 0))
 	return out

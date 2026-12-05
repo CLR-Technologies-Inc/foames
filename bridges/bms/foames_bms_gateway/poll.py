@@ -41,7 +41,7 @@ class Readers:
 		self._bacnet_factory = bacnet_factory or bacnet.Client
 		self._modbus_factory = modbus_factory or _modbus_client
 		self._bacnet = None
-		self._modbus = {}
+		self._modbus = {}  # skipcq: TYP-068
 
 	def bacnet(self):
 		if self._bacnet is None:

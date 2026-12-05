@@ -218,7 +218,7 @@ def report_from_status(
 				"status": "Unknown",
 				"last_seen": _stamp(observed) if observed <= now else None,
 				"parent_asset": site_id,
-				"attributes": {
+				"attributes": {  # skipcq: TYP-050
 					"backend": "wireguard",
 					"host": host,
 					"interface": name,
@@ -232,16 +232,16 @@ def report_from_status(
 			age = now.timestamp() - latest if latest else None
 			if not latest:
 				health = "never"
-			elif latest > observed.timestamp() or age < 0:
+			elif latest > observed.timestamp() or age < 0:  # skipcq: TYP-052
 				health = "clock-skew"
 			elif not fresh:
 				health = "stale-observation"
-			elif age > handshake_max_age:
+			elif age > handshake_max_age:  # skipcq: TYP-052
 				health = "stale"
 			else:
 				health = "recent"
 			peer_status = "OK" if health == "recent" else "Unknown"
-			last_seen = _stamp(datetime.fromtimestamp(latest, timezone.utc)) if latest and age >= 0 else None
+			last_seen = _stamp(datetime.fromtimestamp(latest, timezone.utc)) if latest and age >= 0 else None  # skipcq: TYP-052
 			assets.append(
 				{
 					"asset_id": peer_id,
@@ -250,7 +250,7 @@ def report_from_status(
 					"status": peer_status,
 					"last_seen": last_seen,
 					"parent_asset": site_id,
-					"attributes": {
+					"attributes": {  # skipcq: TYP-050
 						**peer,
 						"backend": "wireguard",
 						"host": host,

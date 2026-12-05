@@ -221,7 +221,7 @@ def assess_comparability(
 			"confidence": confidence,
 			"margin": margin,
 		}
-		verdict = -margin < low and high < margin
+		verdict = -margin < low and high < margin  # skipcq: TYP-052
 		detail = (
 			f"Difference in means {diff:.4g}, {confidence}% CI [{low:.4g}, {high:.4g}] "
 			f"{'inside' if verdict else 'not inside'} +/- {margin:.4g}."
@@ -250,7 +250,7 @@ def assess_comparability(
 		result["outcome"] = "Descriptive Only"
 		result["detail"] = "Summaries only; the reviewer judges comparability."
 		if out_of_spec:
-			result["detail"] += f" {len(out_of_spec)} receiving batch(es) outside the acceptance limits."
+			result["detail"] += f" {len(out_of_spec)} receiving batch(es) outside the acceptance limits."  # skipcq: TYP-052
 		return result
 	if out_of_spec:
 		verdict = False

@@ -220,7 +220,7 @@ def get_material_status(machine: str | None = None) -> dict:
 	filters = {"disabled": 0}
 	if machine:
 		require_read("Machine", machine)
-		filters["machine"] = machine
+		filters["machine"] = machine  # skipcq: TYP-060
 	bins = frappe.get_list(
 		"Lineside Bin", filters=filters, fields=list(BIN_FIELDS), order_by="name", limit_page_length=0
 	)

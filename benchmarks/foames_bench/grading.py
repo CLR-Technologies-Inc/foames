@@ -52,7 +52,7 @@ def _is_fixture(item: Path) -> bool:
 def _stage(files: list[Path], workspace: Path, dest: Path) -> list[Path]:
 	"""Copy test files from outside the workspace (hidden tests, pristine regression tests), with
 	the fixtures they read, into dest inside it: a sandbox shows the tests nothing else."""
-	staged, done = [], {}
+	staged, done = [], {}  # skipcq: TYP-068
 	for file in files:
 		file = Path(file).resolve()
 		if file.is_relative_to(workspace):

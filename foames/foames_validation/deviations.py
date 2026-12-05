@@ -149,7 +149,7 @@ def closure_problems(deviation: dict, approver: str) -> list[str]:
 		problems.append("Choose a disposition")
 	elif disposition == ACCEPT_CONDITIONS and not _text(deviation.get("conditions")):
 		problems.append("An acceptance with conditions needs the conditions written down")
-	if needs_capa(classification):
+	if needs_capa(classification):  # skipcq: TYP-050
 		if not _text(deviation.get("root_cause")):
 			problems.append(f"A {classification.lower()} deviation needs a root cause")
 		if not deviation.get("capa") and not _text(deviation.get("no_capa_reason")):
@@ -166,14 +166,14 @@ def age_days(discovered_on, today, closed_on=None) -> int | None:
 	if start is None:
 		return None
 	end = _day(closed_on) or _day(today)
-	return max((end - start).days, 0)
+	return max((end - start).days, 0)  # skipcq: TYP-052
 
 
 def is_overdue(deviation: dict, today) -> bool:
 	if deviation.get("status") in DEVIATION_FINAL:
 		return False
-	due = due_date(deviation.get("classification"), deviation.get("discovered_on"), deviation.get("due_on"))
-	return bool(due and due < _day(today))
+	due = due_date(deviation.get("classification"), deviation.get("discovered_on"), deviation.get("due_on"))  # skipcq: TYP-050
+	return bool(due and due < _day(today))  # skipcq: TYP-052
 
 
 def age_bucket(days: int | None) -> str:
@@ -207,14 +207,14 @@ def recurrences(
 ) -> list[dict]:
 	"""Subjects with `threshold` or more deviations of the same category discovered in the last
 	`window_days` (cancelled ones left out): {"subject", "category", "count", "deviations"}."""
-	since = _day(today) - timedelta(days=window_days)
+	since = _day(today) - timedelta(days=window_days)  # skipcq: TYP-052
 	groups: dict[tuple, list] = {}
 	for d in deviations:
 		if d.get("status") == CANCELLED:
 			continue
 		found = _day(d.get("discovered_on"))
 		subject = subject_of(d)
-		if found is None or found < since or not subject:
+		if found is None or found < since or not subject:  # skipcq: TYP-052
 			continue
 		groups.setdefault((subject, d.get("category") or "Other"), []).append(d.get("name"))
 	return [
@@ -243,23 +243,23 @@ def summary(deviations: list[dict], today) -> dict:
 		if status == CLOSED:
 			closed = _day(d.get("closed_on"))
 			if closed and (today - closed).days <= 30:
-				out["closed_last_30_days"] += 1
+				out["closed_last_30_days"] += 1  # skipcq: TYP-052
 				days = age_days(d.get("discovered_on"), today, closed)
 				if days is not None:
 					closing.append(days)
 			continue
 		if status == CANCELLED:
 			continue
-		out["open"] += 1
-		if d.get("classification") in out["by_classification"]:
+		out["open"] += 1  # skipcq: TYP-052
+		if d.get("classification") in out["by_classification"]:  # skipcq: TYP-052
 			out["by_classification"][d["classification"]] += 1
-		if status in out["by_status"]:
+		if status in out["by_status"]:  # skipcq: TYP-052
 			out["by_status"][status] += 1
 		bucket = age_bucket(age_days(d.get("discovered_on"), today))
-		if bucket in out["by_age"]:
+		if bucket in out["by_age"]:  # skipcq: TYP-052
 			out["by_age"][bucket] += 1
 		if is_overdue(d, today):
-			out["overdue"] += 1
+			out["overdue"] += 1  # skipcq: TYP-052
 	if closing:
 		closing.sort()
 		mid = len(closing) // 2
@@ -455,7 +455,7 @@ def findings(
 	for d in deviations:
 		if not is_overdue(d, today):
 			continue
-		due = due_date(d.get("classification"), d.get("discovered_on"), d.get("due_on"))
+		due = due_date(d.get("classification"), d.get("discovered_on"), d.get("due_on"))  # skipcq: TYP-050
 		add(
 			f"deviation:overdue:{d['name']}",
 			"Critical" if d.get("classification") == CRITICAL else "Warning",

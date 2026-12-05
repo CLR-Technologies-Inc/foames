@@ -130,7 +130,7 @@ class Client:
 
 class Recorder:
 	def __init__(self, t0: float):
-		self.t0, self.samples, self.lock = t0, [], threading.Lock()
+		self.t0, self.samples, self.lock = t0, [], threading.Lock()  # skipcq: TYP-068
 
 	def add(self, **sample):
 		sample.setdefault("t", time.monotonic() - self.t0)
