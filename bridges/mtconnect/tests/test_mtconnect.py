@@ -569,12 +569,24 @@ class PollerTests(unittest.TestCase):
 			restarted, _ = self.poller(answers, checkpoint=Checkpoint(path))
 			self.assertEqual(self.counts(restarted.start().events), [102])
 
+	def test_checkpoint_round_trips_the_outbox_and_rejects_a_malformed_one(self):
+		with tempfile.TemporaryDirectory() as folder:
+			path = os.path.join(folder, "state.json")
+			Checkpoint(path).save(INSTANCE, 9, {}, [{"id": "mtc-a"}])
+			self.assertEqual(Checkpoint(path).pending, [{"id": "mtc-a"}])
+			Checkpoint(path).save(INSTANCE, 10)
+			self.assertEqual(Checkpoint(path).pending, [])
+			with open(path, "w") as f:
+				json.dump({"instance_id": INSTANCE, "next_sequence": 1, "pending": "oops"}, f)
+			with self.assertRaises(ValueError):
+				Checkpoint(path)
+
 	def test_counter_totals_survive_a_stop_between_post_and_checkpoint(self):
 		with tempfile.TemporaryDirectory() as folder:
 			path = os.path.join(folder, "state.json")
 			poller, _ = self.poller(self.late_path_answers(), checkpoint=Checkpoint(path))
 			self.assertEqual(self.counts(poller.start().events), [100])
-			poller.stage_counts()  # the post reaches FoaMES, then the process stops before commit
+			poller.stage([])  # the post reaches FoaMES, then the process stops before commit
 			answers = {
 				"probe": devices_doc(),
 				"current": streams_doc(
@@ -598,7 +610,7 @@ class PollerTests(unittest.TestCase):
 			self.assertEqual(self.counts(poller.start().events), [100])
 			poller.commit()
 			self.assertEqual(self.counts(poller.poll().events), [101, 102])
-			poller.stage_counts()  # the post reaches FoaMES, then the process stops before commit
+			poller.stage([])  # the post reaches FoaMES, then the process stops before commit
 			answers = {
 				"probe": devices_doc(),
 				"current": streams_doc([ev("PartCount", "pc", 5, "102")], next_seq=6, last=5),
@@ -815,6 +827,60 @@ class CommandTests(unittest.TestCase):
 				passes=1,
 			)
 			self.assertEqual(sender.calls, 2)
+
+	def test_unconfirmed_post_is_delivered_after_a_crash(self):
+		class Crashes:
+			"""FoaMES never answers the first post: the process dies mid-request."""
+
+			def send(self, events):
+				raise KeyboardInterrupt
+
+		class Records:
+			def __init__(self):
+				self.batches = []
+
+			def send(self, events):
+				self.batches.append(events)
+				return {"accepted": [e["id"] for e in events], "rejected": []}
+
+		with tempfile.TemporaryDirectory() as folder:
+			checkpoint = os.path.join(folder, "state.json")
+			config_path = self.write_config(folder)
+			argv = ["run", "--config", config_path, "--checkpoint", checkpoint]
+			with self.assertRaises(KeyboardInterrupt):
+				main(argv, opener=FakeAgent(self.answers()), sender=Crashes(), sleep=lambda s: None, passes=1)
+			with open(checkpoint) as f:
+				staged = json.load(f)
+			self.assertEqual([e["type"] for e in staged["pending"]], ["State"])
+			sender = Records()
+			code = main(argv, opener=FakeAgent(self.answers()), sender=sender, sleep=lambda s: None, passes=1)
+			self.assertEqual(code, 0)
+			# The lost State event goes out first, with its original id, before anything new.
+			self.assertEqual(sender.batches[0], staged["pending"])
+			with open(checkpoint) as f:
+				self.assertEqual(json.load(f)["pending"], [])
+
+	def test_outbox_replay_retries_and_keeps_the_outbox_until_confirmed(self):
+		class Down:
+			calls = 0
+
+			def send(self, events):
+				self.calls += 1
+				raise SendError("down")
+
+		with tempfile.TemporaryDirectory() as folder:
+			checkpoint = os.path.join(folder, "state.json")
+			pending = [{"id": "mtc-1", "type": "State", "machine": "mill-1", "state": "Down"}]
+			Checkpoint(checkpoint).save(INSTANCE, 11, {}, pending)
+			sender = Down()
+			code = main(
+				["run", "--config", self.write_config(folder), "--checkpoint", checkpoint, "--once"],
+				opener=FakeAgent(self.answers()),
+				sender=sender,
+				sleep=lambda s: None,
+			)
+			self.assertEqual((code, sender.calls), (1, 1))
+			self.assertEqual(Checkpoint(checkpoint).pending, pending)
 
 	def test_run_needs_site(self):
 		with tempfile.TemporaryDirectory() as folder:
