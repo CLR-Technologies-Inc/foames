@@ -290,7 +290,7 @@ def _line_counts(rows, sector, window, name=None):
 	]
 
 
-def _apply_traps(rows: list, sector: dict, timelines: dict, rng) -> list:
+def _apply_traps(rows: list, sector: dict, timelines: dict) -> list:
 	traps = sector.get("traps", {})
 	line_id = sector["line"]["source_id"]
 	reset = traps.get("plc_reset")
@@ -386,7 +386,7 @@ def _generate(sector: dict, energy_per_unit_after: float) -> list:
 		rows += window_rows
 	rows.sort(key=lambda r: (r["timestamp"], r["event_type"] != "State"))
 	_wrap_meter(rows, sector)
-	rows = _apply_traps(rows, sector, timelines, rng)
+	rows = _apply_traps(rows, sector, timelines)
 	out = []
 	for seq, r in enumerate(rows, start=1):
 		out.append(

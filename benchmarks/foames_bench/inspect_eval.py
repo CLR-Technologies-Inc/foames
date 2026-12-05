@@ -43,7 +43,7 @@ from foames_bench import tasks as tasks_mod
 
 @solver
 def prepare_workspace():
-	async def solve(state: TaskState, generate: Generate) -> TaskState:
+	async def solve(state: TaskState, generate: Generate) -> TaskState:  # skipcq: PYL-W0613 — inspect_ai solver signature
 		result = await sandbox().exec(
 			["python", "-m", "foames_bench", "prepare", "--task", state.metadata["task"], "--dest", "."]
 		)
@@ -56,7 +56,7 @@ def prepare_workspace():
 
 @scorer(metrics=[mean()])
 def foames_grader():
-	async def score(state: TaskState, target: Target) -> Score:
+	async def score(state: TaskState, target: Target) -> Score:  # skipcq: PYL-W0613 — inspect_ai scorer signature
 		result = await sandbox().exec(
 			["python", "-m", "foames_bench", "grade", "--task", state.metadata["task"], "--workspace", "."]
 		)

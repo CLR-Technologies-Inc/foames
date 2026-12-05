@@ -39,7 +39,7 @@ from foames.foames_adapters.erpnext.postings import MARKER_PREFIX
 from foames.foames_kernel.doctype.external_reference.external_reference import make_reference_key
 
 
-def on_update(doc, method=None):
+def on_update(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler signature
 	"""Refresh the reference's label after the ERPNext record changes."""
 	reference_type = _reference_type(doc)
 	if not reference_type:
@@ -57,7 +57,7 @@ def on_update(doc, method=None):
 	)
 
 
-def on_submit(doc, method=None):
+def on_submit(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler signature
 	"""A Manufacture entry FoaMES posted as a draft and a person submitted in ERPNext: its serial
 	numbers exist from now on, so they (and its batch) get their External References."""
 	if doc.doctype != "Stock Entry" or doc.get("purpose") != "Manufacture" or not erpnext_installed():
@@ -75,7 +75,7 @@ def on_submit(doc, method=None):
 	record_identity_references(finished_good_identity(doc), submitted=True)
 
 
-def on_trash(doc, method=None):
+def on_trash(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler signature
 	"""An ERPNext record that is deleted leaves its reference behind as Missing."""
 	reference_type = _reference_type(doc)
 	if not reference_type:
@@ -90,7 +90,7 @@ def on_trash(doc, method=None):
 		)
 
 
-def after_rename(doc, method=None, old=None, new=None, merge=False):
+def after_rename(doc, method=None, old=None, new=None, merge=False):  # skipcq: PYL-W0613 — doc_events handler signature
 	"""Follow an ERPNext record to its new name."""
 	reference_type = _reference_type(doc)
 	if not reference_type or not old or not new:

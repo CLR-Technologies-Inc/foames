@@ -27,59 +27,62 @@ frappe.ui.form.on("Process Event Log", {
 	},
 });
 
-function cell(value, right) {
+function cell(value, right) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const text = frappe.utils.escape_html(String(value ?? ""));
 	return right ? `<td class="text-right">${text}</td>` : `<td>${text}</td>`;
 }
 
-function table(title, labels, rows) {
+function table(title, labels, rows) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const head = labels.map((label) => `<th>${__(label)}</th>`).join("");
 	const body = rows.join("");
 	return `<h6>${__(title)}</h6><table class="table table-bordered table-sm">
 		<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
-function duration(seconds) {
+function duration(seconds) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	if (seconds == null) return "";
 	return frappe.format(seconds, { fieldtype: "Duration" });
 }
 
-function extract(frm) {
+function extract(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frm.call("extract").then((r) => {
-		const s = r.message || {};
-		const counts = [s.events, s.cases, s.variants];
+		const summary = r.message || {};
+		const counts = [summary.events, summary.cases, summary.variants];
 		const message = __("{0} events in {1} cases, {2} variants", counts);
 		frappe.show_alert({ message, indicator: "green" });
 		frm.reload_doc();
 	});
 }
 
-function discover(frm) {
+function discover(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frm.call("discover", { min_edge_count: 1 }).then((r) => {
-		const d = r.message || {};
-		const edges = (d.dfg.edges || []).slice(0, 40).map((e) => {
+		const result = r.message || {};
+		const edges = (result.dfg.edges || []).slice(0, 40).map((e) => {
 			const time = duration(e.median_seconds);
 			const cells = [cell(e.from), cell(e.to), cell(e.count, true), cell(time, true)];
 			return `<tr>${cells.join("")}</tr>`;
 		});
-		const variants = (d.variants || []).slice(0, 10).map((v) => {
-			const share = (v.share * 100).toFixed(1) + "%";
+		const variants = (result.variants || []).slice(0, 10).map((v) => {
+			const share = `${(v.share * 100).toFixed(1)}%`;
 			const cells = [cell(v.variant.join(" → ")), cell(v.cases, true), cell(share, true)];
 			return `<tr>${cells.join("")}</tr>`;
 		});
-		const dot = frappe.utils.escape_html(d.dot);
+		const dot = frappe.utils.escape_html(result.dot);
 		frappe.msgprint({
 			title: __("Discovered process"),
 			wide: true,
-			message:
-				table("Directly-follows graph", ["From", "To", "Count", "Median time"], edges) +
-				table("Variants", ["Path", "Cases", "Share"], variants) +
-				`<details><summary>${__("Graphviz DOT")}</summary><pre>${dot}</pre></details>`,
+			message: `${table(
+				"Directly-follows graph",
+				["From", "To", "Count", "Median time"],
+				edges
+			)}${table("Variants", ["Path", "Cases", "Share"], variants)}<details><summary>${__(
+				"Graphviz DOT"
+			)}</summary><pre>${dot}</pre></details>`,
 		});
 	});
 }
 
-function check(frm) {
+function check(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const field = {
 		fieldname: "reference",
 		fieldtype: "Link",
@@ -91,8 +94,12 @@ function check(frm) {
 		field,
 		(values) => {
 			frm.call("check_against", { reference: values.reference }).then((r) => {
-				const c = r.message || {};
-				const figures = [c.conforming_cases, c.cases, (c.fitness || 0).toFixed(3)];
+				const conformance = r.message || {};
+				const figures = [
+					conformance.conforming_cases,
+					conformance.cases,
+					(conformance.fitness || 0).toFixed(3),
+				];
 				frappe.msgprint({
 					title: __("Conformance"),
 					message: __("{0} of {1} cases conform; fitness {2}", figures),
@@ -103,7 +110,7 @@ function check(frm) {
 	);
 }
 
-function exportLog(frm, fmt) {
+function exportLog(frm, fmt) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frm.call("export_file", { fmt }).then((r) => {
 		frm.reload_doc();
 		window.open(r.message);

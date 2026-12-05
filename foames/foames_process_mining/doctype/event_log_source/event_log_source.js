@@ -21,16 +21,16 @@ frappe.ui.form.on("Event Log Source", {
 	},
 });
 
-function cell(value) {
+function cell(value) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	return `<td>${frappe.utils.escape_html(String(value ?? ""))}</td>`;
 }
 
-function header(labels) {
+function header(labels) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const cells = labels.map((label) => `<th>${__(label)}</th>`).join("");
 	return `<thead><tr>${cells}</tr></thead>`;
 }
 
-function preview(frm) {
+function preview(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frm.call("preview", { limit: 20 }).then((r) => {
 		const data = r.message || {};
 		if (!data.installed) {

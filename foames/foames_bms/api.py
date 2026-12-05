@@ -32,6 +32,7 @@ from frappe import _
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
 from foames.foames_bms import bms
+from foames.foames_bms.zones import zone_and_children
 
 MAX_ROWS = 500
 
@@ -264,18 +265,6 @@ def facility_summary() -> dict:
 		)
 		row["open_alarms"][alarm.priority] = row["open_alarms"].get(alarm.priority, 0) + 1
 	return {"systems": systems, "open_alarms": sum(sum(r["open_alarms"].values()) for r in systems.values())}
-
-
-def zone_and_children(zone: str) -> list[str]:
-	"""A zone and every zone below it in the tree."""
-	bounds = frappe.db.get_value("Facility Zone", zone, ["lft", "rgt"], as_dict=True)
-	if not bounds:
-		return [zone]
-	return frappe.get_all(
-		"Facility Zone",
-		filters={"lft": (">=", bounds.lft), "rgt": ("<=", bounds.rgt)},
-		pluck="name",
-	)
 
 
 def mcp_tools():

@@ -178,7 +178,7 @@ def consumption_rows(filters) -> list[dict]:
 
 def assets_in_scope(filters) -> dict[str, str | None]:
 	"""Facility Asset -> the zone its consumption is charged to (the zone it serves, else where it is)."""
-	from foames.foames_bms.api import zone_and_children
+	from foames.foames_bms.zones import zone_and_children
 
 	conditions = {"disabled": 0}
 	if filters.get("facility_asset"):

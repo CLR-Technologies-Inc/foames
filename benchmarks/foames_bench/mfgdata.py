@@ -702,7 +702,7 @@ def merge_intervals(intervals):
 	return out
 
 
-def check_bottling(downtime, counts, ds: dict, seed: int = 7) -> tuple[list[Check], dict]:
+def check_bottling(downtime, counts, ds: dict, seed: int = 7) -> tuple[list[Check], dict]:  # skipcq: PYL-W0613 — uniform dataset check signature
 	counters, oee = _foames("counters", "oee")
 	checks: list[Check] = []
 	metrics: dict[str, Any] = {"downtime_events": len(downtime), "count_rows": len(counts)}
@@ -819,7 +819,7 @@ def load_secom(folder: Path, ds: dict, max_rows: int | None):
 	return rows[:max_rows] if max_rows else rows
 
 
-def check_secom(rows, ds: dict, max_features: int, baseline_share: float = 0.3) -> tuple[list[Check], dict]:
+def check_secom(rows, ds: dict, max_features: int, baseline_share: float = 0.3) -> tuple[list[Check], dict]:  # skipcq: PYL-W0613 — uniform dataset check signature
 	spc = _foames("spc")
 	checks: list[Check] = []
 	metrics: dict[str, Any] = {"samples": len(rows), "fail_rate": sum(r[1] for r in rows) / len(rows)}

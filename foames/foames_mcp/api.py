@@ -110,7 +110,7 @@ def execute_tool(tool: Tool, arguments: dict):
 		frappe.clear_messages()
 
 
-def log_tool_error(tool: Tool, error: BaseException):
+def log_tool_error(tool: Tool, error: BaseException):  # skipcq: PYL-W0613 — server on_error callback signature
 	frappe.log_error(title=f"FoaMES MCP tool {tool.name}", message=frappe.get_traceback())
 
 

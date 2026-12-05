@@ -418,7 +418,7 @@ def published_slots(machines: list[str], since, until) -> dict[str, list[dict]]:
 	return out
 
 
-def extend_snapshot(snapshot: dict, since, now):
+def extend_snapshot(snapshot: dict, since, now):  # skipcq: PYL-W0613 — hook contract args
 	"""Registered under `foames_floor_snapshot_extensions`: each machine gets `schedule`, the
 	operation the published schedule has it on now and the next three."""
 	if not frappe.has_permission("Scheduled Operation", "read"):

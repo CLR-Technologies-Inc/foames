@@ -31,6 +31,7 @@ from dataclasses import dataclass
 
 from foames.foames_adapters.s4hana import actions
 from foames.foames_adapters.s4hana.odata import ODataClient, ODataError
+from foames.foames_adapters.s4hana.outcome import Outcome
 
 MARKER_PREFIX = "FOAMES-"
 BASE_DELAY_SECONDS = 60
@@ -133,16 +134,6 @@ def find_existing(client: ODataClient, operation: Operation, payload: dict) -> d
 	filters[operation.marker_field] = payload[operation.marker_field]
 	results = client.query(operation.service, operation.entity_set, filters, top=2)
 	return results[0] if results else None
-
-
-@dataclass
-class Outcome:
-	status: str  # Posted, Retry, Unknown or Failed
-	document: str = ""
-	error: str = ""
-	details: list | None = None
-	response: dict | None = None
-	retry_after: int | None = None
 
 
 # skipcq: PYL-W0621 — operation shadows the operation() factory; the domain term

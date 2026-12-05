@@ -65,7 +65,7 @@ def machines_by_workstation(line: str | None = None) -> dict[str, list[str]]:
 	return out
 
 
-def demand(start=None, end=None, line: str | None = None) -> list[dict]:
+def demand(start=None, end=None, line: str | None = None) -> list[dict]:  # skipcq: PYL-W0613 — foames_schedule_demand_sources contract args
 	"""Production Schedule Job values for the open Job Cards on mapped Workstations."""
 	if not erpnext_installed():
 		return []

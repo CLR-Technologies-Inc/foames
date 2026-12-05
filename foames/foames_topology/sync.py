@@ -138,7 +138,7 @@ def sync() -> dict:
 		summary[batch.provider] = counts
 
 	for path in frappe.get_hooks("foames_topology_collectors"):
-		from foames.foames_topology.api import apply_report
+		from foames.foames_topology.api import apply_report  # skipcq: PYL-R0401 — lazy import breaks the api/service cycle
 
 		try:
 			summary[path] = apply_report(frappe.get_attr(path)(), writable_tenants=None)

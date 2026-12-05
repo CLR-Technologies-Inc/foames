@@ -29,7 +29,7 @@ frappe.ui.form.on("Validation Protocol", {
 	},
 });
 
-function add_from_template(frm) {
+function add_from_template(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frappe
 		.call(
 			"foames.foames_validation.doctype.validation_protocol.validation_protocol.get_iq_templates"

@@ -404,10 +404,10 @@ def run():
 	if settings.mqtt_tls:
 		client.tls_set()
 
-	def on_connect(c, userdata, flags, rc, *args):
+	def on_connect(c, userdata, flags, rc, *args):  # skipcq: PYL-W0613 — paho callback signature
 		c.subscribe(f"{NAMESPACE}/{group}/#")
 
-	def on_message(c, userdata, message):
+	def on_message(c, userdata, message):  # skipcq: PYL-W0613 — paho callback signature
 		handle_message(message.topic, message.payload, aliases, rows)
 
 	client.on_connect = on_connect

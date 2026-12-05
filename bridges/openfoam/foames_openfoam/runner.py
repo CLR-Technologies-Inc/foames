@@ -144,7 +144,6 @@ def run_case(
 	tutorials_root: str,
 	command_timeout: float = 3600.0,
 	run_timeout: float = 14400.0,
-	cancel_check=None,
 ) -> dict:
 	"""Execute the case pipeline; returns result metadata. Raises RunnerError/Cancelled.
 

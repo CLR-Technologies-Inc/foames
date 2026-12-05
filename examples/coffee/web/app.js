@@ -17,7 +17,7 @@
 "use strict";
 
 (() => {
-	const $ = (id) => document.getElementById(id);
+	const $ = (id) => document.getElementById(id); // skipcq: JS-C1002 -- deliberate getElementById alias used throughout this file
 	const state = {
 		data: null,
 		scenario: null,
@@ -167,7 +167,8 @@
 			"M51 23q-8-8 0-17m20 17q-8-8 0-17M20 96h102M114 27l7 7 12-16",
 		],
 	};
-	function svgNode(tag, attributes = {}, text) {
+	function svgNode(tag, attributes, text) {
+		attributes = attributes || {};
 		const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
 		for (const [key, value] of Object.entries(attributes))
 			node.setAttribute(key, String(value));
@@ -718,10 +719,10 @@
 			["setpoint_c", "espresso-setpoint"],
 			["temperature_c", "espresso-temperature"],
 		]) {
-			const d = model.samples
+			const pathData = model.samples
 				.map((sample, i) => `${i ? "L" : "M"}${x(sample.elapsed_s)} ${y(sample[key])}`)
 				.join(" ");
-			svg.append(svgNode("path", { d, class: className }));
+			svg.append(svgNode("path", { d: pathData, class: className }));
 		}
 		const cursor = svgNode("path", { class: "espresso-cursor" });
 		const point = svgNode("circle", { r: 4, class: "espresso-point" });
@@ -2354,5 +2355,5 @@
 		(opener?.isConnected ? opener : $("stage-title")).focus({ preventScroll: true });
 	});
 	window.addEventListener("pagehide", () => state.espressoCleanup?.());
-	void load();
+	load();
 })();

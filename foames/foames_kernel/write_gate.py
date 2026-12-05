@@ -390,7 +390,7 @@ def _cancel_outbox_row(doctype: str, name: str, message: str):
 	)
 
 
-def outbox_queued(doc, method=None):
+def outbox_queued(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler signature
 	"""`after_insert` of a gated outbox: hold or refuse the posting at once when its connector is
 	read-only, so the operator sees it before the outbox runs."""
 	connector = outbox_connector(doc)
@@ -441,7 +441,7 @@ def outbox_may_send(doc) -> bool:
 	return False
 
 
-def outbox_updated(doc, method=None):
+def outbox_updated(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler signature
 	"""`on_update` of a gated outbox: a posting cancelled while it waited withdraws its Pending Write."""
 	if doc.status != "Cancelled":
 		return
@@ -720,7 +720,7 @@ def _integrity_problem(doc) -> str | None:
 
 def _resolve(doc):
 	if doc.kind == policy.KIND_TOOL:
-		from foames.foames_mcp.api import catalogue
+		from foames.foames_mcp.api import catalogue  # skipcq: PYL-R0401 — lazy import; kernel resolves MCP tools without a load-time cycle
 
 		tool = next((t for t in catalogue() if t.name == doc.action), None)
 		if not tool:

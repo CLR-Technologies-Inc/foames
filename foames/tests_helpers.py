@@ -94,7 +94,7 @@ def extra_hooks(**hooks):
 	Each value is a list of dotted paths (or, for dict hooks, a dict) appended to what hooks.py gives."""
 	original = frappe.get_hooks
 
-	def get_hooks(hook=None, default="_KEEP_DEFAULT_", app_name=None):
+	def get_hooks(hook=None, default="_KEEP_DEFAULT_", app_name=None):  # skipcq: PYL-W0613 — mirrors frappe.get_hooks signature
 		if hook in hooks:
 			current = original(hook) if default == "_KEEP_DEFAULT_" else original(hook, default)
 			extra = hooks[hook]

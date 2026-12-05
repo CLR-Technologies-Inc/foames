@@ -14,8 +14,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-function record_decision(frm) {
-	const d = new frappe.ui.Dialog({
+function record_decision(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+	const dialog = new frappe.ui.Dialog({
 		title: __("{0} gate", [__(frm.doc.current_stage)]),
 		fields: [
 			{
@@ -40,12 +40,12 @@ function record_decision(frm) {
 		primary_action_label: __("Record"),
 		primary_action(values) {
 			frm.call("record_gate_decision", values).then(() => {
-				d.hide();
+				dialog.hide();
 				frm.reload_doc();
 			});
 		},
 	});
-	d.show();
+	dialog.show();
 }
 
 frappe.ui.form.on("NPI Program", {

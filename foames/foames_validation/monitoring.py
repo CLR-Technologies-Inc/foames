@@ -212,7 +212,7 @@ def evaluate(plan: dict, sampled: int, failures: int, today, values: list[float]
 	return out
 
 
-def findings(periods: list[dict], today) -> list[dict]:
+def findings(periods: list[dict]) -> list[dict]:
 	"""Agent Suggestion dicts for open periods that failed, ended short of their target, or reached it
 	and wait for review. Each period: name, title, status, target, sampled, failures, end."""
 	out = []

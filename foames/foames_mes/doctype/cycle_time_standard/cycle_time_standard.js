@@ -61,11 +61,11 @@ frappe.ui.form.on("Cycle Time Standard", {
 	},
 });
 
-function fmt(value, digits = 1) {
+function fmt(value, digits = 1) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	return value === null || value === undefined ? "-" : Number(value).toFixed(digits);
 }
 
-function show_projection(p) {
+function show_projection(p) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const rows = [
 		[__("Cycles"), p.cycles],
 		[__("Elapsed (min)"), fmt(p.elapsed_minutes)],
@@ -78,22 +78,21 @@ function show_projection(p) {
 	const notes = (p.notes || []).map((n) => `<li>${frappe.utils.escape_html(n)}</li>`).join("");
 	frappe.msgprint({
 		title: __("Projection for {0}", [p.quantity]),
-		message:
-			`<table class="table table-bordered">${rows
-				.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
-				.join("")}</table>` + (notes ? `<ul>${notes}</ul>` : ""),
+		message: `<table class="table table-bordered">${rows
+			.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
+			.join("")}</table>${notes ? `<ul>${notes}</ul>` : ""}`,
 	});
 }
 
-function show_comparison(c) {
-	const o = c.observed;
+function show_comparison(c) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+	const observed = c.observed;
 	const rows = [
-		[__("Observed cycles"), fmt(o.cycles, 0)],
+		[__("Observed cycles"), fmt(observed.cycles, 0)],
 		[__("Automatic, standard (s)"), fmt(c.standard.automatic_seconds)],
-		[__("Automatic, observed (s)"), fmt(o.automatic_seconds)],
+		[__("Automatic, observed (s)"), fmt(observed.automatic_seconds)],
 		[__("Automatic variance (%)"), fmt(c.automatic_variance_percent)],
 		[__("Cycle, standard (s)"), fmt(c.standard.cycle_seconds)],
-		[__("Running plus idle per cycle, observed (s)"), fmt(o.cycle_seconds)],
+		[__("Running plus idle per cycle, observed (s)"), fmt(observed.cycle_seconds)],
 		[__("Cycle variance (%)"), fmt(c.cycle_variance_percent)],
 	];
 	frappe.msgprint({

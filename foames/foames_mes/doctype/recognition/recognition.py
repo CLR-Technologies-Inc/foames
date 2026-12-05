@@ -159,7 +159,7 @@ def notify(doc):
 		frappe.log_error(title="Recognition notification failed", reference_doctype="Recognition")
 
 
-def has_permission(doc, ptype=None, user=None, debug=False):
+def has_permission(doc, ptype=None, user=None, debug=False):  # skipcq: PYL-W0613 — DocType has_permission signature
 	"""Private recognitions are for the recipient, the giver and supervisors. Only they (and the
 	giver for withdrawal) may change one."""
 	user = user or frappe.session.user
@@ -173,7 +173,7 @@ def has_permission(doc, ptype=None, user=None, debug=False):
 	return involved
 
 
-def get_permission_query_conditions(user=None, doctype=None):
+def get_permission_query_conditions(user=None, doctype=None):  # skipcq: PYL-W0613 — Frappe permission hook signature
 	user = user or frappe.session.user
 	if is_steward(user):
 		return ""

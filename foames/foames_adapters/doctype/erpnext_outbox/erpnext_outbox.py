@@ -77,7 +77,7 @@ class ERPNextOutbox(Document):
 		record's update are committed together by the caller. On an error the caller rolls both back
 		and records the failure separately, so a rejected posting leaves nothing behind in ERPNext.
 		"""
-		from foames.foames_adapters.erpnext import executor
+		from foames.foames_adapters.erpnext import executor  # skipcq: PYL-R0401 — lazy import breaks the DocType/service cycle
 
 		operation = rules.OPERATIONS[self.operation]
 		payload = rules.prepare(operation, self.get_payload())

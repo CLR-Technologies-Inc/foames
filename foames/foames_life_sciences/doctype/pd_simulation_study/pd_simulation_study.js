@@ -46,7 +46,7 @@ frappe.ui.form.on("PD Simulation Study", {
 			__("Design Space"),
 			() => {
 				const names = (frm.doc.factors || []).map((f) => f.factor);
-				const d = new frappe.ui.Dialog({
+				const dialog = new frappe.ui.Dialog({
 					title: __("Design Space"),
 					fields: [
 						{
@@ -71,40 +71,38 @@ frappe.ui.form.on("PD Simulation Study", {
 					primary_action_label: __("Map"),
 					primary_action(values) {
 						frm.call("get_design_space", values).then((r) => {
-							const s = r.message;
-							const cells = s.grid
+							const space = r.message;
+							const cells = space.grid
 								.slice()
 								.reverse()
 								.map(
 									(row, i) =>
 										`<tr><th>${frappe.format(
-											s.y_values[s.y_values.length - 1 - i],
+											space.y_values[space.y_values.length - 1 - i],
 											{ fieldtype: "Float" }
-										)}</th>` +
-										row
+										)}</th>${row
 											.map(
 												(v) =>
 													`<td style="background:${
 														v ? "var(--green-200)" : "var(--red-100)"
 													};width:12px"></td>`
 											)
-											.join("") +
-										"</tr>"
+											.join("")}</tr>`
 								)
 								.join("");
-							d.fields_dict.out.$wrapper.html(
-								`<p>${__("Inside")}: ${s.percent_inside.toFixed(
+							dialog.fields_dict.out.$wrapper.html(
+								`<p>${__("Inside")}: ${space.percent_inside.toFixed(
 									1
-								)}% (${frappe.utils.escape_html(s.y_factor)} ${__("up")}, ` +
-									`${frappe.utils.escape_html(s.x_factor)} ${__("across")} ${
-										s.x_values[0]
-									} to ${s.x_values[s.x_values.length - 1]})</p>` +
-									`<table class="table-sm">${cells}</table>`
+								)}% (${frappe.utils.escape_html(space.y_factor)} ${__("up")}, ${frappe.utils.escape_html(
+									space.x_factor
+								)} ${__("across")} ${space.x_values[0]} to ${
+									space.x_values[space.x_values.length - 1]
+								})</p><table class="table-sm">${cells}</table>`
 							);
 						});
 					},
 				});
-				d.show();
+				dialog.show();
 			},
 			__("Study")
 		);
