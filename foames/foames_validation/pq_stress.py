@@ -316,6 +316,7 @@ def main(argv=None) -> int:
 		t.join(timeout=35)
 	samples = list(rec.samples)
 	wins = pq_load.windows(samples, prof["duration"], prof["window"])
+	dataset = pq_load.dataset(run_tag, started, prof, wins)
 	result = {
 		"run_tag": run_tag,
 		"site": base,
@@ -325,14 +326,14 @@ def main(argv=None) -> int:
 		"first_breach": pq_load.first_breach(wins, limits),
 		"windows": wins,
 		"definition": definition,
-		"dataset": pq_load.dataset(run_tag, started, prof, wins),
+		"dataset": dataset,
 	}
 	# The run is judged locally against the same definition the site would use, so the exit status
 	# reflects the acceptance limits with or without --post-run. A stored run's outcome, when there
 	# is one, is the record of evidence and takes precedence.
 	local = implicit.evaluate(
 		definition,
-		result["dataset"],
+		dataset,
 		None,
 		datetime.now(timezone.utc),
 		(args.revision or "").strip(),
