@@ -110,8 +110,8 @@ def _signal_group(proc: subprocess.Popen, sig) -> None:
 				proc.kill()
 		else:
 			os.killpg(proc.pid, sig)
-	except (ProcessLookupError, PermissionError, OSError):
-		pass  # already gone
+	except OSError:
+		pass  # already gone (ProcessLookupError) or not ours to signal (PermissionError)
 
 
 def _stop(proc: subprocess.Popen, grace: float) -> None:
