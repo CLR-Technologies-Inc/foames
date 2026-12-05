@@ -54,7 +54,9 @@ class TestSilentMachines(unittest.TestCase):
 		self.assertEqual(silent_machines({"machines": [machine("M1", "Unknown", None)]}), [])
 
 	def test_silent_finding_fields(self):
-		[finding] = silent_machines({"machines": [machine("M1", "Unknown", 45.6, "2026-10-30 07:00:00")]})
+		[finding] = silent_machines(
+			{"machines": [machine("M1", "Unknown", 45.6, "2026-10-30 07:00:00")]}
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(finding["category"], "Machine Data")
 		self.assertEqual(finding["severity"], "Warning")
 		self.assertEqual((finding["reference_doctype"], finding["reference_name"]), ("Machine", "M1"))
@@ -65,7 +67,9 @@ class TestSilentMachines(unittest.TestCase):
 		self.assertEqual(finding["rule_key"], "silent:M1:2026-10-30 07:00:00")
 
 	def test_stalled_finding_fields(self):
-		[finding] = silent_machines({"machines": [machine("M2", "Running", 90)]})
+		[finding] = silent_machines(
+			{"machines": [machine("M2", "Running", 90)]}
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(finding["category"], "Downtime")
 		self.assertIn("90 minutes", finding["title"])
 		self.assertEqual(finding["evidence"]["status"], "Running")
@@ -101,7 +105,9 @@ class TestDominantDowntime(unittest.TestCase):
 		self.assertEqual(dominant_downtime_reason({"downtime_by_machine": rows}), [])
 
 	def test_finding_fields(self):
-		[finding] = dominant_downtime_reason({"downtime_by_machine": [self.row(total=120, top_minutes=90)]})
+		[finding] = dominant_downtime_reason(
+			{"downtime_by_machine": [self.row(total=120, top_minutes=90)]}
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(finding["rule_key"], "downtime:M1:JAM:last 1 day(s)")
 		self.assertEqual(finding["severity"], "Info")
 		self.assertEqual(finding["title"], "JAM is 75% of downtime on M1")

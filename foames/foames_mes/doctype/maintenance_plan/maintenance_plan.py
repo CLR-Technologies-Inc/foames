@@ -99,7 +99,9 @@ def meter_fields(meter: dict) -> dict:
 	}
 
 
-def meter_reading(trigger: str, machine: str, since, until, counter_name: str | None = None) -> float:
+def meter_reading(
+	trigger: str, machine: str, since, until, counter_name: str | None = None
+) -> float:  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	if trigger == "Calendar":
 		return calendar_days(since, until)
 	if trigger == "Run Hours":
@@ -109,7 +111,9 @@ def meter_reading(trigger: str, machine: str, since, until, counter_name: str | 
 	frappe.throw(_("Unknown trigger {0}").format(trigger))
 
 
-def asset_meter_reading(trigger: str, asset: str, since, until, counter_name: str | None = None) -> float:
+def asset_meter_reading(
+	trigger: str, asset: str, since, until, counter_name: str | None = None
+) -> float:  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	"""The meter of a plan on a Facility Asset, from its building points."""
 	from foames.foames_bms import meters
 

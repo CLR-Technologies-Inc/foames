@@ -27,6 +27,8 @@ classifiers = ["License :: OSI Approved :: Apache Software License"]
 dynamic = ["version"]
 dependencies = [
     # "frappe>=15.0.0,<17.0.0" # Installed and managed by bench.
+    # XML parsers (IDoc, DEXPI, XES) run on documents that can come from outside the site.
+    "defusedxml>=0.7,<1",
 ]
 
 [build-system]

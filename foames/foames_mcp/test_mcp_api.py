@@ -22,7 +22,6 @@ bench --site <site> run-tests --app foames --module foames.foames_mcp.test_mcp_a
 import json
 
 import frappe
-from frappe.utils import add_days, now_datetime
 
 from foames.foames_mcp import api
 from foames.foames_mcp.tools import TOOLS
@@ -64,6 +63,10 @@ def make_user(email, roles):
 
 
 class TestMCPEndpoint(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.machine = None
+
 	def setUp(self):
 		super().setUp()
 		self.machine = "T-MCP-" + frappe.generate_hash(length=6).upper()

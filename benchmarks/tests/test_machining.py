@@ -38,7 +38,7 @@ def _zip_folder(folder: Path) -> bytes:
 	return buf.getvalue()
 
 
-class StudyBase(unittest.TestCase):
+class StudyBase(unittest.TestCase):  # skipcq: PTC-W0046 — base class; tests live in subclasses
 	def setUp(self):
 		self.tmp = tempfile.TemporaryDirectory()
 		self.addCleanup(self.tmp.cleanup)
@@ -277,9 +277,11 @@ class TestKaggle(unittest.TestCase):
 
 	def test_fetch_without_credentials_points_to_import(self):
 		ds = mfgdata.dataset(self.m, "cnc-turning-xquality")
-		with mock.patch.object(mfgdata, "kaggle_auth", return_value=None):
-			with self.assertRaisesRegex(mfgdata.FetchRefused, "data import cnc-turning-xquality"):
-				mfgdata.fetch(ds, self.root / "cache")
+		with (
+			mock.patch.object(mfgdata, "kaggle_auth", return_value=None),
+			self.assertRaisesRegex(mfgdata.FetchRefused, "data import cnc-turning-xquality"),
+		):
+			mfgdata.fetch(ds, self.root / "cache")
 
 	def test_credentials_are_not_sent_on_redirect(self):
 		seen = {}
