@@ -27,7 +27,7 @@ from foames.foames_risk.risk import IMPACT_LABELS, LIKELIHOOD_LABELS, heat_map, 
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	which = "inherent" if filters.get("basis") == "Inherent" else "residual"
 	risks = heat_map_rows(filters)
 	grid = heat_map(risks, which)

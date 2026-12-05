@@ -382,7 +382,7 @@ def run():
 	group = (settings.sparkplug_group_id or "").strip() or "+"
 	aliases = AliasBook()
 	rows = [
-		frappe._dict(
+		frappe._dict(  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 			source=r.source,
 			node_id=r.node_id,
 			machine=r.machine,

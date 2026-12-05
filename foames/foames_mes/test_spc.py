@@ -206,7 +206,7 @@ class TestFindings(unittest.TestCase):
 		keys = {f["rule_key"] for f in found}
 		self.assertIn("spc:M1:temperature:I:N1", keys)
 		self.assertIn("spc:M1:temperature:MR:N1", keys)
-		spike = next(f for f in found if f["rule_key"] == "spc:M1:temperature:I:N1")
+		spike = next(f for f in found if f["rule_key"] == "spc:M1:temperature:I:N1")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(spike["severity"], "Critical")
 		self.assertEqual(spike["category"], "Quality")
 		self.assertEqual(spike["reference_doctype"], "Machine")

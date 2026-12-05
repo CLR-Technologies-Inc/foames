@@ -584,7 +584,7 @@ class TestModels(unittest.TestCase):
 		fit = doe.fit(self.points, noisy, "Linear + Interactions")
 		self.assertGreater(fit["rmse"], 0)
 		self.assertLess(fit["r_squared"], 1)
-		main = next(c for c in fit["coefficients"] if c["term"] == "x1")
+		main = next(c for c in fit["coefficients"] if c["term"] == "x1")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertLess(main["p_value"], 0.01)
 
 	def test_too_few_runs_or_aliased(self):

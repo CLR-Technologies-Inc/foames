@@ -50,6 +50,7 @@ def remove_upstream_retry_after(workspace: Path):
 		env=env,
 		capture_output=True,
 		text=True,
+		check=False,
 	)
 	if result.returncode != 0:
 		raise AssertionError(

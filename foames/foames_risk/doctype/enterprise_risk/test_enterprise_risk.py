@@ -212,7 +212,7 @@ class TestEnterpriseRisk(IntegrationTestCase):
 		self.assertTrue(columns)
 		_columns, grid, *_rest = heat_map({"basis": "Residual"})
 		self.assertEqual(len(grid), 5)
-		row = next(r for r in grid if r["impact"] == 4)
+		row = next(r for r in grid if r["impact"] == 4)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertGreaterEqual(row["l2"], 1)
 
 	def test_closing_needs_a_note(self):

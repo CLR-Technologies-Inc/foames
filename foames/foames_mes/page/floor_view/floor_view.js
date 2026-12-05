@@ -380,7 +380,7 @@ function start_work_instruction_dialog(view) {
 				label: __("Machine"),
 				fieldtype: "Link",
 				options: "Machine",
-				onchange: () => load_instructions(),
+				onchange: () => load_instructions(),  // skipcq: JS-0129 -- the handler runs on user input, long after the const below is initialized
 			},
 			{ fieldname: "instructions", fieldtype: "HTML" },
 		],

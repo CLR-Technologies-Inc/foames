@@ -144,6 +144,7 @@ def _execute(command: list, workspace: Path, prompt: str, stdin: bool, env: dict
 			text=True,
 			env=env,
 			timeout=timeout,
+			check=False,
 		)
 		return proc.returncode, False, proc.stdout, proc.stderr
 	except subprocess.TimeoutExpired as e:

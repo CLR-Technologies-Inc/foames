@@ -88,24 +88,20 @@ class NoSandbox:
 	name = "none"
 	python = sys.executable
 
-	@staticmethod
-	def available() -> tuple[bool, str]:
+	def available(self) -> tuple[bool, str]:
 		return True, "no isolation"
 
-	@staticmethod
-	def inside(workspace: Path, path: Path) -> str:
+	def inside(self, workspace: Path, path: Path) -> str:
 		"""A host path as the sandboxed process sees it."""
 		return str(path)
 
-	@staticmethod
-	def wrap(argv: list[str], workspace: Path, env: dict, forward=()) -> tuple[list[str], dict]:
+	def wrap(self, argv: list[str], workspace: Path, env: dict, forward=()) -> tuple[list[str], dict]:
 		"""The command line to run, and the environment to run it with. `forward` names the
 		variables of `env` that the sandboxed process must see (the host environment is inherited
 		where the backend allows it)."""
 		return argv, env
 
-	@staticmethod
-	def cleanup():
+	def cleanup(self):
 		# nothing to tear down: there is no isolation
 		pass
 
@@ -150,6 +146,7 @@ class UnshareSandbox(NoSandbox):
 				capture_output=True,
 				text=True,
 				timeout=20,
+				check=False,
 			)
 		except (OSError, subprocess.TimeoutExpired) as e:
 			return False, str(e)
@@ -199,7 +196,7 @@ class DockerSandbox(NoSandbox):
 			return False, "docker is not installed"
 		try:
 			info = subprocess.run(
-				[_DOCKER, "image", "inspect", self.image], capture_output=True, text=True, timeout=30
+				[_DOCKER, "image", "inspect", self.image], capture_output=True, text=True, timeout=30, check=False
 			)
 		except (OSError, subprocess.TimeoutExpired) as e:
 			return False, str(e)
@@ -218,6 +215,7 @@ class DockerSandbox(NoSandbox):
 			capture_output=True,
 			text=True,
 			timeout=120,
+			check=False,
 		)
 		if probe.returncode == 0:
 			return True, f"{probe.stdout.strip()} in image {self.image}"
@@ -248,7 +246,7 @@ class DockerSandbox(NoSandbox):
 
 	def cleanup(self):
 		if self._name:
-			subprocess.run([_DOCKER, "kill", self._name], capture_output=True)
+			subprocess.run([_DOCKER, "kill", self._name], capture_output=True, check=False)
 			self._name = None
 
 

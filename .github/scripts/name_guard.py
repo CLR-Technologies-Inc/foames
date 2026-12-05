@@ -312,12 +312,13 @@ def emails_at(rev: str) -> set[str]:
 		[_GIT, "grep", "-I", "-h", "-o", "-E", "-e", EMAIL_ERE, rev],
 		capture_output=True,
 		text=True,
+		check=False,
 	)
 	return {e.lower() for e in EMAIL.findall(result.stdout)}
 
 
 def local_email() -> str:
-	return subprocess.run([_GIT, "config", "user.email"], capture_output=True, text=True).stdout.strip()
+	return subprocess.run([_GIT, "config", "user.email"], capture_output=True, text=True, check=False).stdout.strip()
 
 
 # ---- modes ------------------------------------------------------------------------

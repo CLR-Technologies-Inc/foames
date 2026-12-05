@@ -57,7 +57,7 @@ class TestS4HANAOutboxActions(IntegrationTestCase):
 		process_outbox(transport=fake)
 		doc = frappe.get_doc("S4HANA Outbox", name)
 		self.assertEqual((doc.status, doc.sap_document), ("Posted", "77|2"))
-		post = next(r for r in fake.requests if r["method"] == "POST")
+		post = next(r for r in fake.requests if r["method"] == "POST")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(post["query"]["ConfirmationCount"], "'1'")
 		self.assertEqual(post["query"]["PostingDate"], "datetime'2026-10-31T00:00'")
 

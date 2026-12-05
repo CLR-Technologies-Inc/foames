@@ -45,14 +45,16 @@ from foames_bench.sandbox import NoSandbox
 def _source_state(repo: Path) -> dict:
 	"""Whether the checkout under test differs from its commit. Workspaces copy the working tree,
 	so a dirty tree is recorded with a hash of its diff and the list of untracked files."""
-	status = subprocess.run([_GIT, "status", "--porcelain"], cwd=repo, capture_output=True, text=True)
+	status = subprocess.run(
+		[_GIT, "status", "--porcelain"], cwd=repo, capture_output=True, text=True, check=False
+	)
 	if status.returncode != 0:
 		return {"dirty": None}
 	lines = [l for l in status.stdout.splitlines() if not l[3:].startswith("benchmarks/")]
 	if not lines:
 		return {"dirty": False}
 	diff = subprocess.run(
-		[_GIT, "diff", "HEAD", "--", ".", ":(exclude)benchmarks"], cwd=repo, capture_output=True
+		[_GIT, "diff", "HEAD", "--", ".", ":(exclude)benchmarks"], cwd=repo, capture_output=True, check=False
 	)
 	return {
 		"dirty": True,
@@ -71,7 +73,9 @@ def _tree_hash(path: Path) -> str:
 
 
 def _foames_commit(repo: Path) -> str:
-	result = subprocess.run([_GIT, "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True)
+	result = subprocess.run(
+		[_GIT, "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=False
+	)
 	return result.stdout.strip() if result.returncode == 0 else "unknown"
 
 

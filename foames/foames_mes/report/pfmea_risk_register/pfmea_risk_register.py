@@ -91,7 +91,7 @@ def pfmea_rows(filters) -> list[dict]:
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	rows = pfmea_rows(filters)
 	if filters.get("action_priority"):
 		rows = [r for r in rows if r.get("action_priority") == filters.action_priority]

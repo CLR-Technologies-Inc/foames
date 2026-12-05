@@ -505,7 +505,7 @@ class TestClearCache(unittest.TestCase):
 		(protected / "data").write_text("keep")
 		entry = self.root / "alias"
 		result = subprocess.run(
-			["cmd", "/c", "mklink", "/J", str(entry), str(other)], capture_output=True, text=True
+			["cmd", "/c", "mklink", "/J", str(entry), str(other)], capture_output=True, text=True, check=False
 		)
 		if result.returncode:
 			self.skipTest(f"junction creation is unavailable: {result.stderr}")

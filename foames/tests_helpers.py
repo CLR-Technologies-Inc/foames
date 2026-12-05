@@ -112,7 +112,7 @@ def extra_hooks(**hooks):
 @contextmanager
 def fake_request(body: bytes, headers: dict | None = None):
 	"""Make `frappe.request` carry this body and these headers for the block."""
-	request = frappe._dict(get_data=lambda *a, **k: body, headers=headers or {}, method="POST")
+	request = frappe._dict(get_data=lambda *a, **k: body, headers=headers or {}, method="POST")  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	previous = getattr(frappe.local, "request", None)
 	frappe.local.request = request
 	try:

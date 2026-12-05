@@ -58,7 +58,7 @@ FIELDS = (
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	rows = get_rows(filters)
 	today = getdate(nowdate())
 	for r in rows:

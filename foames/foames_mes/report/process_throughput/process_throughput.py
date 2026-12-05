@@ -36,7 +36,7 @@ from foames.foames_process_mining.eventlog import seconds_between
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	name = filters.get("event_log") or latest_log()
 	if not name:
 		return get_columns(), [], _("No extracted Process Event Log yet"), None, []

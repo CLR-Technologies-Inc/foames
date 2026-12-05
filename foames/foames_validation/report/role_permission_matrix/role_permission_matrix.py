@@ -24,7 +24,7 @@ from foames.foames_validation.system_oq_api import get_role_matrix
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	rows = get_role_matrix()
 	if filters.get("role"):
 		rows = [r for r in rows if r["role"] == filters.role]

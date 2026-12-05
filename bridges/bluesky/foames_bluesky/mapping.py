@@ -108,10 +108,10 @@ class RunMapper:
 
 	def __call__(self, name: str, doc: dict) -> list[dict]:
 		handler = getattr(self, f"_on_{name}", None)
-		if handler is None:
+		if not callable(handler):
 			# resource, datum, stream_resource, stream_datum: external (array) data, not read here.
 			return []
-		return handler(doc) or []
+		return handler(doc) or []  # skipcq: PYL-E1102 -- handler is a bound _on_* method resolved by getattr
 
 	# documents
 

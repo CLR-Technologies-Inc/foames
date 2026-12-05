@@ -104,7 +104,7 @@ class TestBuildSbom(unittest.TestCase):
 
 	def test_root_depends_on_frappe_optionals_crypto_and_services(self):
 		bom = build()
-		root = next(d for d in bom["dependencies"] if d["ref"] == "foames")
+		root = next(d for d in bom["dependencies"] if d["ref"] == "foames")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		for ref in (
 			"frappe==15.0.0",
 			"paho-mqtt==2.1.0",
@@ -117,7 +117,7 @@ class TestBuildSbom(unittest.TestCase):
 		self.assertNotIn("pip==25.0", root["dependsOn"])
 
 	def test_exposed_services_are_provided_not_depended_on(self):
-		root = next(d for d in build()["dependencies"] if d["ref"] == "foames")
+		root = next(d for d in build()["dependencies"] if d["ref"] == "foames")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		for ref in ("service:machine-event-webhook", "service:s4hana-idoc-receiver"):
 			self.assertIn(ref, root["provides"])
 			self.assertNotIn(ref, root["dependsOn"])
@@ -172,7 +172,7 @@ class TestBuildSbom(unittest.TestCase):
 
 	def test_scanner_is_cited_for_the_inventory(self):
 		bom = build()
-		inventory = next(c for c in bom["citations"] if c["bom-ref"] == "citation:inventory")
+		inventory = next(c for c in bom["citations"] if c["bom-ref"] == "citation:inventory")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(inventory["attributedTo"], "tool:cyclonedx-py")
 		cited = [bom["components"][int(p.rsplit("/", 1)[1])]["name"] for p in inventory["pointers"]]
 		self.assertEqual(sorted(cited), sorted(c["name"] for c in ENV_BOM["components"]))
@@ -183,7 +183,7 @@ class TestBuildSbom(unittest.TestCase):
 		self.assertEqual(names["frappe"]["scope"], "required")
 		citations = {c["bom-ref"]: c for c in bom["citations"]}
 		self.assertNotIn("citation:inventory", citations)
-		index = next(i for i, c in enumerate(bom["components"]) if c["name"] == "frappe")
+		index = next(i for i, c in enumerate(bom["components"]) if c["name"] == "frappe")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(citations["citation:fallback"]["pointers"], [f"/components/{index}"])
 		self.assertEqual(citations["citation:fallback"]["attributedTo"], build_sbom.TOOL_REF)
 
@@ -211,7 +211,7 @@ class TestBuildSbom(unittest.TestCase):
 
 	def test_opcua_secure_channel_lists_the_offered_policies(self):
 		bom = build()
-		channel = next(c for c in bom["components"] if c["bom-ref"] == "crypto:protocol:opcua-secure-channel")
+		channel = next(c for c in bom["components"] if c["bom-ref"] == "crypto:protocol:opcua-secure-channel")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		suites = {s["name"]: s for s in channel["cryptoProperties"]["protocolProperties"]["cipherSuites"]}
 		self.assertEqual(set(suites), {"Basic256Sha256", "Aes128_Sha256_RsaOaep", "Aes256_Sha256_RsaPss"})
 		for name, suite in suites.items():
@@ -228,7 +228,7 @@ class TestBuildSbom(unittest.TestCase):
 			self.assertIn(f'"{name}"', gateway)
 		self.assertNotIn("Basic128Rsa15", str(suites))
 		# The OPC UA service entry describes the configurable security, not a missing one.
-		service = next(s for s in bom["services"] if s["bom-ref"] == "service:opcua-server")
+		service = next(s for s in bom["services"] if s["bom-ref"] == "service:opcua-server")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertIn("SignAndEncrypt", service["description"])
 		self.assertNotIn("No OPC UA message security", service["description"])
 

@@ -89,7 +89,7 @@ class TestS4HANAOutbox(IntegrationTestCase):
 		process_outbox(transport=fake)
 		doc = frappe.get_doc("S4HANA Outbox", name)
 		self.assertEqual((doc.status, doc.sap_document, doc.attempts), ("Posted", "77|1", 1))
-		post = next(r for r in fake.requests if r["method"] == "POST")
+		post = next(r for r in fake.requests if r["method"] == "POST")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(post["body"]["ConfirmationText"], outbox.marker("seg-1:mix"))
 
 	def test_rejection_fails_and_holds_its_group(self):

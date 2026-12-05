@@ -32,7 +32,7 @@ GROUPS = {"Reason": "reason", "Category": "category", "Machine": "machine"}
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	start, end = date_window(filters)
 	group_by = filters.get("group_by") if filters.get("group_by") in GROUPS else "Reason"
 	machines = machines_in_scope(filters)

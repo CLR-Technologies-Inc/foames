@@ -26,7 +26,7 @@ from foames.foames_validation.qualification import DEFAULT_DUE_SOON_DAYS
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	rows = qualification_rows(
 		machine=filters.get("machine"),
 		process=filters.get("process"),

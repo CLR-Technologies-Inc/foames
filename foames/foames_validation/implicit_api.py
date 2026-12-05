@@ -331,4 +331,4 @@ def require_passed(
 		raise ImplicitValidationError(
 			_("Implicit validation {0} did not pass: {1}").format(name, doc.summary)
 		)
-	return frappe._dict(doc.as_dict())
+	return frappe._dict(doc.as_dict())  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical

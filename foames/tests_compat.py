@@ -76,7 +76,7 @@ class IntegrationTestCase(_IntegrationTestCase):
 				"DocType", {"issingle": 1, "module": ("in", frappe.get_module_list("foames"))}, pluck="name"
 			)
 		value_cache = getattr(frappe.db, "value_cache", None)
-		for doctype in cls._singles:
+		for doctype in cls._singles or []:
 			frappe.clear_document_cache(doctype, doctype)
 			if isinstance(value_cache, dict):
 				value_cache.pop(doctype, None)

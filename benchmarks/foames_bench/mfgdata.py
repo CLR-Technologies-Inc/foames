@@ -1028,7 +1028,7 @@ def cmd_data(opts) -> int:
 	manifest = load_manifest()
 	if opts.data_command == "list":
 		for d in manifest["datasets"]:
-			lic = ",".join(d.get("licenses") or ["?"]) + (
+			lic = ",".join(d.get("licenses") or ["?"]) + (  # skipcq: PY-W0800 -- display string, not a SQL column expression
 				"" if d.get("license_verified") else " (unverified)"
 			)
 			print(f"{d['id']:30} {d.get('status', ''):8} {d.get('kind', ''):27} {lic}")

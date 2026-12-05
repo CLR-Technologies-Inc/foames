@@ -129,7 +129,7 @@ def describe_certificate(cert, now: dt.datetime | None = None) -> dict:
 		{"name": "foames:certificate:daysToExpiry", "value": str(days)},
 		{"name": "foames:certificate:serialNumber", "value": format(cert.serial_number, "x")},
 		{"name": "foames:certificate:fingerprintSha256", "value": hashlib.sha256(der).hexdigest()},
-		{"name": "foames:certificate:signatureAlgorithm", "value": cert.signature_algorithm_oid._name},
+		{"name": "foames:certificate:signatureAlgorithm", "value": cert.signature_algorithm_oid._name},  # skipcq: PYL-W0212 -- pyOpenSSL exposes the OID name only as _name
 		{"name": "foames:certificate:keyAlgorithm", "value": key_algorithm},
 	]
 	if key_size:

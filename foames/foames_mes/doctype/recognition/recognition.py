@@ -58,7 +58,7 @@ def recognition_settings() -> frappe._dict:
 	"""The settings with the defaults for any value never saved, plus the opt-out sets: `hidden`
 	(never shown on the floor) and `no_automatic` (no milestones)."""
 	stored = frappe.db.get_singles_dict("Recognition Settings", cast=False) or {}
-	out = frappe._dict()
+	out = frappe._dict()  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	for key, default in SETTINGS_DEFAULTS.items():
 		value = stored.get(key)
 		out[key] = default if value in (None, "") else value

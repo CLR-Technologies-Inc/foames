@@ -193,7 +193,7 @@ class TestLinesideBin(IntegrationTestCase):
 		refresh_bin(bin_.name, at("10:00:01"))
 		snapshot = floor_snapshot()
 		self.assertIn(bin_.name, [b.name for b in snapshot["material"]["bins"]])
-		machine = next(m for m in snapshot["machines"] if m.name == "T-MAT")
+		machine = next(m for m in snapshot["machines"] if m.name == "T-MAT")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(machine["material"]["bins_at_risk"], 1)
 		status = get_material_status("T-MAT")
 		self.assertEqual(status["summary"]["bins"], 1)

@@ -31,7 +31,7 @@ ATTENTION = ("Q-time Warning", "Q-time Exceeded", "Expired", "On Hold")
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	rows = queue_rows(filters, now_datetime())
 	count = lambda states: sum(1 for r in rows if r["readiness"] in states)  # noqa: E731
 	return (

@@ -80,7 +80,7 @@ class TestEscalation(unittest.TestCase):
 		self.assertEqual(self.keys(call(90, acknowledge_within_minutes=0, resolve_within_minutes=0)), [])
 
 	def test_severity_and_reference(self):
-		(finding,) = overdue_andon_calls(
+		(finding,) = overdue_andon_calls(  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 			{"andon_calls": [call(3, escalation_severity="Critical", acknowledge_within_minutes=2)]}
 		)
 		self.assertEqual(finding["severity"], "Critical")

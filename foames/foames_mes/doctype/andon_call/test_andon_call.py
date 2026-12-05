@@ -111,7 +111,7 @@ class TestAndonCall(IntegrationTestCase):
 	def test_snapshot_and_list(self):
 		name = raise_andon("T-ANDON", "Safety", "Guard open")["name"]
 		snapshot = floor_snapshot(days=1)
-		machine = next(m for m in snapshot["machines"] if m["name"] == "T-ANDON")
+		machine = next(m for m in snapshot["machines"] if m["name"] == "T-ANDON")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual([c["name"] for c in machine["andon"]], [name])
 		self.assertIn(name, [c["name"] for c in snapshot["andon_calls"]])
 		self.assertEqual(list_open_andon_calls("T-ANDON")[0]["call_type"], "Safety")

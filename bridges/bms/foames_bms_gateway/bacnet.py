@@ -364,7 +364,7 @@ class Client:
 		dnet=None,
 		dadr=None,
 	):
-		invoke_id = next(self._ids)
+		invoke_id = next(self._ids)  # skipcq: PTC-W0063 -- itertools.cycle is unbounded
 		request = read_property_request(
 			invoke_id,
 			object_type_number(object_type),

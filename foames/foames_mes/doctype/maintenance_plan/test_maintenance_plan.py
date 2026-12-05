@@ -178,7 +178,7 @@ class TestMaintenancePlan(IntegrationTestCase):
 	def test_completing_a_work_order_restarts_the_meter_and_closes_suggestions(self):
 		reason = make_reason("T-PM-PLANNED", category="Planned", counts_as_planned=1)
 		plan = make_plan(last_done_on=add_days(now_datetime(), -31), downtime_reason=reason.name)
-		(suggestion,) = check_maintenance_plans()
+		(suggestion,) = check_maintenance_plans()  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		order = frappe.get_doc("Maintenance Work Order", make_work_order(plan.name))
 		self.assertEqual(order.machine, "T-PM")
 		self.assertEqual(order.title, plan.title)

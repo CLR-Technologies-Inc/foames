@@ -340,7 +340,7 @@ def _apply_traps(rows: list, sector: dict, timelines: dict, rng) -> list:
 		# A reading taken while the line ran arrives after several later ones.
 		picks = _line_counts(rows, sector, late["window"], "good")
 		after = late.get("arrives_after", 3)
-		j = next(
+		j = next(  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 			k
 			for k in range(len(picks) // 2, len(picks) - after - 1)
 			if rows[picks[k + 1]]["counter_value"]

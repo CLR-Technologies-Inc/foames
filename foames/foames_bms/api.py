@@ -222,7 +222,7 @@ def get_utility_consumption(
 	from foames.foames_bms.report.utility_consumption.utility_consumption import consumption_rows
 
 	frappe.has_permission("Building Point Reading", "read", throw=True)
-	filters = frappe._dict(
+	filters = frappe._dict(  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 		from_date=from_date,
 		to_date=to_date,
 		period=period or "Day",

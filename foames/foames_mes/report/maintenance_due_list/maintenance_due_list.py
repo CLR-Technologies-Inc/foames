@@ -36,7 +36,7 @@ SHOW = {
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	machines = machines_in_scope(filters)
 	rows = due_rows(filters, machines, now_datetime())
 	counts = {status: sum(1 for r in rows if r["status"] == status) for status in STATUSES}

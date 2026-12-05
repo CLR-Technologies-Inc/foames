@@ -98,7 +98,7 @@ class TestXES(unittest.TestCase):
 		self.assertIn("lifecycle:transition", xml)
 		back = from_xes(xml)
 		self.assertEqual(back.summary()["events"], 18)
-		run = next(e for e in back if e.case_id == "WO-5")
+		run = next(e for e in back if e.case_id == "WO-5")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual((run.resource, run.lifecycle, run.attributes["shift"]), ("press-1", START, "A"))
 		self.assertEqual(run.objects, {"machine": ["press-1"]})
 		self.assertEqual(run.timestamp, T0)
@@ -250,7 +250,7 @@ class TestConformance(unittest.TestCase):
 		self.assertEqual((report.cases, report.conforming_cases), (4, 2))
 		kinds = {d["kind"] for t in report.traces for d in t.deviations}
 		self.assertEqual(kinds, {"unknown_activity", "disallowed_transition"})
-		wo4 = next(t for t in report.traces if t.case_id == "WO-4")
+		wo4 = next(t for t in report.traces if t.case_id == "WO-4")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(
 			wo4.deviations, [{"kind": "disallowed_transition", "from": "Run", "to": "Pack", "position": 2}]
 		)
