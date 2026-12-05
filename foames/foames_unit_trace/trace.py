@@ -177,12 +177,17 @@ def relink_sessions(session_ids: list[str]) -> None:
 	"""Tie calls to a session link saved while they were being recorded.
 
 	Runs as a job after the intake commits, so it reads links committed by any request, including
-	one whose backfill ran before these calls existed."""
+	one whose backfill ran before these calls existed. The link row is read with a lock, so a link
+	being saved at the same time either finishes first (and this job applies its unit) or waits
+	for this job and then applies its own backfill over it. Either order ends on the latest link."""
 	from foames.foames_unit_trace.doctype.ai_session_link.ai_session_link import relink_calls
 
 	for session_id in session_ids:
 		row = frappe.db.get_value(
-			"AI Session Link", {"session_id": session_id}, ["unit_type", "unit_id", "unit_key"]
+			"AI Session Link",
+			{"session_id": session_id},
+			["unit_type", "unit_id", "unit_key"],
+			for_update=True,
 		)
 		if row:
 			relink_calls(session_id, *row)
