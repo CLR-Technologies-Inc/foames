@@ -1,0 +1,1 @@
+The MTConnect bridge keeps each batch in a durable outbox in its checkpoint until FoaMES confirms it, and posts it again after a restart, so state changes and alarms from a post interrupted by a crash are delivered.
