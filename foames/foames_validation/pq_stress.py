@@ -29,6 +29,11 @@ Production environment.
 Credentials come from the environment: FOAMES_API_KEY and FOAMES_API_SECRET (a user with read
 access and, for `--post-run`, an implicit-validation initiator role), FOAMES_WEBHOOK_SECRET for
 `--ingest`. `pq_stress_setup.prepare` makes all three on a bench test site.
+
+The runner evaluates every run against the acceptance limits locally and exits 0 only when the run
+passes; Fail or Indeterminate exits 1. With `--post-run` the outcome the site stores decides, and a
+run the site did not store exits 1. A stress run steps past the expected peak on purpose, so it
+usually exits 1: its `first_breach` shows where the limits were crossed.
 """
 
 from __future__ import annotations
@@ -45,9 +50,10 @@ import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from typing import Any
 
 from foames.foames_mes.signing import SIGNATURE_HEADER, TIMESTAMP_HEADER, sign
-from foames.foames_validation import pq_load
+from foames.foames_validation import implicit, pq_load
 
 INGEST_PATH = "/api/method/foames.foames_mes.api.ingest_machine_events"
 RUN_PATH = "/api/method/foames.foames_validation.implicit_api.run_implicit_validation"
@@ -130,7 +136,8 @@ class Client:
 
 class Recorder:
 	def __init__(self, t0: float):
-		self.t0, self.samples, self.lock = t0, [], threading.Lock()
+		self.t0, self.lock = t0, threading.Lock()
+		self.samples: list[dict] = []
 
 	def add(self, **sample):
 		sample.setdefault("t", time.monotonic() - self.t0)
@@ -311,7 +318,8 @@ def main(argv=None) -> int:
 		t.join(timeout=35)
 	samples = list(rec.samples)
 	wins = pq_load.windows(samples, prof["duration"], prof["window"])
-	result = {
+	dataset = pq_load.dataset(run_tag, started, prof, wins)
+	result: dict[str, Any] = {
 		"run_tag": run_tag,
 		"site": base,
 		"started": started.isoformat(),
@@ -320,8 +328,22 @@ def main(argv=None) -> int:
 		"first_breach": pq_load.first_breach(wins, limits),
 		"windows": wins,
 		"definition": definition,
-		"dataset": pq_load.dataset(run_tag, started, prof, wins),
+		"dataset": dataset,
 	}
+	# The run is judged locally against the same definition the site would use, so the exit status
+	# reflects the acceptance limits with or without --post-run. A stored run's outcome, when there
+	# is one, is the record of evidence and takes precedence.
+	local = implicit.evaluate(
+		definition,
+		dataset,
+		None,
+		datetime.now(timezone.utc),
+		(args.revision or "").strip(),
+		args.environment,
+	)
+	result["local_outcome"] = local["outcome"]
+	result["local_checks"] = {c["key"]: c["outcome"] for c in local["checks"]}
+	result["outcome"] = local["outcome"]
 	if args.post_run:
 		body = json.dumps(
 			{
@@ -363,7 +385,14 @@ def main(argv=None) -> int:
 			default=str,
 		)
 	)
-	return 0 if not args.post_run or result.get("outcome") == "Pass" else 1
+	return exit_status(result)
+
+
+def exit_status(result: dict) -> int:
+	"""0 only when the run passed its acceptance limits; 1 for Fail, Indeterminate, or a stored run
+	the site did not confirm. Scripts and CI read this, so a run that missed its limits never looks
+	like a success."""
+	return 0 if result.get("outcome") == implicit.PASS else 1
 
 
 if __name__ == "__main__":
