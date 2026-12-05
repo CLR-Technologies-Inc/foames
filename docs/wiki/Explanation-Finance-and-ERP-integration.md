@@ -22,7 +22,7 @@ Each row is on `main` today for ERPNext, and the ERP does the costing with its o
 | Continuous consumption | **Material Consumption for Manufacture** Stock Entry | Consumption booked as it happens on long runs |
 | Closed downtime records | **Downtime Entries** | Lost hours by reason, ready to price against the Workstation rate |
 | Started and finished maintenance work orders | **Asset Repairs** on the machine's Asset | Repair cost and downtime on the asset register once the repair is submitted: switch on **Submit Asset Repairs When Complete** to submit automatically, or review and submit each draft in ERPNext |
-| Machine measurements at the end of a job | **Quality Inspections** linked to the Job Card | Inspections judged Accepted or Rejected by ERPNext against the template and submitted when the machine measured every parameter; a template with a visual or manual check leaves a draft for a person to finish. For Job Cards whose BOM requires inspection, end the job in FoaMES, let the inspection post, then submit the card |
+| Machine measurements at the end of a job | **Quality Inspections** linked to the Job Card | Inspections judged Accepted or Rejected by ERPNext against the template and submitted when the machine measured every parameter; a template with a visual or manual check leaves a draft for a person to finish. Where the BOM and the Work Order operation both require inspection, end the job in FoaMES, let the inspection post, then submit the card; ERPNext's Stock Settings decide whether a Rejected inspection stops the submission |
 
 ## Routing and BOM costing
 
@@ -73,6 +73,6 @@ A site that wants one of these sooner can sponsor the adapter: it is built again
 - **Machines sending data** over a webhook, MQTT, OPC UA or Sparkplug B ([Send machine data](How-to-Send-machine-data)).
 - **Each machine pointed at its Workstation** and, for repairs, its Asset ([Connect ERPNext](How-to-Connect-ERPNext)).
 - **The postings you want switched on** in ERPNext Adapter Settings, starting with **Roll Up Machine Counts to Job Cards**.
-- **The ERPNext connector released from read-only mode**: sign each Pending Write, or, after change control approves the connector, turn off **Site-wide Read-only Mode** in FoaMES Settings, clear **Read-only** on the `ERPNext` Connector Write Policy and record the change control reference in its **Approval Reference** ([read-only mode](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/read-only-mode.md)).
+- **Signed postings while the ERPNext connector is read-only**: an authorised person signs each Pending Write. Once change control approves the connector, release it as described in [read-only mode](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/read-only-mode.md); writes held before that still get signed or rejected one by one.
 
 From there, the first Work Order that runs on a connected machine shows actual time, actual operating cost and process loss filled in by the floor.

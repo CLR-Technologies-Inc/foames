@@ -2,7 +2,7 @@
 
 **You need:** ERPNext and FoaMES installed on the same site (in either order), and System Manager.
 
-The ERPNext adapter is built in and switches itself on when the `erpnext` app is present. Reads need no credentials. Writes go through the **ERPNext Outbox** and stay queued until you enable postings, so nothing is lost and nothing is sent by surprise.
+The ERPNext adapter is built in and switches itself on when the `erpnext` app is present. Reads need no credentials. Writes go through the **ERPNext Outbox** and stay queued until you enable postings, so nothing is lost and nothing is sent by surprise. On a new site, [read-only mode](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/read-only-mode.md) is on by default, so each posting also waits as a Pending Write until an authorised person signs it or the connector is approved.
 
 ## 1. Make ERPNext the default
 
