@@ -21,8 +21,8 @@ Each row is on `main` today for ERPNext, and the ERP does the costing with its o
 | Finished quantity, with batch or serial numbers | **Manufacture** Stock Entry | Finished goods received at ERPNext's valuation, including operating cost, with the batch or serials traced |
 | Continuous consumption | **Material Consumption for Manufacture** Stock Entry | Consumption booked as it happens on long runs |
 | Closed downtime records | **Downtime Entries** | Lost hours by reason, ready to price against the Workstation rate |
-| Started and finished maintenance work orders | **Asset Repairs** on the machine's Asset | Repair cost and downtime on the asset register |
-| Machine measurements at the end of a job | **Quality Inspections** | Accepted inspections on record before release |
+| Started and finished maintenance work orders | **Asset Repairs** on the machine's Asset | Repair cost and downtime on the asset register once the repair is submitted: switch on **Submit Asset Repairs When Complete** to submit automatically, or review and submit each draft in ERPNext |
+| Machine measurements at the end of a job | **Quality Inspections** | Submitted inspections, Accepted or Rejected by ERPNext against the template, linked to the Job Card. A Job Card whose BOM requires inspection completes once its inspection is submitted |
 
 ## Routing and BOM costing
 
@@ -43,7 +43,7 @@ Finance data has to be right once. Every write goes through the adapter's **outb
 - **One idempotency key per business event**, so a retried job posts nothing twice.
 - **A marker in the documents FoaMES creates**, so an unclear answer from the ERP is checked before anything is resent.
 - **Strict order per Job Card or order**, and a failed posting holds the ones behind it until someone fixes the cause.
-- **The poster's own permissions**: a posting runs as the user who queued it, so the ERP's role rules apply.
+- **The right permissions**: on ERPNext a posting runs as the user who queued it, so ERPNext's role rules apply to each person. On S/4HANA postings use the communication user set in S4HANA Settings, so SAP applies that user's authorizations; scope it to the postings FoaMES makes.
 - **A pause switch** for stock takes and period close, with everything waiting in the queue.
 - **Read-only mode** for sites that want every write approved with an operator's e-signature and recorded in a hash-chained audit log.
 
