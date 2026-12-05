@@ -8,6 +8,7 @@ Start with [overview.md](overview.md) for what FoaMES records, then [installatio
 | --- | --- |
 | [installation.md](installation.md) | Requirements, `bench` install, roles, scheduler, running the gateways under supervisor, first configuration, a smoke test, development setup |
 | [dev-bench.md](dev-bench.md) | The Docker dev bench: the whole test suite locally on Frappe v15 or v16, with an optional ERP app |
+| [container-images.md](container-images.md) | The published container images on ghcr.io: tags per release, pulling the dev bench and benchmark sandbox, verifying provenance and SBOMs, package settings |
 | [adapters.md](adapters.md) | External References, running without an ERP, writing an adapter for another ERP (vendor-neutral) |
 | [machine-data.md](machine-data.md) | How machine events reach FoaMES: the signed webhook, MQTT, OPC UA and Sparkplug B, the event shape, counter rules |
 | [authorization.md](authorization.md) | Authorization and record scope: the access matrix, restricting a person or agent to an area, what each read surface returns, and who may weaken a connector write policy |
