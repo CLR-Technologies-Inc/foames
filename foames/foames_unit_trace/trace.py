@@ -25,7 +25,7 @@ from datetime import timedelta
 
 import frappe
 from frappe import _
-from frappe.utils import get_datetime
+from frappe.utils import cint, get_datetime
 
 from foames.foames_mes.doctype.machine.machine import get_machine_by_source
 from foames.foames_unit_trace import units
@@ -62,13 +62,19 @@ DEFAULTS = {
 
 
 def settings() -> frappe._dict:
+	"""Unit Trace Settings with defaults. A Single stores every value as text, so a cleared check
+	reads "0"; numbers and checks are cast here so callers can test them directly."""
 	values = frappe.db.get_singles_dict("Unit Trace Settings")
-	return frappe._dict(
+	conf = frappe._dict(
 		{
 			key: values.get(key) if values.get(key) not in (None, "") else default
 			for key, default in DEFAULTS.items()
 		}
 	)
+	for key, default in DEFAULTS.items():
+		if isinstance(default, int):
+			conf[key] = cint(conf[key])
+	return conf
 
 
 # Resolution --------------------------------------------------------------------------------------
