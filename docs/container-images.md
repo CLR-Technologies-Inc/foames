@@ -60,7 +60,7 @@ The application SBOM describes FoaMES and its Python dependencies; the image SBO
 
 [`.github/workflows/containers.yml`](../.github/workflows/containers.yml) runs when a GitHub release is published. It checks out the release tag, builds each image for both architectures, pushes it with the workflow's `GITHUB_TOKEN`, then attests and attaches the SBOMs. Pull requests that change an image or the workflow build the images for amd64 without pushing, so a broken Dockerfile shows up before the release.
 
-To publish images for a release that already exists (for example one published before this workflow was merged), run the workflow by hand from the Actions tab with the release tag, such as `v0.3.0-rc.1`.
+To publish images for a release that already exists (for example one published before this workflow was merged), run the workflow by hand from the Actions tab with the release tag. Any SemVer tag works, including named pre-releases such as `v0.3.0-public-alpha-security`, which becomes the image tag `0.3.0-public-alpha-security`.
 
 All actions in the workflow are pinned to commit SHAs. The workflow asks for `packages: write`, `id-token: write`, `attestations: write` and `contents: write` (to attach the SBOMs) only in the publishing job.
 
