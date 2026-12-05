@@ -6,7 +6,7 @@ This page explains what reaches finance, how it gets there safely, and what a si
 
 - **Manufacturers on ERPNext**, where FoaMES runs on the same Frappe site and posts through ERPNext's own functions.
 - **Manufacturers on Odoo, Dolibarr, Axelor and other open-source ERPs**, through adapters on the roadmap that a site can sponsor to bring forward (see [Other ERPs](#other-erps)).
-- **Manufacturers on SAP S/4HANA**, through the S/4HANA adapter, with the same floor data and the same posting rules.
+- **Manufacturers on SAP S/4HANA**, through the S/4HANA adapter, with the same posting rules for the confirmations and goods movements listed under [SAP S/4HANA](#sap-s4hana).
 - **Controllers and plant accountants** who want actual operating cost, yield and scrap per job without waiting for month end.
 
 ## What reaches finance
@@ -22,7 +22,7 @@ Each row is on `main` today for ERPNext, and the ERP does the costing with its o
 | Continuous consumption | **Material Consumption for Manufacture** Stock Entry | Consumption booked as it happens on long runs |
 | Closed downtime records | **Downtime Entries** | Lost hours by reason, ready to price against the Workstation rate |
 | Started and finished maintenance work orders | **Asset Repairs** on the machine's Asset | Repair cost and downtime on the asset register once the repair is submitted: switch on **Submit Asset Repairs When Complete** to submit automatically, or review and submit each draft in ERPNext |
-| Machine measurements at the end of a job | **Quality Inspections** | Submitted inspections, Accepted or Rejected by ERPNext against the template, linked to the Job Card. A Job Card whose BOM requires inspection completes once its inspection is submitted |
+| Machine measurements at the end of a job | **Quality Inspections** linked to the Job Card | Inspections judged Accepted or Rejected by ERPNext against the template and submitted when the machine measured every parameter; a template with a visual or manual check leaves a draft for a person to finish. For Job Cards whose BOM requires inspection, end the job in FoaMES, let the inspection post, then submit the card |
 
 ## Routing and BOM costing
 
@@ -32,7 +32,7 @@ The ERP keeps ownership of the cost method. In ERPNext that means the BOM's raw-
 
 ## The shopfloor snapshot
 
-The **floor snapshot** is one read that describes the plant right now: every machine with its state, current job, counts since the start of the window, latest OEE and downtime, plus open andon calls and work in progress. With ERPNext it also lists the open Job Cards and Work Orders per machine, so the jobs accruing cost appear next to the machines doing the work.
+The **floor snapshot** is one read that describes the plant right now: every machine with its state, current job, counts since the start of the window, latest OEE and downtime, plus open andon calls and work in progress. With ERPNext and **Show Job Cards on the Floor** switched on, each machine also carries the open Job Cards of its Workstation, and a site-wide section lists the open Work Orders, so the jobs accruing cost appear next to the machines doing the work.
 
 The Floor View page renders it for people, the HTTP API serves it to dashboards and the MCP server serves it to AI agents. Each reader sees only the machines their role and permissions allow, so a cost controller, a supervisor and an agent each get the slice that fits their job.
 
@@ -45,7 +45,7 @@ Finance data has to be right once. Every write goes through the adapter's **outb
 - **Strict order per Job Card or order**, and a failed posting holds the ones behind it until someone fixes the cause.
 - **The right permissions**: on ERPNext a posting runs as the user who queued it, so ERPNext's role rules apply to each person. On S/4HANA postings use the communication user set in S4HANA Settings, so SAP applies that user's authorizations; scope it to the postings FoaMES makes.
 - **A pause switch** for stock takes and period close, with everything waiting in the queue.
-- **Read-only mode** for sites that want every write approved with an operator's e-signature and recorded in a hash-chained audit log.
+- **Read-only mode**, on by default for a new site: every write waits as a Pending Write until an authorised person signs it, and each signature lands in a hash-chained audit log. Once change control approves a connector, the site can let its writes flow without a signature each time.
 
 The [ERP Outbox Health](Reference-Reports-and-workspaces) report shows failures and the oldest waiting posting for each adapter. See [The outbox and safe writes](Explanation-The-outbox-and-safe-writes) for the full rules.
 
@@ -73,5 +73,6 @@ A site that wants one of these sooner can sponsor the adapter: it is built again
 - **Machines sending data** over a webhook, MQTT, OPC UA or Sparkplug B ([Send machine data](How-to-Send-machine-data)).
 - **Each machine pointed at its Workstation** and, for repairs, its Asset ([Connect ERPNext](How-to-Connect-ERPNext)).
 - **The postings you want switched on** in ERPNext Adapter Settings, starting with **Roll Up Machine Counts to Job Cards**.
+- **The ERPNext connector released from read-only mode**: sign each Pending Write, or, after change control approves the connector, turn off **Site-wide Read-only Mode** in FoaMES Settings, clear **Read-only** on the `ERPNext` Connector Write Policy and record the change control reference in its **Approval Reference** ([read-only mode](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/read-only-mode.md)).
 
 From there, the first Work Order that runs on a connected machine shows actual time, actual operating cost and process loss filled in by the floor.
