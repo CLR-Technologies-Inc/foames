@@ -88,7 +88,7 @@ class Device:
 
 @dataclass
 class Point:
-	point: str
+	name: str
 	device: str
 	spec: dict = field(default_factory=dict)
 	scale: float = 1.0

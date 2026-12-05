@@ -41,7 +41,7 @@ frappe.ui.form.on("Standard Operating Procedure", {
 	refresh(frm) {
 		if (frm.is_new()) return;
 		const status = frm.doc.status;
-		const can_write = frm.perm[0] && frm.perm[0].write;
+		const can_write = frm.perm[0]?.write;
 		if (status !== "Draft") frm.disable_save();
 
 		if (status === "Draft" && can_write) {

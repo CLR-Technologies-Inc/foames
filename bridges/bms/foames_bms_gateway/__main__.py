@@ -70,7 +70,7 @@ def main(argv=None) -> int:
 		for point in cfg.points:
 			device = cfg.devices[point.device]
 			print(
-				f"{point.point}: {device.protocol} {device.host}:{device.port} {json.dumps(point.spec, default=str)}"
+				f"{point.name}: {device.protocol} {device.host}:{device.port} {json.dumps(point.spec, default=str)}"
 			)
 		return 0
 	readers = Readers(cfg)

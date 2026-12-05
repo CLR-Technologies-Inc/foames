@@ -84,7 +84,7 @@ class TopologyView {
 				fieldtype: "Check",
 				default: 1,
 				change: (e) => {
-					this.show[layer] = !!$(e.target).prop("checked");
+					this.show[layer] = Boolean($(e.target).prop("checked"));
 					this.draw();
 				},
 			});

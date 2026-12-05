@@ -17,7 +17,7 @@
 frappe.ui.form.on("PFMEA", {
 	refresh(frm) {
 		if (frm.is_new()) return;
-		if (frm.perm[0] && frm.perm[0].write) {
+		if (frm.perm[0]?.write) {
 			frm.add_custom_button(__("Observe Floor Now"), () =>
 				frappe
 					.call("foames.foames_mes.doctype.pfmea.pfmea.observe_now", {

@@ -64,7 +64,7 @@ frappe.pages["floor-view"].on_page_load = function (wrapper) {
 
 frappe.pages["floor-view"].on_page_show = function (wrapper) {
 	// The Work Instruction Run form opens its run here.
-	const run = frappe.route_options && frappe.route_options.work_instruction_run;
+	const run = frappe.route_options?.work_instruction_run;
 	if (run && wrapper.floor_view) {
 		frappe.route_options = null;
 		new WorkInstructionRunner(run, wrapper.floor_view).open();
@@ -203,7 +203,7 @@ function data_badge(entry) { // skipcq: JS-0067 -- Frappe client-script helper, 
 	return `<div class="data" title="${frappe.utils.escape_html(title)}"><i style="background:${
 		DATA_HEALTH[entry.health] || "#9e9e9e"
 	}"></i>${parts.join(" · ")}${
-		entry.feeds && entry.feeds.length
+		entry.feeds?.length
 			? ` → ${frappe.utils.escape_html(entry.feeds.join(", "))}`
 			: ""
 	}</div>`;
@@ -466,7 +466,7 @@ class WorkInstructionRunner {
 			fields: [{ fieldname: "body", fieldtype: "HTML" }],
 		});
 		this.dialog.show();
-		this.dialog.$wrapper.on("hidden.bs.modal", () => this.view && this.view.refresh());
+		this.dialog.$wrapper.on("hidden.bs.modal", () => this.view?.refresh());
 		if (this.run) {
 			this.render(this.run);
 		} else {
@@ -535,10 +535,10 @@ class WorkInstructionRunner {
 			this.render_step(step, $step, $actions);
 		} else {
 			$step.html(`<p>${__("Every step is recorded.")}</p>`);
-			this.button($actions, __("Complete"), "btn-primary", () => this.call("complete_run"));
+			WorkInstructionRunner.button($actions, __("Complete"), "btn-primary", () => this.call("complete_run"));
 		}
 		if (run.status === "On Hold") {
-			this.button($actions, __("Release Hold"), "btn-default", () =>
+			WorkInstructionRunner.button($actions, __("Release Hold"), "btn-default", () =>
 				frappe.prompt(
 					{
 						fieldname: "disposition",
@@ -551,7 +551,7 @@ class WorkInstructionRunner {
 				)
 			);
 		}
-		this.button($actions, __("Abort"), "btn-default", () =>
+		WorkInstructionRunner.button($actions, __("Abort"), "btn-default", () =>
 			frappe.prompt(
 				{ fieldname: "reason", label: __("Reason"), fieldtype: "Small Text", reqd: 1 },
 				(v) => this.call("abort_run", { reason: v.reason }),
@@ -607,7 +607,7 @@ class WorkInstructionRunner {
 				frappe.user.has_role(step.sign_off_role) &&
 				step.completed_by !== frappe.session.user
 			) {
-				this.button($actions, __("Sign Off Step {0}", [step.step_no]), "btn-primary", () =>
+				WorkInstructionRunner.button($actions, __("Sign Off Step {0}", [step.step_no]), "btn-primary", () =>
 					this.call("sign_off_step", { step_no: step.step_no })
 				);
 			}
@@ -652,10 +652,10 @@ class WorkInstructionRunner {
 			});
 		};
 		if (step.capture === "Pass/Fail") {
-			this.button($actions, __("Pass"), "btn-success", () => record("Pass"));
-			this.button($actions, __("Fail"), "btn-danger", () => record("Fail"));
+			WorkInstructionRunner.button($actions, __("Pass"), "btn-success", () => record("Pass"));
+			WorkInstructionRunner.button($actions, __("Fail"), "btn-danger", () => record("Fail"));
 		} else {
-			this.button(
+			WorkInstructionRunner.button(
 				$actions,
 				step.capture === "Confirm" ? __("Done") : __("Record"),
 				"btn-primary",
@@ -663,13 +663,13 @@ class WorkInstructionRunner {
 			);
 		}
 		if (step.optional) {
-			this.button($actions, __("Skip"), "btn-default", () =>
+			WorkInstructionRunner.button($actions, __("Skip"), "btn-default", () =>
 				this.call("record_step", { step_no: step.step_no, skip: 1 })
 			);
 		}
 	}
 
-	button($area, label, cls, action) {
+	static button($area, label, cls, action) {
 		$(`<button class="btn btn-sm ${cls}">${label}</button>`)
 			.appendTo($area)
 			.on("click", action);
