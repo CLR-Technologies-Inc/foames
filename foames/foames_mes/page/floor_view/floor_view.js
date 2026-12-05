@@ -101,9 +101,22 @@ class FloorView {
 	}
 
 	refresh() {
-		frappe
-			.call("foames.foames_mes.api.get_floor_snapshot", { days: 1 })
-			.then((r) => this.render(r.message));
+		// The API returns the floor a page at a time; read every page, then draw once.
+		const page = (offset, snap) =>
+			frappe
+				.call("foames.foames_mes.api.get_floor_snapshot", { days: 1, offset, limit: 1000 })
+				.then((r) => {
+					const part = r.message;
+					if (!part) return snap;
+					if (snap) {
+						snap.machines = snap.machines.concat(part.machines || []);
+						snap.topology = Object.assign(snap.topology || {}, part.topology || {});
+					} else {
+						snap = part;
+					}
+					return part.next_offset == null ? snap : page(part.next_offset, snap);
+				});
+		page(0, null).then((snap) => this.render(snap));
 	}
 
 	render(snap) {
