@@ -22,7 +22,6 @@ bench --site <site> run-tests --app foames --module foames.foames_mcp.test_mcp_a
 import json
 
 import frappe
-from frappe.utils import add_days, now_datetime
 
 from foames.foames_mcp import api
 from foames.foames_mcp.tools import TOOLS

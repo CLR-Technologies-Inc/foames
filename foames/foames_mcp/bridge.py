@@ -76,7 +76,7 @@ class Bridge:
 			status, body = self.post(line.encode("utf-8"))
 		except urllib.error.HTTPError as e:
 			status, body = e.code, e.read()
-		except (urllib.error.URLError, TimeoutError, OSError) as e:
+		except OSError as e:
 			return self._failure(request_id, UPSTREAM_ERROR, f"FoaMES site unreachable: {e}")
 		if status in (401, 403):
 			return self._failure(

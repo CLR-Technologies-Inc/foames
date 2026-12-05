@@ -204,7 +204,6 @@ class TestPolicyAuthority(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Connector Write Policy", self.CONNECTOR, "read_only"), 0)
 
 	def test_an_engineer_cannot_delete_a_read_only_policy(self):
-		with as_user(ENGINEER):
-			with self.assertRaises(frappe.PermissionError):
-				frappe.delete_doc("Connector Write Policy", self.CONNECTOR)
+		with as_user(ENGINEER), self.assertRaises(frappe.PermissionError):
+			frappe.delete_doc("Connector Write Policy", self.CONNECTOR)
 		self.assertTrue(frappe.db.exists("Connector Write Policy", self.CONNECTOR))

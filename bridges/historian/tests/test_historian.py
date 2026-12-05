@@ -576,7 +576,7 @@ class SQLTests(unittest.TestCase):
 				return [(T0, 71.75), (at(1), None)]
 
 			def close(self):
-				pass
+				pass  # the fake cursor holds no resources
 
 		class Connection:
 			def cursor(self):
@@ -764,7 +764,7 @@ class FakeSource:
 		return samples
 
 	def close(self):
-		pass
+		pass  # the fake source holds no resources
 
 
 class FakeSender:

@@ -224,11 +224,13 @@ class TestOPCUASecurity(IntegrationTestCase):
 		bundle = attach("trusted-old.pem", private=False, content=pem(ca).decode())
 		client = FakeClient()
 		del client.certificate_validator  # asyncua before 1.1 has no such attribute
-		with mock.patch.dict(sys.modules, fake_asyncua()):
-			with self.assertRaisesRegex(frappe.ValidationError, "asyncua 1.1"):
-				asyncio.run(
-					opcua.apply_security(client, self.secured(opcua_trusted_certificates=bundle.file_url))
-				)
+		with (
+			mock.patch.dict(sys.modules, fake_asyncua()),
+			self.assertRaisesRegex(frappe.ValidationError, "asyncua 1.1"),
+		):
+			asyncio.run(
+				opcua.apply_security(client, self.secured(opcua_trusted_certificates=bundle.file_url))
+			)
 
 	@unittest.skipUnless(Encoding, "cryptography is not installed")
 	def test_site_cbom_reads_the_attached_certificates(self):

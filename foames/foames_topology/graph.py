@@ -255,16 +255,19 @@ def findings(graph: Graph) -> list[dict]:
 	nodes = graph.nodes
 	bound_types = tuple(model.DIRECTIONS.values())
 	for node in nodes.values():
-		if node["layer"] == model.PHYSICAL and node["kind"] in model.EXPECTS_SIGNALS:
-			if not node.get("signal_count"):
-				out.append(
-					{
-						"rule": "unbound",
-						"severity": "Info",
-						"asset": node["id"],
-						"message": f"{node['title']} has no signal bound to it",
-					}
-				)
+		if (
+			node["layer"] == model.PHYSICAL
+			and node["kind"] in model.EXPECTS_SIGNALS
+			and not node.get("signal_count")
+		):
+			out.append(
+				{
+					"rule": "unbound",
+					"severity": "Info",
+					"asset": node["id"],
+					"message": f"{node['title']} has no signal bound to it",
+				}
+			)
 		if node["layer"] == model.DATA and node["kind"] == "Signal" and node.get("health") == model.STALE:
 			out.append(
 				{

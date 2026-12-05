@@ -67,10 +67,10 @@ def events(
 	sources: str | list | None = None,
 	limit: int = 1000,
 ) -> list[dict]:
-	events = _log(event_log, since, until, sources).events
+	rows = _log(event_log, since, until, sources).events
 	if limit:
-		events = events[: int(limit)]
-	return [event_to_dict(e) for e in events]
+		rows = rows[: int(limit)]
+	return [event_to_dict(e) for e in rows]
 
 
 @frappe.whitelist()

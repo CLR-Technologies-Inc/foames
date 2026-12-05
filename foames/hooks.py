@@ -62,12 +62,6 @@ foames_erp_adapters = [
 before_install = "foames.install.before_install"
 after_install = "foames.install.after_install"
 
-# Uninstallation
-# ------------
-
-# before_uninstall = "foames.uninstall.before_uninstall"
-# after_uninstall = "foames.uninstall.after_uninstall"
-
 # Document Events
 # ---------------
 # ERPNext records the adapter maps keep their External References current. These DocTypes exist

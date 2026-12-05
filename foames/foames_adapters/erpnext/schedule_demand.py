@@ -45,7 +45,7 @@ def demand_rows(
 	):
 		planned = float(card.get("for_quantity") or 0)
 		remaining = planned - float(card.get("total_completed_qty") or 0)
-		if planned > 0 and remaining <= 0:
+		if planned > 0 and remaining <= 0:  # skipcq: PYL-R1716 — different operands, no chain form
 			continue
 		wo = work_orders.get(card.get("work_order")) or {}  # skipcq: TYP-050
 		required = float(card.get("time_required") or 0)

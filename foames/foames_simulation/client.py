@@ -33,7 +33,6 @@ Bearer-token auth when a token is configured. Transport is
 from __future__ import annotations
 
 import json
-import time
 import urllib.error
 import urllib.parse
 import urllib.request

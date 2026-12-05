@@ -126,7 +126,7 @@ class TestMachineEvent(IntegrationTestCase):
 	def test_unknown_source_is_rejected_and_handlers_run(self):
 		original = frappe.get_hooks
 
-		def hooks(hook=None, *args, **kwargs):
+		def hooks(hook=None, *args, **kwargs):  # skipcq: PYL-W1113 — mirrors frappe.get_hooks, called positionally
 			if hook == "foames_machine_event_handlers":
 				return ["foames.foames_mes.doctype.machine_event.test_machine_event.remember"]
 			return original(hook, *args, **kwargs)

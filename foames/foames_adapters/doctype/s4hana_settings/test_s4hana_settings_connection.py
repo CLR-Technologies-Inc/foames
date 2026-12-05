@@ -158,6 +158,9 @@ class TestConnectionCheck(IntegrationTestCase):
 
 	def test_only_system_managers_may_test(self):
 		make_user("foames-s4-engineer@example.com", "FoaMES Engineer")
-		with as_user("foames-s4-engineer@example.com"), enforcing_roles():
-			with self.assertRaises(frappe.PermissionError):
-				self.settings.test_connection()
+		with (
+			as_user("foames-s4-engineer@example.com"),
+			enforcing_roles(),
+			self.assertRaises(frappe.PermissionError),
+		):
+			self.settings.test_connection()

@@ -101,7 +101,7 @@ class TestMachineCurrentJob(IntegrationTestCase):
 def _hooks(overrides: dict):
 	original = frappe.get_hooks
 
-	def get_hooks(hook=None, *args, **kwargs):
+	def get_hooks(hook=None, *args, **kwargs):  # skipcq: PYL-W1113 — mirrors frappe.get_hooks, called positionally
 		if hook in overrides:
 			return overrides[hook]
 		return original(hook, *args, **kwargs)

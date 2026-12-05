@@ -53,7 +53,11 @@ class TopologyAsset(Document):
 			)
 			if parent is None:
 				break
-			if current == self.parent_asset:
-				if parent.tenant and self.tenant and parent.tenant != self.tenant:
-					frappe.throw(_("{0} belongs to tenant {1}").format(current, parent.tenant))
+			if (
+				current == self.parent_asset
+				and parent.tenant
+				and self.tenant
+				and parent.tenant != self.tenant
+			):
+				frappe.throw(_("{0} belongs to tenant {1}").format(current, parent.tenant))
 			current = parent.parent_asset

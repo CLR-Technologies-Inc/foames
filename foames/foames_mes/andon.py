@@ -88,8 +88,7 @@ def overdue_andon_calls(snapshot: dict) -> list[dict]:
 		}
 		if (
 			call.get("status") == "Open"
-			and ack_within > 0
-			and minutes >= ack_within
+			and 0 < ack_within <= minutes
 			and not call.get("ack_escalated")
 		):
 			out.append(
@@ -104,7 +103,7 @@ def overdue_andon_calls(snapshot: dict) -> list[dict]:
 					"evidence": {**evidence, "acknowledge_within_minutes": ack_within},
 				}
 			)
-		if resolve_within > 0 and minutes >= resolve_within and not call.get("resolve_escalated"):
+		if 0 < resolve_within <= minutes and not call.get("resolve_escalated"):
 			out.append(
 				{
 					"rule_key": f"andon:{call['name']}:resolve",

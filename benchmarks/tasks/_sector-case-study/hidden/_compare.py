@@ -29,7 +29,6 @@ if str(HERE) not in sys.path:
 
 import _fixture
 import _mv_reference
-from _writeup import noncitation_organisation_mentions as noncitation_organisation_mentions
 
 WORKSPACE = Path(os.environ["FOAMES_BENCH_WORKSPACE"])
 SECTOR = _fixture.load_sector(HERE / "sector.json")

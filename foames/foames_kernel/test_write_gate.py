@@ -303,11 +303,13 @@ class TestWriteGate(IntegrationTestCase):
 
 	def test_blocked_action_raises(self):
 		set_mode(read_only_action=policy.BLOCK)
-		with patch.object(
-			write_gate, "registered_actions", return_value={"test.record": f"{__name__}.record_action"}
+		with (
+			patch.object(
+				write_gate, "registered_actions", return_value={"test.record": f"{__name__}.record_action"}
+			),
+			self.assertRaises(write_gate.ReadOnlyModeError),
 		):
-			with self.assertRaises(write_gate.ReadOnlyModeError):
-				write_gate.request_write("TEST_SCADA", "test.record", {"value": "x"})
+			write_gate.request_write("TEST_SCADA", "test.record", {"value": "x"})
 		self.assertEqual(ACTIONS, [])
 
 	# MCP ------------------------------------------------------------------------------------------

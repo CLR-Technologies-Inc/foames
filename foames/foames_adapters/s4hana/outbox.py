@@ -105,6 +105,8 @@ def marker(idempotency_key: str) -> str:
 	return MARKER_PREFIX + hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()[:16].upper()
 
 
+# skipcq: PYL-W0621 — operation shadows the operation() factory; the domain term
+# and every caller passes it positionally.
 def prepare(operation: Operation, payload: dict, idempotency_key: str) -> dict:
 	"""The payload as sent: a copy with the marker written into the operation's text field."""
 	if isinstance(operation, actions.Action):
@@ -117,10 +119,14 @@ def prepare(operation: Operation, payload: dict, idempotency_key: str) -> dict:
 	return prepared
 
 
+# skipcq: PYL-W0621 — operation shadows the operation() factory; the domain term
+# and every caller passes it positionally.
 def document_id(operation: Operation, entity: dict) -> str:
 	return "|".join(str(entity.get(name) or "") for name in operation.document_fields)
 
 
+# skipcq: PYL-W0621 — operation shadows the operation() factory; the domain term
+# and every caller passes it positionally.
 def find_existing(client: ODataClient, operation: Operation, payload: dict) -> dict | None:
 	"""The document an earlier attempt of this posting created, if S/4HANA has one."""
 	filters = {name: payload[name] for name in operation.lookup_fields}
@@ -139,6 +145,8 @@ class Outcome:
 	retry_after: int | None = None
 
 
+# skipcq: PYL-W0621 — operation shadows the operation() factory; the domain term
+# and every caller passes it positionally.
 def send(client: ODataClient, operation: Operation, payload: dict, verify_first: bool) -> Outcome:
 	"""Post once. With `verify_first`, look for an earlier posting with the same marker first."""
 	if isinstance(operation, actions.Action):

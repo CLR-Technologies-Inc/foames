@@ -244,9 +244,8 @@ class TestPFMEA(IntegrationTestCase):
 	def test_observe_now_needs_write_permission(self):
 		doc = make_pfmea()
 		make_user("t-fmea-operator@example.com", "FoaMES Operator")
-		with as_user("t-fmea-operator@example.com"):
-			with self.assertRaises(frappe.PermissionError):
-				observe_now(doc.name)
+		with as_user("t-fmea-operator@example.com"), self.assertRaises(frappe.PermissionError):
+			observe_now(doc.name)
 		self.assertEqual(observe_now(doc.name)["rows"], 1)
 
 	# Reports

@@ -495,13 +495,13 @@ REJECTION_ERRORS = frozenset(
 )
 
 
-def classify(error_types: tuple[str, ...]) -> str:
+def classify(type_names: tuple[str, ...]) -> str:
 	"""Retry or Failed, from the names of an exception's class and its bases.
 
 	Transient names win over rejection names, because Frappe derives some of its lock errors from
 	ValidationError. Anything unknown is retried, with the attempt cap as the backstop.
 	"""
-	names = set(error_types)
+	names = set(type_names)
 	if names & TRANSIENT_ERRORS:
 		return "Retry"
 	if names & REJECTION_ERRORS:

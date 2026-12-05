@@ -118,9 +118,9 @@ def score(impact: int, likelihood: int) -> int:
 def normalise_bands(bands: dict | None) -> dict:
 	"""The band limits, defaults filled in, checked to rise strictly within 1-24."""
 	merged = dict(DEFAULT_BANDS)
-	for rating, limit in (bands or {}).items():
-		if rating in DEFAULT_BANDS and limit not in (None, "", 0):
-			merged[rating] = int(limit)
+	for band, limit in (bands or {}).items():
+		if band in DEFAULT_BANDS and limit not in (None, "", 0):
+			merged[band] = int(limit)
 	limits = [merged[r] for r in RATINGS[:-1]]
 	if not all(1 <= x <= 24 for x in limits) or any(a >= b for a, b in pairwise(limits)):
 		raise ValueError("the rating band limits must rise strictly between 1 and 24")
