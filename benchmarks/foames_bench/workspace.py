@@ -84,9 +84,7 @@ def _require_harness_owned(workspace: Path) -> None:
 	marker = workspace / OWNER_MARKER
 	try:
 		owned = (
-			not marker.is_symlink()
-			and marker.is_file()
-			and marker.read_text(encoding="utf-8") == OWNER_TEXT
+			not marker.is_symlink() and marker.is_file() and marker.read_text(encoding="utf-8") == OWNER_TEXT
 		)
 	except (OSError, UnicodeDecodeError):
 		owned = False
