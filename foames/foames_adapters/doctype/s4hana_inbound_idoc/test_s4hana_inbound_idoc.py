@@ -31,7 +31,9 @@ class TestS4HANAInboundIDoc(IntegrationTestCase):
 		self.addCleanup(frappe.db.rollback)
 
 	def test_order_download_records_work_order_reference(self):
-		[parsed] = idoc.parse(LOIPRO)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		[parsed] = idoc.parse(
+			LOIPRO
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		name, new = receive(parsed)
 		self.assertTrue(new)
 		doc = frappe.get_doc("S4HANA Inbound IDoc", name)
@@ -44,7 +46,9 @@ class TestS4HANAInboundIDoc(IntegrationTestCase):
 		self.assertEqual(json.loads(doc.summary)["plant"], "1010")
 
 	def test_resend_is_not_processed_twice(self):
-		[parsed] = idoc.parse(LOIPRO)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		[parsed] = idoc.parse(
+			LOIPRO
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		first, _ = receive(parsed)
 		second, new = receive(parsed)
 		self.assertEqual((second, new), (first, False))

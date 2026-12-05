@@ -86,11 +86,7 @@ def overdue_andon_calls(snapshot: dict) -> list[dict]:
 			"raised_by": call.get("raised_by"),
 			"note": call.get("note"),
 		}
-		if (
-			call.get("status") == "Open"
-			and 0 < ack_within <= minutes
-			and not call.get("ack_escalated")
-		):
+		if call.get("status") == "Open" and 0 < ack_within <= minutes and not call.get("ack_escalated"):
 			out.append(
 				{
 					"rule_key": f"andon:{call['name']}:acknowledge",

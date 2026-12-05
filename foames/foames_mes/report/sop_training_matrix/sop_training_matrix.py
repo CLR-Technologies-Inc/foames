@@ -37,7 +37,9 @@ RANK = {"Missing": 0, "Outdated": 1, "Current": 2}
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	rows = matrix_rows(filters, getdate(nowdate()))
 	counts = {s: sum(1 for r in rows if r["status"] == s) for s in ACK_STATUSES}
 	total = len(rows)

@@ -163,7 +163,11 @@ def normalize_report(report: dict, existing: dict, *, writable_tenants=None) -> 
 				)
 			except ValueError as e:
 				rejected.append(
-					{"type": "link", "id": f"{item.get('from_asset')}→{item.get('to_asset')}", "reason": str(e)}
+					{
+						"type": "link",
+						"id": f"{item.get('from_asset')}→{item.get('to_asset')}",
+						"reason": str(e),
+					}
 				)
 
 	def collect_bindings():

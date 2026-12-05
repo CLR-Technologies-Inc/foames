@@ -58,7 +58,9 @@ class TestInboundIDocTypes(IntegrationTestCase):
 		)
 
 	def test_material_master_records_an_item_reference(self):
-		[parsed] = idoc.parse(MATMAS)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		[parsed] = idoc.parse(
+			MATMAS
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		name, new = receive(parsed)
 		self.assertTrue(new)
 		doc = frappe.get_doc("S4HANA Inbound IDoc", name)
@@ -79,7 +81,9 @@ class TestInboundIDocTypes(IntegrationTestCase):
 		self.assertIn("E1MARAM", json.loads(doc.segments))
 
 	def test_batch_master_records_a_batch_reference(self):
-		[parsed] = idoc.parse(BATMAS % b"1010")  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		[parsed] = idoc.parse(
+			BATMAS % b"1010"
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		name, _ = receive(parsed)
 		reference = self.reference_of(name)
 		self.assertEqual((reference.reference_type, reference.external_id), ("Batch", "FG-1|1010|B001"))

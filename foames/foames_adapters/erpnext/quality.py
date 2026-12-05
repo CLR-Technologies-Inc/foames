@@ -106,7 +106,9 @@ def queue_inspection(
 	document plus their `source` (the machine and the window they were read from), or the
 	measurement window: the same call queues once, and a later window of the same gauge, even with
 	identical values, is a new inspection."""
-	from foames.foames_adapters.doctype.erpnext_outbox.erpnext_outbox import enqueue_posting  # skipcq: PYL-R0401 — lazy import breaks the DocType/service cycle
+	from foames.foames_adapters.doctype.erpnext_outbox.erpnext_outbox import (
+		enqueue_posting,  # skipcq: PYL-R0401 — lazy import breaks the DocType/service cycle
+	)
 
 	payload = {"reference_type": reference_type, "reference_name": reference_name, **extra}
 	if measurements:
@@ -141,7 +143,10 @@ def inspect_job_card(machine: str, job_card: str, since, until, submit: bool | N
 	gone or names no template."""
 	from frappe.utils import add_to_date
 
-	from foames.foames_adapters.erpnext.executor import inspection_subject, template_criteria  # skipcq: PYL-R0401 — lazy import breaks the service cycle
+	from foames.foames_adapters.erpnext.executor import (  # skipcq: PYL-R0401 — lazy import breaks the service cycle
+		inspection_subject,
+		template_criteria,
+	)
 
 	if not frappe.db.exists("Job Card", job_card):
 		return None
@@ -177,7 +182,9 @@ def on_job_changed(machine, previous_reference: str | None, at):
 	inspect, not a reason to refuse the machine its next job."""
 	if not inspection_on_job_change_enabled() or machine.flags.get("skip_job_postings"):
 		return
-	from foames.foames_adapters.erpnext.rollup import job_card_for_reference  # skipcq: PYL-R0401 — lazy import breaks the service cycle
+	from foames.foames_adapters.erpnext.rollup import (
+		job_card_for_reference,  # skipcq: PYL-R0401 — lazy import breaks the service cycle
+	)
 
 	job_card = job_card_for_reference(previous_reference)
 	if not job_card:

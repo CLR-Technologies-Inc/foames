@@ -22,8 +22,9 @@ segments. Segments become nested dicts: field name -> text, child segment name -
 MATMAS for materials, BATMAS for batches); every other message is stored as parsed.
 """
 
-from defusedxml import ElementTree as ET
 from dataclasses import dataclass, field
+
+from defusedxml import ElementTree as ET
 
 CONTROL_FIELDS = (
 	"DOCNUM",

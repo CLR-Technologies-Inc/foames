@@ -111,7 +111,9 @@ class TestFindings(unittest.TestCase):
 
 	def test_severity_follows_status(self):
 		for status, severity in SEVERITY.items():
-			(finding,) = findings([plan(status)])  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+			(finding,) = findings(
+				[plan(status)]
+			)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 			self.assertEqual(finding["severity"], severity)
 			self.assertEqual(finding["category"], "Maintenance")
 			self.assertEqual(
@@ -121,23 +123,35 @@ class TestFindings(unittest.TestCase):
 			self.assertLessEqual(len(finding["title"]), 140)
 
 	def test_key_is_per_cycle_and_status(self):
-		(due_soon,) = findings([plan("Due Soon")])  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
-		(due,) = findings([plan("Due")])  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
-		(next_cycle,) = findings([plan("Due", since=SINCE + timedelta(days=60))])  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		(due_soon,) = findings(
+			[plan("Due Soon")]
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		(due,) = findings(
+			[plan("Due")]
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		(next_cycle,) = findings(
+			[plan("Due", since=SINCE + timedelta(days=60))]
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertNotEqual(due_soon["rule_key"], due["rule_key"])
 		self.assertNotEqual(due["rule_key"], next_cycle["rule_key"])
 		self.assertEqual(due["rule_key"], rule_key("MPL-00001", SINCE, "Due"))
 
 	def test_wording_names_the_meter_and_the_work_order(self):
-		(finding,) = findings([plan("Due", used=510, percent=102, open_work_order="MWO-2026-00001")])  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		(finding,) = findings(
+			[plan("Due", used=510, percent=102, open_work_order="MWO-2026-00001")]
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertIn("510.0 of 500.0 run hours", finding["suggestion"])
 		self.assertIn("MWO-2026-00001", finding["suggestion"])
 		self.assertEqual(finding["evidence"]["open_work_order"], "MWO-2026-00001")
-		(finding,) = findings([plan("Due")])  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		(finding,) = findings(
+			[plan("Due")]
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertIn("Create a Maintenance Work Order", finding["suggestion"])
 
 	def test_due_soon_names_the_projected_date(self):
-		(finding,) = findings([plan("Due Soon", due_on=datetime(2026, 11, 20, 8, 0))])  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		(finding,) = findings(
+			[plan("Due Soon", due_on=datetime(2026, 11, 20, 8, 0))]
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertIn("2026-11-20", finding["suggestion"])
 		self.assertEqual(finding["evidence"]["due_on"], "2026-11-20 08:00:00")
 

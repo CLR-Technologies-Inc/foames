@@ -269,9 +269,13 @@ class TestWorkInstructionRun(IntegrationTestCase):
 		with as_user(OPERATOR):
 			record_step(name, 1)
 		snap = floor_snapshot()
-		press = next(m for m in snap["machines"] if m.name == "T-WI-PRESS")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+		press = next(
+			m for m in snap["machines"] if m.name == "T-WI-PRESS"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual([r.name for r in press["work_instruction_runs"]], [name])
-		run = next(r for r in snap["work_instruction_runs"] if r.name == name)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+		run = next(
+			r for r in snap["work_instruction_runs"] if r.name == name
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual((run.current_step, run.current_title), (2, "Torque the die clamps"))
 		self.assertEqual([r.name for r in list_active_runs("T-WI-PRESS")], [name])
 		self.assertFalse([f for f in collect_findings(snap) if f["rule_key"].endswith(f"{name}:stalled")])

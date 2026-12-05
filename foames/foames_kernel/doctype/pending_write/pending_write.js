@@ -57,7 +57,8 @@ frappe.ui.form.on("Pending Write", {
 	},
 });
 
-function sign(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function sign(frm) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const dialog = new frappe.ui.Dialog({
 		title: __("Electronic signature"),
 		fields: [

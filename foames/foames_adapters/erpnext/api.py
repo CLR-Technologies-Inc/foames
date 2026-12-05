@@ -199,7 +199,9 @@ def post_inspection_from_measurements(
 	if remarks:
 		extra["remarks"] = remarks  # skipcq: TYP-060
 	window = (machine, str(get_datetime(since)), str(get_datetime(until)))
-	name, created = queue_inspection(reference_type, reference_name, readings, source=window, **extra)  # skipcq: TYP-050
+	name, created = queue_inspection(
+		reference_type, reference_name, readings, source=window, **extra
+	)  # skipcq: TYP-050
 	return {"name": name, "created": created, "readings": readings}
 
 

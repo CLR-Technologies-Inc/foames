@@ -30,7 +30,8 @@ frappe.ui.form.on("PFMEA", {
 								"{0} rows observed: {1} above their occurrence rating, {2} SPC signals",
 								[result.rows, result.above_rating, result.spc_signals]
 							),
-							indicator: result.above_rating || result.spc_signals ? "orange" : "green",
+							indicator:
+								result.above_rating || result.spc_signals ? "orange" : "green",
 						});
 						frm.reload_doc();
 					})

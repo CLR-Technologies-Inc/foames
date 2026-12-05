@@ -250,7 +250,9 @@ def assess_comparability(
 		result["outcome"] = "Descriptive Only"
 		result["detail"] = "Summaries only; the reviewer judges comparability."
 		if out_of_spec:
-			result["detail"] += f" {len(out_of_spec)} receiving batch(es) outside the acceptance limits."  # skipcq: TYP-052
+			result["detail"] += (
+				f" {len(out_of_spec)} receiving batch(es) outside the acceptance limits."  # skipcq: TYP-052
+			)
 		return result
 	if out_of_spec:
 		verdict = False

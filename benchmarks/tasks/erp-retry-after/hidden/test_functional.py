@@ -56,19 +56,29 @@ class TestRetryAfterParsing(unittest.TestCase):
 
 class TestRetryDelay(unittest.TestCase):
 	def test_server_asks_for_longer(self):
-		self.assertEqual(outbox.retry_delay(1, retry_after=300), 300)  # skipcq: PYL-E1123 -- hidden fixture exercises the task's target retry_after API
-		self.assertEqual(outbox.retry_delay(2, retry_after=900), 900)  # skipcq: PYL-E1123 -- hidden fixture exercises the task's target retry_after API
+		self.assertEqual(
+			outbox.retry_delay(1, retry_after=300), 300
+		)  # skipcq: PYL-E1123 -- hidden fixture exercises the task's target retry_after API
+		self.assertEqual(
+			outbox.retry_delay(2, retry_after=900), 900
+		)  # skipcq: PYL-E1123 -- hidden fixture exercises the task's target retry_after API
 
 	def test_backoff_wins_when_longer(self):
-		self.assertEqual(outbox.retry_delay(4, retry_after=30), 480)  # skipcq: PYL-E1123 -- hidden fixture exercises the task's target retry_after API
+		self.assertEqual(
+			outbox.retry_delay(4, retry_after=30), 480
+		)  # skipcq: PYL-E1123 -- hidden fixture exercises the task's target retry_after API
 
 	def test_capped(self):
-		self.assertEqual(outbox.retry_delay(1, retry_after=10 * 24 * 3600), outbox.MAX_DELAY_SECONDS)  # skipcq: PYL-E1123 -- hidden fixture exercises the task's target retry_after API
+		self.assertEqual(
+			outbox.retry_delay(1, retry_after=10 * 24 * 3600), outbox.MAX_DELAY_SECONDS
+		)  # skipcq: PYL-E1123 -- hidden fixture exercises the task's target retry_after API
 
 	def test_none_is_unchanged(self):
 		for attempts in range(1, 15):
 			self.assertEqual(
-				outbox.retry_delay(attempts, retry_after=None),  # skipcq: PYL-E1123 -- hidden fixture exercises the task's target retry_after API
+				outbox.retry_delay(
+					attempts, retry_after=None
+				),  # skipcq: PYL-E1123 -- hidden fixture exercises the task's target retry_after API
 				min(outbox.BASE_DELAY_SECONDS * 2 ** (attempts - 1), outbox.MAX_DELAY_SECONDS),
 			)
 

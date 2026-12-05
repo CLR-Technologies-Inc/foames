@@ -115,7 +115,11 @@ def clean_status(status: dict) -> dict:
 def _show(*args: str) -> str:
 	try:
 		result = subprocess.run(
-			[shutil.which("wg") or "wg", "show", *args], check=True, capture_output=True, text=True, timeout=10
+			[shutil.which("wg") or "wg", "show", *args],
+			check=True,
+			capture_output=True,
+			text=True,
+			timeout=10,
 		)
 	except (OSError, subprocess.SubprocessError):
 		raise StatusError(
@@ -241,7 +245,9 @@ def report_from_status(
 			else:
 				health = "recent"
 			peer_status = "OK" if health == "recent" else "Unknown"
-			last_seen = _stamp(datetime.fromtimestamp(latest, timezone.utc)) if latest and age >= 0 else None  # skipcq: TYP-052
+			last_seen = (
+				_stamp(datetime.fromtimestamp(latest, timezone.utc)) if latest and age >= 0 else None
+			)  # skipcq: TYP-052
 			assets.append(
 				{
 					"asset_id": peer_id,

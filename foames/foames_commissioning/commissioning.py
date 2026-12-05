@@ -135,7 +135,8 @@ def sequence_blockers(test_type: str, earlier: list[dict]) -> list[dict]:
 	return [
 		t
 		for t in earlier
-		if STAGE.get(t.get("test_type"), stage) < stage and t.get("status") not in ("Passed", "Cancelled")  # skipcq: TYP-050
+		if STAGE.get(t.get("test_type"), stage) < stage
+		and t.get("status") not in ("Passed", "Cancelled")  # skipcq: TYP-050
 	]
 
 
@@ -175,7 +176,9 @@ def evaluate_analog_point(
 
 	The as-left reading, when there is one, decides the result (the loop was adjusted); otherwise
 	the as-found reading does. With no reading the point is Pending."""
-	tolerance = DEFAULT_TOLERANCE_PERCENT if tolerance_percent in (None, "") else float(tolerance_percent)  # skipcq: TYP-050
+	tolerance = (
+		DEFAULT_TOLERANCE_PERCENT if tolerance_percent in (None, "") else float(tolerance_percent)
+	)  # skipcq: TYP-050
 	expected = expected_value(range_low, range_high, percent_of_span)
 	reading = as_left if as_left not in (None, "") else as_found
 	if reading in (None, ""):

@@ -17,7 +17,8 @@
 const SOP_METHOD =
 	"foames.foames_mes.doctype.standard_operating_procedure.standard_operating_procedure.";
 
-function sop_call(frm, method, args) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function sop_call(frm, method, args) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	return frappe
 		.call({ method: `${SOP_METHOD}${method}`, args: { name: frm.doc.name, ...(args || {}) } })
 		.then((r) => {
@@ -26,7 +27,8 @@ function sop_call(frm, method, args) { // skipcq: JS-0067 -- Frappe client-scrip
 		});
 }
 
-function sop_prompt(frm, method, label, title, required) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function sop_prompt(frm, method, label, title, required) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frappe.prompt(
 		[{ fieldname: "text", fieldtype: "Small Text", label, reqd: required ? 1 : 0 }],
 		(values) => {

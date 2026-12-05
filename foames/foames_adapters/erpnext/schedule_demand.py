@@ -75,5 +75,6 @@ def demand_rows(
 def unmapped_workstations(cards: list[dict], machines_by_workstation: dict[str, list[str]]) -> list[str]:
 	"""Workstations of `cards` that no FoaMES Machine is mapped to."""
 	return sorted(
-		{c.get("workstation") for c in cards if c.get("workstation")} - set(machines_by_workstation)  # skipcq: TYP-050
+		{c.get("workstation") for c in cards if c.get("workstation")}
+		- set(machines_by_workstation)  # skipcq: TYP-050
 	)

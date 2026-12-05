@@ -46,7 +46,8 @@ class Source:
 		end: datetime,
 		*,
 		interval: timedelta | None = None,
-		aggregate: str | None = None,  # skipcq: PYL-W0621 — public kwarg callers pass aggregate=; shadows the imported aggregate()
+		aggregate: str
+		| None = None,  # skipcq: PYL-W0621 — public kwarg callers pass aggregate=; shadows the imported aggregate()
 	) -> list[Sample]:
 		if end <= start:
 			return []

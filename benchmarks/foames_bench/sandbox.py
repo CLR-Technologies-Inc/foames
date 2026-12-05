@@ -197,7 +197,11 @@ class DockerSandbox(NoSandbox):
 			return False, "docker is not installed"
 		try:
 			info = subprocess.run(
-				[_DOCKER, "image", "inspect", self.image], capture_output=True, text=True, timeout=30, check=False
+				[_DOCKER, "image", "inspect", self.image],
+				capture_output=True,
+				text=True,
+				timeout=30,
+				check=False,
 			)
 		except (OSError, subprocess.TimeoutExpired) as e:
 			return False, str(e)

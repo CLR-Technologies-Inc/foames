@@ -107,7 +107,9 @@ class TestVocabulary(unittest.TestCase):
 				meta = json.load(f)
 			return [
 				o
-				for o in next(x for x in meta["fields"] if x["fieldname"] == field)["options"].split("\n")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+				for o in next(x for x in meta["fields"] if x["fieldname"] == field)["options"].split(
+					"\n"
+				)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 				if o
 			]
 
@@ -136,7 +138,9 @@ class TestBuild(unittest.TestCase):
 
 	def test_bindings_are_binding_layer_edges(self):
 		g = build()
-		edge = next(e for e in g.edges if e["source"] == "signal:TT-101" and e["target"] == "pid:TT-101")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+		edge = next(
+			e for e in g.edges if e["source"] == "signal:TT-101" and e["target"] == "pid:TT-101"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(edge["type"], "Measured At")
 		self.assertEqual(edge["layer"], "Binding")
 		self.assertEqual(edge["tag"], "TT-101")
@@ -349,12 +353,16 @@ class TestExports(unittest.TestCase):
 
 	def test_grafana_fields(self):
 		out = topo.to_grafana(build())
-		node = next(n for n in out["nodes"] if n["id"] == "signal:PT-102")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+		node = next(
+			n for n in out["nodes"] if n["id"] == "signal:PT-102"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(node["secondarystat"], "stale")
 		self.assertEqual(node["color"], model.HEALTH_COLORS["stale"])
 		for field in ("id", "title", "subtitle", "mainstat", "detail__tenant"):
 			self.assertIn(field, node)
-		binding = next(e for e in out["edges"] if e["mainstat"] == "Measured At")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+		binding = next(
+			e for e in out["edges"] if e["mainstat"] == "Measured At"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(binding["strokeDasharray"], "4 3")
 		ids = {n["id"] for n in out["nodes"]}
 		self.assertTrue(all(e["source"] in ids and e["target"] in ids for e in out["edges"]))

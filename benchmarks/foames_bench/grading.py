@@ -101,7 +101,9 @@ def run_tests(files: list[Path], workspace: Path, timeout: int = TEST_TIMEOUT, s
 		argv = [box.python, inside(grade_dir / "_unit_runner.py"), inside(out), *[inside(f) for f in staged]]
 		argv, env = box.wrap(argv, workspace, env, forward=FORWARD)
 		try:
-			subprocess.run(argv, cwd=grade_dir, env=env, capture_output=True, text=True, timeout=timeout, check=False)
+			subprocess.run(
+				argv, cwd=grade_dir, env=env, capture_output=True, text=True, timeout=timeout, check=False
+			)
 		except subprocess.TimeoutExpired:
 			return [{"test": "timeout", "outcome": "error", "detail": f"tests ran over {timeout} s"}]
 		finally:

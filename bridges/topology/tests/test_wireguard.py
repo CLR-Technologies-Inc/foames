@@ -69,7 +69,9 @@ def report(status=None, **kwargs):
 
 
 def peer_asset(result):
-	return next(asset for asset in result["assets"] if asset["kind"] == "Host")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+	return next(
+		asset for asset in result["assets"] if asset["kind"] == "Host"
+	)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 
 
 class TestWireGuardReport(unittest.TestCase):
@@ -84,7 +86,9 @@ class TestWireGuardReport(unittest.TestCase):
 		self.assertEqual(result["links"][0]["status"], "OK")
 		self.assertTrue(result["retire_missing"])
 		self.assertEqual(result["tenant"], "Plant A")
-		interface = next(a for a in result["assets"] if a["kind"] == "Network Device")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+		interface = next(
+			a for a in result["assets"] if a["kind"] == "Network Device"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(interface["status"], "Unknown")
 		self.assertEqual(interface["last_seen"], "2026-11-18 12:00:00")
 

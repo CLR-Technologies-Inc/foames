@@ -100,7 +100,8 @@ frappe.ui.form.on("Enterprise Risk", {
 	},
 });
 
-function pick_template(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function pick_template(frm) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frappe.prompt(
 		[
 			{

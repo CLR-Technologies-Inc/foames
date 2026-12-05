@@ -553,7 +553,9 @@ def post_quality_inspection(payload: dict, marker: str) -> Result:
 		# Read the machine's measurements now, so a reading a gateway delivered after the posting
 		# was queued still counts; the window is half-open, so a reading at the moment one job gave
 		# way to the next belongs to the next job only.
-		from foames.foames_adapters.erpnext.quality import measurement_readings  # skipcq: PYL-R0401 — lazy import breaks the service cycle
+		from foames.foames_adapters.erpnext.quality import (
+			measurement_readings,  # skipcq: PYL-R0401 — lazy import breaks the service cycle
+		)
 
 		window = payload["measurements"]
 		readings = measurement_readings(

@@ -294,7 +294,9 @@ class TestFloor(ERPNextTestCase):
 			}
 		).insert()
 		snapshot = floor_snapshot()
-		tile = next(m for m in snapshot["machines"] if m["name"] == machine.name)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+		tile = next(
+			m for m in snapshot["machines"] if m["name"] == machine.name
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(tile["workstation"], self.fixtures.WORKSTATION)
 		self.assertIn(wo.name, [jc["work_order"] for jc in tile["job_cards"]])
 		self.assertEqual(snapshot["erp"]["system"], ADAPTER_KEY)
@@ -405,7 +407,9 @@ class TestJobCardRollUp(ERPNextTestCase):
 		wo = self.fixtures.make_work_order(qty=1)
 		job_card = self.fixtures.job_card_for(wo.name)
 		set_current_job(self.machine.name, get_reference("Job Card", job_card, ADAPTER_KEY))
-		tile = next(m for m in floor_snapshot()["machines"] if m["name"] == self.machine.name)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+		tile = next(
+			m for m in floor_snapshot()["machines"] if m["name"] == self.machine.name
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertTrue(tile["current_job"]["open"])
 		self.assertEqual(current_job_card_not_open(floor_snapshot()), [])
 		frappe.delete_doc("Job Card", job_card, force=True)

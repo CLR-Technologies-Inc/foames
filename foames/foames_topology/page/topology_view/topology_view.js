@@ -203,11 +203,9 @@ class TopologyView {
 				  }" stroke="#fff"/>`
 				: "";
 			svg += `<g class="node ${dim}" data-id="${esc(n.id)}">
-				<title>${esc(n.id)} · ${esc(n.kind)} · ${esc(n.status)}${
-				n.health ? ` · ${esc(n.health)}` : ""
-			}${n.tenant ? ` · ${esc(n.tenant)}` : ""}${
-				n.provider ? ` · ${esc(n.provider)}` : ""
-			}</title>
+				<title>${esc(n.id)} · ${esc(n.kind)} · ${esc(n.status)}${n.health ? ` · ${esc(n.health)}` : ""}${
+				n.tenant ? ` · ${esc(n.tenant)}` : ""
+			}${n.provider ? ` · ${esc(n.provider)}` : ""}</title>
 				<rect x="${point.x}" y="${point.y}" width="${NODE_W}" height="${NODE_H}" fill="${fill}"/>
 				${badge}
 				<text x="${point.x + 8}" y="${point.y + 18}" font-weight="600">${esc(title)}</text>

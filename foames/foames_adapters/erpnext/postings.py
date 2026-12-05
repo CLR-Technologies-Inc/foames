@@ -333,9 +333,7 @@ def _prepare_quality_inspection(prepared: dict) -> None:
 		raise ValueError(f"inspection_type must be one of {', '.join(INSPECTION_TYPES)}")
 	prepared["inspection_type"] = inspection_type
 	if bool(prepared.get("readings")) == bool(prepared.get("measurements")):
-		raise ValueError(
-			"Quality Inspection needs readings, or measurements to read them from (not both)"
-		)
+		raise ValueError("Quality Inspection needs readings, or measurements to read them from (not both)")
 	if prepared.get("measurements"):
 		prepared["measurements"] = inspection_measurements(prepared["measurements"])
 		prepared.pop("readings", None)

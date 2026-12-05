@@ -245,7 +245,9 @@ class TestReports(IntegrationTestCase):
 		self.assertAlmostEqual(cats["Changeover"], 30)
 		self.assertAlmostEqual(cats["Breakdown"], 60)
 		by_machine = self.execute("Downtime Pareto", group_by="Machine", line=self.line, **self.filters)
-		self.assertEqual(next(r["label"] for r in by_machine["result"] if isinstance(r, dict)), self.machine)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+		self.assertEqual(
+			next(r["label"] for r in by_machine["result"] if isinstance(r, dict)), self.machine
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 
 	def test_mtbf_and_mttr(self):
 		out = self.execute("MTBF and MTTR", line=self.line, **self.filters)

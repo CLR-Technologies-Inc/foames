@@ -103,7 +103,9 @@ class NPIProgram(Document):
 					)
 
 	def gate(self, stage):
-		return next(g for g in self.gates if g.stage == stage)  # skipcq: PTC-W0063 -- stage is constrained to the program's gate rows
+		return next(
+			g for g in self.gates if g.stage == stage
+		)  # skipcq: PTC-W0063 -- stage is constrained to the program's gate rows
 
 	def deliverable_rows(self):
 		return [

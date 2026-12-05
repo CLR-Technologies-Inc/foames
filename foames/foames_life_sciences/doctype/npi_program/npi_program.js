@@ -14,7 +14,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-function record_decision(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function record_decision(frm) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const dialog = new frappe.ui.Dialog({
 		title: __("{0} gate", [__(frm.doc.current_stage)]),
 		fields: [

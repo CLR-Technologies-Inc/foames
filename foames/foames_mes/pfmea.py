@@ -93,7 +93,9 @@ def action_priority(severity, occurrence, detection) -> str | None:
 	if not all(valid_rating(r) for r in (severity, occurrence, detection)):
 		return None
 	s, o, d = int(severity), int(occurrence), int(detection)
-	rows = next(rows for (low, high), rows in _AP_TABLE.items() if low <= s <= high)  # skipcq: PTC-W0063 -- _AP_TABLE bands cover every rating 1-10
+	rows = next(
+		rows for (low, high), rows in _AP_TABLE.items() if low <= s <= high
+	)  # skipcq: PTC-W0063 -- _AP_TABLE bands cover every rating 1-10
 	return rows[_band(o, _O_BANDS)][_band(d, _D_BANDS)]
 
 

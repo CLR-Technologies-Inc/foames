@@ -100,7 +100,9 @@ def _get(url: str, timeout: int = 120, auth: str | None = None) -> bytes:
 		# Unredirected: Kaggle answers a download with a redirect to signed storage, which must not
 		# receive the Kaggle credentials.
 		req.add_unredirected_header("Authorization", auth)
-	with urllib.request.urlopen(req, timeout=timeout) as resp:  # skipcq: BAN-B310 -- the dataset URL is a repo constant or operator --dataset, not request input
+	with (
+		urllib.request.urlopen(req, timeout=timeout) as resp
+	):  # skipcq: BAN-B310 -- the dataset URL is a repo constant or operator --dataset, not request input
 		return resp.read()
 
 
@@ -702,7 +704,9 @@ def merge_intervals(intervals):
 	return out
 
 
-def check_bottling(downtime, counts, ds: dict, seed: int = 7) -> tuple[list[Check], dict]:  # skipcq: PYL-W0613 — uniform dataset check signature
+def check_bottling(
+	downtime, counts, ds: dict, seed: int = 7
+) -> tuple[list[Check], dict]:  # skipcq: PYL-W0613 — uniform dataset check signature
 	counters, oee = _foames("counters", "oee")
 	checks: list[Check] = []
 	metrics: dict[str, Any] = {"downtime_events": len(downtime), "count_rows": len(counts)}
@@ -819,7 +823,9 @@ def load_secom(folder: Path, ds: dict, max_rows: int | None):
 	return rows[:max_rows] if max_rows else rows
 
 
-def check_secom(rows, ds: dict, max_features: int, baseline_share: float = 0.3) -> tuple[list[Check], dict]:  # skipcq: PYL-W0613 — uniform dataset check signature
+def check_secom(
+	rows, ds: dict, max_features: int, baseline_share: float = 0.3
+) -> tuple[list[Check], dict]:  # skipcq: PYL-W0613 — uniform dataset check signature
 	spc = _foames("spc")
 	checks: list[Check] = []
 	metrics: dict[str, Any] = {"samples": len(rows), "fail_rate": sum(r[1] for r in rows) / len(rows)}
@@ -1028,7 +1034,9 @@ def cmd_data(opts) -> int:
 	manifest = load_manifest()
 	if opts.data_command == "list":
 		for d in manifest["datasets"]:
-			lic = ",".join(d.get("licenses") or ["?"]) + (  # skipcq: PY-W0800 -- display string, not a SQL column expression
+			lic = ",".join(
+				d.get("licenses") or ["?"]
+			) + (  # skipcq: PY-W0800 -- display string, not a SQL column expression
 				"" if d.get("license_verified") else " (unverified)"
 			)
 			print(f"{d['id']:30} {d.get('status', ''):8} {d.get('kind', ''):27} {lic}")

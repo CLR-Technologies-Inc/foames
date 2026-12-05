@@ -250,7 +250,9 @@ def stations_query(
 	if archived:
 		query["archived"] = "true"  # skipcq: TYP-060
 	if station_group:
-		query["filter"] = "stationGroupId eq '" + str(station_group).replace("'", "''") + "'"  # skipcq: TYP-060
+		query["filter"] = (
+			"stationGroupId eq '" + str(station_group).replace("'", "''") + "'"
+		)  # skipcq: TYP-060
 	return query
 
 

@@ -367,7 +367,9 @@ class TestMasterData(unittest.TestCase):
 			)
 		)
 		result = orders.routing(client(fake), "50000123", "1")
-		listing, read = fake.requests  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		listing, read = (
+			fake.requests
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(
 			listing["query"]["$filter"], "ProductionRoutingGroup eq '50000123' and ProductionRouting eq '1'"
 		)

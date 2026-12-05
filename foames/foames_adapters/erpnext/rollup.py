@@ -129,7 +129,9 @@ def roll_up(machine, job_card: str | None = None, until=None, since=None) -> str
 	payload = production_payload(job_card, start, end, totals, intervals, machine.name)
 	if payload is None:
 		return None
-	from foames.foames_adapters.doctype.erpnext_outbox.erpnext_outbox import enqueue  # skipcq: PYL-R0401 — lazy import breaks the DocType/service cycle
+	from foames.foames_adapters.doctype.erpnext_outbox.erpnext_outbox import (
+		enqueue,  # skipcq: PYL-R0401 — lazy import breaks the DocType/service cycle
+	)
 
 	return enqueue(
 		OPERATION,

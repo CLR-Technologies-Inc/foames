@@ -816,7 +816,12 @@ class SyncTests(unittest.TestCase):
 		short = dict(opts, max_window=timedelta(minutes=12))
 		self.assertEqual(
 			window_for(
-				agg, at(0), now=at(62), lag=short["lag"], initial=short["initial"], max_window=short["max_window"]
+				agg,
+				at(0),
+				now=at(62),
+				lag=short["lag"],
+				initial=short["initial"],
+				max_window=short["max_window"],
 			),
 			(at(0), at(10), False),
 		)

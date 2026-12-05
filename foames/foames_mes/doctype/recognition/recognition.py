@@ -58,7 +58,9 @@ def recognition_settings() -> frappe._dict:
 	"""The settings with the defaults for any value never saved, plus the opt-out sets: `hidden`
 	(never shown on the floor) and `no_automatic` (no milestones)."""
 	stored = frappe.db.get_singles_dict("Recognition Settings", cast=False) or {}
-	out = frappe._dict()  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
+	out = (
+		frappe._dict()
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	for key, default in SETTINGS_DEFAULTS.items():
 		value = stored.get(key)
 		out[key] = default if value in (None, "") else value
@@ -159,7 +161,9 @@ def notify(doc):
 		frappe.log_error(title="Recognition notification failed", reference_doctype="Recognition")
 
 
-def has_permission(doc, ptype=None, user=None, debug=False):  # skipcq: PYL-W0613 — DocType has_permission signature
+def has_permission(
+	doc, ptype=None, user=None, debug=False
+):  # skipcq: PYL-W0613 — DocType has_permission signature
 	"""Private recognitions are for the recipient, the giver and supervisors. Only they (and the
 	giver for withdrawal) may change one."""
 	user = user or frappe.session.user
@@ -173,7 +177,9 @@ def has_permission(doc, ptype=None, user=None, debug=False):  # skipcq: PYL-W061
 	return involved
 
 
-def get_permission_query_conditions(user=None, doctype=None):  # skipcq: PYL-W0613 — Frappe permission hook signature
+def get_permission_query_conditions(
+	user=None, doctype=None
+):  # skipcq: PYL-W0613 — Frappe permission hook signature
 	user = user or frappe.session.user
 	if is_steward(user):
 		return ""

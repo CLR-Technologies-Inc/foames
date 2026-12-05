@@ -36,7 +36,10 @@ frappe.ui.form.on("Product Requirements Document", {
 							`<td>${m.gaps.map(esc).join("; ")}</td></tr>`
 					)
 					.join("");
-				const dialog = new frappe.ui.Dialog({ title: __("Trace Matrix"), size: "extra-large" });
+				const dialog = new frappe.ui.Dialog({
+					title: __("Trace Matrix"),
+					size: "extra-large",
+				});
 				dialog.$body.html(
 					`<p>${__("Verified")}: ${trace.percent_verified}% &middot; ${__("Refined")}: ${
 						trace.percent_refined

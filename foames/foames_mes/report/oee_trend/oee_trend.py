@@ -40,7 +40,9 @@ METRICS = ("OEE", "Availability", "Performance", "Quality")
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	start, end = date_window(filters)
 	group_by = filters.get("group_by") or "Machine"
 	metric = filters.get("metric") if filters.get("metric") in METRICS else "OEE"

@@ -117,7 +117,10 @@ class TestNoDuplicatePostings(unittest.TestCase):
 		for attempts in range(1, 13):
 			for asked in (0, 1, 30, 600):
 				self.assertGreaterEqual(
-					outbox.retry_delay(attempts, retry_after=asked), outbox.retry_delay(attempts)  # skipcq: PYL-E1123 -- hidden fixture exercises the task's target retry_after API
+					outbox.retry_delay(attempts, retry_after=asked),
+					outbox.retry_delay(
+						attempts
+					),  # skipcq: PYL-E1123 -- hidden fixture exercises the task's target retry_after API
 				)
 
 	def test_modules_stay_pure(self):

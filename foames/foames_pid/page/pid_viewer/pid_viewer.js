@@ -91,7 +91,9 @@ class PIDViewer {
 				const view = r.message || {};
 				this.page.set_title(
 					`${__("P&ID")} ${frappe.utils.escape_html(view.drawing)}${
-						view.revision ? ` ${__("Rev")} ${frappe.utils.escape_html(view.revision)}` : ""
+						view.revision
+							? ` ${__("Rev")} ${frappe.utils.escape_html(view.revision)}`
+							: ""
 					}`
 				);
 				// The SVG is built server-side from escaped text only; it carries no script.

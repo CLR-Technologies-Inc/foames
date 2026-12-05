@@ -27,24 +27,28 @@ frappe.ui.form.on("Process Event Log", {
 	},
 });
 
-function cell(value, right) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function cell(value, right) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const text = frappe.utils.escape_html(String(value ?? ""));
 	return right ? `<td class="text-right">${text}</td>` : `<td>${text}</td>`;
 }
 
-function table(title, labels, rows) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function table(title, labels, rows) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const head = labels.map((label) => `<th>${__(label)}</th>`).join("");
 	const body = rows.join("");
 	return `<h6>${__(title)}</h6><table class="table table-bordered table-sm">
 		<thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
-function duration(seconds) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function duration(seconds) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	if (seconds == null) return "";
 	return frappe.format(seconds, { fieldtype: "Duration" });
 }
 
-function extract(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function extract(frm) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frm.call("extract").then((r) => {
 		const summary = r.message || {};
 		const counts = [summary.events, summary.cases, summary.variants];
@@ -54,7 +58,8 @@ function extract(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-
 	});
 }
 
-function discover(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function discover(frm) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frm.call("discover", { min_edge_count: 1 }).then((r) => {
 		const result = r.message || {};
 		const edges = (result.dfg.edges || []).slice(0, 40).map((e) => {
@@ -82,7 +87,8 @@ function discover(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file
 	});
 }
 
-function check(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function check(frm) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const field = {
 		fieldname: "reference",
 		fieldtype: "Link",
@@ -110,7 +116,8 @@ function check(frm) { // skipcq: JS-0067 -- Frappe client-script helper, file-sc
 	);
 }
 
-function exportLog(frm, fmt) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function exportLog(frm, fmt) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frm.call("export_file", { fmt }).then((r) => {
 		frm.reload_doc();
 		window.open(r.message);

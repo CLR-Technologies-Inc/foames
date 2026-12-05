@@ -138,7 +138,9 @@ def _ledger(case: dict, rows: list[dict], line: str, start: datetime, end: datet
 
 def _window(case: dict, rows: list[dict], deltas: list[tuple], name: str) -> dict:
 	start, end = _ts(case["windows"][name]["start"]), _ts(case["windows"][name]["end"])
-	line = next(m for m in case["machines"] if m["role"] == "line")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+	line = next(
+		m for m in case["machines"] if m["role"] == "line"
+	)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 	meters = {m["source_id"] for m in case["machines"] if m["role"] == "meter"}
 	inside = [(k, d) for k, ts, d in deltas if start <= ts < end]
 	good = sum(d for (src, c), d in inside if src == line["source_id"] and c == "good")

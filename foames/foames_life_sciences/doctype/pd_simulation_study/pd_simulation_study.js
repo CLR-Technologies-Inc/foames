@@ -93,9 +93,11 @@ frappe.ui.form.on("PD Simulation Study", {
 							dialog.fields_dict.out.$wrapper.html(
 								`<p>${__("Inside")}: ${space.percent_inside.toFixed(
 									1
-								)}% (${frappe.utils.escape_html(space.y_factor)} ${__("up")}, ${frappe.utils.escape_html(
-									space.x_factor
-								)} ${__("across")} ${space.x_values[0]} to ${
+								)}% (${frappe.utils.escape_html(space.y_factor)} ${__(
+									"up"
+								)}, ${frappe.utils.escape_html(space.x_factor)} ${__("across")} ${
+									space.x_values[0]
+								} to ${
 									space.x_values[space.x_values.length - 1]
 								})</p><table class="table-sm">${cells}</table>`
 							);

@@ -43,8 +43,9 @@ entity expansion; DEXPI files never need one.
 from __future__ import annotations
 
 import re
-from defusedxml import ElementTree as ET
 from dataclasses import dataclass, field
+
+from defusedxml import ElementTree as ET
 
 from foames.foames_pid.isa51 import compose_tag
 
@@ -246,7 +247,9 @@ def _polyline(element: ET.Element) -> list[tuple[float, float]]:
 			for coordinate in child:
 				if _local(coordinate.tag) == "Coordinate":
 					try:
-						points.append((float(coordinate.get("X")), float(coordinate.get("Y"))))  # skipcq: TYP-050
+						points.append(
+							(float(coordinate.get("X")), float(coordinate.get("Y")))
+						)  # skipcq: TYP-050
 					except (TypeError, ValueError):
 						continue
 	return points

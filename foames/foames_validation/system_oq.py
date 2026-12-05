@@ -389,27 +389,64 @@ def _administrator(site: dict):
 
 # key the site dict must hold -> (check key, title, reference, probe returning (result, detail))
 _SECURITY_PROBES = (
-	("password_policy", "password-policy", "Password strength policy enforced",
-		"IEC 62443-3-3 SR 1.7; Part 11.300", _password_policy),
-	("two_factor", "two-factor", "Two-factor authentication available for users",
-		"IEC 62443-3-3 SR 1.1 RE 2 (multifactor for untrusted networks)", _two_factor),
-	("session_expiry", "session-expiry", "Idle sessions end",
-		"IEC 62443-3-3 SR 2.6", _session_expiry),
-	("login_attempts", "login-attempts", "Unsuccessful login attempts are limited",
-		"IEC 62443-3-3 SR 1.11", _login_attempts),
-	("https", "https", "The site is served over HTTPS",
-		"IEC 62443-3-3 SR 3.1, SR 4.1", _https),
-	("webhook_secret_set", "webhook-secret", "Machine-data webhook is signed",
-		"IEC 62443-3-3 SR 3.1", _webhook_secret),
-	("read_only_mode", "read-only", "Writes to other systems wait for sign-off",
-		"IEC 62443-3-3 SR 5.2; FoaMES read-only mode", _read_only),
-	("signer_must_differ", "second-person", "A write's requester cannot sign it off",
-		"Part 11.10(g); Annex 11 section 12", _second_person),
-	("system_managers", "admins", "Few full administrators",
-		"IEC 62443-3-3 SR 2.1 (least privilege)", _admins),
-	("administrator_enabled", "administrator",
+	(
+		"password_policy",
+		"password-policy",
+		"Password strength policy enforced",
+		"IEC 62443-3-3 SR 1.7; Part 11.300",
+		_password_policy,
+	),
+	(
+		"two_factor",
+		"two-factor",
+		"Two-factor authentication available for users",
+		"IEC 62443-3-3 SR 1.1 RE 2 (multifactor for untrusted networks)",
+		_two_factor,
+	),
+	("session_expiry", "session-expiry", "Idle sessions end", "IEC 62443-3-3 SR 2.6", _session_expiry),
+	(
+		"login_attempts",
+		"login-attempts",
+		"Unsuccessful login attempts are limited",
+		"IEC 62443-3-3 SR 1.11",
+		_login_attempts,
+	),
+	("https", "https", "The site is served over HTTPS", "IEC 62443-3-3 SR 3.1, SR 4.1", _https),
+	(
+		"webhook_secret_set",
+		"webhook-secret",
+		"Machine-data webhook is signed",
+		"IEC 62443-3-3 SR 3.1",
+		_webhook_secret,
+	),
+	(
+		"read_only_mode",
+		"read-only",
+		"Writes to other systems wait for sign-off",
+		"IEC 62443-3-3 SR 5.2; FoaMES read-only mode",
+		_read_only,
+	),
+	(
+		"signer_must_differ",
+		"second-person",
+		"A write's requester cannot sign it off",
+		"Part 11.10(g); Annex 11 section 12",
+		_second_person,
+	),
+	(
+		"system_managers",
+		"admins",
+		"Few full administrators",
+		"IEC 62443-3-3 SR 2.1 (least privilege)",
+		_admins,
+	),
+	(
+		"administrator_enabled",
+		"administrator",
 		"The built-in Administrator account is not used day to day",
-		"IEC 62443-3-3 SR 1.1 (unique identification)", _administrator),
+		"IEC 62443-3-3 SR 1.1 (unique identification)",
+		_administrator,
+	),
 )
 
 
@@ -535,6 +572,12 @@ SECURITY_OQ_CRITERIA = [
 def security_oq_criteria() -> list[dict]:
 	"""Pass/Fail acceptance criteria for an OQ of the system's security, to copy into a protocol."""
 	return [
-		{"check_type": "Pass/Fail", "source": "Manual", "critical": 0, "evidence_required": 0, **row}  # skipcq: TYP-050
+		{
+			"check_type": "Pass/Fail",
+			"source": "Manual",
+			"critical": 0,
+			"evidence_required": 0,
+			**row,
+		}  # skipcq: TYP-050
 		for row in SECURITY_OQ_CRITERIA
 	]

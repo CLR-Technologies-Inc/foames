@@ -36,7 +36,9 @@ RATE_HOURS = {"Hour": 1.0, "Minute": 1 / 60.0, "Second": 1 / 3600.0}
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	rows = consumption_rows(filters)
 	columns = [
 		{"fieldname": "period", "label": _("Period"), "fieldtype": "Date", "width": 100},

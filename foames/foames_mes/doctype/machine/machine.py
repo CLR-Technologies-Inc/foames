@@ -85,7 +85,9 @@ class Machine(Document):
 
 	def on_update(self):
 		if self.job_changed():
-			previous = (self.get_doc_before_save() or frappe._dict()).get("current_job_reference")  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
+			previous = (self.get_doc_before_save() or frappe._dict()).get(
+				"current_job_reference"
+			)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 			at = self.current_job_since or self.flags.job_changed_at or now_datetime()
 			for handler in frappe.get_hooks("foames_machine_job_changed") or []:
 				frappe.get_attr(handler)(self, previous, get_datetime(at))

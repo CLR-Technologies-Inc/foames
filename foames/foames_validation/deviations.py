@@ -172,7 +172,9 @@ def age_days(discovered_on, today, closed_on=None) -> int | None:
 def is_overdue(deviation: dict, today) -> bool:
 	if deviation.get("status") in DEVIATION_FINAL:
 		return False
-	due = due_date(deviation.get("classification"), deviation.get("discovered_on"), deviation.get("due_on"))  # skipcq: TYP-050
+	due = due_date(
+		deviation.get("classification"), deviation.get("discovered_on"), deviation.get("due_on")
+	)  # skipcq: TYP-050
 	return bool(due and due < _day(today))  # skipcq: TYP-052
 
 

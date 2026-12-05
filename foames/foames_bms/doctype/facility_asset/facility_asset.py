@@ -37,7 +37,9 @@ class FacilityAsset(Document):
 	def on_update(self):
 		if self.has_value_changed("out_of_service") and self.out_of_service:
 			# Out of service: its open alarms stop asking for attention.
-			from foames.foames_bms.engine import close_asset_suggestions  # skipcq: PYL-R0401 — lazy import breaks the DocType/service cycle
+			from foames.foames_bms.engine import (
+				close_asset_suggestions,  # skipcq: PYL-R0401 — lazy import breaks the DocType/service cycle
+			)
 
 			close_asset_suggestions(self.name)
 

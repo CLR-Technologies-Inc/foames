@@ -54,7 +54,9 @@ class HttpClient:
 		self._open = opener or self._urlopen
 
 	def _urlopen(self, request, timeout):
-		return urllib.request.urlopen(request, timeout=timeout, context=self._context)  # skipcq: BAN-B310 -- the historian URL is operator configuration
+		return urllib.request.urlopen(
+			request, timeout=timeout, context=self._context
+		)  # skipcq: BAN-B310 -- the historian URL is operator configuration
 
 	def url(self, path: str, params=None) -> str:
 		if not path:

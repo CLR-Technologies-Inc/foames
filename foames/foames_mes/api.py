@@ -271,7 +271,9 @@ def get_material_readiness(machine: str, hours: float = 0) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def check_lineside_bin(bin: str) -> dict:  # skipcq: PYL-W0622 — `bin` is the whitelisted argument name callers send
+def check_lineside_bin(
+	bin: str,
+) -> dict:  # skipcq: PYL-W0622 — `bin` is the whitelisted argument name callers send
 	"""Read one bin's stock from the ERP and recompute its forecast now. Changes only the FoaMES record."""
 	from foames.foames_mes.material_flow import refresh_bin
 

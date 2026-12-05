@@ -73,7 +73,9 @@ class SimulationRun(Document):
 					"error": run.get("error") or "",
 					"result_summary": frappe.as_json(run.get("result") or {}),
 					"finished_on": epoch_to_datetime(run.get("finished_at")),
-					"artifacts": "\n".join(run.get("artifacts") or []),  # skipcq: PY-W0800 -- a doc field value, not a SQL column expression
+					"artifacts": "\n".join(
+						run.get("artifacts") or []
+					),  # skipcq: PY-W0800 -- a doc field value, not a SQL column expression
 				},
 				update_modified=False,
 			)

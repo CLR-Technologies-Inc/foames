@@ -173,7 +173,13 @@ def evaluate(criterion: dict, observation: dict) -> dict:
 	if lower is not None and upper is not None and upper < lower:
 		raise ValueError("the upper limit must not be below the lower limit")
 	values = [float(v) for v in (observation.get("values") or []) if v is not None]
-	out = {"result": PENDING, "observed_value": None, "points": len(values), "summary": "", "evidence": {}}  # skipcq: TYP-068
+	out = {
+		"result": PENDING,
+		"observed_value": None,
+		"points": len(values),
+		"summary": "",
+		"evidence": {},
+	}  # skipcq: TYP-068
 
 	if check == "Pass/Fail":
 		return _evaluate_pass_fail(observation, out)
@@ -216,7 +222,9 @@ def _evaluate_numeric_range(observation: dict, lower, upper, out: dict) -> dict:
 		return out
 	outside = [v for v in values if not _within(v, lower, upper)]
 	worst = max(values, key=lambda v: _distance_outside(v, lower, upper)) if outside else None
-	out["observed_value"] = values[0] if len(values) == 1 else (worst if outside else values[-1])  # skipcq: TYP-060
+	out["observed_value"] = (
+		values[0] if len(values) == 1 else (worst if outside else values[-1])
+	)  # skipcq: TYP-060
 	out["result"] = FAIL if outside else PASS
 	if len(values) == 1:
 		out["summary"] = f"{_fmt(values[0])} against {_limits_text(lower, upper)}"

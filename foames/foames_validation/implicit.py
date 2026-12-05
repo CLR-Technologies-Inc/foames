@@ -348,9 +348,7 @@ def _in_check_unit(value, difference, expected_unit, data_unit):
 		return value
 	try:
 		if difference:
-			return value * (
-				convert(1.0, data_unit, expected_unit) - convert(0.0, data_unit, expected_unit)
-			)
+			return value * (convert(1.0, data_unit, expected_unit) - convert(0.0, data_unit, expected_unit))
 		return convert(value, data_unit, expected_unit)
 	except ValueError:
 		return None
@@ -408,9 +406,13 @@ def _metrology_calibration_parts(check, series, as_of) -> list:
 		]
 	if check.get("require_traceability", True):
 		if instrument.get("traceability"):
-			parts.append(_part("traceability", PASS, "Calibration traceable", reference=instrument["traceability"]))
+			parts.append(
+				_part("traceability", PASS, "Calibration traceable", reference=instrument["traceability"])
+			)
 		else:
-			parts.append(_part("traceability", INDETERMINATE, "No calibration certificate or traceability reference"))
+			parts.append(
+				_part("traceability", INDETERMINATE, "No calibration certificate or traceability reference")
+			)
 	return parts
 
 
@@ -448,7 +450,9 @@ def _metrology_time_parts(check, points, times, as_of) -> list:
 	if max_age is not None:
 		age = (as_of - times[-1]).total_seconds()
 		if age > max_age:
-			parts.append(_part("freshness", FAIL, f"Latest reading is {age:g} s old (limit {max_age:g} s)", age=age))
+			parts.append(
+				_part("freshness", FAIL, f"Latest reading is {age:g} s old (limit {max_age:g} s)", age=age)
+			)
 		else:
 			parts.append(_part("freshness", PASS, f"Latest reading is {age:g} s old", age=age))
 	return parts
@@ -459,9 +463,7 @@ def _metrology_uncertainty_part(check, series, expected_unit, data_unit) -> list
 	if check.get("uncertainty") is not None:
 		uncertainty = _num(check.get("uncertainty"))
 	else:
-		uncertainty = _in_check_unit(
-			_num(series.get("uncertainty")), True, expected_unit, data_unit
-		)
+		uncertainty = _in_check_unit(_num(series.get("uncertainty")), True, expected_unit, data_unit)
 	if tolerance is None:
 		return []
 	if uncertainty is None or uncertainty <= 0:

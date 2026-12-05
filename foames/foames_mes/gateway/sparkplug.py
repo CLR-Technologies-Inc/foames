@@ -263,14 +263,18 @@ def metric_to_raw(topic: Topic, name: str, metric: Metric, payload: Payload, row
 	if timestamp_ms:
 		# Without a timestamp two readings of the same metric would share an id and the second would
 		# be dropped as a duplicate, so the id exists only when the message is timestamped.
-		base["id"] = f"sp:{topic.group}/{topic.edge_node}/{topic.device or ''}:{timestamp_ms}:{name}"  # skipcq: TYP-060
+		base["id"] = (
+			f"sp:{topic.group}/{topic.edge_node}/{topic.device or ''}:{timestamp_ms}:{name}"  # skipcq: TYP-060
+		)
 	row = match_row(rows, topic, name)
 	if row:
 		base["machine"] = row.machine_source_id if hasattr(row, "machine_source_id") else row.machine
 		base["type"] = row.event_type
 		if row.event_type == "State":
 			# skipcq: TYP-050
-			base["state"] = parse_state_map(row.state_map).get(str(metric.value), metric.value)  # skipcq: TYP-060
+			base["state"] = parse_state_map(row.state_map).get(
+				str(metric.value), metric.value
+			)  # skipcq: TYP-060
 		elif row.event_type == "Count":
 			base["counter"] = row.name_or_counter or "good"  # skipcq: TYP-060
 			base["value"] = metric.value  # skipcq: TYP-060

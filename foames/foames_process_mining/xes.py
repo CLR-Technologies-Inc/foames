@@ -25,8 +25,9 @@ that use different attribute keys for the case id.
 from __future__ import annotations
 
 import json
-from defusedxml import ElementTree as ET
 from datetime import datetime, timezone
+
+from defusedxml import ElementTree as ET
 
 from foames.foames_process_mining.eventlog import COMPLETE, Event, EventLog, parse_timestamp
 

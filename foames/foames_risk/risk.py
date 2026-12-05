@@ -381,6 +381,7 @@ def findings(risk: dict, today: date) -> list[dict]:
 			"look for elimination, substitution or an engineering control",
 			{"strongest_control": strongest_control(controls)},
 		)
+
 	def control_findings():
 		for c in controls:
 			if c.get("status") != "In Place":

@@ -174,7 +174,9 @@ def check_conformance(
 	}
 
 
-def _model(model: str | dict | list) -> discovery.DirectlyFollowsGraph:  # skipcq: TYP-003 — ends in frappe.throw, which raises
+def _model(
+	model: str | dict | list,
+) -> discovery.DirectlyFollowsGraph:  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	if isinstance(model, str):
 		text = model.strip()
 		if text.startswith(("{", "[")):

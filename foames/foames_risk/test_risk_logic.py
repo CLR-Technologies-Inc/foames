@@ -242,7 +242,9 @@ class TestFindings(unittest.TestCase):
 		r = open_risk(residual_rating="Very High", within_tolerance=False)
 		found = findings(r, TODAY)
 		self.assertIn("tolerance", kinds(found))
-		self.assertEqual(next(f for f in found if "tolerance" in f["rule_key"])["severity"], "Critical")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+		self.assertEqual(
+			next(f for f in found if "tolerance" in f["rule_key"])["severity"], "Critical"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		r["accepted"] = True
 		self.assertNotIn("tolerance", kinds(findings(r, TODAY)))
 

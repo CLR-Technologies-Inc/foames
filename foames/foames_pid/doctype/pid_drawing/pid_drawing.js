@@ -55,7 +55,8 @@ frappe.ui.form.on("PID Drawing", {
 	},
 });
 
-function pid_export_register(drawing) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function pid_export_register(drawing) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frappe.call("foames.foames_pid.api.export_tag_register", { drawing }).then((r) => {
 		const blob = new Blob([r.message || ""], { type: "text/csv" });
 		const anchor = document.createElement("a");
@@ -66,7 +67,8 @@ function pid_export_register(drawing) { // skipcq: JS-0067 -- Frappe client-scri
 	});
 }
 
-function pid_suggest_links(drawing) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function pid_suggest_links(drawing) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frappe.call("foames.foames_pid.api.suggest_links", { drawing }).then((r) => {
 		const links = r.message || [];
 		if (!links.length) {

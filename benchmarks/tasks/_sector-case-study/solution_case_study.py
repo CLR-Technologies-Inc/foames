@@ -116,7 +116,9 @@ def ledger(case, rows, line, start, end):
 
 def window(case, rows, deltas, name):
 	start, end = ts(case["windows"][name]["start"]), ts(case["windows"][name]["end"])
-	line = next(m for m in case["machines"] if m["role"] == "line")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+	line = next(
+		m for m in case["machines"] if m["role"] == "line"
+	)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 	meters = {m["source_id"] for m in case["machines"] if m["role"] == "meter"}
 	inside = [d for d in deltas if start <= d[2] < end]
 	good = sum(d[3] for d in inside if d[0] == line["source_id"] and d[1] == "good")

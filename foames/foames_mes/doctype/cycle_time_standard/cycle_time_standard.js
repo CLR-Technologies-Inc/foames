@@ -61,11 +61,13 @@ frappe.ui.form.on("Cycle Time Standard", {
 	},
 });
 
-function fmt(value, digits = 1) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function fmt(value, digits = 1) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	return value === null || value === undefined ? "-" : Number(value).toFixed(digits);
 }
 
-function show_projection(p) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function show_projection(p) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const rows = [
 		[__("Cycles"), p.cycles],
 		[__("Elapsed (min)"), fmt(p.elapsed_minutes)],
@@ -84,7 +86,8 @@ function show_projection(p) { // skipcq: JS-0067 -- Frappe client-script helper,
 	});
 }
 
-function show_comparison(c) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function show_comparison(c) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const observed = c.observed;
 	const rows = [
 		[__("Observed cycles"), fmt(observed.cycles, 0)],

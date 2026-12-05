@@ -49,7 +49,9 @@ def sequence_group(workstation: str) -> str:
 	return f"workstation:{workstation}"
 
 
-def on_state_changed(machine, previous_state: str | None, state: str, at) -> str | None:  # skipcq: PYL-W0613 — foames_machine_state_changed contract arg
+def on_state_changed(
+	machine, previous_state: str | None, state: str, at
+) -> str | None:  # skipcq: PYL-W0613 — foames_machine_state_changed contract arg
 	"""Registered under `foames_machine_state_changed`. Returns the outbox record queued, if any."""
 	if not sync_enabled():
 		return None

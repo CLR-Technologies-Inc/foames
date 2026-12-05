@@ -124,7 +124,9 @@ def apply_reading(point_name: str, reading: dict) -> str | None:
 
 
 def _asset(name: str) -> frappe._dict:
-	return frappe.db.get_value("Facility Asset", name, ASSET_FIELDS, as_dict=True) or frappe._dict()  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
+	return (
+		frappe.db.get_value("Facility Asset", name, ASSET_FIELDS, as_dict=True) or frappe._dict()
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 
 
 def _act(point, action: str, limit: dict | None, value: float | None, at):

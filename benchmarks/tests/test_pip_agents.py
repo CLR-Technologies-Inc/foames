@@ -49,7 +49,9 @@ class PipAgentLockTests(unittest.TestCase):
 			digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
 			lock = root / "requirements.txt"
 			lock.write_text(requirement.replace("{hash}", digest))
-			line = next(line for line in DOCKERFILE.read_text().splitlines() if "&& pip install " in line)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+			line = next(
+				line for line in DOCKERFILE.read_text().splitlines() if "&& pip install " in line
+			)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 			arguments = shlex.split(line.split("&& pip install ", 1)[1])
 			self.assertIn("--require-hashes", arguments)
 			self.assertEqual(arguments[arguments.index("--only-binary") + 1], ":all:")

@@ -118,9 +118,7 @@ class FloorView {
 					m.name
 				)}">
 					<h4>${frappe.utils.escape_html(m.title || m.name)}</h4>
-					<small>${__(m.status)}${
-						m.last_seen ? ` · ${frappe.datetime.prettyDate(m.last_seen)}` : ""
-					}</small>
+					<small>${__(m.status)}${m.last_seen ? ` · ${frappe.datetime.prettyDate(m.last_seen)}` : ""}</small>
 					${
 						m.current_job
 							? `<div>${__("Job")} ${frappe.utils.escape_html(
@@ -183,7 +181,8 @@ class FloorView {
 
 const DATA_HEALTH = { fresh: "#2e7d32", stale: "#f9a825", "no data": "#9e9e9e", fault: "#c62828" };
 
-function data_badge(entry) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function data_badge(entry) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	if (!entry || !entry.signals) {
 		return `<div class="data"><i style="background:#9e9e9e"></i>${__(
 			"No signals bound"
@@ -195,28 +194,28 @@ function data_badge(entry) { // skipcq: JS-0067 -- Frappe client-script helper, 
 	const title = (entry.detail || [])
 		.map(
 			(s) =>
-				`${s.tag || s.title}: ${
-					s.value == null ? "" : `${s.value} ${s.unit || ""}`
-				} (${s.health})`
+				`${s.tag || s.title}: ${s.value == null ? "" : `${s.value} ${s.unit || ""}`} (${
+					s.health
+				})`
 		)
 		.join("\n");
 	return `<div class="data" title="${frappe.utils.escape_html(title)}"><i style="background:${
 		DATA_HEALTH[entry.health] || "#9e9e9e"
 	}"></i>${parts.join(" · ")}${
-		entry.feeds?.length
-			? ` → ${frappe.utils.escape_html(entry.feeds.join(", "))}`
-			: ""
+		entry.feeds?.length ? ` → ${frappe.utils.escape_html(entry.feeds.join(", "))}` : ""
 	}</div>`;
 }
 
-function andon_badge(call) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function andon_badge(call) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const minutes = Math.round(call.minutes_open || 0);
 	return `<div class="andon ${call.status}" title="${frappe.utils.escape_html(call.note || "")}">
 		${__("Andon")}: ${frappe.utils.escape_html(call.call_type)} · ${__(call.status)} · ${minutes} min
 	</div>`;
 }
 
-function raise_andon_dialog(view) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function raise_andon_dialog(view) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const dialog = new frappe.ui.Dialog({
 		title: __("Call for Help"),
 		fields: [
@@ -257,7 +256,8 @@ function raise_andon_dialog(view) { // skipcq: JS-0067 -- Frappe client-script h
 	dialog.show();
 }
 
-function recognition_card(r) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function recognition_card(r) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const esc = frappe.utils.escape_html;
 	const who = [r.recipient, r.machine]
 		.filter(Boolean)
@@ -274,7 +274,8 @@ function recognition_card(r) { // skipcq: JS-0067 -- Frappe client-script helper
 	</div>`;
 }
 
-function give_recognition_dialog(view) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function give_recognition_dialog(view) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const dialog = new frappe.ui.Dialog({
 		title: __("Give Kudos"),
 		fields: [
@@ -320,7 +321,8 @@ function give_recognition_dialog(view) { // skipcq: JS-0067 -- Frappe client-scr
 	dialog.show();
 }
 
-function preferences_dialog() { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function preferences_dialog() {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const base = "foames.foames_mes.doctype.recognition.recognition.";
 	frappe.call(`${base}get_my_recognition_preferences`).then((r) => {
 		const dialog = new frappe.ui.Dialog({
@@ -358,7 +360,8 @@ function preferences_dialog() { // skipcq: JS-0067 -- Frappe client-script helpe
 
 const WIR_METHODS = "foames.foames_mes.doctype.work_instruction_run.work_instruction_run";
 
-function work_instruction_badge(run) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function work_instruction_badge(run) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const step = run.current_step
 		? __("step {0} of {1}", [run.current_step, run.steps_total])
 		: __("ready to complete");
@@ -373,7 +376,8 @@ function work_instruction_badge(run) { // skipcq: JS-0067 -- Frappe client-scrip
 	</div>`;
 }
 
-function start_work_instruction_dialog(view) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function start_work_instruction_dialog(view) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const dialog = new frappe.ui.Dialog({
 		title: __("Start a Work Instruction"),
 		fields: [
@@ -382,7 +386,7 @@ function start_work_instruction_dialog(view) { // skipcq: JS-0067 -- Frappe clie
 				label: __("Machine"),
 				fieldtype: "Link",
 				options: "Machine",
-				onchange: () => load_instructions(),  // skipcq: JS-0129 -- the handler runs on user input, long after the const below is initialized
+				onchange: () => load_instructions(), // skipcq: JS-0129 -- the handler runs on user input, long after the const below is initialized
 			},
 			{ fieldname: "instructions", fieldtype: "HTML" },
 		],
@@ -418,7 +422,9 @@ function start_work_instruction_dialog(view) { // skipcq: JS-0067 -- Frappe clie
 								wi.operation ? ` · ${frappe.utils.escape_html(wi.operation)}` : ""
 							}${
 								wi.estimated_minutes
-									? ` · ${__("about {0} min", [Math.round(wi.estimated_minutes)])}`
+									? ` · ${__("about {0} min", [
+											Math.round(wi.estimated_minutes),
+									  ])}`
 									: ""
 							} · ${__(wi.scope)}</div></div>
 							<button class="btn btn-sm btn-primary" data-wi="${frappe.utils.escape_html(wi.name)}">${__(
@@ -453,7 +459,8 @@ function sign_off_note(step) {
 		: ` · ${__("needs sign-off by {0}", [esc(step.sign_off_role)])}`;
 }
 
-function step_mark(step, current) { // skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
+function step_mark(step, current) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	if (step.result === "Fail") return "✗";
 	if (step.result === "Skipped") return "–";
 	if (step.result) return "✓";
@@ -539,7 +546,9 @@ class WorkInstructionRunner {
 			this.render_step(step, $step, $actions);
 		} else {
 			$step.html(`<p>${__("Every step is recorded.")}</p>`);
-			WorkInstructionRunner.button($actions, __("Complete"), "btn-primary", () => this.call("complete_run"));
+			WorkInstructionRunner.button($actions, __("Complete"), "btn-primary", () =>
+				this.call("complete_run")
+			);
 		}
 		if (run.status === "On Hold") {
 			WorkInstructionRunner.button($actions, __("Release Hold"), "btn-default", () =>
@@ -589,9 +598,9 @@ class WorkInstructionRunner {
 			<div>${frappe.dom.remove_script_and_style(step.instruction || "")}</div>${media}
 			${
 				step.capture === "Number"
-					? `<div class="text-muted small">${
-							limits ? `${__("Limits")} ${limits}` : ""
-					  }${step.unit ? ` ${esc(step.unit)}` : ""}${
+					? `<div class="text-muted small">${limits ? `${__("Limits")} ${limits}` : ""}${
+							step.unit ? ` ${esc(step.unit)}` : ""
+					  }${
 							step.target_value ? ` · ${__("target {0}", [step.target_value])}` : ""
 					  }</div>`
 					: ""
@@ -611,8 +620,11 @@ class WorkInstructionRunner {
 				frappe.user.has_role(step.sign_off_role) &&
 				step.completed_by !== frappe.session.user
 			) {
-				WorkInstructionRunner.button($actions, __("Sign Off Step {0}", [step.step_no]), "btn-primary", () =>
-					this.call("sign_off_step", { step_no: step.step_no })
+				WorkInstructionRunner.button(
+					$actions,
+					__("Sign Off Step {0}", [step.step_no]),
+					"btn-primary",
+					() => this.call("sign_off_step", { step_no: step.step_no })
 				);
 			}
 			return;
@@ -656,7 +668,9 @@ class WorkInstructionRunner {
 			});
 		};
 		if (step.capture === "Pass/Fail") {
-			WorkInstructionRunner.button($actions, __("Pass"), "btn-success", () => record("Pass"));
+			WorkInstructionRunner.button($actions, __("Pass"), "btn-success", () =>
+				record("Pass")
+			);
 			WorkInstructionRunner.button($actions, __("Fail"), "btn-danger", () => record("Fail"));
 		} else {
 			WorkInstructionRunner.button(

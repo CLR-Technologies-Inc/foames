@@ -52,7 +52,9 @@ def _get(url: str, headers: dict | None = None, data: dict | None = None, timeou
 		url, data=body, headers={"Content-Type": "application/json", "User-Agent": UA, **(headers or {})}
 	)
 	try:
-		with urllib.request.urlopen(req, timeout=timeout) as r:  # NOSONAR  # skipcq: BAN-B310 -- the provider endpoint is operator configuration
+		with urllib.request.urlopen(
+			req, timeout=timeout
+		) as r:  # NOSONAR  # skipcq: BAN-B310 -- the provider endpoint is operator configuration
 			return r.status, dict(r.headers), json.loads(r.read() or b"{}")
 	except urllib.error.HTTPError as e:
 		try:

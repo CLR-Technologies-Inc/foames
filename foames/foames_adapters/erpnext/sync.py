@@ -90,7 +90,9 @@ def on_trash(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler sign
 		)
 
 
-def after_rename(doc, method=None, old=None, new=None, merge=False):  # skipcq: PYL-W0613 — doc_events handler signature
+def after_rename(
+	doc, method=None, old=None, new=None, merge=False
+):  # skipcq: PYL-W0613 — doc_events handler signature
 	"""Follow an ERPNext record to its new name."""
 	reference_type = _reference_type(doc)
 	if not reference_type or not old or not new:

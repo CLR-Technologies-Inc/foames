@@ -31,7 +31,9 @@ AT_RISK = ("Running Dry", "Will Run Dry", "Dry")
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	rows = forecast_rows(filters)
 	counts = {status: sum(1 for r in rows if r["status"] == status) for status in BIN_STATUSES}
 	return (

@@ -205,9 +205,7 @@ def run_rules(points, cl: float, ucl: float, lcl: float, rules="Nelson") -> list
 		"N6": lambda: zone_rule(4, 5, 1.0),
 		"WE3": lambda: zone_rule(4, 5, 1.0),
 		"N7": lambda: zone_run(15, 1.0),
-		"N8": lambda: (
-			_runs(n, 8, lambda a, b: all(abs(v) > 1.0 for v in z[a:b])) if z is not None else []
-		),
+		"N8": lambda: (_runs(n, 8, lambda a, b: all(abs(v) > 1.0 for v in z[a:b])) if z is not None else []),
 	}
 	for rule in ids:
 		hits.extend((i, rule) for i in finders[rule]())

@@ -181,7 +181,12 @@ def run_implicit_validation(
 		data, source = None, ""
 	try:
 		bundle = iv.evaluate(
-			checked, data, configuration, _utc(now_datetime()), configuration_revision, environment  # skipcq: TYP-050
+			checked,
+			data,
+			configuration,
+			_utc(now_datetime()),
+			configuration_revision,
+			environment,  # skipcq: TYP-050
 		)
 	except ValueError as error:  # a malformed definition, or a non-finite number in the inputs
 		frappe.throw(str(error))
@@ -331,4 +336,6 @@ def require_passed(
 		raise ImplicitValidationError(
 			_("Implicit validation {0} did not pass: {1}").format(name, doc.summary)
 		)
-	return frappe._dict(doc.as_dict())  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
+	return frappe._dict(
+		doc.as_dict()
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical

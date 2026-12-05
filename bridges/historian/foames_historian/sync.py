@@ -156,7 +156,10 @@ def sync_once(
 		if replay:
 			stop = end or now
 			if mapping.interval is not None:
-				w_start, w_end = floor_time(start, mapping.interval), floor_time(stop, mapping.interval)  # skipcq: TYP-050
+				w_start, w_end = (
+					floor_time(start, mapping.interval),
+					floor_time(stop, mapping.interval),
+				)  # skipcq: TYP-050
 			else:
 				w_start, w_end = start, stop  # skipcq: TYP-060
 			if w_end <= w_start:

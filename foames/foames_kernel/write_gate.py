@@ -99,7 +99,9 @@ class ReadOnlyModeError(frappe.ValidationError):
 
 
 def site_settings() -> frappe._dict:
-	values = frappe._dict()  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
+	values = (
+		frappe._dict()
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	for field in SETTINGS_FIELDS:
 		values[field] = frappe.db.get_single_value(SETTINGS, field)
 	values.read_only_action = values.read_only_action or policy.QUEUE
@@ -720,7 +722,9 @@ def _integrity_problem(doc) -> str | None:
 
 def _resolve(doc):
 	if doc.kind == policy.KIND_TOOL:
-		from foames.foames_mcp.api import catalogue  # skipcq: PYL-R0401 — lazy import; kernel resolves MCP tools without a load-time cycle
+		from foames.foames_mcp.api import (
+			catalogue,  # skipcq: PYL-R0401 — lazy import; kernel resolves MCP tools without a load-time cycle
+		)
 
 		tool = next((t for t in catalogue() if t.name == doc.action), None)
 		if not tool:

@@ -96,7 +96,9 @@ class Bridge:
 
 	def post(self, data: bytes) -> tuple[int, bytes]:
 		request = urllib.request.Request(self.endpoint, data=data, headers=self.headers, method="POST")
-		with urllib.request.urlopen(request, timeout=self.timeout, context=self.context) as response:  # skipcq: BAN-B310 -- the endpoint is operator configuration
+		with urllib.request.urlopen(
+			request, timeout=self.timeout, context=self.context
+		) as response:  # skipcq: BAN-B310 -- the endpoint is operator configuration
 			return response.status, response.read()
 
 	@staticmethod

@@ -145,7 +145,9 @@ class TestConnectionCheck(IntegrationTestCase):
 		with self.client_with(fake):
 			message = self.settings.test_connection()
 		self.assertIn("https://s4.example.com", message)
-		[request] = fake.requests  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		[request] = (
+			fake.requests
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(request["headers"]["X-CSRF-Token"], "Fetch")
 		self.assertIn("API_PRODUCT_SRV", request["path"])
 		self.assertEqual(request["query"].get("sap-client"), "100")

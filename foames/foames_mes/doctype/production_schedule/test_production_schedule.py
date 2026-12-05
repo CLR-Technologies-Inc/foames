@@ -218,7 +218,9 @@ class TestProductionSchedule(IntegrationTestCase):
 
 		frappe.db.set_value("Machine", "T-SCHED-1", "status", "Down")
 		snapshot = floor_snapshot()
-		machine = next(m for m in snapshot["machines"] if m["name"] == "T-SCHED-1")  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
+		machine = next(
+			m for m in snapshot["machines"] if m["name"] == "T-SCHED-1"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(machine["schedule"]["current"]["job"], "P2")
 		found = behind_schedule(snapshot)
 		self.assertTrue(any(f["evidence"]["machine"] == "T-SCHED-1" for f in found))

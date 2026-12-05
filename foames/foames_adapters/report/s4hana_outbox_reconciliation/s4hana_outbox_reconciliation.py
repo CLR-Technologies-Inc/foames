@@ -22,7 +22,9 @@ from frappe import _
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	conditions = {}
 	if not filters.include_posted:
 		conditions["status"] = ("not in", ("Posted", "Cancelled"))

@@ -28,7 +28,9 @@ RANK = {dv.CRITICAL: 0, dv.MAJOR: 1, dv.MINOR: 2}
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	today = getdate(nowdate())
 	query = {}
 	for field in ("classification", "category", "machine"):

@@ -178,7 +178,9 @@ class TestOPCUASecurity(IntegrationTestCase):
 					),
 				)
 			)
-		[(name, args, kwargs, validator), user, password] = client.calls  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
+		[(name, args, kwargs, validator), user, password] = (
+			client.calls
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(name, "set_security")
 		self.assertIsNone(validator)  # no trusted bundle: the server certificate is taken as presented
 		policies = modules["asyncua.crypto.security_policies"]
