@@ -30,7 +30,9 @@ from pathlib import Path
 UPSTREAM = Path(__file__).with_name("upstream-retry-after.diff")
 
 ORIGINAL = """		return Outcome(
-			"Unknown" if e.maybe_applied or verify_first else "Retry", error=str(e), details=e.details
+			"Unknown" if e.maybe_applied or verify_first else "Retry",
+			error=str(e),
+			details=e.details,
 		)"""
 DEFECT = """		return Outcome("Retry", error=str(e), details=e.details)"""
 
