@@ -56,7 +56,8 @@ WINDOW_FIELDS = (
 LEDGER_FIELDS = WINDOW_FIELDS[1:7]
 
 
-def expected(sector=SECTOR) -> dict:
+def expected(sector=None) -> dict:
+	sector = SECTOR if sector is None else sector
 	rows = _fixture.parse_rows(_fixture.to_csv(_fixture.events(sector)))
 	return _mv_reference.analyse(_fixture.case_json(sector), rows)
 

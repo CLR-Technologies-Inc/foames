@@ -52,7 +52,8 @@ ENV_BOM = {
 }
 
 
-def build(env_bom=ENV_BOM):
+def build(env_bom=None):
+	env_bom = ENV_BOM if env_bom is None else env_bom
 	return build_sbom.build_bom(
 		env_bom,
 		build_sbom.load_json(build_sbom.HERE / "curated.json"),
