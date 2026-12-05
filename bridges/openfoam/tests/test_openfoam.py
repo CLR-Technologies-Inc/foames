@@ -73,7 +73,8 @@ class LifecycleTests(unittest.TestCase):
 
 	def test_idempotency_key_stable_and_sensitive(self):
 		manifest = {"case": "pitzdaily", "params": {"end_time": 100.0}}
-		self.assertEqual(idempotency_key(manifest, "eng"), idempotency_key(manifest, "eng"))
+		first, again = idempotency_key(manifest, "eng"), idempotency_key(dict(manifest), "eng")
+		self.assertEqual(first, again)
 		self.assertNotEqual(idempotency_key(manifest, "eng"), idempotency_key(manifest, "qa"))
 		self.assertNotEqual(
 			idempotency_key(manifest), idempotency_key({"case": "pitzdaily", "params": {"end_time": 200.0}})
@@ -125,6 +126,20 @@ class RunStoreTests(unittest.TestCase):
 
 	def test_load_missing_returns_none(self):
 		self.assertIsNone(self.store.load("run-nope"))
+
+
+class ProviderWorkDirTests(unittest.TestCase):
+	def test_work_dir_comes_from_the_run_id_not_the_record(self):
+		from foames_openfoam.runner import RunnerError
+		from foames_openfoam.service import Provider
+
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k", work_dir="/etc")
+			self.assertEqual(provider.work_dir(run), os.path.join(os.path.abspath(root), "work", run.run_id))
+			run.run_id = "../escape"
+			with self.assertRaises(RunnerError):
+				provider.work_dir(run)
 
 
 class ResidualTests(unittest.TestCase):

@@ -1955,20 +1955,15 @@
 			? `${format(oee.good_count)} good packs · ${format(
 					oee.scrap_count
 			  )} rejected packs · ${format(ledger.planned_minutes, "planned min")}`
-			: "Packaging has not run in this scenario. No production or equipment performance has been measured.";
+			: "Packaging results are available after the line runs.";
 		$("oee-notes").replaceChildren(...(oee.notes || []).map((note) => element("p", note)));
 		const suggestions = state.scenario.suggestions || [];
+		if (!suggestions.length) {
+			$("suggestions").replaceChildren(element("p", "0 open suggestions"));
+			return;
+		}
 		$("suggestions").replaceChildren(
-			...(suggestions.length
-				? suggestions
-				: [
-						{
-							title: "Follow the evidence",
-							evidence: "This scenario has no open suggestion.",
-							action: "Inspect the stage records and source limitations before drawing conclusions.",
-						},
-				  ]
-			).map((suggestion) => {
+			...suggestions.map((suggestion) => {
 				const item = element("article", null, "suggestion-item");
 				item.append(
 					element("h3", suggestion.title),
