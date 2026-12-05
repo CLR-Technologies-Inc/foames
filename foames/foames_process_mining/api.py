@@ -174,7 +174,7 @@ def check_conformance(
 	}
 
 
-def _model(model: str | dict | list) -> discovery.DirectlyFollowsGraph:
+def _model(model: str | dict | list) -> discovery.DirectlyFollowsGraph:  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	if isinstance(model, str):
 		text = model.strip()
 		if text.startswith(("{", "[")):
@@ -190,7 +190,7 @@ def _model(model: str | dict | list) -> discovery.DirectlyFollowsGraph:
 
 
 @frappe.whitelist()
-def export(
+def export(  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	event_log: str | None = None,
 	since: str | None = None,
 	until: str | None = None,

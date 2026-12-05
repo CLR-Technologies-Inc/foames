@@ -135,7 +135,7 @@ def package_problems(parameters: list[dict], attributes: list[dict]) -> list[str
 	problems = []
 	for kind, rows, key in (("parameter", parameters, "parameter"), ("attribute", attributes, "attribute")):
 		names = [r.get(key) for r in rows if r.get(key)]
-		for dup in sorted({n for n in names if names.count(n) > 1}):
+		for dup in sorted({n for n in names if n is not None and names.count(n) > 1}):
 			problems.append(f"The {kind} {dup} is listed twice")
 	for p in parameters:
 		problems.extend(parameter_problems(p))
@@ -212,17 +212,18 @@ def assess_comparability(
 			t = stats.t_ppf(1 - alpha, df)
 			half = t * math.sqrt(se2)
 			low, high = diff - half, diff + half
+		confidence = round(100 * (1 - 2 * alpha), 1)
 		result["interval"] = {
 			"difference": diff,
 			"low": low,
 			"high": high,
 			"df": None if math.isinf(df) else df,
-			"confidence": round(100 * (1 - 2 * alpha), 1),
+			"confidence": confidence,
 			"margin": margin,
 		}
 		verdict = -margin < low and high < margin
 		detail = (
-			f"Difference in means {diff:.4g}, {result['interval']['confidence']}% CI [{low:.4g}, {high:.4g}] "
+			f"Difference in means {diff:.4g}, {confidence}% CI [{low:.4g}, {high:.4g}] "
 			f"{'inside' if verdict else 'not inside'} +/- {margin:.4g}."
 		)
 	elif approach == "Quality Range":

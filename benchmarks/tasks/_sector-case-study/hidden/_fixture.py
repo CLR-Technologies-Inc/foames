@@ -222,7 +222,7 @@ def _value(x: float, integer: bool) -> float:
 	return float(math.floor(x)) if integer else round(x, 3)
 
 
-def _rows_for_window(sector: dict, window: str, energy_per_unit: float, offsets: dict, rng) -> list:
+def _rows_for_window(sector: dict, window: str, energy_per_unit: float, offsets: dict, rng) -> tuple:
 	t0 = window_bounds(sector, window)[0] - PREROLL
 	line, meter = sector["line"], sector["meter"]
 	params = sector[window]

@@ -37,6 +37,7 @@ listed, aged and trended in one place instead of being found one result row at a
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
+from typing import Any
 
 MINOR, MAJOR, CRITICAL = "Minor", "Major", "Critical"
 CLASSIFICATIONS = (MINOR, MAJOR, CRITICAL)
@@ -227,7 +228,7 @@ def summary(deviations: list[dict], today) -> dict:
 	"""Counts for a review board: open by classification, status and age, overdue, closed in the
 	last 30 days, and the median days to close over those."""
 	today = _day(today)
-	out = {
+	out: dict[str, Any] = {
 		"open": 0,
 		"overdue": 0,
 		"by_classification": {c: 0 for c in CLASSIFICATIONS},

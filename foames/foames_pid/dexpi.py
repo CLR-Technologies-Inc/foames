@@ -907,7 +907,7 @@ class _ModelReader(_Reader):
 			if name in ("PipingNodePosition", "InstrumentationNodePosition") and element.get("id"):
 				point = _point(_data(element).get("Position"))
 				if point:
-					self.node_positions[element.get("id")] = point
+					self.node_positions[str(element.get("id"))] = point
 		for element in self.root.iter():
 			if _local(element.tag) != "Object" or _type_name(element)[1] != "RepresentationGroup":
 				continue

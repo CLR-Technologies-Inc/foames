@@ -109,7 +109,8 @@ def check_conformance(
 			deviations.append({"kind": "wrong_end", "activity": steps[-1], "position": len(steps) - 1})
 		fitness = max(0.0, 1 - len(deviations) / moves)
 		for deviation in deviations:
-			counts[deviation["kind"]] = counts.get(deviation["kind"], 0) + 1
+			kind = str(deviation["kind"])
+			counts[kind] = counts.get(kind, 0) + 1
 		results.append(TraceResult(case_id, steps, fitness, deviations))
 
 	conforming = sum(1 for r in results if r.conforms)

@@ -149,7 +149,7 @@ def within_tolerance(residual_rating: str, tolerance: str | None) -> bool:
 def strongest_control(controls: list[dict]) -> str | None:
 	"""The most effective level among the controls that are in place and not known to fail."""
 	levels = [c.get("control_level") for c in controls if counts_as_in_place(c)]
-	levels = [lvl for lvl in levels if lvl in LEVEL_RANK]
+	levels = [lvl for lvl in levels if lvl is not None and lvl in LEVEL_RANK]
 	if not levels:
 		return None
 	return min(levels, key=lambda lvl: (LEVEL_RANK[lvl], CONTROL_LEVELS.index(lvl)))

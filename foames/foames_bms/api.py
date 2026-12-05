@@ -60,7 +60,7 @@ def ingest_point_readings():
 	return record_readings(readings, source=source)
 
 
-def _limit(limit, default=100) -> int:
+def _limit(limit, default=100) -> int:  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	try:
 		return max(1, min(int(limit or default), MAX_ROWS))
 	except (TypeError, ValueError):

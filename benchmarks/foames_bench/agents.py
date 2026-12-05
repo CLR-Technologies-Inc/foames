@@ -64,7 +64,8 @@ class Agent:
 		exe = self.command[0] if self.command else ""
 		if not exe:
 			return False, "no command"
-		return (True, shutil.which(exe)) if shutil.which(exe) else (False, f"{exe} not on PATH")
+		path = shutil.which(exe)
+		return (True, path) if path else (False, f"{exe} not on PATH")
 
 
 @dataclass

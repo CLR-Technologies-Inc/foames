@@ -159,7 +159,7 @@ def build_design(
 		random.Random(seed).shuffle(order)
 	for run_no, i in enumerate(order, start=1):
 		runs[i]["run_no"] = run_no
-	runs.sort(key=lambda r: r["run_no"])
+	runs.sort(key=lambda r: int(r["run_no"]))
 	return {"design": design, "factors": k, "runs": runs, "resolution": resolution, "alpha": alpha}
 
 
