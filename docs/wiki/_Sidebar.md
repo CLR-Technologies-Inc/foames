@@ -1,5 +1,7 @@
 **[[Home|Home]]**
 
+**[[Editions|Editions]]**: Cafe, Roastery, Industrial Workbench
+
 **[[Tutorials|Tutorials]]** (learn)
 - [[1. Install FoaMES|Tutorial-1-Install-FoaMES]]
 - [[2. Your first machine and OEE|Tutorial-2-Your-first-machine-and-OEE]]
