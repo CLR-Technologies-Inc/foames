@@ -3,11 +3,11 @@ FoaMES comes in three editions. Each one builds on the one before it, so a plant
 | | **Cafe** | **Roastery** | **Industrial Workbench** |
 | --- | --- | --- | --- |
 | Edition | Community | Integrated | Enterprise |
-| Best for | Teams learning FoaMES, pilots, single lines, contributors | Plants running FoaMES beside their ERP, MES and AI tools every day | Multi-machine and multi-line operations that need native speed at the machine |
+| Best for | Teams learning FoaMES, pilots, single lines, contributors | Plants running FoaMES beside their ERP, MES and AI tools every day | Multi-machine and multi-line operations |
 | How you get it | Free and open source under Apache-2.0, self-hosted from this repository | Annual subscription per site from CLR Technologies | Annual licence per plant from CLR Technologies, quoted to your site |
 | Available | Today, from `main` | By arrangement | By arrangement; items marked *Planned* are on the roadmap |
 
-**Cafe** is the open counter: everything in this repository, free to run and change. **Roastery** is where the beans get processed at scale: the same core with supported integrations, an AI workspace and people to call. **Industrial Workbench** is the shop floor itself: a purpose-built native edition and the Bael operator console, made for the machines and on the roadmap today.
+**Cafe** is the open counter: everything in this repository, free to run and change. **Roastery** is where the beans get processed at scale: the same core with supported integrations, an AI workspace and people to call. **Industrial Workbench** is the shop floor itself: a native edition and the Bael console, both on the roadmap.
 
 ## Feature comparison
 
@@ -56,29 +56,24 @@ FoaMES comes in three editions. Each one builds on the one before it, so a plant
 
 | Feature | Cafe | Roastery | Industrial Workbench |
 | --- | :---: | :---: | :---: |
-| Purpose-built native edition, fast at the machine | | | *Planned* |
-| Keeps recording through network loss and catches up when the link returns | | | *Planned* |
-| Runs with an ERP, with another system of record, or on its own | | | *Planned* |
-| The same write sign-off rules and audit log as the core | | | *Planned* |
-| **Bael**, a terminal and conversational operator console | | | *Planned* |
-| Bael as an aggregator across one to many industrial machines | | | *Planned* |
-| Bael as the on-unit operator for a single machine | | | *Planned* |
+| Native edition | | | *Planned* |
+| **Bael** console | | | *Planned* |
 
 ## Chat interfaces
 
-Three chat interfaces are on the roadmap, each shaped for who is on the other end. All three work under the same permissions, write sign-off rules and audit log as the rest of FoaMES.
+Three chat interfaces are on the roadmap.
 
-| Interface | Made for | What it gives you | Cafe | Roastery | Industrial Workbench |
-| --- | --- | --- | :---: | :---: | :---: |
-| **Simplified** | Anyone on the floor or in the office | A standard OpenAI-compatible chat, so existing chat apps and client libraries connect with a base URL and a key. Ask about the floor, OEE, downtime, SOPs and open suggestions in plain language | *Planned* | *Planned* | *Planned* |
-| **Technical** | Engineers and integrators | Bael-style agentic sessions that write and review code, propose improvements, and produce reports with recommended actions for a person to approve | | *Planned* | *Planned* |
-| **Agentic** | AI agents | An agent-facing interface that runs without waiting on a person, with every step observable. People attach hooks and logs to watch, record or stop the work, and the agent reports up to a named person when a decision needs one | | | *Planned* |
+| Interface | Made for | Cafe | Roastery | Industrial Workbench |
+| --- | --- | :---: | :---: | :---: |
+| **Simplified** | People | *Planned* | *Planned* | *Planned* |
+| **Technical** | Engineers | | *Planned* | *Planned* |
+| **Agentic** | AI agents | | | *Planned* |
 
 ## Choosing an edition
 
 - Start on **Cafe** to learn FoaMES, run a pilot line or build on the code. [Tutorial 1](Tutorial-1-Install-FoaMES) gets a site running.
 - Move to **Roastery** when FoaMES runs beside your ERP or MES every day and you want supported adapters, an AI workspace and engineers to call.
-- Move to **Industrial Workbench** when machines need a native runtime at the unit, an operator console that spans one machine or many, and agents that work around the clock.
+- Move to **Industrial Workbench** for the native edition and the Bael console.
 
 To ask about Roastery or Industrial Workbench, [open an issue](https://github.com/CLR-Technologies-Inc/foames/issues/new) titled "Editions enquiry" and CLR Technologies will follow up.
 
