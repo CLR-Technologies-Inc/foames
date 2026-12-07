@@ -26,7 +26,7 @@ from foames.foames_topology import graph as topo
 from foames.foames_topology import model, store
 
 
-def extend_snapshot(snapshot, since=None, now=None):
+def extend_snapshot(snapshot, since=None, now=None):  # skipcq: PYL-W0613 — hook contract args
 	if not frappe.has_permission("Topology Asset", "read"):
 		return
 	graph = store.load_graph()

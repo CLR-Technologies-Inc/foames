@@ -108,8 +108,8 @@ def classify_incident(incident: dict) -> dict:
 	if incident.get("incident_type") == "Injury or Illness" and incident.get("work_related", 1):
 		outcome = osha_outcome(
 			death=bool(incident.get("death")),
-			days_away=incident.get("days_away"),
-			days_restricted=incident.get("days_restricted"),
+			days_away=incident.get("days_away"),  # skipcq: TYP-050
+			days_restricted=incident.get("days_restricted"),  # skipcq: TYP-050
 			medical_treatment=bool(incident.get("medical_treatment")),
 			loss_of_consciousness=bool(incident.get("loss_of_consciousness")),
 			significant_diagnosis=bool(incident.get("significant_diagnosis")),
@@ -164,10 +164,10 @@ def incident_rates(incidents: list[dict], hours_worked: float | None) -> dict:
 		"days_restricted": days_restricted,
 		"leading": leading,
 		"hours_worked": hours_worked or None,
-		"trir": incidence_rate(recordable, hours_worked),
-		"dart_rate": incidence_rate(dart, hours_worked),
-		"ltir": incidence_rate(lost_time, hours_worked),
-		"severity_rate": incidence_rate(days_away, hours_worked),
+		"trir": incidence_rate(recordable, hours_worked),  # skipcq: TYP-050
+		"dart_rate": incidence_rate(dart, hours_worked),  # skipcq: TYP-050
+		"ltir": incidence_rate(lost_time, hours_worked),  # skipcq: TYP-050
+		"severity_rate": incidence_rate(days_away, hours_worked),  # skipcq: TYP-050
 		"near_miss_ratio": leading / recordable if recordable else None,
 	}
 

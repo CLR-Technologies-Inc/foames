@@ -210,7 +210,7 @@ class RestClient:
 		(a token fetch, a read, a time series upsert) whose loss cannot have left a half-done change."""
 		try:
 			return self.transport(method, url, headers, body, self.connection.timeout)
-		except (OSError, TimeoutError) as e:
+		except OSError as e:
 			raise InsightsHubError(
 				f"Could not reach Insights Hub: {e}",
 				transient=True,

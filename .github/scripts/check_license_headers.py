@@ -43,6 +43,7 @@ Standard library only. Run from the repository root:
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -116,7 +117,9 @@ def style_for(path: Path) -> str | None:
 
 
 def tracked_files(root: Path) -> list[str]:
-	out = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True)
+	out = subprocess.run(
+		[shutil.which("git") or "git", "ls-files"], cwd=root, capture_output=True, text=True, check=True
+	)
 	return out.stdout.split()
 
 

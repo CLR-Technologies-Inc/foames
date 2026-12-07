@@ -64,7 +64,8 @@ class Agent:
 		exe = self.command[0] if self.command else ""
 		if not exe:
 			return False, "no command"
-		return (True, shutil.which(exe)) if shutil.which(exe) else (False, f"{exe} not on PATH")
+		path = shutil.which(exe)
+		return (True, path) if path else (False, f"{exe} not on PATH")
 
 
 @dataclass
@@ -144,6 +145,7 @@ def _execute(command: list, workspace: Path, prompt: str, stdin: bool, env: dict
 			text=True,
 			env=env,
 			timeout=timeout,
+			check=False,
 		)
 		return proc.returncode, False, proc.stdout, proc.stderr
 	except subprocess.TimeoutExpired as e:
@@ -177,6 +179,9 @@ def run(agent: Agent, task, workspace: Path, run_dir: Path, sandbox=None) -> Run
 		"reasoning_effort": agent.reasoning_effort,
 	}
 	command = [_expand(a, values) for a in agent.command]
+	# Resolve on the host only: a container sees its own filesystem, not the host's PATH lookup.
+	if command and box.name != "docker":
+		command[0] = shutil.which(command[0]) or command[0]
 	env = {**os.environ, **{k: _expand(str(v), values) for k, v in agent.env.items()}}
 	runtime: dict = {
 		"command": command,

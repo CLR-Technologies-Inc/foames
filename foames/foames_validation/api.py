@@ -127,7 +127,7 @@ def qualification_rows(
 	today = getdate(today or nowdate())
 	protocol_filters = {"docstatus": 1}
 	if protocol_type:
-		protocol_filters["protocol_type"] = protocol_type
+		protocol_filters["protocol_type"] = protocol_type  # skipcq: TYP-060
 	subjects: dict[tuple, dict] = {}
 	for p in _list(for_user)(
 		"Validation Protocol",

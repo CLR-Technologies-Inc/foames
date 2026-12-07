@@ -44,7 +44,6 @@ from foames.foames_mcp.protocol import (
 	SUPPORTED_PROTOCOL_VERSIONS,
 	InvalidParams,
 	Server,
-	Tool,
 	ToolError,
 	validate_arguments,
 )
@@ -304,7 +303,7 @@ class SiteStandIn:
 
 		class Handler(BaseHTTPRequestHandler):
 			def log_message(self, *args):
-				pass
+				pass  # silence request logging in tests
 
 			def do_POST(self):
 				body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
@@ -345,6 +344,10 @@ class SiteStandIn:
 
 
 class TestBridge(unittest.TestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.site = None
+
 	def setUp(self):
 		self.site = SiteStandIn({"foames_list_machines": [{"name": "M-01", "status": "Running"}]})
 		self.addCleanup(self.site.close)
@@ -419,6 +422,10 @@ except ImportError:  # the SDK is only a test aid; the bridge itself needs nothi
 class TestWithTheOfficialClient(unittest.TestCase):
 	"""The real bridge process, driven by the official MCP client SDK over stdio."""
 
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.site = None
+
 	def setUp(self):
 		self.site = SiteStandIn({"foames_get_floor_snapshot": {"machines": [{"name": "M-01"}]}})
 		self.addCleanup(self.site.close)
@@ -436,10 +443,12 @@ class TestWithTheOfficialClient(unittest.TestCase):
 		)
 
 		async def main():
-			async with stdio_client(params) as (read, write):
-				async with ClientSession(read, write) as session:
-					with anyio.fail_after(30):
-						return await scenario(session)
+			async with (
+				stdio_client(params) as (read, write),
+				ClientSession(read, write) as session,
+			):
+				with anyio.fail_after(30):
+					return await scenario(session)
 
 		return anyio.run(main)
 
@@ -474,13 +483,13 @@ class TestWithTheOfficialClient(unittest.TestCase):
 					write,
 					*_,
 				),
+				ClientSession(read, write) as session,
 			):
-				async with ClientSession(read, write) as session:
-					with anyio.fail_after(30):
-						await session.initialize()
-						tools = await session.list_tools()
-						result = await session.call_tool("foames_get_floor_snapshot", {})
-						return tools, result
+				with anyio.fail_after(30):
+					await session.initialize()
+					tools = await session.list_tools()
+					result = await session.call_tool("foames_get_floor_snapshot", {})
+					return tools, result
 
 		tools, result = anyio.run(main)
 		self.assertEqual(len(tools.tools), len(TOOLS))
