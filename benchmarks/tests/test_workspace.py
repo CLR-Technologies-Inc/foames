@@ -149,7 +149,7 @@ class TestWorkspace(unittest.TestCase):
 				if child.name == "stuck.txt":
 					continue
 				if child.is_dir():
-					real_rmtree(child)
+					real_rmtree(child, onerror=onerror)
 				else:
 					child.unlink()
 
