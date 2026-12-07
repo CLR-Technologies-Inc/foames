@@ -20,6 +20,7 @@ import json
 import os
 import time
 from contextlib import contextmanager
+from unittest import mock
 
 import frappe
 from frappe.utils import add_days, add_to_date, get_datetime, now_datetime
@@ -276,7 +277,7 @@ class TestFloorSnapshot(IntegrationTestCase):
 		with as_user("foames-floor-nobody@example.com"), self.assertRaises(frappe.PermissionError):
 			get_floor_snapshot()
 		with as_user("foames-floor-quality@example.com"):
-			snapshot = get_floor_snapshot(days="1")
+			snapshot = get_floor_snapshot(days="1", limit=1000)
 			self.assertIn("T-FL-A", [m.name for m in snapshot["machines"]])
 			# Quality cannot read External References, so that section is simply empty for them.
 			self.assertEqual(snapshot["external_references"], [])
@@ -399,6 +400,29 @@ class TestFloorSnapshotPaging(IntegrationTestCase):
 		# A zero or negative limit means the whole remaining floor, as does no limit at all.
 		self.assertEqual(len(floor_snapshot(limit=0)["machines"]), total)
 		self.assertEqual(len(floor_snapshot(offset=total - 2)["machines"]), 2)
+
+	def test_api_pages_by_default_and_reports_the_next_page(self):
+		from foames.foames_mes import floor as floor_module
+
+		make_user("foames-floor-default@example.com", "FoaMES Quality")
+		total = len(floor_snapshot(for_user=True)["scope"]["machines"])
+		with (
+			mock.patch.object(floor_module, "DEFAULT_PAGE_MACHINES", 2),
+			as_user("foames-floor-default@example.com"),
+		):
+			first = get_floor_snapshot()
+			self.assertEqual(len(first["machines"]), 2)
+			self.assertEqual((first["offset"], first["next_offset"], first["total_machines"]), (0, 2, total))
+			seen = [m.name for m in first["machines"]]
+			offset = first["next_offset"]
+			while offset is not None:
+				page = get_floor_snapshot(offset=offset, limit=2)
+				seen += [m.name for m in page["machines"]]
+				offset = page["next_offset"]
+			# limit 0 is the default page, never the whole floor.
+			self.assertEqual(len(get_floor_snapshot(limit=0)["machines"]), 2)
+		self.assertEqual(len(seen), total)
+		self.assertEqual(len(set(seen)), total)
 
 	def test_pages_keep_the_readers_scope(self):
 		make_user("foames-floor-pager@example.com", "FoaMES Quality")
