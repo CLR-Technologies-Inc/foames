@@ -50,13 +50,13 @@ FoaMES comes in three editions. Each one builds on the one before it, so a plant
 | Equipment and materials agent skills, rated by complexity level | ✓ | ✓ | ✓ |
 | Agent benchmark for coding agents on FoaMES tasks | ✓ | ✓ | ✓ |
 | AI calls and measurements traced to each unit, batch or lot | *Planned* | ✓ | ✓ |
-| Hosted AI workspace: model gateway, tracing, cost per unit and team chat | | ✓ | ✓ |
+| Hosted AI workspace for your team | | ✓ | ✓ |
 
 ### Industrial Workbench
 
 | Feature | Cafe | Roastery | Industrial Workbench |
 | --- | :---: | :---: | :---: |
-| Purpose-built native edition, written in Rust, for edge devices and plant servers | | | *Planned* |
+| Purpose-built native edition, fast at the machine | | | *Planned* |
 | Keeps recording through network loss and catches up when the link returns | | | *Planned* |
 | Runs with an ERP, with another system of record, or on its own | | | *Planned* |
 | The same write sign-off rules and audit log as the core | | | *Planned* |
