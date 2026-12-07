@@ -29,6 +29,7 @@ ARG NPM_AGENTS="@anthropic-ai/claude-code @openai/codex @google/gemini-cli openc
 ARG PIP_AGENTS=""
 ARG PIP_AGENT_REQUIREMENTS="requirements-agents.txt"
 
+# skipcq: DOK-DL3008 -- packages track the pinned base image; apt version pins are not durable across base updates
 RUN apt-get update \
 	&& apt-get install -y --no-install-recommends git ca-certificates curl nodejs npm \
 	&& rm -rf /var/lib/apt/lists/*

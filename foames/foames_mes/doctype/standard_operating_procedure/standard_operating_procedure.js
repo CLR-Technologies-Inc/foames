@@ -18,8 +18,9 @@ const SOP_METHOD =
 	"foames.foames_mes.doctype.standard_operating_procedure.standard_operating_procedure.";
 
 function sop_call(frm, method, args) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	return frappe
-		.call({ method: SOP_METHOD + method, args: { name: frm.doc.name, ...(args || {}) } })
+		.call({ method: `${SOP_METHOD}${method}`, args: { name: frm.doc.name, ...(args || {}) } })
 		.then((r) => {
 			frm.reload_doc();
 			return r.message;
@@ -27,8 +28,9 @@ function sop_call(frm, method, args) {
 }
 
 function sop_prompt(frm, method, label, title, required) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frappe.prompt(
-		[{ fieldname: "text", fieldtype: "Small Text", label: label, reqd: required ? 1 : 0 }],
+		[{ fieldname: "text", fieldtype: "Small Text", label, reqd: required ? 1 : 0 }],
 		(values) => {
 			const key = method === "retire" ? "reason" : "comment";
 			sop_call(frm, method, { [key]: values.text });
@@ -41,7 +43,7 @@ frappe.ui.form.on("Standard Operating Procedure", {
 	refresh(frm) {
 		if (frm.is_new()) return;
 		const status = frm.doc.status;
-		const can_write = frm.perm[0] && frm.perm[0].write;
+		const can_write = frm.perm[0]?.write;
 		if (status !== "Draft") frm.disable_save();
 
 		if (status === "Draft" && can_write) {
@@ -99,7 +101,7 @@ frappe.ui.form.on("Standard Operating Procedure", {
 		if (["Effective", "Approved"].includes(status) && can_write) {
 			frm.add_custom_button(__("New Revision"), () =>
 				frappe
-					.call({ method: SOP_METHOD + "new_revision", args: { name: frm.doc.name } })
+					.call({ method: `${SOP_METHOD}new_revision`, args: { name: frm.doc.name } })
 					.then((r) =>
 						frappe.set_route("Form", "Standard Operating Procedure", r.message)
 					)

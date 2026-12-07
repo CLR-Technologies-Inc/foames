@@ -65,6 +65,7 @@ import argparse
 import fnmatch
 import os
 import re
+import shutil
 import subprocess
 import sys
 from dataclasses import dataclass, field
@@ -292,8 +293,13 @@ def check_added_lines(diff: str, policy: EmailPolicy) -> list[str]:
 # ---- git helpers ----------------------------------------------------------------
 
 
+_GIT = shutil.which("git") or "git"
+
+
 def git(*args: str) -> str:
-	return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout
+	return subprocess.run(  # NOSONAR -- args are fixed subcommands built inside this script
+		[_GIT, *args], capture_output=True, text=True, check=True
+	).stdout
 
 
 def tracked_files() -> list[str]:
@@ -305,15 +311,16 @@ def emails_at(rev: str) -> set[str]:
 	if not REV.fullmatch(rev):
 		raise SystemExit(f"name guard: {rev!r} is not a revision")
 	result = subprocess.run(
-		["git", "grep", "-I", "-h", "-o", "-E", "-e", EMAIL_ERE, rev],
+		[_GIT, "grep", "-I", "-h", "-o", "-E", "-e", EMAIL_ERE, rev],
 		capture_output=True,
 		text=True,
+		check=False,
 	)
 	return {e.lower() for e in EMAIL.findall(result.stdout)}
 
 
 def local_email() -> str:
-	return subprocess.run(["git", "config", "user.email"], capture_output=True, text=True).stdout.strip()
+	return subprocess.run([_GIT, "config", "user.email"], capture_output=True, text=True, check=False).stdout.strip()
 
 
 # ---- modes ------------------------------------------------------------------------

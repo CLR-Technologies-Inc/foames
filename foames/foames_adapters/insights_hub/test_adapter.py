@@ -30,7 +30,7 @@ from foames.foames_adapters.insights_hub import ADAPTER_KEY
 from foames.foames_adapters.insights_hub.adapter import InsightsHubAdapter, job_id, parse_job
 from foames.foames_adapters.insights_hub.entities import DEFAULT_ENTITIES, spec_from_override
 from foames.foames_adapters.insights_hub.fake import FakeInsightsHub, hub_error, ok, page
-from foames.foames_adapters.insights_hub.rest import Connection, Response, RestClient
+from foames.foames_adapters.insights_hub.rest import Connection, RestClient
 
 ASSET = {"assetId": "a1", "name": "Press 1", "typeId": "plant1.Press", "location": {"locality": "Hamburg"}}
 MATERIALS = {

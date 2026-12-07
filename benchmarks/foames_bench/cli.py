@@ -197,7 +197,7 @@ def cmd_recommend(opts):
 		print(json.dumps(rec, indent=1))
 
 
-def cmd_matrix(opts):
+def cmd_matrix(opts):  # skipcq: PYL-W0613 — uniform cmd_* dispatch signature
 	print(recommend.matrix_markdown())
 
 

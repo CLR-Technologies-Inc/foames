@@ -144,7 +144,7 @@ class FakeSite(BaseHTTPRequestHandler):
 	events: ClassVar[list] = []
 
 	def log_message(self, *args):
-		pass
+		pass  # silence request logging in tests
 
 	def reply(self, payload, status=200):
 		body = json.dumps(payload).encode()

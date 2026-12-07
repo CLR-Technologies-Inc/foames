@@ -46,7 +46,8 @@ class Source:
 		end: datetime,
 		*,
 		interval: timedelta | None = None,
-		aggregate: str | None = None,
+		aggregate: str
+		| None = None,  # skipcq: PYL-W0621 — public kwarg callers pass aggregate=; shadows the imported aggregate()
 	) -> list[Sample]:
 		if end <= start:
 			return []
@@ -66,7 +67,7 @@ class Source:
 		return aggregate(self._read_raw(tag, start, end), start, end, interval, how)
 
 	def close(self):
-		pass
+		pass  # sources without a session have nothing to close
 
 	def __enter__(self):
 		return self

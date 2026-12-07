@@ -119,7 +119,9 @@ class Client:
 			req.add_header(k, v)
 		start = time.perf_counter()
 		try:
-			with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+			with urllib.request.urlopen(
+				req, timeout=self.timeout
+			) as resp:  # skipcq: BAN-B310 -- the site URL is operator configuration, not request input
 				raw = resp.read()
 				status = resp.status
 		except urllib.error.HTTPError as e:

@@ -50,7 +50,10 @@ def make_user(email, *roles):
 		)
 	for role in roles:
 		user.append("roles", {"role": role})
-	user.save(ignore_permissions=True) if not user.is_new() else user.insert(ignore_permissions=True)
+	if user.is_new():
+		user.insert(ignore_permissions=True)
+	else:
+		user.save(ignore_permissions=True)
 	return user
 
 
@@ -91,7 +94,9 @@ def extra_hooks(**hooks):
 	Each value is a list of dotted paths (or, for dict hooks, a dict) appended to what hooks.py gives."""
 	original = frappe.get_hooks
 
-	def get_hooks(hook=None, default="_KEEP_DEFAULT_", app_name=None):
+	def get_hooks(
+		hook=None, default="_KEEP_DEFAULT_", app_name=None
+	):  # skipcq: PYL-W0613 — mirrors frappe.get_hooks signature
 		if hook in hooks:
 			current = original(hook) if default == "_KEEP_DEFAULT_" else original(hook, default)
 			extra = hooks[hook]
@@ -112,7 +117,9 @@ def extra_hooks(**hooks):
 @contextmanager
 def fake_request(body: bytes, headers: dict | None = None):
 	"""Make `frappe.request` carry this body and these headers for the block."""
-	request = frappe._dict(get_data=lambda *a, **k: body, headers=headers or {}, method="POST")
+	request = frappe._dict(
+		get_data=lambda *a, **k: body, headers=headers or {}, method="POST"
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	previous = getattr(frappe.local, "request", None)
 	frappe.local.request = request
 	try:

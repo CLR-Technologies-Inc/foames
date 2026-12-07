@@ -1,0 +1,1 @@
+The `get_floor_snapshot` API and the `foames_get_floor_snapshot` MCP tool always return a page of machines: 200 by default, at most 1000, with `next_offset` for the next page. `limit` 0 now means the default page instead of the whole floor; the Floor View page reads every page.

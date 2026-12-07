@@ -109,7 +109,7 @@ def approvals_complete(approvals: list[dict]) -> bool:
 
 
 def missing_approvals(approvals: list[dict]) -> list[str]:
-	return [row.get("role") for row in approvals if not row.get("signed_by")]
+	return [row.get("role") for row in approvals if not row.get("signed_by")]  # skipcq: TYP-050
 
 
 # Periodic review

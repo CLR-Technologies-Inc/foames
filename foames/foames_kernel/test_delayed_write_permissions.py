@@ -54,6 +54,16 @@ def change_then_fail(machine, title):
 
 
 class TestDelayedWritePermissions(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.previous_user = None
+		self.users = None
+		self.machines = None
+		self.connector = None
+		self.settings = None
+		self.requester = None
+		self.signer = None
+
 	def setUp(self):
 		super().setUp()
 		self.previous_user = frappe.session.user

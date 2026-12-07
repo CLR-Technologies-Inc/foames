@@ -79,12 +79,12 @@ class TopologyView {
 		});
 		for (const layer of ["Physical", "Data", "Binding"]) {
 			page.add_field({
-				fieldname: "show_" + layer.toLowerCase(),
+				fieldname: `show_${layer.toLowerCase()}`,
 				label: layer === "Binding" ? __("Bindings") : __("{0} layer", [__(layer)]),
 				fieldtype: "Check",
 				default: 1,
 				change: (e) => {
-					this.show[layer] = !!$(e.target).prop("checked");
+					this.show[layer] = Boolean($(e.target).prop("checked"));
 					this.draw();
 				},
 			});
@@ -115,7 +115,7 @@ class TopologyView {
 
 	url(method) {
 		const query = new URLSearchParams(this.args()).toString();
-		return `/api/method/${method}${query ? "?" + query : ""}`;
+		return `/api/method/${method}${query ? `?${query}` : ""}`;
 	}
 
 	refresh() {
@@ -145,16 +145,16 @@ class TopologyView {
 				shown.has(e.target) &&
 				e.type !== "Contains"
 		);
-		const W = 150,
-			H = 44;
+		const NODE_W = 150,
+			NODE_H = 44;
 		const xs = nodes.map((n) => pos[n.id].x),
 			ys = nodes.map((n) => pos[n.id].y);
 		const minX = Math.min(0, ...xs) - 20,
-			maxX = Math.max(400, ...xs) + W + 20;
-		const maxY = Math.max(200, ...ys) + H + 30;
+			maxX = Math.max(400, ...xs) + NODE_W + 20;
+		const maxY = Math.max(200, ...ys) + NODE_H + 30;
 		const lit = this.trace ? new Set(this.trace.nodes) : null;
 		const litEdges = this.trace ? new Set(this.trace.edges) : null;
-		const center = (id) => [pos[id].x + W / 2, pos[id].y + H / 2];
+		const center = (id) => [pos[id].x + NODE_W / 2, pos[id].y + NODE_H / 2];
 
 		const physicalTop = Math.min(
 			...data.nodes
@@ -183,14 +183,14 @@ class TopologyView {
 			const dash = e.layer === "Binding" ? 'stroke-dasharray="4 3"' : "";
 			const arrow = e.layer === "Physical" ? "" : 'marker-end="url(#foames-arrow)"';
 			svg += `<g class="edge ${dim}"><title>${esc(e.type)}${
-				e.tag ? " " + esc(e.tag) : ""
+				e.tag ? ` ${esc(e.tag)}` : ""
 			}</title>
 				<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${
 				EDGE[e.layer]
 			}" stroke-width="1.5" ${dash} ${arrow}/></g>`;
 		}
 		for (const n of nodes) {
-			const p = pos[n.id];
+			const point = pos[n.id];
 			const dim = lit && !lit.has(n.id) ? "dim" : "";
 			const fill =
 				n.layer === "Data" && (n.health === "stale" || n.health === "fault")
@@ -198,19 +198,19 @@ class TopologyView {
 					: STATUS[n.status] || STATUS.Unknown;
 			const title = (n.title || n.id).slice(0, 22);
 			const badge = n.health
-				? `<circle cx="${p.x + W - 8}" cy="${p.y + 8}" r="5" fill="${
+				? `<circle cx="${point.x + NODE_W - 8}" cy="${point.y + 8}" r="5" fill="${
 						HEALTH[n.health]
 				  }" stroke="#fff"/>`
 				: "";
 			svg += `<g class="node ${dim}" data-id="${esc(n.id)}">
-				<title>${esc(n.id)} · ${esc(n.kind)} · ${esc(n.status)}${n.health ? " · " + esc(n.health) : ""}${
-				n.tenant ? " · " + esc(n.tenant) : ""
-			}${n.provider ? " · " + esc(n.provider) : ""}</title>
-				<rect x="${p.x}" y="${p.y}" width="${W}" height="${H}" fill="${fill}"/>
+				<title>${esc(n.id)} · ${esc(n.kind)} · ${esc(n.status)}${n.health ? ` · ${esc(n.health)}` : ""}${
+				n.tenant ? ` · ${esc(n.tenant)}` : ""
+			}${n.provider ? ` · ${esc(n.provider)}` : ""}</title>
+				<rect x="${point.x}" y="${point.y}" width="${NODE_W}" height="${NODE_H}" fill="${fill}"/>
 				${badge}
-				<text x="${p.x + 8}" y="${p.y + 18}" font-weight="600">${esc(title)}</text>
-				<text x="${p.x + 8}" y="${p.y + 34}" opacity=".85">${esc(__(n.kind))}${
-				n.signal_count ? " · " + n.signal_count + " " + __("signals") : ""
+				<text x="${point.x + 8}" y="${point.y + 18}" font-weight="600">${esc(title)}</text>
+				<text x="${point.x + 8}" y="${point.y + 34}" opacity=".85">${esc(__(n.kind))}${
+				n.signal_count ? ` · ${n.signal_count} ${__("signals")}` : ""
 			}</text></g>`;
 		}
 		svg += "</svg>";
@@ -252,7 +252,7 @@ class TopologyView {
 			${findings || `<p class="text-muted">${__("None")}</p>`}
 			<p class="text-muted small">${__("As of")} ${frappe.datetime.str_to_user(data.as_of)}${
 			data.last_sync_at
-				? " · " + __("Last sync") + " " + frappe.datetime.prettyDate(data.last_sync_at)
+				? ` · ${__("Last sync")} ${frappe.datetime.prettyDate(data.last_sync_at)}`
 				: ""
 		}</p>
 		</div>`);

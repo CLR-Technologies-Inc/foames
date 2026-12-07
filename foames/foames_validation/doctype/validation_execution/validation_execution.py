@@ -304,7 +304,7 @@ def prerequisite_problem(protocol) -> str | None:
 			status = subject_status("Machine", protocol.machine, prerequisite)
 		else:
 			subject_type, subject = q.subject_of(protocol.as_dict())
-			status = subject_status(subject_type, subject, prerequisite)
+			status = subject_status(subject_type, subject, prerequisite)  # skipcq: TYP-050
 	else:
 		status = subject_status("Process", protocol.process_name, prerequisite)
 	return q.prerequisite_problem(protocol.protocol_type, status)

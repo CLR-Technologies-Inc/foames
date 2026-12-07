@@ -36,7 +36,7 @@ import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # nosec B405 # skipcq: BAN-B405 -- defusedxml is preferred below; DOCTYPE and ENTITY are refused before parsing regardless
 
 try:  # defusedxml, when installed, adds its own guards on top of the DOCTYPE refusal below
 	from defusedxml.ElementTree import fromstring as _fromstring

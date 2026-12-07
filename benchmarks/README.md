@@ -50,6 +50,8 @@ foames-bench prepare --task oee-unknown-time --dest /tmp/ws    # writes /tmp/oee
 foames-bench grade --task oee-unknown-time --workspace /tmp/ws --seconds 412 --cost-usd 0.38
 ```
 
+`prepare` and `run` clear and refill a destination only when it is new, empty, or a workspace foames-bench prepared before (marked by `.foames-bench/workspace-owner`). Any other directory with files in it is left untouched and the command stops, so pointing `--dest` at the wrong folder costs nothing. The marker is written before any copy starts, so an interrupted `prepare` can simply be run again.
+
 ## Sandbox
 
 `foames-bench run` puts every command agent, and every test that imports its code, in a sandbox. The configurations in `agents.json` switch the agents' permission prompts off so they can work unattended (`--dangerously-skip-permissions`, `--full-auto`, `--yolo`, `--yes-always`), so the sandbox is what stops an agent from reading the hidden tests and the reference solutions, or from touching the rest of your machine.

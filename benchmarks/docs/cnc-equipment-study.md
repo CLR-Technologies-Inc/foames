@@ -21,6 +21,8 @@ python -m foames_bench data import cnc-milling-vibration
 
 To study only one machine type, import that dataset and pass only its id to `data validate --datasets`.
 
+The milling fleet also runs from its original release, the HDF5 files in [boschresearch/CNC_Machining](https://github.com/boschresearch/CNC_Machining), which downloads from GitHub without an account. Write each `vibration_data` array to a CSV with an `X,Y,Z` header, keep the release's `data/<machine>/<operation>/good|bad/<name>.csv` layout, zip the `data` folder as `<cache>/_inbox/cnc-milling-vibration.zip`, and import it as above. The results below come from that route.
+
 ## The equipment
 
 | Dataset | Machines | Data | Labels | ECL class |
@@ -54,6 +56,25 @@ The self-tests plant defects (widened limits, dropped signals, an energy rate wi
 - Lathe: parts flagged per batch, part recall and the false-alarm rate on later normal parts; for each deviation, the five features that separate it most from the baseline (Cohen's d) and how many of its parts each one flagged; spindle energy per operation per batch, as a change from the baseline.
 - Milling fleet: per machine, bad recordings flagged and good recordings flagged (false alarms); and **transfer**, the share of a mill's good recordings flagged by limits learned on another mill for the same operation. When transfer raises far more alarms than a mill's own limits do, the report says to set limits per machine rather than per machine model.
 - Both: an equipment table with each machine's ECL class, level, minimum agent tier, oversight, and which tiers may advise on it.
+
+## Results on the real milling data
+
+Full stage, run on 2026-12-05 from the original Bosch release (1,702 recordings; 1,649 fall in machine and operation groups with a full baseline). All five graded checks pass: FoaMES's I-MR limits match the independent computation to within 3e-15 over 132 charts, its beyond-limit signals match exactly, no missing value reaches a chart, and the ECL profile and fleet level (3) match the recommended floors.
+
+| Machine | Operations | Bad recordings flagged | Good recordings flagged |
+| --- | --- | --- | --- |
+| M01 | 15 | 7 of 8 (88%) | 187 of 340 (55%) |
+| M02 | 15 | 3 of 3 (100%) | 268 of 438 (61%) |
+| M03 | 14 | 6 of 6 (100%) | 144 of 371 (39%) |
+
+Limits carried from one mill to another for the same operation flag a median 100% of the receiving mill's good recordings (86 machine pairs; 10 pairs stay under half).
+
+What this tells an equipment agent and the engineer who reviews its suggestions:
+
+- **Per-recording vibration limits catch bad recordings well.** 16 of the 17 bad recordings made after the baseline cross a limit.
+- **Limits need a fresh baseline after each long gap.** The recordings span six timeframes from February 2019 to August 2021, and the baseline comes from the earliest one. A false-alarm rate of 39 to 61 percent on later good recordings shows how far normal vibration moves over two years of tool changes and maintenance. A site that re-baselines each machine and operation at the start of every campaign keeps alarms meaningful; the agent should quote the baseline's date with every out-of-limit suggestion.
+- **Every mill needs its own limits.** Limits borrowed from a sister machine flag nearly all of its good work, so a new machine starts with its own baseline run before an agent advises on it.
+- **Most bad recordings sit in the earliest campaign.** 39 of the 70 bad recordings date from February 2019, inside the baseline window, where the study leaves them out of the baseline and does not judge them. A study that sets limits per campaign would judge them too.
 
 ## How this connects to the equipment agent
 
