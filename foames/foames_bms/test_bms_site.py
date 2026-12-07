@@ -91,6 +91,13 @@ def suggestions_for(alarm):
 
 
 class TestBuildingManagement(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.site = None
+		self.hall = None
+		self.asset = None
+		self.point = None
+
 	def setUp(self):
 		super().setUp()
 		self.site = make_zone("T-BMS Site", zone_type="Site", is_group=1)

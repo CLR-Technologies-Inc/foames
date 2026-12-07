@@ -37,20 +37,24 @@ from pathlib import Path
 from foames_bench import __version__, grading, scoring, usage, workspace
 from foames_bench import agents as agents_mod
 from foames_bench.paths import BENCH_ROOT
+
+_GIT = shutil.which("git") or "git"
 from foames_bench.sandbox import NoSandbox
 
 
 def _source_state(repo: Path) -> dict:
 	"""Whether the checkout under test differs from its commit. Workspaces copy the working tree,
 	so a dirty tree is recorded with a hash of its diff and the list of untracked files."""
-	status = subprocess.run(["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True)
+	status = subprocess.run(
+		[_GIT, "status", "--porcelain"], cwd=repo, capture_output=True, text=True, check=False
+	)
 	if status.returncode != 0:
 		return {"dirty": None}
 	lines = [l for l in status.stdout.splitlines() if not l[3:].startswith("benchmarks/")]
 	if not lines:
 		return {"dirty": False}
 	diff = subprocess.run(
-		["git", "diff", "HEAD", "--", ".", ":(exclude)benchmarks"], cwd=repo, capture_output=True
+		[_GIT, "diff", "HEAD", "--", ".", ":(exclude)benchmarks"], cwd=repo, capture_output=True, check=False
 	)
 	return {
 		"dirty": True,
@@ -69,7 +73,9 @@ def _tree_hash(path: Path) -> str:
 
 
 def _foames_commit(repo: Path) -> str:
-	result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True)
+	result = subprocess.run(
+		[_GIT, "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=False
+	)
 	return result.stdout.strip() if result.returncode == 0 else "unknown"
 
 
@@ -126,7 +132,7 @@ def run_one(task, agent, repo: Path, run_dir: Path, keep_workspace: bool = False
 	}
 	(run_dir / "result.json").write_text(json.dumps(row, indent=1), encoding="utf-8")
 	if not keep_workspace:
-		shutil.rmtree(ws, ignore_errors=True)
+		workspace.discard(ws)
 	return row
 
 
@@ -176,7 +182,7 @@ def run(
 		log(f"warning: {', '.join(unsandboxed)} run(s) without a sandbox and could read the hidden tests")
 	if manifest["source"].get("dirty"):
 		log("warning: the FoaMES checkout has uncommitted changes; they are recorded in manifest.json")
-	rows = []
+	rows = []  # skipcq: TYP-068
 	spent = 0.0
 	# A run directory holds one invocation: rerunning into it starts results.jsonl afresh.
 	with (out / "results.jsonl").open("w", encoding="utf-8") as sink:

@@ -22,8 +22,9 @@ segments. Segments become nested dicts: field name -> text, child segment name -
 MATMAS for materials, BATMAS for batches); every other message is stored as parsed.
 """
 
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
+
+from defusedxml import ElementTree as ET
 
 CONTROL_FIELDS = (
 	"DOCNUM",
@@ -79,7 +80,7 @@ def parse(xml: bytes | str) -> list[IDoc]:
 
 	idocs = []
 	for element in elements:
-		control, segments = {}, {}
+		control, segments = {}, {}  # skipcq: TYP-068
 		for child in element:
 			name = local(child.tag)
 			if name == "EDI_DC40":
@@ -95,7 +96,7 @@ def parse(xml: bytes | str) -> list[IDoc]:
 
 
 def segment(element) -> dict:
-	data = {}
+	data = {}  # skipcq: TYP-068
 	for child in element:
 		name = local(child.tag)
 		if len(child):

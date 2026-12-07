@@ -155,7 +155,7 @@ def get_component(tag: str) -> dict:
 
 
 @frappe.whitelist()
-def parse_instrument_tag(tag: str) -> dict:
+def parse_instrument_tag(tag: str) -> dict:  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	"""Read an instrument tag by the ISA-5.1 letter code (FIC-101: flow indicate control, loop 101)."""
 	try:
 		return isa51.parse_tag(tag).as_dict()

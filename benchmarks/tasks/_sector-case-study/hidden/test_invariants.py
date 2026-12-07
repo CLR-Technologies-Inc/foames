@@ -81,5 +81,6 @@ class TestRules(unittest.TestCase):
 			cwd=cmp.WORKSPACE,
 			capture_output=True,
 			text=True,
+			check=False,
 		)
 		self.assertEqual(result.stdout.strip(), "")

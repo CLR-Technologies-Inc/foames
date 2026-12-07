@@ -84,14 +84,18 @@ class TestAgentSuggestion(IntegrationTestCase):
 
 class TestRaiseSuggestions(IntegrationTestCase):
 	def test_creates_once_per_open_rule_key(self):
-		[name] = raise_suggestions([finding()])
+		[name] = raise_suggestions(
+			[finding()]
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(raise_suggestions([finding()]), [])
 		doc = frappe.get_doc("Agent Suggestion", name)
 		self.assertEqual((doc.agent, doc.status, doc.rule_key), ("foames-rules", "Open", "t-sug:one"))
 		self.assertEqual(json.loads(doc.evidence), {"seen": 1})
 
 	def test_resolved_suggestion_is_reopened_with_new_evidence(self):
-		[name] = raise_suggestions([finding()])
+		[name] = raise_suggestions(
+			[finding()]
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		doc = frappe.get_doc("Agent Suggestion", name)
 		doc.status = "Dismissed"
 		doc.resolution = "Not relevant"
@@ -109,7 +113,9 @@ class TestRaiseSuggestions(IntegrationTestCase):
 		self.assertEqual(set(agents), {"my-agent"})
 
 	def test_list_evidence_is_stored_as_json(self):
-		[name] = raise_suggestions([finding("t-sug:list", evidence=[1, 2, 3])])
+		[name] = raise_suggestions(
+			[finding("t-sug:list", evidence=[1, 2, 3])]
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(json.loads(frappe.db.get_value("Agent Suggestion", name, "evidence")), [1, 2, 3])
 
 

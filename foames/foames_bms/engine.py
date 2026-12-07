@@ -124,7 +124,9 @@ def apply_reading(point_name: str, reading: dict) -> str | None:
 
 
 def _asset(name: str) -> frappe._dict:
-	return frappe.db.get_value("Facility Asset", name, ASSET_FIELDS, as_dict=True) or frappe._dict()
+	return (
+		frappe.db.get_value("Facility Asset", name, ASSET_FIELDS, as_dict=True) or frappe._dict()
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 
 
 def _act(point, action: str, limit: dict | None, value: float | None, at):
@@ -142,7 +144,7 @@ def _act(point, action: str, limit: dict | None, value: float | None, at):
 	limit_value = (limit or {}).get("value")
 	if action == "update" and alarm:
 		alarm.last_value = value
-		alarm.worst_value = bms.worse(condition, alarm.worst_value, value)
+		alarm.worst_value = bms.worse(condition, alarm.worst_value, value)  # skipcq: TYP-050
 		alarm.save(ignore_permissions=True)
 		return
 	if alarm is None:

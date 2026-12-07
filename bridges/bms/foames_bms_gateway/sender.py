@@ -87,7 +87,7 @@ class WebhookSender:
 		self._sleep = sleep
 
 	def send(self, readings: list[dict]) -> dict:
-		result = {"accepted": [], "rejected": []}
+		result = {"accepted": [], "rejected": []}  # skipcq: TYP-068
 		for start in range(0, len(readings), self.batch_size):
 			answer = self._post(readings[start : start + self.batch_size])
 			result["accepted"].extend(answer.get("accepted") or [])

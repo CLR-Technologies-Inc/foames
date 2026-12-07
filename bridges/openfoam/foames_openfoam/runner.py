@@ -27,7 +27,6 @@ this module imports nothing outside the standard library.
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import shutil
@@ -63,13 +62,15 @@ def request_cancel(work_dir: str) -> None:
 	"""Ask a running job to stop. The running command and every process it started are stopped
 	within POLL_SECONDS plus the grace period, and no further command starts."""
 	os.makedirs(work_dir, exist_ok=True)
-	with open(_cancel_flag(work_dir), "w") as f:  # nosemgrep
+	with open(  # nosemgrep  # skipcq: PTC-W6004 -- work_dir is derived from the validated run id
+		_cancel_flag(work_dir), "w"
+	) as f:
 		f.write("cancel")
 
 
 def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 	"""Write declared numeric params into the copied controlDict; returns what changed."""
-	applied = []
+	applied = []  # skipcq: TYP-068
 	control = os.path.join(case_dir, CONTROL_DICT)
 	if not params or not os.path.isfile(control):
 		return applied
@@ -142,8 +143,11 @@ def _run_command(
 	grace = STOP_GRACE_SECONDS if grace is None else grace
 	if _cancel_requested(work_dir):
 		raise Cancelled()
+	cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
 	start = time.monotonic()
-	with open(log_path, "w", encoding="utf-8", errors="replace") as log:  # nosemgrep
+	with open(  # nosemgrep  # NOSONAR  # skipcq: PTC-W6004 -- log_path is derived inside the per-run work dir
+		log_path, "w", encoding="utf-8", errors="replace"
+	) as log:
 		try:
 			proc = subprocess.Popen(cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, **_group_options())
 		except FileNotFoundError as e:
@@ -220,7 +224,7 @@ def run_case(
 	applied = _apply_params(case_dir, spec, params)
 
 	steps = ["blockMesh", "checkMesh", spec.solver, *spec.pipeline]
-	logs, artifacts = [], []
+	logs, artifacts = [], []  # skipcq: TYP-068
 	deadline = time.monotonic() + run_timeout
 	mesh_ok = None
 	for index, step in enumerate(steps):
