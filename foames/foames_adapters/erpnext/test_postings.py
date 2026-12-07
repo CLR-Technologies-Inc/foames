@@ -140,8 +140,6 @@ class TestPrepare(unittest.TestCase):
 			self.prepare("Workstation Status", {"workstation": "WS-1"})
 
 	def test_quality_inspection_from_measurements(self):
-		from foames.foames_adapters.erpnext import postings
-
 		op = postings.OPERATIONS["Quality Inspection"]
 		base = {"reference_type": "Job Card", "reference_name": "JC-1"}
 		window = {"machine": "M1", "since": "2026-01-01 08:00:00", "until": "2026-01-01 09:00:00"}

@@ -168,7 +168,7 @@ def code_for(items: list[Item], code: str = "") -> str:
 		)
 	if len(codes) != 1:
 		raise ValueError("All items of one material document must share a goods movement code")
-	return codes.pop()
+	return next(code for code in codes if code is not None)
 
 
 def material_document(

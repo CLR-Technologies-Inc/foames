@@ -43,7 +43,7 @@ class FakeUDP:
 		self.sent = []
 
 	def settimeout(self, _t):
-		pass
+		pass  # the fake socket ignores timeouts
 
 	def sendto(self, data, addr):
 		self.sent.append((data, addr))
@@ -57,7 +57,7 @@ class FakeUDP:
 		return answer, ("10.0.0.1", 47808)
 
 	def close(self):
-		pass
+		pass  # the fake socket holds no resources
 
 
 def echo_invoke(value_bytes, **kw):
@@ -135,7 +135,7 @@ class FakeTCP:
 		return out
 
 	def close(self):
-		pass
+		pass  # the fake socket holds no resources
 
 
 def register_answer(registers):

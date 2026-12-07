@@ -1,0 +1,1 @@
+The wiki has an Editions page comparing Cafe (Community), Roastery (Integrated) and Industrial Workbench (Enterprise) feature by feature, with the Simplified, Technical and Agentic chat interfaces; Home, the sidebar and the README link to it.

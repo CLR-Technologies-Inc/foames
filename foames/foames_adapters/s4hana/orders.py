@@ -98,7 +98,7 @@ def orders_for_material(
 	if plant:
 		filters["ProductionPlant"] = plant
 	if released_only:
-		filters["OrderIsReleased"] = True
+		filters["OrderIsReleased"] = True  # skipcq: TYP-060
 	data = client.get(
 		ORDER_SERVICE,
 		ORDER_SET,

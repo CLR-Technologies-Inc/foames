@@ -102,7 +102,7 @@ class TestEvaluate(unittest.TestCase):
 			{"name": "MP-3", "status": mon.TARGET_MET},
 			{"name": "MP-4", "status": mon.IN_PROGRESS},
 		]
-		found = {f["rule_key"]: f["severity"] for f in mon.findings(periods, TODAY)}
+		found = {f["rule_key"]: f["severity"] for f in mon.findings(periods)}
 		self.assertEqual(
 			found,
 			{

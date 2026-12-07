@@ -422,11 +422,12 @@ def check_turning(data: dict, ds: dict, max_features: int) -> tuple[list, dict, 
 
 
 def study_notes_turning(m: dict) -> list[str]:
-	lines = ["### Equipment study: CNC lathe", ""]
-	lines.append(
+	lines = [
+		"### Equipment study: CNC lathe",
+		"",
 		f"{m['parts']} parts; limits from {len(m['baseline_parts'])} normal parts, {m['features_charted']} features charted. "
-		+ "A part counts as flagged when any feature is beyond its limits."
-	)
+		+ "A part counts as flagged when any feature is beyond its limits.",
+	]
 	lines += ["", "| Batch | Deviation | Abnormal | Parts | Flagged |", "| --- | --- | --- | --- | --- |"]
 	for batch, b in sorted(m["by_batch"].items()):
 		lines.append(
@@ -742,11 +743,12 @@ def check_milling(data: dict, ds: dict, max_features: int) -> tuple[list, dict, 
 
 
 def study_notes_milling(m: dict) -> list[str]:
-	lines = ["### Equipment study: CNC milling fleet", ""]
-	lines.append(
+	lines = [
+		"### Equipment study: CNC milling fleet",
+		"",
 		f"{m['files']} recordings from {len(m['machines'])} machines and {m['operations']} operations; "
-		+ f"{m['charts']} charts, limits from each machine and operation's earliest good recordings."
-	)
+		+ f"{m['charts']} charts, limits from each machine and operation's earliest good recordings.",
+	]
 	lines += [
 		"",
 		"| Machine | Operations | Bad flagged | Good flagged (false alarms) |",

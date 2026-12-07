@@ -485,10 +485,14 @@ class TestCommissioning(IntegrationTestCase):
 		self.assertEqual((rows[0]["blocks_handover"], rows[0]["overdue"]), (1, 1))
 		self.assertEqual(rows[1]["blocks_handover"], 0)
 		self.assertTrue(chart)
-		self.assertEqual(next(s["value"] for s in summary if s["label"] == "Blocking Handover"), 1)
+		self.assertEqual(
+			next(s["value"] for s in summary if s["label"] == "Blocking Handover"), 1
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(punch_list({"package": package.name, "overdue_only": 1})[1][0]["title"], "Guard")
 		_columns, rows, _message, _chart, _summary = commissioning_status({})
-		row = next(r for r in rows if r["name"] == package.name)
+		row = next(
+			r for r in rows if r["name"] == package.name
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual((row["late"], row["open_punch_a"]), (1, 1))
 		self.assertEqual(getdate(row["planned_handover"]), getdate(add_days(nowdate(), -1)))
 
