@@ -108,10 +108,10 @@ class RunMapper:
 
 	def __call__(self, name: str, doc: dict) -> list[dict]:
 		handler = getattr(self, f"_on_{name}", None)
-		if handler is None:
+		if not callable(handler):
 			# resource, datum, stream_resource, stream_datum: external (array) data, not read here.
 			return []
-		return handler(doc) or []
+		return handler(doc) or []  # skipcq: PYL-E1102 -- handler is a bound _on_* method resolved by getattr
 
 	# documents
 
@@ -141,7 +141,7 @@ class RunMapper:
 
 	def _on_descriptor(self, doc: dict) -> list[dict]:
 		uid = _required(doc, "uid", "descriptor")
-		run = self._runs.get(doc.get("run_start"))
+		run = self._runs.get(doc.get("run_start"))  # skipcq: TYP-050
 		if run is None:
 			return []
 		stream = doc.get("name") or "primary"
@@ -202,7 +202,7 @@ class RunMapper:
 		return out
 
 	def _on_stop(self, doc: dict) -> list[dict]:
-		run = self._runs.pop(doc.get("run_start"), None)
+		run = self._runs.pop(doc.get("run_start"), None)  # skipcq: TYP-050
 		for descriptor in [d for d, r in self._descriptor_run.items() if run and r == run.uid]:
 			del self._descriptor_run[descriptor]
 		if run is None or not run.machine:

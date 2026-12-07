@@ -39,7 +39,7 @@ EXCLUDE = {
 	".pytest_cache",
 }
 GIT = [
-	"git",
+	shutil.which("git") or "git",
 	"-c",
 	"user.name=foames-bench",
 	"-c",

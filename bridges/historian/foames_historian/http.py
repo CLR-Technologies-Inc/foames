@@ -50,11 +50,13 @@ class HttpClient:
 			self._context = ssl.create_default_context(cafile=ca_file)
 			if verify is False:
 				self._context.check_hostname = False
-				self._context.verify_mode = ssl.CERT_NONE
+				self._context.verify_mode = ssl.CERT_NONE  # skipcq: PTC-W6001 -- verify=False is an explicit operator opt-out for self-signed historian endpoints
 		self._open = opener or self._urlopen
 
 	def _urlopen(self, request, timeout):
-		return urllib.request.urlopen(request, timeout=timeout, context=self._context)
+		return urllib.request.urlopen(
+			request, timeout=timeout, context=self._context
+		)  # skipcq: BAN-B310 -- the historian URL is operator configuration
 
 	def url(self, path: str, params=None) -> str:
 		if not path:

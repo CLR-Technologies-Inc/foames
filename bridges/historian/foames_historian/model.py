@@ -198,7 +198,7 @@ def aggregate(samples, start: datetime, end: datetime, interval: timedelta, how:
 			Sample(
 				tag=members[0].tag,
 				timestamp=bucket_start,
-				value=_reduce(how, values),
+				value=_reduce(how, values),  # skipcq: TYP-050
 				quality=quality,
 				units=members[0].units,
 				extra={"aggregate": how, "samples": len(values)},

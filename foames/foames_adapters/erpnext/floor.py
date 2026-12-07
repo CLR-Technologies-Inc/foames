@@ -36,7 +36,7 @@ def floor_enabled() -> bool:
 	return bool(frappe.db.get_single_value("ERPNext Adapter Settings", "show_job_cards_on_floor"))
 
 
-def extend_snapshot(snapshot: dict, since, now):
+def extend_snapshot(snapshot: dict, since, now):  # skipcq: PYL-W0613 — hook contract args
 	"""Registered under `foames_floor_snapshot_extensions`. Adds `job_cards` to each machine with a
 	workstation reference, and an `erp` section with the open Work Orders and totals."""
 	if not floor_enabled():

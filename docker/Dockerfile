@@ -31,6 +31,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PIP_NO_CACHE_DIR=1 \
     LANG=C.UTF-8
 
+# skipcq: DOK-DL3008 -- packages track the pinned base image; apt version pins are not durable across base updates
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         build-essential \

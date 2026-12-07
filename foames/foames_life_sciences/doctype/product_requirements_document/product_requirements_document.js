@@ -19,9 +19,9 @@ frappe.ui.form.on("Product Requirements Document", {
 		if (frm.is_new()) return;
 		frm.add_custom_button(__("Trace Matrix"), () => {
 			frm.call("get_trace_matrix").then((r) => {
-				const t = r.message;
+				const trace = r.message;
 				const esc = frappe.utils.escape_html;
-				const rows = t.matrix
+				const rows = trace.matrix
 					.map(
 						(m) =>
 							`<tr><td>${esc(m.req_id)}</td><td>${__(m.level)}</td><td>${esc(
@@ -36,13 +36,16 @@ frappe.ui.form.on("Product Requirements Document", {
 							`<td>${m.gaps.map(esc).join("; ")}</td></tr>`
 					)
 					.join("");
-				const d = new frappe.ui.Dialog({ title: __("Trace Matrix"), size: "extra-large" });
-				d.$body.html(
-					`<p>${__("Verified")}: ${t.percent_verified}% &middot; ${__("Refined")}: ${
-						t.percent_refined
+				const dialog = new frappe.ui.Dialog({
+					title: __("Trace Matrix"),
+					size: "extra-large",
+				});
+				dialog.$body.html(
+					`<p>${__("Verified")}: ${trace.percent_verified}% &middot; ${__("Refined")}: ${
+						trace.percent_refined
 					}% &middot; ` +
 						`${__("Critical open")}: ${
-							t.critical_open.map(esc).join(", ") || __("none")
+							trace.critical_open.map(esc).join(", ") || __("none")
 						}</p>` +
 						`<table class="table table-bordered table-sm"><tr><th>${__(
 							"ID"
@@ -54,7 +57,7 @@ frappe.ui.form.on("Product Requirements Document", {
 							"Gaps"
 						)}</th></tr>${rows}</table>`
 				);
-				d.show();
+				dialog.show();
 			});
 		});
 	},

@@ -303,11 +303,13 @@ class TestWriteGate(IntegrationTestCase):
 
 	def test_blocked_action_raises(self):
 		set_mode(read_only_action=policy.BLOCK)
-		with patch.object(
-			write_gate, "registered_actions", return_value={"test.record": f"{__name__}.record_action"}
+		with (
+			patch.object(
+				write_gate, "registered_actions", return_value={"test.record": f"{__name__}.record_action"}
+			),
+			self.assertRaises(write_gate.ReadOnlyModeError),
 		):
-			with self.assertRaises(write_gate.ReadOnlyModeError):
-				write_gate.request_write("TEST_SCADA", "test.record", {"value": "x"})
+			write_gate.request_write("TEST_SCADA", "test.record", {"value": "x"})
 		self.assertEqual(ACTIONS, [])
 
 	# MCP ------------------------------------------------------------------------------------------
@@ -340,13 +342,17 @@ class TestWriteGate(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Machine", machine, "current_job_reference"), card)
 
 	def test_mcp_suggestions_run_unless_held(self):
-		tool = next(t for t in mcp.catalogue() if t.name == "foames_post_suggestion")
+		tool = next(
+			t for t in mcp.catalogue() if t.name == "foames_post_suggestion"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertIsNone(write_gate.gate_tool_call(tool, {"title": "x"}))
 		set_mode(gate_agent_suggestions=1)
 		self.assertEqual(write_gate.gate_tool_call(tool, {"title": "x"})["status"], policy.AWAITING)
 
 	def test_mcp_reads_are_never_held(self):
-		tool = next(t for t in mcp.catalogue() if t.name == "foames_get_write_mode")
+		tool = next(
+			t for t in mcp.catalogue() if t.name == "foames_get_write_mode"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertIsNone(write_gate.gate_tool_call(tool, {}))
 		mode = write_gate.get_write_mode()
 		self.assertTrue(mode["site_read_only"])

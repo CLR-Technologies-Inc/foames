@@ -67,10 +67,10 @@ def events(
 	sources: str | list | None = None,
 	limit: int = 1000,
 ) -> list[dict]:
-	events = _log(event_log, since, until, sources).events
+	rows = _log(event_log, since, until, sources).events
 	if limit:
-		events = events[: int(limit)]
-	return [event_to_dict(e) for e in events]
+		rows = rows[: int(limit)]
+	return [event_to_dict(e) for e in rows]
 
 
 @frappe.whitelist()
@@ -174,7 +174,9 @@ def check_conformance(
 	}
 
 
-def _model(model: str | dict | list) -> discovery.DirectlyFollowsGraph:
+def _model(
+	model: str | dict | list,
+) -> discovery.DirectlyFollowsGraph:  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	if isinstance(model, str):
 		text = model.strip()
 		if text.startswith(("{", "[")):
@@ -190,7 +192,7 @@ def _model(model: str | dict | list) -> discovery.DirectlyFollowsGraph:
 
 
 @frappe.whitelist()
-def export(
+def export(  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	event_log: str | None = None,
 	since: str | None = None,
 	until: str | None = None,

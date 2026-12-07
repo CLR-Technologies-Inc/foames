@@ -26,7 +26,8 @@ _spec.loader.exec_module(_setup)
 
 def _replace(path: Path, old: str, new: str):
 	text = path.read_text(encoding="utf-8")
-	assert old in text, f"{path.name}: {old[:60]!r} not found"
+	if old not in text:
+		raise AssertionError(f"{path.name}: {old[:60]!r} not found")
 	path.write_text(text.replace(old, new, 1), encoding="utf-8")  # NOSONAR -- benchmark-internal path
 
 
@@ -54,13 +55,13 @@ def parse_retry_after(value: str | None, now: float | None = None) -> int | None
 
 def apply(workspace: Path):
 	s4 = workspace / "foames" / "foames_adapters" / "s4hana"
-	outbox, odata = s4 / "outbox.py", s4 / "odata.py"
+	outbox, odata, outcome = s4 / "outbox.py", s4 / "odata.py", s4 / "outcome.py"
 	_replace(outbox, _setup.DEFECT, _setup.ORIGINAL)
 
 	_replace(
 		odata,
-		"def __init__(self, message, status=None, code=None, details=None, transient=False, maybe_applied=False):",
-		"def __init__(\n\t\tself, message, status=None, code=None, details=None, transient=False, maybe_applied=False, retry_after=None\n\t):",
+		"	def __init__(\n		self,\n		message,\n		status=None,\n		code=None,\n		details=None,\n		transient=False,\n		maybe_applied=False,\n	):",
+		"	def __init__(\n		self,\n		message,\n		status=None,\n		code=None,\n		details=None,\n		transient=False,\n		maybe_applied=False,\n		retry_after=None,\n	):",
 	)
 	_replace(
 		odata,
@@ -75,7 +76,7 @@ def apply(workspace: Path):
 	)
 
 	_replace(
-		outbox,
+		outcome,
 		"	response: dict | None = None\n",
 		"	response: dict | None = None\n	retry_after: int | None = None\n",
 	)
@@ -109,8 +110,8 @@ def apply(workspace: Path):
 	)
 	_replace(
 		workspace / "foames" / "foames_adapters" / "doctype" / "s4hana_outbox" / "s4hana_outbox.py",
-		"seconds=outbox.retry_delay(self.attempts))",
-		"seconds=outbox.retry_delay(self.attempts, result.retry_after))",
+		"outbox.retry_delay(self.attempts)",
+		"outbox.retry_delay(self.attempts, result.retry_after)",
 	)
 	(s4 / "test_retry_after.py").write_text(
 		"""import unittest
