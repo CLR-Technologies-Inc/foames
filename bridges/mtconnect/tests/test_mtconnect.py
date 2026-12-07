@@ -832,7 +832,8 @@ class CommandTests(unittest.TestCase):
 		class Crashes:
 			"""FoaMES never answers the first post: the process dies mid-request."""
 
-			def send(self, events):
+			@staticmethod
+			def send(events):
 				raise KeyboardInterrupt
 
 		class Records:
