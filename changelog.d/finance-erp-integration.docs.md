@@ -1,0 +1,1 @@
+Docs: a Finance and ERP integration page in the wiki explains what FoaMES posts to the ERP for routing actuals, BOM costing and valuation, how the shopfloor snapshot serves cost and operations readers, the posting safeguards, and the adapter roadmap for Odoo, Dolibarr and Axelor.
