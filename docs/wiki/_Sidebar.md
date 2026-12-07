@@ -51,6 +51,7 @@
 
 **[[Explanation|Explanation]]** (understand)
 - [[ERP-agnostic core and adapters|Explanation-ERP-agnostic-core-and-adapters]]
+- [[Finance and ERP integration|Explanation-Finance-and-ERP-integration]]
 - [[How OEE is counted|Explanation-How-OEE-is-counted]]
 - [[Agents suggest, people act|Explanation-Agents-suggest-people-act]]
 - [[The outbox and safe writes|Explanation-The-outbox-and-safe-writes]]
