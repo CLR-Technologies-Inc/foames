@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import signal
 import sys
 
 from foames_openfoam.cases import BUILTIN_CASES
@@ -61,8 +62,22 @@ def build_parser() -> argparse.ArgumentParser:
 	return parser
 
 
+def _exit_on_termination() -> None:
+	"""Turn SIGTERM (service stop) and SIGHUP (closed terminal) into a normal exit, so running
+	solvers are stopped on the way out instead of outliving the process."""
+
+	def _exit(signum, _frame):
+		raise SystemExit(128 + signum)
+
+	for name in ("SIGTERM", "SIGHUP"):
+		sig = getattr(signal, name, None)
+		if sig is not None:
+			signal.signal(sig, _exit)
+
+
 def main(argv=None) -> int:
 	args = build_parser().parse_args(argv)
+	_exit_on_termination()
 	cfg = _config(args.config)
 	work_root = cfg.get("work_root") or os.path.join(os.getcwd(), "openfoam-work")
 	tutorials = cfg.get("tutorials_root") or DEFAULT_TUTORIALS

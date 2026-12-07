@@ -27,11 +27,13 @@ this module imports nothing outside the standard library.
 
 from __future__ import annotations
 
+import atexit
 import os
 import re
 import shutil
 import signal
 import subprocess
+import threading
 import time
 
 from foames_openfoam.cases import CaseSpec
@@ -44,6 +46,10 @@ _FINAL_RESIDUAL = re.compile(r"Final residual =\s*([0-9.eE+-]+)")
 # (OpenFOAM solvers write their current time step on SIGTERM when configured to) before SIGKILL.
 POLL_SECONDS = 0.25
 STOP_GRACE_SECONDS = 10.0
+# Commands currently running, so provider shutdown stops them: each runs in its own process group
+# and so receives no terminal Ctrl+C or hangup.
+_LIVE: set = set()
+_LIVE_LOCK = threading.Lock()
 
 
 class RunnerError(Exception):
@@ -102,29 +108,53 @@ def _group_options() -> dict:
 	return {"start_new_session": True}
 
 
-def _signal_group(proc: subprocess.Popen, sig) -> None:
+def _signal_group(proc: subprocess.Popen, *, force: bool = False) -> None:
+	"""Ask the command's process group to stop (SIGTERM, or Ctrl+Break on Windows); with `force`,
+	kill it (SIGKILL to the group, or TerminateProcess on Windows)."""
 	try:
 		if os.name == "nt":
-			if sig == signal.SIGTERM:
-				proc.send_signal(signal.CTRL_BREAK_EVENT)
-			else:
+			if force:
 				proc.kill()
+			else:
+				proc.send_signal(signal.CTRL_BREAK_EVENT)
 		else:
-			os.killpg(proc.pid, sig)
+			os.killpg(proc.pid, signal.SIGKILL if force else signal.SIGTERM)
 	except OSError:
 		pass  # already gone (ProcessLookupError) or not ours to signal (PermissionError)
 
 
 def _stop(proc: subprocess.Popen, grace: float) -> None:
 	"""SIGTERM to the whole group, then SIGKILL to the group if it is still running after `grace`."""
-	_signal_group(proc, signal.SIGTERM)
+	_signal_group(proc)
 	try:
 		proc.wait(timeout=grace)
 	except subprocess.TimeoutExpired:
 		pass
 	# The leader may have exited while children it started still run in the group.
-	_signal_group(proc, getattr(signal, "SIGKILL", signal.SIGTERM))
+	_signal_group(proc, force=True)
 	proc.wait()
+
+
+def stop_all(grace: float | None = None) -> None:
+	"""Stop every running command and its process group. Runs at interpreter exit, and the
+	provider calls it on shutdown, so solvers end with the process that started them."""
+	grace = STOP_GRACE_SECONDS if grace is None else grace
+	with _LIVE_LOCK:
+		procs = list(_LIVE)
+	for proc in procs:
+		if proc.poll() is None:
+			_signal_group(proc)
+	deadline = time.monotonic() + grace
+	for proc in procs:
+		try:
+			proc.wait(timeout=max(0.0, deadline - time.monotonic()))
+		except subprocess.TimeoutExpired:
+			pass
+		_signal_group(proc, force=True)
+		proc.wait()
+
+
+atexit.register(stop_all)
 
 
 def _run_command(
@@ -152,6 +182,8 @@ def _run_command(
 			proc = subprocess.Popen(cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, **_group_options())
 		except FileNotFoundError as e:
 			raise RunnerError(f"solver command not found: {cmd[0]}") from e
+		with _LIVE_LOCK:
+			_LIVE.add(proc)
 		try:
 			while True:
 				try:
@@ -169,6 +201,9 @@ def _run_command(
 			if proc.poll() is None:
 				_stop(proc, grace)
 			raise
+		finally:
+			with _LIVE_LOCK:
+				_LIVE.discard(proc)
 	return code, time.monotonic() - start
 
 

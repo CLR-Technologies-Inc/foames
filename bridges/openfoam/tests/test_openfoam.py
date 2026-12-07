@@ -21,7 +21,9 @@ import tempfile
 import threading
 import time
 import unittest
+from unittest import mock
 
+from foames_openfoam import runner
 from foames_openfoam.cases import BUILTIN_CASES
 from foames_openfoam.lifecycle import (
 	Run,
@@ -32,7 +34,7 @@ from foames_openfoam.lifecycle import (
 	transition,
 )
 from foames_openfoam.manifest import ManifestError, config_hash, validate_manifest
-from foames_openfoam.runner import Cancelled, _run_command, request_cancel, residual_summary
+from foames_openfoam.runner import Cancelled, _run_command, request_cancel, residual_summary, stop_all
 
 
 class LifecycleTests(unittest.TestCase):
@@ -241,11 +243,32 @@ class CancellationTests(unittest.TestCase):
 		for pid in self._wait_for_pids():
 			self.assertFalse(_alive(pid))
 
+	def test_stop_all_stops_running_solvers_on_shutdown(self):
+		results = []
+		thread = threading.Thread(target=lambda: results.append(self._run()))
+		thread.start()
+		started = self._wait_for_pids()
+		stop_all(grace=2.0)
+		thread.join(timeout=30)
+		self.assertFalse(thread.is_alive())
+		time.sleep(0.2)
+		for pid in started:
+			self.assertFalse(_alive(pid), f"process {pid} still running after shutdown")
+
 	def test_cancel_before_start_runs_nothing(self):
 		request_cancel(self.work)
 		with self.assertRaises(Cancelled):
 			self._run()
 		self.assertFalse(os.path.exists(self.pids))
+
+
+class WindowsStopTests(unittest.TestCase):
+	def test_force_stop_kills_the_process_on_windows(self):
+		proc = mock.Mock()
+		with mock.patch.object(runner.os, "name", "nt"):
+			runner._signal_group(proc, force=True)
+		proc.kill.assert_called_once_with()
+		proc.send_signal.assert_not_called()
 
 
 if __name__ == "__main__":
