@@ -84,7 +84,10 @@ def _require_harness_owned(workspace: Path) -> None:
 	marker = workspace / OWNER_MARKER
 	try:
 		owned = (
-			not marker.is_symlink() and marker.is_file() and marker.read_text(encoding="utf-8") == OWNER_TEXT
+			not _is_link(marker.parent)
+			and not _is_link(marker)
+			and marker.is_file()
+			and marker.read_text(encoding="utf-8") == OWNER_TEXT
 		)
 	except (OSError, UnicodeDecodeError):
 		owned = False
@@ -95,29 +98,67 @@ def _require_harness_owned(workspace: Path) -> None:
 		)
 
 
+def _is_link(path: Path) -> bool:
+	"""A symlink, or a Windows junction or other reparse point, which is_symlink() does not report."""
+	try:
+		info = path.lstat()
+	except (FileNotFoundError, NotADirectoryError):
+		return False
+	return stat.S_ISLNK(info.st_mode) or bool(
+		getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+	)
+
+
+def _unlink(path: Path) -> None:
+	"""Remove a file or a link without following it; read-only files are made writable first."""
+	try:
+		path.unlink()
+	except (IsADirectoryError, PermissionError):
+		if _is_link(path):
+			os.rmdir(path)  # A directory junction: removes the link, never the target.
+			return
+		mode = os.lstat(path).st_mode
+		if not stat.S_ISREG(mode):
+			raise
+		os.chmod(path, mode | stat.S_IWUSR)
+		path.unlink()
+
+
+def _write_marker(workspace: Path) -> None:
+	"""Write the ownership marker inside the workspace itself, never through a link."""
+	marker = workspace / OWNER_MARKER
+	if _is_link(marker.parent):
+		raise OSError(f"{marker.parent} is a link")
+	marker.parent.mkdir(exist_ok=True)
+	if _is_link(marker):
+		_unlink(marker)
+	elif marker.is_file():
+		os.chmod(marker, os.lstat(marker).st_mode | stat.S_IWUSR)
+	marker.write_text(OWNER_TEXT, encoding="utf-8")
+
+
 def _clear(directory: Path, keep: Path) -> None:
-	"""Remove everything under directory except keep and the directories that lead to it."""
+	"""Remove everything under directory except keep and the directories that lead to it. Links
+	and junctions are removed themselves; their targets are never entered."""
 	for child in directory.iterdir():
 		if child == keep:
 			continue
-		if child.is_dir() and not child.is_symlink():
-			if keep.is_relative_to(child):
-				_clear(child, keep)
-			else:
-				shutil.rmtree(child, onerror=_remove_readonly)
+		if _is_link(child) or not child.is_dir():
+			_unlink(child)
+		elif keep.is_relative_to(child):
+			_clear(child, keep)
 		else:
-			child.unlink()
+			shutil.rmtree(child, onerror=_remove_readonly)
 
 
 def discard(workspace: Path) -> None:
 	"""Remove a finished workspace, read-only Git objects included. If anything is left behind,
-	the ownership marker is put back so a later prepare into the same directory can clear it."""
+	the ownership marker is put back so a later prepare into the same directory can clear it.
+	A link left at the marker's folder gets no marker, so that directory is never cleared."""
 	shutil.rmtree(workspace, onerror=_discard_error)
-	if workspace.is_dir() and not workspace.is_symlink():
+	if workspace.is_dir() and not _is_link(workspace):
 		try:
-			marker = workspace / OWNER_MARKER
-			marker.parent.mkdir(exist_ok=True)
-			marker.write_text(OWNER_TEXT, encoding="utf-8")
+			_write_marker(workspace)
 		except OSError:
 			pass
 
@@ -174,10 +215,11 @@ def create(repo: Path, workspace: Path, task) -> Path:
 	_require_harness_owned(workspace)
 	# The marker is written before anything is cleared or copied and kept while clearing, so a
 	# prepare that fails part way leaves a directory the next prepare recognises and clears.
-	marker = workspace / OWNER_MARKER
-	marker.parent.mkdir(exist_ok=True)
-	marker.write_text(OWNER_TEXT, encoding="utf-8")
-	_clear(workspace, keep=marker)
+	try:
+		_write_marker(workspace)
+	except OSError as error:
+		raise SystemExit(f"Cannot mark {workspace} as a foames-bench workspace: {error}") from error
+	_clear(workspace, keep=workspace / OWNER_MARKER)
 	shutil.copytree(repo, workspace, ignore=_ignore, dirs_exist_ok=True)
 	# The Frappe stub lets the agent run pure tests the same way the grader does.
 	shutil.copytree(STUBS_DIR, workspace / ".foames-bench" / "stubs", ignore=_ignore)
