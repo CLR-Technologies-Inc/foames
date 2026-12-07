@@ -134,7 +134,7 @@ def sample_target(plan: dict) -> int | None:
 	if basis == ISO_2859:
 		return iso_2859_sample_size(int(plan.get("lot_size") or 0), plan.get("inspection_level") or "II")
 	if basis == SUCCESS_RUN:
-		return success_run_sample_size(plan.get("reliability"), plan.get("confidence"))
+		return success_run_sample_size(plan.get("reliability"), plan.get("confidence"))  # skipcq: TYP-050
 	if basis == DURATION:
 		return None
 	raise ValueError(f"unknown basis {basis!r}; use one of {', '.join(BASES)}")
@@ -159,7 +159,7 @@ def evaluate(plan: dict, sampled: int, failures: int, today, values: list[float]
 	target = sample_target(plan)
 	ac = acceptance_number(plan)
 	sampled, failures = int(sampled or 0), int(failures or 0)
-	out = {
+	out = {  # skipcq: TYP-068
 		"target": target,
 		"acceptance_number": ac,
 		"sampled": sampled,
@@ -171,7 +171,7 @@ def evaluate(plan: dict, sampled: int, failures: int, today, values: list[float]
 	if failures > sampled:
 		out["problems"].append("More failures than samples")
 	if failures > ac:
-		out["status"] = FAILED
+		out["status"] = FAILED  # skipcq: TYP-060
 		out["problems"].append(f"{failures} failures exceed the acceptance number {ac}")
 		return out
 	minimum = plan.get("min_ppk")
@@ -182,37 +182,37 @@ def evaluate(plan: dict, sampled: int, failures: int, today, values: list[float]
 			if len(values) >= 2
 			else {}
 		)
-		out["capability"] = cap or None
+		out["capability"] = cap or None  # skipcq: TYP-060
 		achieved = cap.get("ppk")
-		if achieved is None or achieved < float(minimum) or cap.get("out_of_spec"):
+		if achieved is None or achieved < float(minimum) or cap.get("out_of_spec"):  # skipcq: TYP-050
 			cap_ok = False
 			out["problems"].append(
 				f"Ppk {achieved if achieved is None else round(achieved, 3)} over {len(values)} readings does not reach {minimum}"
 			)
 	if start and today < start:
-		out["status"] = PLANNED
+		out["status"] = PLANNED  # skipcq: TYP-060
 		return out
 	reached = target is None or sampled >= target
 	over = end is not None and today > end
 	if target is None:
 		# a Duration period is judged when its window has ended
 		if not over:
-			out["status"] = IN_PROGRESS
+			out["status"] = IN_PROGRESS  # skipcq: TYP-060
 		else:
-			out["status"] = TARGET_MET if cap_ok else FAILED
+			out["status"] = TARGET_MET if cap_ok else FAILED  # skipcq: TYP-060
 		return out
 	if reached:
-		out["status"] = TARGET_MET if cap_ok else (FAILED if over else IN_PROGRESS)
+		out["status"] = TARGET_MET if cap_ok else (FAILED if over else IN_PROGRESS)  # skipcq: TYP-060
 		return out
 	if over:
-		out["status"] = ENDED_SHORT
+		out["status"] = ENDED_SHORT  # skipcq: TYP-060
 		out["problems"].append(f"The window ended with {sampled} of {target} samples")
 		return out
-	out["status"] = IN_PROGRESS
+	out["status"] = IN_PROGRESS  # skipcq: TYP-060
 	return out
 
 
-def findings(periods: list[dict], today) -> list[dict]:
+def findings(periods: list[dict]) -> list[dict]:
 	"""Agent Suggestion dicts for open periods that failed, ended short of their target, or reached it
 	and wait for review. Each period: name, title, status, target, sampled, failures, end."""
 	out = []

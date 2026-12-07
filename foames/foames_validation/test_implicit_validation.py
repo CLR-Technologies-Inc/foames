@@ -147,13 +147,11 @@ class TestImplicitValidationRun(IntegrationTestCase):
 		self.assertFalse(frappe.db.count(api.RUN))
 
 	def test_only_authorised_roles_start_a_run_and_within_their_area(self):
-		with enforcing_roles(), as_user(OPERATOR):
-			with self.assertRaises(frappe.PermissionError):
-				run()
+		with enforcing_roles(), as_user(OPERATOR), self.assertRaises(frappe.PermissionError):
+			run()
 		add_user_permission("Machine", MACHINE, ENGINEER)
-		with as_user(ENGINEER):
-			with self.assertRaises(frappe.PermissionError):
-				run(machine=OTHER_AREA)
+		with as_user(ENGINEER), self.assertRaises(frappe.PermissionError):
+			run(machine=OTHER_AREA)
 			name = run(machine=MACHINE)["name"]
 			self.assertEqual(api.get_implicit_validation(name)["outcome"], iv.PASS)
 

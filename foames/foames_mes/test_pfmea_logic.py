@@ -193,7 +193,9 @@ class TestFindings(unittest.TestCase):
 			observed_incidents=5,
 			observed_units=2000,
 		)
-		(finding,) = findings(PFMEA, [row], date(2026, 11, 14))
+		(finding,) = findings(
+			PFMEA, [row], date(2026, 11, 14)
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(finding["rule_key"], "pfmea:PFMEA-00001:abc123:occurrence:6")
 		# S8 O6 D4 is High.
 		self.assertEqual(finding["severity"], "Critical")
@@ -205,7 +207,9 @@ class TestFindings(unittest.TestCase):
 
 	def test_spc_signals(self):
 		row = item(spc_signals=2, measurement_name="press_force", latest_signal_at="2026-11-14 08:00:00")
-		(finding,) = findings(PFMEA, [row], date(2026, 11, 14))
+		(finding,) = findings(
+			PFMEA, [row], date(2026, 11, 14)
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(finding["rule_key"], "pfmea:PFMEA-00001:abc123:spc")
 		self.assertEqual(finding["severity"], "Warning")
 		self.assertEqual(
@@ -214,7 +218,9 @@ class TestFindings(unittest.TestCase):
 
 	def test_high_priority_without_action(self):
 		row = item(severity=9, occurrence=6, detection=5, action_priority="H")
-		(finding,) = findings(PFMEA, [row], date(2026, 11, 14))
+		(finding,) = findings(
+			PFMEA, [row], date(2026, 11, 14)
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertTrue(finding["rule_key"].endswith(":high-without-action"))
 		with_action = {**row, "prevention_action": "Error-proof the nest"}
 		self.assertEqual(findings(PFMEA, [with_action], date(2026, 11, 14)), [])
@@ -223,7 +229,9 @@ class TestFindings(unittest.TestCase):
 
 	def test_overdue_action(self):
 		row = item(detection_action="Add force monitoring", target_date="2026-11-01", action_status="Open")
-		(finding,) = findings(PFMEA, [row], date(2026, 11, 14))
+		(finding,) = findings(
+			PFMEA, [row], date(2026, 11, 14)
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(finding["rule_key"], "pfmea:PFMEA-00001:abc123:overdue:2026-11-01")
 		self.assertEqual(findings(PFMEA, [{**row, "action_status": "Completed"}], date(2026, 11, 14)), [])
 		self.assertEqual(findings(PFMEA, [row], date(2026, 11, 1)), [])

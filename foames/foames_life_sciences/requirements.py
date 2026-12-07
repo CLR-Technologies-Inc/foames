@@ -108,23 +108,8 @@ def trace_matrix(rows: list[dict]) -> dict:
 			"verification_status": status,
 			"validation_reference": r.get("validation_reference") or None,
 			"risk_reference": r.get("risk_reference") or None,
-			"gaps": [],
+			"gaps": _requirement_gaps(level, r, kids, status),
 		}
-		if level in ("User Need", "QTPP Element") and not kids:
-			entry["gaps"].append("not refined into any design input or CQA")
-		if level in ("User Need",) and not r.get("validation_reference"):
-			entry["gaps"].append("no design validation recorded")
-		if level in ("Design Input", "CQA", "Regulatory"):
-			if not r.get("acceptance_criteria"):
-				entry["gaps"].append("no acceptance criteria")
-			if not r.get("verification_method"):
-				entry["gaps"].append("no verification method")
-			if level == "Design Input" and not r.get("design_output"):
-				entry["gaps"].append("no design output")
-			if status == "Failed":
-				entry["gaps"].append("verification failed")
-			elif status != "Passed":
-				entry["gaps"].append("not yet verified")
 		if entry["gaps"]:
 			gaps.append({"req_id": rid, "critical": entry["critical"], "gaps": entry["gaps"]})
 		matrix.append(entry)
@@ -144,3 +129,24 @@ def trace_matrix(rows: list[dict]) -> dict:
 		"gaps": gaps,
 		"matrix": matrix,
 	}
+
+
+def _requirement_gaps(level, r: dict, kids: list, status: str) -> list[str]:
+	"""The trace gaps of one requirement row, in the order the matrix reports them."""
+	found = []
+	if level in ("User Need", "QTPP Element") and not kids:
+		found.append("not refined into any design input or CQA")
+	if level == "User Need" and not r.get("validation_reference"):
+		found.append("no design validation recorded")
+	if level in ("Design Input", "CQA", "Regulatory"):
+		if not r.get("acceptance_criteria"):
+			found.append("no acceptance criteria")
+		if not r.get("verification_method"):
+			found.append("no verification method")
+		if level == "Design Input" and not r.get("design_output"):
+			found.append("no design output")
+		if status == "Failed":
+			found.append("verification failed")
+		elif status != "Passed":
+			found.append("not yet verified")
+	return found

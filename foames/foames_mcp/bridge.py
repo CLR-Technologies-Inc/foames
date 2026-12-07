@@ -76,7 +76,7 @@ class Bridge:
 			status, body = self.post(line.encode("utf-8"))
 		except urllib.error.HTTPError as e:
 			status, body = e.code, e.read()
-		except (urllib.error.URLError, TimeoutError, OSError) as e:
+		except OSError as e:
 			return self._failure(request_id, UPSTREAM_ERROR, f"FoaMES site unreachable: {e}")
 		if status in (401, 403):
 			return self._failure(
@@ -96,10 +96,13 @@ class Bridge:
 
 	def post(self, data: bytes) -> tuple[int, bytes]:
 		request = urllib.request.Request(self.endpoint, data=data, headers=self.headers, method="POST")
-		with urllib.request.urlopen(request, timeout=self.timeout, context=self.context) as response:
+		with urllib.request.urlopen(
+			request, timeout=self.timeout, context=self.context
+		) as response:  # skipcq: BAN-B310 -- the endpoint is operator configuration
 			return response.status, response.read()
 
-	def _failure(self, request_id, code: int, message: str) -> str | None:
+	@staticmethod
+	def _failure(request_id, code: int, message: str) -> str | None:
 		print(message, file=sys.stderr, flush=True)
 		if request_id is None:
 			return None

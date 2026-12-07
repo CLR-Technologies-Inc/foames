@@ -24,7 +24,9 @@ from foames.foames_pid.overlay import signal_findings
 WINDOW_HOURS = 24
 
 
-def instrument_signals(snapshot: dict) -> list[dict]:
+def instrument_signals(
+	snapshot: dict,
+) -> list[dict]:  # skipcq: PYL-W0613 — foames_suggestion_rules contract arg
 	"""Linked instruments that stopped reporting, or that read at a calibrated range limit."""
 	components = [
 		c

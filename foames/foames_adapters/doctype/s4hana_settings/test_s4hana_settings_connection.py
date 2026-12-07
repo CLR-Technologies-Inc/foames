@@ -145,7 +145,9 @@ class TestConnectionCheck(IntegrationTestCase):
 		with self.client_with(fake):
 			message = self.settings.test_connection()
 		self.assertIn("https://s4.example.com", message)
-		[request] = fake.requests
+		[request] = (
+			fake.requests
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(request["headers"]["X-CSRF-Token"], "Fetch")
 		self.assertIn("API_PRODUCT_SRV", request["path"])
 		self.assertEqual(request["query"].get("sap-client"), "100")
@@ -158,6 +160,9 @@ class TestConnectionCheck(IntegrationTestCase):
 
 	def test_only_system_managers_may_test(self):
 		make_user("foames-s4-engineer@example.com", "FoaMES Engineer")
-		with as_user("foames-s4-engineer@example.com"), enforcing_roles():
-			with self.assertRaises(frappe.PermissionError):
-				self.settings.test_connection()
+		with (
+			as_user("foames-s4-engineer@example.com"),
+			enforcing_roles(),
+			self.assertRaises(frappe.PermissionError),
+		):
+			self.settings.test_connection()

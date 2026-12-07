@@ -294,7 +294,9 @@ class TestFloor(ERPNextTestCase):
 			}
 		).insert()
 		snapshot = floor_snapshot()
-		tile = next(m for m in snapshot["machines"] if m["name"] == machine.name)
+		tile = next(
+			m for m in snapshot["machines"] if m["name"] == machine.name
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(tile["workstation"], self.fixtures.WORKSTATION)
 		self.assertIn(wo.name, [jc["work_order"] for jc in tile["job_cards"]])
 		self.assertEqual(snapshot["erp"]["system"], ADAPTER_KEY)
@@ -310,6 +312,10 @@ class TestFloor(ERPNextTestCase):
 
 class TestJobCardRollUp(ERPNextTestCase):
 	"""A machine assigned to a Job Card: its counts and running time end up on the card."""
+
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.machine = None
 
 	def setUp(self):
 		super().setUp()
@@ -401,7 +407,9 @@ class TestJobCardRollUp(ERPNextTestCase):
 		wo = self.fixtures.make_work_order(qty=1)
 		job_card = self.fixtures.job_card_for(wo.name)
 		set_current_job(self.machine.name, get_reference("Job Card", job_card, ADAPTER_KEY))
-		tile = next(m for m in floor_snapshot()["machines"] if m["name"] == self.machine.name)
+		tile = next(
+			m for m in floor_snapshot()["machines"] if m["name"] == self.machine.name
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertTrue(tile["current_job"]["open"])
 		self.assertEqual(current_job_card_not_open(floor_snapshot()), [])
 		frappe.delete_doc("Job Card", job_card, force=True)
@@ -413,6 +421,12 @@ class TestJobCardRollUp(ERPNextTestCase):
 class TestFollowJobCards(ERPNextTestCase):
 	"""A Job Card started and completed in ERPNext sets and ends the current job of the machines at
 	its workstation."""
+
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.restore = None
+		self.machine = None
+		self.busy = None
 
 	def setUp(self):
 		super().setUp()
@@ -540,6 +554,10 @@ class TestFollowJobCards(ERPNextTestCase):
 class TestWorkstationStatus(ERPNextTestCase):
 	"""A machine's state shows on its ERPNext Workstation, through the outbox, latest state only."""
 
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.machine = None
+
 	def setUp(self):
 		super().setUp()
 		from foames.foames_mes.doctype.oee_period.test_oee_period import make_machine
@@ -609,6 +627,11 @@ class TestWorkstationStatus(ERPNextTestCase):
 
 class TestDowntimeEntries(ERPNextTestCase):
 	"""A closed Downtime Record becomes an ERPNext Downtime Entry, and follows the record's reason."""
+
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.machine = None
+		self.reason = None
 
 	def setUp(self):
 		super().setUp()
@@ -686,6 +709,13 @@ class TestDowntimeEntries(ERPNextTestCase):
 class TestAssetRepairs(ERPNextTestCase):
 	"""A Maintenance Work Order that starts becomes an ERPNext Asset Repair on the machine's Asset,
 	and the repair follows the work order to completion or cancellation."""
+
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.restore = None
+		self.asset = None
+		self.machine = None
+		self.plan = None
 
 	def setUp(self):
 		super().setUp()

@@ -59,7 +59,7 @@ frappe.query_reports["Deviation Review"] = {
 	],
 	formatter(value, row, column, data, default_formatter) {
 		value = default_formatter(value, row, column, data);
-		if (data && data.overdue && ["name", "due_on"].includes(column.fieldname)) {
+		if (data?.overdue && ["name", "due_on"].includes(column.fieldname)) {
 			value = `<span style="color: var(--red-600)">${value}</span>`;
 		}
 		return value;

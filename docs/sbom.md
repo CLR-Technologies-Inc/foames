@@ -11,7 +11,7 @@ There is one SBOM per supported Frappe line, because FoaMES runs on whichever Fr
 
 ## Where to get it
 
-- **Releases:** attached as assets to each [GitHub release](https://github.com/CLR-Technologies-Inc/foames/releases).
+- **Releases:** the **SBOM** workflow run for the release keeps both files as workflow artifacts, and attaches them to the [GitHub release](https://github.com/CLR-Technologies-Inc/foames/releases) when the release accepts assets. The repository uses immutable releases, which lock assets at publication, so the run's artifacts are the place to look for releases from 0.3.0 on.
 - **Any commit on `main` or any pull request:** the **SBOM** workflow run keeps both files as workflow artifacts (`sbom-frappe-v15`, `sbom-frappe-v16`).
 
 ## What is in it

@@ -55,6 +55,7 @@ def run_acceptance(root: Path) -> int:
 		env=env,
 		capture_output=True,
 		timeout=180,
+		check=False,
 	)
 	return result.returncode
 
@@ -66,6 +67,7 @@ class TestSpecification(unittest.TestCase):
 			cwd=WORKSPACE,
 			capture_output=True,
 			text=True,
+			check=False,
 		)
 		self.assertEqual(result.stdout.strip(), "")
 

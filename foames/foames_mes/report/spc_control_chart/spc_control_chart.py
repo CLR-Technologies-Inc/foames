@@ -34,7 +34,9 @@ CHARTS = ("I-MR", "X-bar R")
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	if not filters.get("machine") or not filters.get("measurement"):
 		return get_columns("I-MR"), [], _("Choose a machine and a measurement"), None, []
 	frappe.has_permission("Machine", "read", doc=filters.machine, throw=True)

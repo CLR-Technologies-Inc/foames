@@ -177,7 +177,7 @@ class Client:
 		return out
 
 	def read(self, unit: int, function: int, address: int, quantity: int):
-		request_id = next(self._ids)
+		request_id = next(self._ids)  # skipcq: PTC-W0063 -- itertools.cycle is unbounded
 		request = read_request(request_id, unit, function, address, quantity)
 		for attempt in range(2):
 			try:

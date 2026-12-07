@@ -94,6 +94,8 @@ def marker(idempotency_key: str) -> str:
 	return MARKER_PREFIX + hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()[:16].upper()
 
 
+# skipcq: PYL-W0621 — operation shadows the operation() factory; the domain term
+# and every caller passes it positionally.
 def prepare(operation: Operation, payload: dict, idempotency_key: str) -> dict:
 	"""The payload as sent: checked, copied, and for an event carrying the marker."""
 	missing = [name for name in operation.required if not payload.get(name)]
@@ -110,6 +112,8 @@ def prepare(operation: Operation, payload: dict, idempotency_key: str) -> dict:
 	return prepared
 
 
+# skipcq: PYL-W0621 — operation shadows the operation() factory; the domain term
+# and every caller passes it positionally.
 def document_id(operation: Operation, payload: dict, answer) -> str:
 	"""What identifies the write in Insights Hub afterwards: the event's id, or for time series
 	the asset, aspect and last record time (the platform returns nothing for a time series write)."""
@@ -149,6 +153,8 @@ class Outcome:
 	response: dict | None = None
 
 
+# skipcq: PYL-W0621 — operation shadows the operation() factory; the domain term
+# and every caller passes it positionally.
 def send(client: RestClient, operation: Operation, payload: dict, verify_first: bool) -> Outcome:
 	"""Send once. With `verify_first`, look for an earlier posting with the same marker first (an
 	idempotent write is simply sent again)."""

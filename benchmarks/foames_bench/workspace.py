@@ -42,7 +42,7 @@ EXCLUDE = {
 OWNER_MARKER = Path(".foames-bench") / "workspace-owner"
 OWNER_TEXT = "foames-bench workspace; create() may clear this directory\n"
 GIT = [
-	"git",
+	shutil.which("git") or "git",
 	"-c",
 	"user.name=foames-bench",
 	"-c",
