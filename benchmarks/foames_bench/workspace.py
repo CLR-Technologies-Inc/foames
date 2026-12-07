@@ -95,6 +95,40 @@ def _require_harness_owned(workspace: Path) -> None:
 		)
 
 
+def _clear(directory: Path, keep: Path) -> None:
+	"""Remove everything under directory except keep and the directories that lead to it."""
+	for child in directory.iterdir():
+		if child == keep:
+			continue
+		if child.is_dir() and not child.is_symlink():
+			if keep.is_relative_to(child):
+				_clear(child, keep)
+			else:
+				shutil.rmtree(child, onerror=_remove_readonly)
+		else:
+			child.unlink()
+
+
+def discard(workspace: Path) -> None:
+	"""Remove a finished workspace, read-only Git objects included. If anything is left behind,
+	the ownership marker is put back so a later prepare into the same directory can clear it."""
+	shutil.rmtree(workspace, onerror=_discard_error)
+	if workspace.is_dir() and not workspace.is_symlink():
+		try:
+			marker = workspace / OWNER_MARKER
+			marker.parent.mkdir(exist_ok=True)
+			marker.write_text(OWNER_TEXT, encoding="utf-8")
+		except OSError:
+			pass
+
+
+def _discard_error(function, path, exc_info):
+	try:
+		_remove_readonly(function, path, exc_info)
+	except OSError:
+		pass
+
+
 def _destination_without_links(destination: Path) -> Path:
 	"""Validate the operator's lexical path before resolving or clearing its destination."""
 	destination = destination.expanduser()
@@ -138,15 +172,15 @@ def create(repo: Path, workspace: Path, task) -> Path:
 	# in place. Only an empty directory or one this harness prepared before is ever cleared.
 	workspace.mkdir(parents=True, exist_ok=True)
 	_require_harness_owned(workspace)
-	for child in workspace.iterdir():
-		if child.is_dir() and not child.is_symlink():
-			shutil.rmtree(child, onerror=_remove_readonly)
-		else:
-			child.unlink()
+	# The marker is written before anything is cleared or copied and kept while clearing, so a
+	# prepare that fails part way leaves a directory the next prepare recognises and clears.
+	marker = workspace / OWNER_MARKER
+	marker.parent.mkdir(exist_ok=True)
+	marker.write_text(OWNER_TEXT, encoding="utf-8")
+	_clear(workspace, keep=marker)
 	shutil.copytree(repo, workspace, ignore=_ignore, dirs_exist_ok=True)
 	# The Frappe stub lets the agent run pure tests the same way the grader does.
 	shutil.copytree(STUBS_DIR, workspace / ".foames-bench" / "stubs", ignore=_ignore)
-	(workspace / OWNER_MARKER).write_text(OWNER_TEXT, encoding="utf-8")
 	setup = task.module("setup")
 	if setup:
 		setup.setup(workspace)

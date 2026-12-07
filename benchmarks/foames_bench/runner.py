@@ -132,7 +132,7 @@ def run_one(task, agent, repo: Path, run_dir: Path, keep_workspace: bool = False
 	}
 	(run_dir / "result.json").write_text(json.dumps(row, indent=1), encoding="utf-8")
 	if not keep_workspace:
-		shutil.rmtree(ws, ignore_errors=True)
+		workspace.discard(ws)
 	return row
 
 

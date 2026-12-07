@@ -50,7 +50,7 @@ foames-bench prepare --task oee-unknown-time --dest /tmp/ws    # writes /tmp/oee
 foames-bench grade --task oee-unknown-time --workspace /tmp/ws --seconds 412 --cost-usd 0.38
 ```
 
-`prepare` and `run` clear and refill a destination only when it is new, empty, or a workspace foames-bench prepared before (marked by `.foames-bench/workspace-owner`). Any other directory with files in it is left untouched and the command stops, so pointing `--dest` at the wrong folder costs nothing.
+`prepare` and `run` clear and refill a destination only when it is new, empty, or a workspace foames-bench prepared before (marked by `.foames-bench/workspace-owner`). Any other directory with files in it is left untouched and the command stops, so pointing `--dest` at the wrong folder costs nothing. The marker is written before any copy starts, so an interrupted `prepare` can simply be run again.
 
 ## Sandbox
 

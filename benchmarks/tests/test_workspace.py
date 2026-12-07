@@ -127,6 +127,37 @@ class TestWorkspace(unittest.TestCase):
 		self.assertEqual((ws / workspace.OWNER_MARKER).read_text(encoding="utf-8"), workspace.OWNER_TEXT)
 		self.assertEqual(workspace.collect(ws)["changed"], [])
 
+	def test_prepare_that_fails_while_copying_can_be_retried(self):
+		destination = self.root / "interrupted"
+		with patch.object(workspace.shutil, "copytree", side_effect=OSError("disk full")):
+			with self.assertRaises(OSError):
+				workspace.create(self.repo, destination, self.task)
+		(destination / "partial.txt").write_text("left by the failed copy", encoding="utf-8")
+		ws = workspace.create(self.repo, destination, self.task)
+		self.assertFalse((ws / "partial.txt").exists())
+		self.assertTrue((ws / "ordinary.txt").is_file())
+
+	def test_discarded_workspace_with_leftovers_can_be_prepared_again(self):
+		ws = workspace.create(self.repo, self.root / "rerun", self.task)
+		(ws / "stuck.txt").write_text("could not be removed", encoding="utf-8")
+		real_rmtree = workspace.shutil.rmtree
+
+		def partial_rmtree(path, onerror=None):
+			for child in Path(path).iterdir():
+				if child.name != "stuck.txt":
+					real_rmtree(child) if child.is_dir() else child.unlink()
+
+		with patch.object(workspace.shutil, "rmtree", side_effect=partial_rmtree):
+			workspace.discard(ws)
+		self.assertEqual(sorted(p.name for p in ws.iterdir()), [".foames-bench", "stuck.txt"])
+		ws = workspace.create(self.repo, ws, self.task)
+		self.assertFalse((ws / "stuck.txt").exists())
+
+	def test_discard_removes_a_finished_workspace(self):
+		ws = workspace.create(self.repo, self.root / "done", self.task)
+		workspace.discard(ws)
+		self.assertFalse(ws.exists())
+
 	def test_source_and_ancestor_destinations_preserve_the_source(self):
 		for destination in (self.repo, self.root):
 			with self.subTest(destination=destination):
