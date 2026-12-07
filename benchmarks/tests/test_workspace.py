@@ -129,9 +129,11 @@ class TestWorkspace(unittest.TestCase):
 
 	def test_prepare_that_fails_while_copying_can_be_retried(self):
 		destination = self.root / "interrupted"
-		with patch.object(workspace.shutil, "copytree", side_effect=OSError("disk full")):
-			with self.assertRaises(OSError):
-				workspace.create(self.repo, destination, self.task)
+		with (
+			patch.object(workspace.shutil, "copytree", side_effect=OSError("disk full")),
+			self.assertRaises(OSError),
+		):
+			workspace.create(self.repo, destination, self.task)
 		(destination / "partial.txt").write_text("left by the failed copy", encoding="utf-8")
 		ws = workspace.create(self.repo, destination, self.task)
 		self.assertFalse((ws / "partial.txt").exists())
@@ -144,8 +146,12 @@ class TestWorkspace(unittest.TestCase):
 
 		def partial_rmtree(path, onerror=None):
 			for child in Path(path).iterdir():
-				if child.name != "stuck.txt":
-					real_rmtree(child) if child.is_dir() else child.unlink()
+				if child.name == "stuck.txt":
+					continue
+				if child.is_dir():
+					real_rmtree(child)
+				else:
+					child.unlink()
 
 		with patch.object(workspace.shutil, "rmtree", side_effect=partial_rmtree):
 			workspace.discard(ws)
