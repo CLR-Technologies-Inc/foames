@@ -38,6 +38,9 @@ EXCLUDE = {
 	"runs",
 	".pytest_cache",
 }
+# Written by create(); a non-empty directory without it is never cleared.
+OWNER_MARKER = Path(".foames-bench") / "workspace-owner"
+OWNER_TEXT = "foames-bench workspace; create() may clear this directory\n"
 GIT = [
 	shutil.which("git") or "git",
 	"-c",
@@ -70,6 +73,101 @@ def _remove_readonly(function, path, exc_info):
 		raise exc_info[1]
 	os.chmod(path, mode | stat.S_IWUSR)
 	function(path)
+
+
+def _require_harness_owned(workspace: Path) -> None:
+	"""Refuse to clear a directory that holds files unless this harness wrote it. The marker sits in
+	.foames-bench, which collect() leaves out of the patch, and holds a fixed text so an unrelated
+	file of the same name does not qualify."""
+	if not any(workspace.iterdir()):
+		return
+	marker = workspace / OWNER_MARKER
+	try:
+		owned = (
+			not _is_link(marker.parent)
+			and not _is_link(marker)
+			and marker.is_file()
+			and marker.read_text(encoding="utf-8") == OWNER_TEXT
+		)
+	except (OSError, UnicodeDecodeError):
+		owned = False
+	if not owned:
+		raise SystemExit(
+			f"{workspace} already holds files that foames-bench did not prepare; choose a new or "
+			"empty directory, or remove its contents yourself"
+		)
+
+
+def _is_link(path: Path) -> bool:
+	"""A symlink, or a Windows junction or other reparse point, which is_symlink() does not report."""
+	try:
+		info = path.lstat()
+	except (FileNotFoundError, NotADirectoryError):
+		return False
+	return stat.S_ISLNK(info.st_mode) or bool(
+		getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT
+	)
+
+
+def _unlink(path: Path) -> None:
+	"""Remove a file or a link without following it; read-only files are made writable first."""
+	try:
+		path.unlink()
+	except (IsADirectoryError, PermissionError):
+		if _is_link(path):
+			os.rmdir(path)  # A directory junction: removes the link, never the target.
+			return
+		mode = os.lstat(path).st_mode
+		if not stat.S_ISREG(mode):
+			raise
+		os.chmod(path, mode | stat.S_IWUSR)
+		path.unlink()
+
+
+def _write_marker(workspace: Path) -> None:
+	"""Write the ownership marker inside the workspace itself, never through a link."""
+	marker = workspace / OWNER_MARKER
+	if _is_link(marker.parent):
+		raise OSError(f"{marker.parent} is a link")
+	marker.parent.mkdir(exist_ok=True)
+	if _is_link(marker):
+		_unlink(marker)
+	elif marker.is_file():
+		os.chmod(marker, os.lstat(marker).st_mode | stat.S_IWUSR)
+	marker.write_text(OWNER_TEXT, encoding="utf-8")
+
+
+def _clear(directory: Path, keep: Path) -> None:
+	"""Remove everything under directory except keep and the directories that lead to it. Links
+	and junctions are removed themselves; their targets are never entered."""
+	for child in directory.iterdir():
+		if child == keep:
+			continue
+		if _is_link(child) or not child.is_dir():
+			_unlink(child)
+		elif keep.is_relative_to(child):
+			_clear(child, keep)
+		else:
+			shutil.rmtree(child, onerror=_remove_readonly)
+
+
+def discard(workspace: Path) -> None:
+	"""Remove a finished workspace, read-only Git objects included. If anything is left behind,
+	the ownership marker is put back so a later prepare into the same directory can clear it.
+	A link left at the marker's folder gets no marker, so that directory is never cleared."""
+	shutil.rmtree(workspace, onerror=_discard_error)
+	if workspace.is_dir() and not _is_link(workspace):
+		try:
+			_write_marker(workspace)
+		except OSError:
+			pass
+
+
+def _discard_error(function, path, exc_info):
+	try:
+		_remove_readonly(function, path, exc_info)
+	except OSError:
+		pass
 
 
 def _destination_without_links(destination: Path) -> Path:
@@ -112,13 +210,16 @@ def create(repo: Path, workspace: Path, task) -> Path:
 				"put run directories outside it, under benchmarks/runs, or under .worktrees"
 			)
 	# Clear the directory rather than remove it, so a sandbox's working directory can be prepared
-	# in place.
+	# in place. Only an empty directory or one this harness prepared before is ever cleared.
 	workspace.mkdir(parents=True, exist_ok=True)
-	for child in workspace.iterdir():
-		if child.is_dir() and not child.is_symlink():
-			shutil.rmtree(child, onerror=_remove_readonly)
-		else:
-			child.unlink()
+	_require_harness_owned(workspace)
+	# The marker is written before anything is cleared or copied and kept while clearing, so a
+	# prepare that fails part way leaves a directory the next prepare recognises and clears.
+	try:
+		_write_marker(workspace)
+	except OSError as error:
+		raise SystemExit(f"Cannot mark {workspace} as a foames-bench workspace: {error}") from error
+	_clear(workspace, keep=workspace / OWNER_MARKER)
 	shutil.copytree(repo, workspace, ignore=_ignore, dirs_exist_ok=True)
 	# The Frappe stub lets the agent run pure tests the same way the grader does.
 	shutil.copytree(STUBS_DIR, workspace / ".foames-bench" / "stubs", ignore=_ignore)
