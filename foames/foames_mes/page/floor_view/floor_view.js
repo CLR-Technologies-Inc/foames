@@ -101,7 +101,11 @@ class FloorView {
 	}
 
 	refresh() {
-		// The API returns the floor a page at a time; read every page, then draw once.
+		// The API returns the floor a page at a time; read every page, then draw once. Each refresh
+		// takes a ticket, and only the newest refresh draws, so a slower earlier walk never
+		// replaces a newer floor.
+		const ticket = (this.refresh_ticket = (this.refresh_ticket || 0) + 1);
+		const current = () => ticket === this.refresh_ticket;
 		const page = (offset, snap) =>
 			frappe
 				.call("foames.foames_mes.api.get_floor_snapshot", { days: 1, offset, limit: 1000 })
@@ -114,9 +118,12 @@ class FloorView {
 					} else {
 						snap = part;
 					}
+					if (!current()) return null;
 					return part.next_offset == null ? snap : page(part.next_offset, snap);
 				});
-		page(0, null).then((snap) => this.render(snap));
+		page(0, null).then((snap) => {
+			if (current()) this.render(snap);
+		});
 	}
 
 	render(snap) {
