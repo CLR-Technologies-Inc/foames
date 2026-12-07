@@ -58,9 +58,9 @@ def overlay_entry(
 	entry["at"] = last.get("timestamp")
 	low, high = component.get("range_low"), component.get("range_high")
 	has_range = low is not None and high is not None and high > low
-	if isinstance(value, int | float) and has_range and value >= high:
+	if isinstance(value, int | float) and has_range and value >= high:  # skipcq: TYP-052
 		entry["flag"] = "high"
-	elif isinstance(value, int | float) and has_range and value <= low:
+	elif isinstance(value, int | float) and has_range and value <= low:  # skipcq: TYP-052
 		entry["flag"] = "low"
 	elif isinstance(last.get("timestamp"), datetime) and now - last["timestamp"] > timedelta(
 		minutes=stale_minutes

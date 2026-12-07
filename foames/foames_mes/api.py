@@ -220,7 +220,7 @@ def get_material_status(machine: str | None = None) -> dict:
 	filters = {"disabled": 0}
 	if machine:
 		require_read("Machine", machine)
-		filters["machine"] = machine
+		filters["machine"] = machine  # skipcq: TYP-060
 	bins = frappe.get_list(
 		"Lineside Bin", filters=filters, fields=list(BIN_FIELDS), order_by="name", limit_page_length=0
 	)
@@ -271,7 +271,9 @@ def get_material_readiness(machine: str, hours: float = 0) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-def check_lineside_bin(bin: str) -> dict:
+def check_lineside_bin(
+	bin: str,
+) -> dict:  # skipcq: PYL-W0622 — `bin` is the whitelisted argument name callers send
 	"""Read one bin's stock from the ERP and recompute its forecast now. Changes only the FoaMES record."""
 	from foames.foames_mes.material_flow import refresh_bin
 

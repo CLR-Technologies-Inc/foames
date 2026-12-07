@@ -214,8 +214,23 @@ jobs:
           SBOM: ${{ runner.temp }}/${{ matrix.image }}${{ matrix.suffix }}.image.cdx.json
           ASSET: ${{ matrix.image }}${{ matrix.suffix }}-${{ steps.rel.outputs.tag }}.image.cdx.json
         run: |
-          cp "$SBOM" "$RUNNER_TEMP/$ASSET"
-          gh release upload "$TAG" "$RUNNER_TEMP/$ASSET" --clobber --repo "$GITHUB_REPOSITORY"
+          mkdir -p "$RUNNER_TEMP/sbom"
+          cp "$SBOM" "$RUNNER_TEMP/sbom/$ASSET"
+          # Immutable releases accept no assets after publishing; the attested SBOM in the registry and
+          # the workflow artifact below carry it instead.
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.immutable')" = "true" ]; then
+            echo "::notice::$TAG is an immutable release; the image SBOM is attested to the image and kept as a workflow artifact."
+          else
+            gh release upload "$TAG" "$RUNNER_TEMP/sbom/$ASSET" --clobber --repo "$GITHUB_REPOSITORY"
+          fi
+
+      - name: Keep the image SBOM as a workflow artifact
+        if: steps.rel.outputs.push == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-sbom-${{ matrix.image }}${{ matrix.suffix }}
+          path: ${{ runner.temp }}/sbom/*.cdx.json
+          if-no-files-found: error
 
       - name: Summary
         if: steps.rel.outputs.push == 'true'
