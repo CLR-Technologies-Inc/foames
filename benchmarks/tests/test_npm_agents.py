@@ -52,6 +52,7 @@ class NpmAgentTests(unittest.TestCase):
 					"NPM_FAIL": fail,
 				},
 				capture_output=True,
+				check=False,
 			)
 			calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
 			return result.returncode, calls

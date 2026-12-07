@@ -173,7 +173,7 @@ def _timeline(sector: dict, window: str, rng) -> list:
 				changes.append((seg_start + timedelta(minutes=length), "Idle", False))
 		day += timedelta(days=1)
 	changes.sort(key=lambda c: c[0])
-	merged = []
+	merged = []  # skipcq: TYP-068
 	for change in changes:
 		if merged and merged[-1][0] == change[0]:
 			merged[-1] = change
@@ -222,7 +222,7 @@ def _value(x: float, integer: bool) -> float:
 	return float(math.floor(x)) if integer else round(x, 3)
 
 
-def _rows_for_window(sector: dict, window: str, energy_per_unit: float, offsets: dict, rng) -> list:
+def _rows_for_window(sector: dict, window: str, energy_per_unit: float, offsets: dict, rng) -> tuple:
 	t0 = window_bounds(sector, window)[0] - PREROLL
 	line, meter = sector["line"], sector["meter"]
 	params = sector[window]
@@ -290,7 +290,7 @@ def _line_counts(rows, sector, window, name=None):
 	]
 
 
-def _apply_traps(rows: list, sector: dict, timelines: dict, rng) -> list:
+def _apply_traps(rows: list, sector: dict, timelines: dict) -> list:
 	traps = sector.get("traps", {})
 	line_id = sector["line"]["source_id"]
 	reset = traps.get("plc_reset")
@@ -340,7 +340,7 @@ def _apply_traps(rows: list, sector: dict, timelines: dict, rng) -> list:
 		# A reading taken while the line ran arrives after several later ones.
 		picks = _line_counts(rows, sector, late["window"], "good")
 		after = late.get("arrives_after", 3)
-		j = next(
+		j = next(  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 			k
 			for k in range(len(picks) // 2, len(picks) - after - 1)
 			if rows[picks[k + 1]]["counter_value"]
@@ -386,7 +386,7 @@ def _generate(sector: dict, energy_per_unit_after: float) -> list:
 		rows += window_rows
 	rows.sort(key=lambda r: (r["timestamp"], r["event_type"] != "State"))
 	_wrap_meter(rows, sector)
-	rows = _apply_traps(rows, sector, timelines, rng)
+	rows = _apply_traps(rows, sector, timelines)
 	out = []
 	for seq, r in enumerate(rows, start=1):
 		out.append(

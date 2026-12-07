@@ -23,7 +23,7 @@ import frappe
 from foames.foames_bms import bms
 
 
-def extend_snapshot(snapshot: dict, since, now):
+def extend_snapshot(snapshot: dict, since, now):  # skipcq: PYL-W0613 — hook contract args
 	if not frappe.has_permission("Facility Asset", "read"):
 		return
 	from foames.foames_bms.api import facility_summary

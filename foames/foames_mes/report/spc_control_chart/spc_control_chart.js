@@ -68,9 +68,8 @@ frappe.query_reports["SPC Control Chart"] = {
 	],
 	formatter(value, row, column, data, default_formatter) {
 		value = default_formatter(value, row, column, data);
-		const flagged =
-			(column.fieldname === "value" && data && data.signals) ||
-			(column.fieldname === "spread" && data && data.spread_signals);
+		const signalKey = { value: "signals", spread: "spread_signals" }[column.fieldname];
+		const flagged = data && signalKey && data[signalKey];
 		if (flagged) {
 			value = `<span style="color:var(--red-600, red);font-weight:600">${value}</span>`;
 		}

@@ -328,9 +328,9 @@ def assess_bin(
 	call = replenish_quantity(bin_, on_hand)
 	if on_hand <= 0:
 		status = "Dry"
-	elif left is not None and lead_hours > 0 and left < lead_hours and in_transit <= 0:
+	elif left is not None and left < lead_hours > 0 and in_transit <= 0:
 		status = "Will Run Dry"
-	elif left is not None and horizon_hours > 0 and left < horizon_hours and in_transit <= 0:
+	elif left is not None and left < horizon_hours > 0 and in_transit <= 0:
 		status = "Running Dry"
 	elif call > 0:
 		status = "Reorder"

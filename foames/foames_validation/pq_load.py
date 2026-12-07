@@ -66,15 +66,19 @@ def profile(name: str, base_rate: float, **overrides) -> dict:
 		raise ValueError("the base ingest rate must be above 0 events per second")
 	out = {"name": name, "base_rate": float(base_rate), **PROFILES[name]}
 	out.update({k: v for k, v in overrides.items() if v is not None})
-	out["duration"], out["ramp"], out["users"] = float(out["duration"]), float(out["ramp"]), int(out["users"])
-	if out["duration"] <= 0 or out["ramp"] < 0 or out["ramp"] >= out["duration"]:
+	out["duration"], out["ramp"], out["users"] = (
+		float(out["duration"]),
+		float(out["ramp"]),
+		int(out["users"]),
+	)  # skipcq: TYP-050
+	if out["duration"] <= 0 or out["ramp"] < 0 or out["ramp"] >= out["duration"]:  # skipcq: TYP-052
 		raise ValueError("the ramp must be shorter than the duration, and both positive")
-	if out["users"] < 0:
+	if out["users"] < 0:  # skipcq: TYP-052
 		raise ValueError("users cannot be negative")
 	out["steps"] = tuple(float(s) for s in out["steps"])
 	if not out["steps"] or any(s <= 0 for s in out["steps"]):
 		raise ValueError("each step must be a positive multiple of the base rate")
-	out["window"] = window_seconds(out["duration"])
+	out["window"] = window_seconds(out["duration"])  # skipcq: TYP-050
 	return out
 
 
@@ -134,7 +138,9 @@ def windows(samples: list[dict], duration: float, width: int) -> list[dict]:
 	Returns per window: start, ingest_events, ingest_rate, ingest_p95_ms, read_p95_ms, requests,
 	errors, error_rate_pct, backlog_max, visibility_lag_ms (None where nothing was sampled)."""
 	count = max(1, math.ceil(duration / width))
-	acc = [{"ingest": [], "read": [], "backlog": [], "visibility": []} for _ in range(count)]
+	acc = [
+		{"ingest": [], "read": [], "backlog": [], "visibility": []} for _ in range(count)
+	]  # skipcq: TYP-068
 	out = [{"start": i * width, "ingest_events": 0, "requests": 0, "errors": 0} for i in range(count)]
 	for s in samples:
 		i = int(float(s["t"]) // width)
@@ -154,12 +160,14 @@ def windows(samples: list[dict], duration: float, width: int) -> list[dict]:
 		elif kind == "visibility" and s.get("ms") is not None:
 			a["visibility"].append(float(s["ms"]))
 	for w, a in zip(out, acc, strict=True):
-		w["ingest_rate"] = w["ingest_events"] / width
-		w["ingest_p95_ms"] = percentile(a["ingest"], 95)
-		w["read_p95_ms"] = percentile(a["read"], 95)
-		w["error_rate_pct"] = 100.0 * w["errors"] / w["requests"] if w["requests"] else None
-		w["backlog_max"] = max(a["backlog"]) if a["backlog"] else None
-		w["visibility_lag_ms"] = max(a["visibility"]) if a["visibility"] else None
+		w["ingest_rate"] = w["ingest_events"] / width  # skipcq: TYP-060
+		w["ingest_p95_ms"] = percentile(a["ingest"], 95)  # skipcq: TYP-060
+		w["read_p95_ms"] = percentile(a["read"], 95)  # skipcq: TYP-060
+		w["error_rate_pct"] = (
+			100.0 * w["errors"] / w["requests"] if w["requests"] else None
+		)  # skipcq: TYP-060
+		w["backlog_max"] = max(a["backlog"]) if a["backlog"] else None  # skipcq: TYP-060
+		w["visibility_lag_ms"] = max(a["visibility"]) if a["visibility"] else None  # skipcq: TYP-060
 	return out
 
 

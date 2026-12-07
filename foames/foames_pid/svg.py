@@ -313,8 +313,10 @@ def auto_layout(components: list[dict], connections: list[dict]) -> dict:
 		)
 	lines = []
 	for link in connections:
-		a = positions.get(link.get("from_tag")) or positions.get(line_source.get(link.get("from_tag"), ""))
-		b = positions.get(link.get("to_tag"))
+		a = positions.get(link.get("from_tag")) or positions.get(
+			line_source.get(link.get("from_tag"), "")
+		)  # skipcq: TYP-050
+		b = positions.get(link.get("to_tag"))  # skipcq: TYP-050
 		if a and b and link.get("kind", "Process") == "Process":
 			lines.append(
 				{

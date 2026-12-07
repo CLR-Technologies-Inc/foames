@@ -33,7 +33,6 @@ Bearer-token auth when a token is configured. Transport is
 from __future__ import annotations
 
 import json
-import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -54,7 +53,9 @@ class ProviderError(Exception):
 def urllib_transport(method: str, url: str, headers: dict, body: bytes | None, timeout: float):
 	req = urllib.request.Request(url, data=body, headers=headers, method=method)
 	try:
-		with urllib.request.urlopen(req, timeout=timeout) as resp:
+		with urllib.request.urlopen(
+			req, timeout=timeout
+		) as resp:  # skipcq: BAN-B310 -- the provider URL is operator configuration, not request input
 			raw = resp.read()
 			return resp.status, dict(resp.headers), _parse(resp.headers.get("Content-Type", ""), raw)
 	except urllib.error.HTTPError as e:
@@ -98,12 +99,12 @@ class ProviderClient:
 		if self.token:
 			headers["Authorization"] = "Bearer " + self.token
 		try:
-			status, _, data = self.transport(method, url, headers, body, self.timeout)
+			status, _, data = self.transport(method, url, headers, body, self.timeout)  # skipcq: TYP-052
 		except ProviderError:
 			raise
 		except Exception as e:
 			raise ProviderError(str(e), retryable=True) from e
-		if status == 401 or status == 403:
+		if status in (401, 403):
 			raise ProviderError("provider rejected the token", status=status)
 		if status == 404:
 			raise ProviderError("provider has no such resource", status=status)

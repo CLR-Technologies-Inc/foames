@@ -89,19 +89,25 @@ class TestMachineCurrentJob(IntegrationTestCase):
 	def test_floor_snapshot_shows_the_job(self):
 		card = reference("Job Card", "PO-JOB-T-2")
 		set_current_job("T-JOB", card)
-		tile = next(m for m in floor_snapshot()["machines"] if m["name"] == "T-JOB")
+		tile = next(
+			m for m in floor_snapshot()["machines"] if m["name"] == "T-JOB"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(tile["current_job"]["external_id"], "PO-JOB-T-2")
 		self.assertEqual(tile["current_job"]["reference"], card)
 		self.assertTrue(tile["current_job"]["since"])
 		set_current_job("T-JOB", None)
-		tile = next(m for m in floor_snapshot()["machines"] if m["name"] == "T-JOB")
+		tile = next(
+			m for m in floor_snapshot()["machines"] if m["name"] == "T-JOB"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertIsNone(tile["current_job"])
 
 
 def _hooks(overrides: dict):
 	original = frappe.get_hooks
 
-	def get_hooks(hook=None, *args, **kwargs):
+	def get_hooks(
+		hook=None, *args, **kwargs
+	):  # skipcq: PYL-W1113 — mirrors frappe.get_hooks, called positionally
 		if hook in overrides:
 			return overrides[hook]
 		return original(hook, *args, **kwargs)

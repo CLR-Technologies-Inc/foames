@@ -60,6 +60,11 @@ def suggestion(machine, title):
 
 
 class TestRecordScope(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.hidden_a = None
+		self.hidden_b = None
+
 	def setUp(self):
 		super().setUp()
 		for machine in (AREA_A, AREA_B):
@@ -204,7 +209,6 @@ class TestPolicyAuthority(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Connector Write Policy", self.CONNECTOR, "read_only"), 0)
 
 	def test_an_engineer_cannot_delete_a_read_only_policy(self):
-		with as_user(ENGINEER):
-			with self.assertRaises(frappe.PermissionError):
-				frappe.delete_doc("Connector Write Policy", self.CONNECTOR)
+		with as_user(ENGINEER), self.assertRaises(frappe.PermissionError):
+			frappe.delete_doc("Connector Write Policy", self.CONNECTOR)
 		self.assertTrue(frappe.db.exists("Connector Write Policy", self.CONNECTOR))

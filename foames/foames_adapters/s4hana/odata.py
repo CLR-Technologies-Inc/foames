@@ -234,7 +234,7 @@ class ODataClient:
 		(a token fetch, a read) whose loss cannot have changed anything in S/4HANA."""
 		try:
 			return self.transport(method, url, headers, body, self.connection.timeout)
-		except (OSError, TimeoutError) as e:
+		except OSError as e:
 			# Connection refused or reset, DNS failure, timeout. For a write we cannot tell whether
 			# S/4HANA received it.
 			raise ODataError(
