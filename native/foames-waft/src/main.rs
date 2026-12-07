@@ -95,9 +95,15 @@ fn run(args: &[String]) -> ExitCode {
             let batch = batcher.drain_batch();
             if !batch.is_empty() {
                 if let Err(e) = sender.send_batch(&batch) {
-                    eprintln!("send: {e} ({} events affected)", batch.len());
-                    // Requeue at the head so the next batch keeps FIFO sequence.
-                    batcher.requeue_front(batch);
+                    if e.is_retryable() {
+                        eprintln!("send: {e} ({} events requeued)", batch.len());
+                        // Requeue at the head so the next batch keeps FIFO sequence.
+                        batcher.requeue_front(batch);
+                    } else {
+                        // A rejected batch is counted as failed and set aside, so newer
+                        // telemetry keeps flowing behind it.
+                        eprintln!("send: {e} ({} events rejected)", batch.len());
+                    }
                 }
             }
             last_flush = Instant::now();
@@ -110,7 +116,9 @@ fn run(args: &[String]) -> ExitCode {
             } else {
                 sender.send_batch(&batch).map_err(|e| {
                     let n = batch.len();
-                    batcher.requeue_front(batch);
+                    if e.is_retryable() {
+                        batcher.requeue_front(batch);
+                    }
                     format!("{e} ({n} events not delivered)")
                 })
             };
