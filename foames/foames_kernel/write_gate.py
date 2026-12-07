@@ -336,6 +336,16 @@ def _outbox_payload(doc) -> dict:
 	return payload if isinstance(payload, dict) else {}
 
 
+def _outbox_envelope_hash(doc, connector: str | None = None) -> str:
+	"""Hash the live outbox envelope that its connector will use when sending."""
+	return policy.payload_hash(
+		connector if connector is not None else outbox_connector(doc),
+		policy.KIND_OUTBOX,
+		doc.operation,
+		_normalised(_outbox_payload(doc)),
+	)
+
+
 def _pending_for(doctype: str, name: str):
 	return frappe.db.get_value(
 		PENDING,
@@ -405,21 +415,14 @@ def outbox_may_send(doc) -> bool:
 	"""Called by an outbox's `claim` before it sends a posting. True when the posting may go: its
 	connector writes, or the posting was signed off. Otherwise the posting is held (or refused) and
 	stays where it is, holding back the rest of its sequence group."""
-	connector = outbox_connector(doc)
-	if not connector:
-		return True
 	pending = _pending_for(doc.doctype, doc.name)
+	connector = outbox_connector(doc)
 	if pending:
 		if pending.status in policy.SENDABLE:
+			if _outbox_envelope_hash(doc, connector) != pending.payload_hash:
+				_withdraw(pending.name, _("The posting's signed envelope changed after it was approved"))
+				return False
 			if pending.status == policy.APPROVED:
-				if (
-					policy.payload_hash(
-						connector, policy.KIND_OUTBOX, pending.action, _normalised(_outbox_payload(doc))
-					)
-					!= pending.payload_hash
-				):
-					_withdraw(pending.name, _("The posting's payload changed after it was signed"))
-					return False
 				frappe.db.set_value(PENDING, pending.name, "status", policy.RELEASED, update_modified=False)
 				audit(
 					policy.EVENT_RELEASED,
@@ -433,6 +436,8 @@ def outbox_may_send(doc) -> bool:
 			return True
 		if pending.status == policy.AWAITING:
 			return False
+	if not connector:
+		return True
 	# Nothing is held for it, or what was held went away: decide now.
 	decision = decision_for(connector)[0]
 	if decision == policy.ALLOW:
@@ -712,7 +717,7 @@ def _integrity_problem(doc) -> str | None:
 		row = frappe.get_doc(doc.reference_doctype, doc.reference_name)
 		if row.status not in OUTBOX_PENDING_STATUSES:
 			return _("The outbox posting is {0} and can no longer be signed").format(row.status)
-		current = policy.payload_hash(doc.connector, doc.kind, doc.action, _normalised(_outbox_payload(row)))
+		current = _outbox_envelope_hash(row)
 		if current != doc.payload_hash:
 			return _("The outbox posting's payload changed after it was held")
 	return None
