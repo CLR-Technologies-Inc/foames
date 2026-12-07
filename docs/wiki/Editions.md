@@ -7,7 +7,7 @@ FoaMES comes in three editions. Each one builds on the one before it, so a plant
 | How you get it | Free and open source under Apache-2.0, self-hosted from this repository | Annual subscription per site from CLR Technologies | Annual licence per plant from CLR Technologies, quoted to your site |
 | Available | Today, from `main` | By arrangement | By arrangement; items marked *Planned* are on the roadmap |
 
-**Cafe** is the open counter: everything in this repository, free to run and change. **Roastery** is where the beans get processed at scale: the same core with supported integrations, an AI workspace and people to call. **Industrial Workbench** is the shop floor itself: a purpose-built native edition and the Bael operator console, made for the machines.
+**Cafe** is the open counter: everything in this repository, free to run and change. **Roastery** is where the beans get processed at scale: the same core with supported integrations, an AI workspace and people to call. **Industrial Workbench** is the shop floor itself: a purpose-built native edition and the Bael operator console, made for the machines and on the roadmap today.
 
 ## Feature comparison
 
@@ -66,7 +66,7 @@ FoaMES comes in three editions. Each one builds on the one before it, so a plant
 
 ## Chat interfaces
 
-FoaMES offers three chat interfaces, each shaped for who is on the other end. All three work under the same permissions, write sign-off rules and audit log as the rest of FoaMES.
+Three chat interfaces are on the roadmap, each shaped for who is on the other end. All three work under the same permissions, write sign-off rules and audit log as the rest of FoaMES.
 
 | Interface | Made for | What it gives you | Cafe | Roastery | Industrial Workbench |
 | --- | --- | --- | :---: | :---: | :---: |
@@ -82,4 +82,4 @@ FoaMES offers three chat interfaces, each shaped for who is on the other end. Al
 
 To ask about Roastery or Industrial Workbench, [open an issue](https://github.com/CLR-Technologies-Inc/foames/issues/new) titled "Editions enquiry" and CLR Technologies will follow up.
 
-Cafe stays complete and free: every feature in the Cafe column is on `main` under Apache-2.0, and the [Home](Home) page lists what it does today.
+Cafe stays complete and free: every feature with a ✓ in the Cafe column is on `main` under Apache-2.0, and the [Home](Home) page lists what it does today.
