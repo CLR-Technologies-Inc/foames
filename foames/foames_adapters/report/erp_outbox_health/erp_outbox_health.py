@@ -41,7 +41,9 @@ ATTENTION = ("Retry", "Unknown", "Failed")
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	start, end = date_window(filters, days=7)
 	now = now_datetime()
 	rows, failed_total, waiting_total, oldest_wait = [], 0, 0, 0.0

@@ -189,7 +189,7 @@ def get_machine(machine: str) -> dict:
 	return out
 
 
-def _ecl_or_throw(value) -> int | None:
+def _ecl_or_throw(value) -> int | None:  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	from foames.foames_mes.ecl import parse_ecl
 
 	try:

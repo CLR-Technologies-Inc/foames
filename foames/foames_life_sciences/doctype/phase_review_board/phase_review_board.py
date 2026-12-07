@@ -35,4 +35,6 @@ class PhaseReviewBoard(Document):
 		)
 		if problems:
 			frappe.throw("<br>".join(problems), title=_("The board is not complete"))
-		self.chair = next(m.user for m in self.members if m.board_role == "Chair")
+		self.chair = next(
+			m.user for m in self.members if m.board_role == "Chair"
+		)  # skipcq: PTC-W0063 -- board_problems() above requires exactly one Chair

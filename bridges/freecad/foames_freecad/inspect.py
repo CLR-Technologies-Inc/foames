@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 
 from foames_freecad import manifest as manifest_mod
@@ -82,7 +83,7 @@ def check_size(path: str, config: Config) -> int:
 
 def subprocess_runner(config: Config):
 	"""The real runner: `freecad_python freecad_probe.py <doc>` -> (stdout, stderr)."""
-	python = config.freecad_python or "freecadcmd"
+	python = config.freecad_python or shutil.which("freecadcmd") or "freecadcmd"
 
 	def run(path: str, timeout: float):
 		cmd = [python, config.probe(), path]
@@ -149,7 +150,7 @@ def health(config: Config, runner=None) -> dict:
 			"available": True,
 			**{k: payload.get(k) for k in ("freecad_version", "python_version") if payload.get(k)},
 		}
-	python = config.freecad_python or "freecadcmd"
+	python = config.freecad_python or shutil.which("freecadcmd") or "freecadcmd"
 	try:
 		proc = subprocess.run([python, "--version"], capture_output=True, text=True, timeout=15, check=False)
 	except FileNotFoundError:

@@ -81,7 +81,7 @@ def simulation_submit(manifest: str | dict, requester: str = "") -> str:
 	if not isinstance(manifest, dict) or not manifest.get("case"):
 		frappe.throw(_("manifest needs a 'case'"))
 	try:
-		response = _client().submit(manifest, requester=requester or frappe.session.user)
+		response = _client().submit(manifest, requester=requester or frappe.session.user)  # skipcq: TYP-050
 	except ProviderError as e:
 		frappe.throw(str(e), title=_("Simulation submit failed"))
 	provider_run = response.get("run") or {}

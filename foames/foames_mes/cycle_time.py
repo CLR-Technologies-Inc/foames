@@ -254,7 +254,7 @@ def apply_changes(standard: Standard, changes: list[dict] | None) -> Standard:
 			elements.pop(index)
 		else:
 			elements[index] = replace(elements[index], **fields)
-	return replace(standard, elements=tuple(elements), **top)
+	return replace(standard, elements=tuple(elements), **top)  # skipcq: TYP-050
 
 
 DELTA_KEYS = (

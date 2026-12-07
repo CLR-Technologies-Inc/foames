@@ -74,7 +74,9 @@ class Config:
 	@classmethod
 	def load(cls, path: str) -> Config:
 		try:
-			with open(path, encoding="utf-8") as f:  # nosemgrep  # NOSONAR
+			with open(  # nosemgrep  # NOSONAR  # skipcq: PTC-W6004 -- the operator names the config file
+				path, encoding="utf-8"
+			) as f:
 				data = json.load(f)
 		except OSError as e:
 			raise ConfigError(f"cannot read configuration {path}: {e}") from e

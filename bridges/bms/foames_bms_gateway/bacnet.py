@@ -29,6 +29,7 @@ number and its MAC address (DNET/DADR).
 
 from __future__ import annotations
 
+import ipaddress
 import itertools
 import socket
 import struct
@@ -225,7 +226,7 @@ def decode_application(data: bytes, at: int):
 		return (text.decode("utf-8", "replace") if charset == 0 else text.decode("latin-1")), end
 	if number == 8:  # BitString: first octet is the unused bit count
 		unused = body[0] if body else 0
-		bits = []
+		bits = []  # skipcq: TYP-068
 		for octet in body[1:]:
 			bits.extend(bool(octet & (0x80 >> i)) for i in range(8))
 		return bits[: len(bits) - unused] if unused else bits, end
@@ -313,6 +314,16 @@ def _read_property_ack(data: bytes, at: int):
 # Transport
 
 
+def _any_interface(ip: str) -> bool:
+	"""True for an empty address or an unspecified one (0.0.0.0, ::)."""
+	if not ip:
+		return True
+	try:
+		return ipaddress.ip_address(ip).is_unspecified
+	except ValueError:
+		return False
+
+
 class Client:
 	"""Reads properties from BACnet/IP devices over UDP. `transport` is a socket-like object with
 	sendto, recvfrom and settimeout (a real UDP socket by default); tests pass a stand-in.
@@ -328,7 +339,7 @@ class Client:
 			transport = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 			if local_address:
 				ip, port = local_address
-				if not ip or ip == "0.0.0.0":
+				if _any_interface(ip):
 					raise BACnetError("local_address must name one interface, not all of them")
 				transport.bind((ip, int(port)))
 		self.transport = transport
@@ -353,7 +364,7 @@ class Client:
 		dnet=None,
 		dadr=None,
 	):
-		invoke_id = next(self._ids)
+		invoke_id = next(self._ids)  # skipcq: PTC-W0063 -- itertools.cycle is unbounded
 		request = read_property_request(
 			invoke_id,
 			object_type_number(object_type),

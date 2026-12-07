@@ -64,7 +64,7 @@ frappe.pages["floor-view"].on_page_load = function (wrapper) {
 
 frappe.pages["floor-view"].on_page_show = function (wrapper) {
 	// The Work Instruction Run form opens its run here.
-	const run = frappe.route_options && frappe.route_options.work_instruction_run;
+	const run = frappe.route_options?.work_instruction_run;
 	if (run && wrapper.floor_view) {
 		frappe.route_options = null;
 		new WorkInstructionRunner(run, wrapper.floor_view).open();
@@ -131,14 +131,14 @@ class FloorView {
 					m.name
 				)}">
 					<h4>${frappe.utils.escape_html(m.title || m.name)}</h4>
-					<small>${__(m.status)}${m.last_seen ? " · " + frappe.datetime.prettyDate(m.last_seen) : ""}</small>
+					<small>${__(m.status)}${m.last_seen ? ` · ${frappe.datetime.prettyDate(m.last_seen)}` : ""}</small>
 					${
 						m.current_job
 							? `<div>${__("Job")} ${frappe.utils.escape_html(
 									m.current_job.external_id || m.current_job.reference
 							  )}${
 									m.current_job.label
-										? " · " + frappe.utils.escape_html(m.current_job.label)
+										? ` · ${frappe.utils.escape_html(m.current_job.label)}`
 										: ""
 							  }</div>`
 							: ""
@@ -195,6 +195,7 @@ class FloorView {
 const DATA_HEALTH = { fresh: "#2e7d32", stale: "#f9a825", "no data": "#9e9e9e", fault: "#c62828" };
 
 function data_badge(entry) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	if (!entry || !entry.signals) {
 		return `<div class="data"><i style="background:#9e9e9e"></i>${__(
 			"No signals bound"
@@ -206,7 +207,7 @@ function data_badge(entry) {
 	const title = (entry.detail || [])
 		.map(
 			(s) =>
-				`${s.tag || s.title}: ${s.value == null ? "" : s.value + " " + (s.unit || "")} (${
+				`${s.tag || s.title}: ${s.value == null ? "" : `${s.value} ${s.unit || ""}`} (${
 					s.health
 				})`
 		)
@@ -214,13 +215,12 @@ function data_badge(entry) {
 	return `<div class="data" title="${frappe.utils.escape_html(title)}"><i style="background:${
 		DATA_HEALTH[entry.health] || "#9e9e9e"
 	}"></i>${parts.join(" · ")}${
-		entry.feeds && entry.feeds.length
-			? " → " + frappe.utils.escape_html(entry.feeds.join(", "))
-			: ""
+		entry.feeds?.length ? ` → ${frappe.utils.escape_html(entry.feeds.join(", "))}` : ""
 	}</div>`;
 }
 
 function andon_badge(call) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const minutes = Math.round(call.minutes_open || 0);
 	return `<div class="andon ${call.status}" title="${frappe.utils.escape_html(call.note || "")}">
 		${__("Andon")}: ${frappe.utils.escape_html(call.call_type)} · ${__(call.status)} · ${minutes} min
@@ -228,6 +228,7 @@ function andon_badge(call) {
 }
 
 function raise_andon_dialog(view) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const dialog = new frappe.ui.Dialog({
 		title: __("Call for Help"),
 		fields: [
@@ -269,13 +270,14 @@ function raise_andon_dialog(view) {
 }
 
 function recognition_card(r) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const esc = frappe.utils.escape_html;
 	const who = [r.recipient, r.machine]
 		.filter(Boolean)
 		.map((w) => esc(w))
 		.join(" · ");
 	const head = who ? ` · ${who}` : "";
-	const from = r.from ? __("from {0}", [esc(r.from)]) + " · " : "";
+	const from = r.from ? `${__("from {0}", [esc(r.from)])} · ` : "";
 	const when = r.recognized_at ? frappe.datetime.prettyDate(r.recognized_at) : "";
 	const kind = esc((r.kind || "").replace(/ /g, "-"));
 	return `<div class="kudo ${kind}">
@@ -286,6 +288,7 @@ function recognition_card(r) {
 }
 
 function give_recognition_dialog(view) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const dialog = new frappe.ui.Dialog({
 		title: __("Give Kudos"),
 		fields: [
@@ -332,8 +335,9 @@ function give_recognition_dialog(view) {
 }
 
 function preferences_dialog() {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const base = "foames.foames_mes.doctype.recognition.recognition.";
-	frappe.call(base + "get_my_recognition_preferences").then((r) => {
+	frappe.call(`${base}get_my_recognition_preferences`).then((r) => {
 		const dialog = new frappe.ui.Dialog({
 			title: __("Recognition Preferences"),
 			fields: [
@@ -353,7 +357,7 @@ function preferences_dialog() {
 			primary_action_label: __("Save"),
 			primary_action(values) {
 				frappe
-					.call({ method: base + "set_my_recognition_preferences", args: values })
+					.call({ method: `${base}set_my_recognition_preferences`, args: values })
 					.then(() => {
 						dialog.hide();
 						frappe.show_alert({ message: __("Saved"), indicator: "green" });
@@ -370,6 +374,7 @@ function preferences_dialog() {
 const WIR_METHODS = "foames.foames_mes.doctype.work_instruction_run.work_instruction_run";
 
 function work_instruction_badge(run) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const step = run.current_step
 		? __("step {0} of {1}", [run.current_step, run.steps_total])
 		: __("ready to complete");
@@ -379,12 +384,13 @@ function work_instruction_badge(run) {
 		run.current_title || ""
 	)}">
 		${__("WI")}: ${frappe.utils.escape_html(run.title || run.work_instruction)} · ${step}${
-		run.status === "On Hold" ? " · " + __("On Hold") : ""
+		run.status === "On Hold" ? ` · ${__("On Hold")}` : ""
 	}
 	</div>`;
 }
 
 function start_work_instruction_dialog(view) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const dialog = new frappe.ui.Dialog({
 		title: __("Start a Work Instruction"),
 		fields: [
@@ -393,7 +399,7 @@ function start_work_instruction_dialog(view) {
 				label: __("Machine"),
 				fieldtype: "Link",
 				options: "Machine",
-				onchange: () => load_instructions(),
+				onchange: () => load_instructions(), // skipcq: JS-0129 -- the handler runs on user input, long after the const below is initialized
 			},
 			{ fieldname: "instructions", fieldtype: "HTML" },
 		],
@@ -426,11 +432,12 @@ function start_work_instruction_dialog(view) {
 								<div class="text-muted small">${frappe.utils.escape_html(wi.instruction_code)} ${__("rev")} ${
 								wi.revision
 							}${
-								wi.operation ? " · " + frappe.utils.escape_html(wi.operation) : ""
+								wi.operation ? ` · ${frappe.utils.escape_html(wi.operation)}` : ""
 							}${
 								wi.estimated_minutes
-									? " · " +
-									  __("about {0} min", [Math.round(wi.estimated_minutes)])
+									? ` · ${__("about {0} min", [
+											Math.round(wi.estimated_minutes),
+									  ])}`
 									: ""
 							} · ${__(wi.scope)}</div></div>
 							<button class="btn btn-sm btn-primary" data-wi="${frappe.utils.escape_html(wi.name)}">${__(
@@ -457,7 +464,16 @@ function start_work_instruction_dialog(view) {
 	load_instructions();
 }
 
+function sign_off_note(step) {
+	if (!step.sign_off_role) return "";
+	const esc = frappe.utils.escape_html;
+	return step.signed_off_by
+		? ` · ${__("signed off by {0}", [esc(step.signed_off_by)])}`
+		: ` · ${__("needs sign-off by {0}", [esc(step.sign_off_role)])}`;
+}
+
 function step_mark(step, current) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	if (step.result === "Fail") return "✗";
 	if (step.result === "Skipped") return "–";
 	if (step.result) return "✓";
@@ -478,7 +494,7 @@ class WorkInstructionRunner {
 			fields: [{ fieldname: "body", fieldtype: "HTML" }],
 		});
 		this.dialog.show();
-		this.dialog.$wrapper.on("hidden.bs.modal", () => this.view && this.view.refresh());
+		this.dialog.$wrapper.on("hidden.bs.modal", () => this.view?.refresh());
 		if (this.run) {
 			this.render(this.run);
 		} else {
@@ -506,20 +522,16 @@ class WorkInstructionRunner {
 		const list = run.steps
 			.map((s) => {
 				const mark = step_mark(s, run.current_step);
-				const signed = s.sign_off_role
-					? s.signed_off_by
-						? ` · ${__("signed off by {0}", [esc(s.signed_off_by)])}`
-						: ` · ${__("needs sign-off by {0}", [esc(s.sign_off_role)])}`
-					: "";
+				const signed = sign_off_note(s);
 				return `<div style="padding:2px 0"><b>${mark}</b> ${s.step_no}. ${esc(s.title)}${
 					s.value_text
-						? ` · <b>${esc(s.value_text)}</b>${s.unit ? " " + esc(s.unit) : ""}`
+						? ` · <b>${esc(s.value_text)}</b>${s.unit ? ` ${esc(s.unit)}` : ""}`
 						: ""
 				}${s.result ? ` · ${__(s.result)}` : ""}${signed}</div>`;
 			})
 			.join("");
 		let header = `<div class="text-muted small">${__("Revision")} ${run.revision}${
-			run.machine ? " · " + esc(run.machine) : ""
+			run.machine ? ` · ${esc(run.machine)}` : ""
 		} · ${__(run.status)} · ${run.progress.done}/${run.progress.total}</div>`;
 		if (run.safety_notes && !run.steps.some((s) => s.result)) {
 			header += `<div class="alert alert-warning" style="margin-top:8px"><b>${__(
@@ -547,10 +559,12 @@ class WorkInstructionRunner {
 			this.render_step(step, $step, $actions);
 		} else {
 			$step.html(`<p>${__("Every step is recorded.")}</p>`);
-			this.button($actions, __("Complete"), "btn-primary", () => this.call("complete_run"));
+			WorkInstructionRunner.button($actions, __("Complete"), "btn-primary", () =>
+				this.call("complete_run")
+			);
 		}
 		if (run.status === "On Hold") {
-			this.button($actions, __("Release Hold"), "btn-default", () =>
+			WorkInstructionRunner.button($actions, __("Release Hold"), "btn-default", () =>
 				frappe.prompt(
 					{
 						fieldname: "disposition",
@@ -563,7 +577,7 @@ class WorkInstructionRunner {
 				)
 			);
 		}
-		this.button($actions, __("Abort"), "btn-default", () =>
+		WorkInstructionRunner.button($actions, __("Abort"), "btn-default", () =>
 			frappe.prompt(
 				{ fieldname: "reason", label: __("Reason"), fieldtype: "Small Text", reqd: 1 },
 				(v) => this.call("abort_run", { reason: v.reason }),
@@ -597,10 +611,10 @@ class WorkInstructionRunner {
 			<div>${frappe.dom.remove_script_and_style(step.instruction || "")}</div>${media}
 			${
 				step.capture === "Number"
-					? `<div class="text-muted small">${limits ? __("Limits") + " " + limits : ""}${
-							step.unit ? " " + esc(step.unit) : ""
+					? `<div class="text-muted small">${limits ? `${__("Limits")} ${limits}` : ""}${
+							step.unit ? ` ${esc(step.unit)}` : ""
 					  }${
-							step.target_value ? " · " + __("target {0}", [step.target_value]) : ""
+							step.target_value ? ` · ${__("target {0}", [step.target_value])}` : ""
 					  }</div>`
 					: ""
 			}
@@ -619,8 +633,11 @@ class WorkInstructionRunner {
 				frappe.user.has_role(step.sign_off_role) &&
 				step.completed_by !== frappe.session.user
 			) {
-				this.button($actions, __("Sign Off Step {0}", [step.step_no]), "btn-primary", () =>
-					this.call("sign_off_step", { step_no: step.step_no })
+				WorkInstructionRunner.button(
+					$actions,
+					__("Sign Off Step {0}", [step.step_no]),
+					"btn-primary",
+					() => this.call("sign_off_step", { step_no: step.step_no })
 				);
 			}
 			return;
@@ -664,10 +681,12 @@ class WorkInstructionRunner {
 			});
 		};
 		if (step.capture === "Pass/Fail") {
-			this.button($actions, __("Pass"), "btn-success", () => record("Pass"));
-			this.button($actions, __("Fail"), "btn-danger", () => record("Fail"));
+			WorkInstructionRunner.button($actions, __("Pass"), "btn-success", () =>
+				record("Pass")
+			);
+			WorkInstructionRunner.button($actions, __("Fail"), "btn-danger", () => record("Fail"));
 		} else {
-			this.button(
+			WorkInstructionRunner.button(
 				$actions,
 				step.capture === "Confirm" ? __("Done") : __("Record"),
 				"btn-primary",
@@ -675,13 +694,13 @@ class WorkInstructionRunner {
 			);
 		}
 		if (step.optional) {
-			this.button($actions, __("Skip"), "btn-default", () =>
+			WorkInstructionRunner.button($actions, __("Skip"), "btn-default", () =>
 				this.call("record_step", { step_no: step.step_no, skip: 1 })
 			);
 		}
 	}
 
-	button($area, label, cls, action) {
+	static button($area, label, cls, action) {
 		$(`<button class="btn btn-sm ${cls}">${label}</button>`)
 			.appendTo($area)
 			.on("click", action);

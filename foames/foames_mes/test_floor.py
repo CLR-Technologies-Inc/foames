@@ -52,6 +52,11 @@ def extra_rule(snapshot):
 
 
 class TestDowntimeByReason(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.since = None
+		self.until = None
+
 	def setUp(self):
 		super().setUp()
 		make_machine("T-FL-DT")
@@ -134,6 +139,10 @@ class TestCountsSince(IntegrationTestCase):
 
 
 class TestFloorSnapshot(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.now = None
+
 	def setUp(self):
 		super().setUp()
 		EXTENDED.clear()
@@ -164,16 +173,22 @@ class TestFloorSnapshot(IntegrationTestCase):
 		self.assertIn("T-FL-A", names)
 		self.assertIn("T-FL-B", names)
 		self.assertNotIn("T-FL-OFF", names)
-		a = next(m for m in snapshot["machines"] if m.name == "T-FL-A")
+		a = next(
+			m for m in snapshot["machines"] if m.name == "T-FL-A"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual((a.title, a.status, a.ideal_cycle_seconds), ("Line A", "Running", 30))
 		self.assertEqual(a["counts"], {"good": 40})
 		self.assertAlmostEqual(a["minutes_since_count"], 45, delta=1)
 		self.assertIsNone(a["oee_today"])
-		b = next(m for m in snapshot["machines"] if m.name == "T-FL-B")
+		b = next(
+			m for m in snapshot["machines"] if m.name == "T-FL-B"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertIsNone(b["minutes_since_count"])
 		self.assertEqual(b["counts"], {})
 
-		downtime = next(d for d in snapshot["downtime_by_machine"] if d["machine"] == "T-FL-A")
+		downtime = next(
+			d for d in snapshot["downtime_by_machine"] if d["machine"] == "T-FL-A"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(downtime["top_reason"], "T-FL-JAM")
 		self.assertAlmostEqual(downtime["top_minutes"], 30, delta=0.1)
 		self.assertNotIn("T-FL-B", [d["machine"] for d in snapshot["downtime_by_machine"]])
@@ -193,7 +208,9 @@ class TestFloorSnapshot(IntegrationTestCase):
 				}
 			).insert()
 		snapshot = floor_snapshot()
-		a = next(m for m in snapshot["machines"] if m.name == "T-FL-A")
+		a = next(
+			m for m in snapshot["machines"] if m.name == "T-FL-A"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(set(a["oee_today"].keys()), {"oee", "availability", "performance", "quality"})
 		latest = frappe.db.get_value(
 			"OEE Period", {"machine": "T-FL-A", "from_time": "2026-10-19 06:00:00"}, "oee"
@@ -218,9 +235,13 @@ class TestFloorSnapshot(IntegrationTestCase):
 				{"machine": "T-FL-A", "type": "Count", "value": 25, "timestamp": self.ago(30)},
 			]
 		)
-		a = next(m for m in floor_snapshot(days=1)["machines"] if m.name == "T-FL-A")
+		a = next(
+			m for m in floor_snapshot(days=1)["machines"] if m.name == "T-FL-A"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(a["counts"], {"good": 5})
-		a = next(m for m in floor_snapshot(days=5)["machines"] if m.name == "T-FL-A")
+		a = next(
+			m for m in floor_snapshot(days=5)["machines"] if m.name == "T-FL-A"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(a["counts"], {"good": 15})
 
 	def test_missing_references_are_listed(self):

@@ -185,7 +185,7 @@ class SQLSource(_DBSource):
 		q = f", {self.quality_column}" if self.quality_column else ""
 
 		def build(p):
-			return (
+			return (  # skipcq: BAN-B608 -- identifiers match _IDENT and values are bound through the driver paramstyle
 				f"SELECT {t}, {v}{q} FROM {self.table} WHERE {self.tag_column} = {p(tag)} "
 				f"AND {t} >= {p(self._bound_time(start))} AND {t} < {p(self._bound_time(end))} ORDER BY {t}"
 			)
@@ -209,7 +209,7 @@ class SQLSource(_DBSource):
 				f"time_bucket(make_interval(secs => {p(interval.total_seconds())}), {t}, "
 				"TIMESTAMPTZ '1970-01-01 00:00:00+00')"
 			)
-			return (
+			return (  # skipcq: BAN-B608 -- identifiers match _IDENT and values are bound through the driver paramstyle
 				f"SELECT {bucket} AS bucket, {function} FROM {self.table} WHERE {self.tag_column} = {p(tag)} "
 				f"AND {t} >= {p(start)} AND {t} < {p(end)} GROUP BY bucket ORDER BY bucket"
 			)
