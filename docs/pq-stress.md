@@ -96,7 +96,9 @@ every window, the definition and the dataset. The runner evaluates the dataset a
 locally on every run and records `local_outcome` and `local_checks` (each check's outcome). With
 `--post-run` the file also holds the Implicit Validation Run's name, and `outcome` is the one the site
 stored; without it, `outcome` is the local one. The runner exits 0 only when `outcome` is Pass, and 1
-for Fail, Indeterminate or a run the site did not store, so scripts and CI see a missed limit. A stress
+for Fail, Indeterminate or a run the site did not store, so scripts and CI see a missed limit. A run
+without `--ingest` states only the read, error-rate and backlog checks, so it is judged on what it
+measured. A stress
 run steps past the expected peak on purpose and usually exits 1; read `first_breach` for where the
 limits were crossed.
 

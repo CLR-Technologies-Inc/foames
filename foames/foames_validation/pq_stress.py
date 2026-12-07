@@ -268,7 +268,7 @@ def main(argv=None) -> int:
 	prof = pq_load.profile(
 		args.profile, args.base_rate, duration=args.duration, ramp=args.ramp, users=args.users
 	)
-	definition = pq_load.definition(prof, limits)
+	definition = pq_load.definition(prof, limits, ingest=args.ingest)
 	secret = os.environ.get("FOAMES_WEBHOOK_SECRET") if args.ingest else None
 	if args.ingest and not secret:
 		raise Refused("--ingest needs FOAMES_WEBHOOK_SECRET")

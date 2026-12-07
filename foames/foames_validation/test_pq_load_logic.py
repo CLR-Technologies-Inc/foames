@@ -107,6 +107,19 @@ class TestAnalysis(unittest.TestCase):
 		self.assertEqual(by_key["visibility-lag"], iv.INDETERMINATE)  # not sampled; a warning only
 		self.assertEqual(bundle["outcome"], iv.PASS)
 
+	def test_read_only_run_is_judged_on_reads(self):
+		p = pl.profile("load", 2, duration=250, ramp=50)
+		reads = [x for x in synthetic(p) if x.get("kind") != "ingest"]
+		wins = pl.windows(reads, p["duration"], p["window"])
+		definition = iv.validate_definition(pl.definition(p, ingest=False))
+		keys = {c["key"] for c in definition["checks"]}
+		self.assertNotIn("ingest-latency", keys)
+		self.assertNotIn("ingest-throughput", keys)
+		bundle = iv.evaluate(
+			definition, pl.dataset("run-ro", START, p, wins), None, START + timedelta(hours=1)
+		)
+		self.assertEqual(bundle["outcome"], iv.PASS)
+
 	def test_slow_ingest_fails(self):
 		p = pl.profile("load", 2, duration=250, ramp=50)
 		wins = pl.windows(synthetic(p, latency=lambda t: 50 if t < 200 else 1500), p["duration"], p["window"])
