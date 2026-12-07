@@ -101,6 +101,120 @@ class TestWorkspace(unittest.TestCase):
 			workspace.create(self.repo, ws, self.task)
 		self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
 
+	def test_existing_directory_without_the_harness_marker_is_never_cleared(self):
+		destination = self.root / "someone-elses-work"
+		destination.mkdir()
+		marker = destination / "notes.txt"
+		marker.write_text("keep", encoding="utf-8")
+		with self.assertRaisesRegex(SystemExit, "did not prepare"):
+			workspace.create(self.repo, destination, self.task)
+		self.assertEqual(marker.read_text(encoding="utf-8"), "keep")
+		self.assertFalse((destination / "ordinary.txt").exists())
+
+	def test_marker_with_other_content_does_not_grant_clearing(self):
+		destination = self.root / "lookalike"
+		(destination / ".foames-bench").mkdir(parents=True)
+		(destination / workspace.OWNER_MARKER).write_text("not ours", encoding="utf-8")
+		(destination / "keep.txt").write_text("keep", encoding="utf-8")
+		with self.assertRaises(SystemExit):
+			workspace.create(self.repo, destination, self.task)
+		self.assertTrue((destination / "keep.txt").is_file())
+
+	def test_empty_existing_directory_is_prepared_and_marked(self):
+		destination = self.root / "sandbox-mount"
+		destination.mkdir()
+		ws = workspace.create(self.repo, destination, self.task)
+		self.assertEqual((ws / workspace.OWNER_MARKER).read_text(encoding="utf-8"), workspace.OWNER_TEXT)
+		self.assertEqual(workspace.collect(ws)["changed"], [])
+
+	def test_prepare_that_fails_while_copying_can_be_retried(self):
+		destination = self.root / "interrupted"
+		with (
+			patch.object(workspace.shutil, "copytree", side_effect=OSError("disk full")),
+			self.assertRaises(OSError),
+		):
+			workspace.create(self.repo, destination, self.task)
+		(destination / "partial.txt").write_text("left by the failed copy", encoding="utf-8")
+		ws = workspace.create(self.repo, destination, self.task)
+		self.assertFalse((ws / "partial.txt").exists())
+		self.assertTrue((ws / "ordinary.txt").is_file())
+
+	def test_discarded_workspace_with_leftovers_can_be_prepared_again(self):
+		ws = workspace.create(self.repo, self.root / "rerun", self.task)
+		(ws / "stuck.txt").write_text("could not be removed", encoding="utf-8")
+		real_rmtree = workspace.shutil.rmtree
+
+		def partial_rmtree(path, onerror=None):
+			for child in Path(path).iterdir():
+				if child.name == "stuck.txt":
+					continue
+				if child.is_dir():
+					real_rmtree(child, onerror=onerror)
+				else:
+					child.unlink()
+
+		with patch.object(workspace.shutil, "rmtree", side_effect=partial_rmtree):
+			workspace.discard(ws)
+		self.assertEqual(sorted(p.name for p in ws.iterdir()), [".foames-bench", "stuck.txt"])
+		ws = workspace.create(self.repo, ws, self.task)
+		self.assertFalse((ws / "stuck.txt").exists())
+
+	def test_discard_removes_a_finished_workspace(self):
+		ws = workspace.create(self.repo, self.root / "done", self.task)
+		workspace.discard(ws)
+		self.assertFalse(ws.exists())
+
+	def test_read_only_marker_and_files_are_cleared_on_prepare(self):
+		ws = workspace.create(self.repo, self.root / "read-only", self.task)
+		(ws / "kept-read-only.txt").write_text("left over", encoding="utf-8")
+		for path in (ws / workspace.OWNER_MARKER, ws / "kept-read-only.txt"):
+			os.chmod(path, stat.S_IREAD)
+		ws = workspace.create(self.repo, ws, self.task)
+		self.assertFalse((ws / "kept-read-only.txt").exists())
+		self.assertEqual((ws / workspace.OWNER_MARKER).read_text(encoding="utf-8"), workspace.OWNER_TEXT)
+
+	@unittest.skipIf(os.name == "nt", "POSIX directory symlink")
+	def test_linked_marker_folder_is_never_followed(self):
+		outside = self.root / "outside"
+		outside.mkdir()
+		(outside / "precious.txt").write_text("keep", encoding="utf-8")
+		ws = self.root / "linked-marker"
+		ws.mkdir()
+		(ws / ".foames-bench").symlink_to(outside, target_is_directory=True)
+		real_rmtree = workspace.shutil.rmtree
+
+		def rmtree_that_leaves_the_link(path, onerror=None):
+			for child in Path(path).iterdir():
+				if child.name == ".foames-bench":
+					continue
+				if child.is_dir():
+					real_rmtree(child, onerror=onerror)
+				else:
+					child.unlink()
+
+		with patch.object(workspace.shutil, "rmtree", side_effect=rmtree_that_leaves_the_link):
+			workspace.discard(ws)
+		self.assertFalse((outside / workspace.OWNER_MARKER.name).exists())
+		with self.assertRaises(SystemExit):
+			workspace.create(self.repo, ws, self.task)
+		self.assertEqual(sorted(p.name for p in outside.iterdir()), ["precious.txt"])
+
+	def test_links_inside_an_owned_workspace_are_removed_without_entering_them(self):
+		outside = self.root / "outside-target"
+		outside.mkdir()
+		(outside / "precious.txt").write_text("keep", encoding="utf-8")
+		ws = workspace.create(self.repo, self.root / "owned-with-link", self.task)
+		alias = ws / "alias"
+		if os.name == "nt":
+			import _winapi
+
+			_winapi.CreateJunction(str(outside), str(alias))
+		else:
+			alias.symlink_to(outside, target_is_directory=True)
+		ws = workspace.create(self.repo, ws, self.task)
+		self.assertFalse(os.path.lexists(alias))
+		self.assertTrue((outside / "precious.txt").is_file())
+
 	def test_source_and_ancestor_destinations_preserve_the_source(self):
 		for destination in (self.repo, self.root):
 			with self.subTest(destination=destination):
