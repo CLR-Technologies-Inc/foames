@@ -93,7 +93,7 @@ The full guide, including roles, the scheduler, running the gateways and a smoke
 
 ## Editions
 
-FoaMES comes in three editions. **Cafe** (Community) is this repository, free under Apache-2.0. **Roastery** (Integrated) adds supported adapters, a hosted AI workspace and engineering support. **Industrial Workbench** (Enterprise) adds a purpose-built native runtime and the Bael operator console for one to many machines, both on the roadmap. The [Editions](https://github.com/CLR-Technologies-Inc/foames/wiki/Editions) wiki page compares them feature by feature, with the Simplified, Technical and Agentic chat interfaces.
+FoaMES comes in three editions. **Cafe** (Community) is this repository, free under Apache-2.0. **Roastery** (Integrated) adds supported adapters, a hosted AI workspace and engineering support. **Industrial Workbench** (Enterprise) adds a native edition and the Bael console, both on the roadmap. The [Editions](https://github.com/CLR-Technologies-Inc/foames/wiki/Editions) wiki page compares them feature by feature, with the Simplified, Technical and Agentic chat interfaces.
 
 ## Documentation
 
