@@ -262,7 +262,7 @@ def _range(key, measurement, unit, criticality, upper=None, lower=None, blocking
 	return check
 
 
-def definition(prof: dict, limits: dict | None = None) -> dict:
+def definition(prof: dict, limits: dict | None = None, *, ingest: bool = True) -> dict:
 	"""An Implicit Validation definition stating the PQ acceptance limits for this profile.
 
 	Every check is statistical, over the per-window series: ingest and read p95 latency and the error
@@ -270,16 +270,21 @@ def definition(prof: dict, limits: dict | None = None) -> dict:
 	(warnings). Load and soak add achieved ingest of at least `min_throughput_ratio` of the offered
 	steady rate. Soak adds a Statistical Control check on ingest latency, so drift over the window
 	fails the run. A stress run steps past the expected peak on purpose: read its windows to find
-	where the limits are first crossed."""
+	where the limits are first crossed. A read-only run (`ingest=False`) states only the read,
+	error-rate and backlog checks, since it measures nothing about ingest."""
 	lim = {**DEFAULT_LIMITS, **{k: v for k, v in (limits or {}).items() if v is not None}}
 	unknown = set(limits or {}) - set(DEFAULT_LIMITS)
 	if unknown:
 		raise ValueError(f"unknown limits: {', '.join(sorted(unknown))}")
 	checks = [
-		_range("ingest-latency", "ingest_p95_ms", "ms", "High", upper=lim["ingest_p95_ms"]),
 		_range("read-latency", "read_p95_ms", "ms", "High", upper=lim["read_p95_ms"]),
 		_range("error-rate", "error_rate_pct", "%", "Critical", upper=lim["error_rate_pct"]),
 		_range("queue-backlog", "backlog_max", "count", "Medium", upper=lim["backlog_max"], blocking=False),
+	]
+	if not ingest:
+		return _definition(prof, checks)
+	checks.insert(0, _range("ingest-latency", "ingest_p95_ms", "ms", "High", upper=lim["ingest_p95_ms"]))
+	checks.append(
 		_range(
 			"visibility-lag",
 			"visibility_lag_ms",
@@ -287,8 +292,8 @@ def definition(prof: dict, limits: dict | None = None) -> dict:
 			"Medium",
 			upper=lim["visibility_lag_ms"],
 			blocking=False,
-		),
-	]
+		)
+	)
 	if prof["name"] in ("load", "soak"):
 		floor = round(expected_steady_rate(prof) * lim["min_throughput_ratio"], 6)
 		checks.append(_range("ingest-throughput", "ingest_rate_steady", "events/s", "High", lower=floor))
@@ -307,6 +312,10 @@ def definition(prof: dict, limits: dict | None = None) -> dict:
 				"source": "PQ soak: latency stays in control over the window",
 			}
 		)
+	return _definition(prof, checks)
+
+
+def _definition(prof: dict, checks: list) -> dict:
 	return {
 		"schema": "foames.implicit-validation/1.0",
 		"name": f"MES PQ {prof['name']} run",
