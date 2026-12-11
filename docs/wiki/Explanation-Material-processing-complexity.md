@@ -1,7 +1,5 @@
 # Material processing complexity (MPC)
 
-> **Upcoming.** MPC arrives with lineside inventory, material queues and dry-line forecasting in [pull request #72](https://github.com/CLR-Technologies-Inc/foames/pull/72). It is **not on `main` yet** and may change in review. This page explains the idea now. The how-to and reference pages will follow once the PR merges. See [Upcoming features](Upcoming-features).
-
 Some materials are easy to handle: a carton of screws can wait on a rack for a month. Others are not. A moisture-sensitive component has a floor life measured in hours. A frozen adhesive must thaw before use. A potent drug substance needs containment, and battery electrode material needs a dry room. Material Processing Complexity (MPC) rates how complex a material is to handle and process on the floor, from 1 to 5. FoaMES then scales its controls to that rating.
 
 MPC is the material counterpart of the [Equipment Complexity Level (ECL)](Explanation-Equipment-complexity-levels). ECL rates the machine. MPC rates what goes through it. The two scales share the same expert pattern at the top.
