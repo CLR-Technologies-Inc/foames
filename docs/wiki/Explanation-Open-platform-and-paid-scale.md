@@ -6,10 +6,10 @@ FoaMES starts as an open platform that a plant can deploy in an afternoon and co
 
 Integration is where most MES projects spend their time and budget. FoaMES puts quick integration first:
 
-- **One app on a widely used framework.** FoaMES is a [Frappe](https://frappe.io/framework) app. It installs on a standard bench, runs beside ERPNext on the same site, or reaches SAP S/4HANA and other systems through an adapter. Container images and a development bench get a working site running with one command ([Tutorial 1](Tutorial-1-Install-FoaMES)).
+- **One app on a widely used framework.** FoaMES is a [Frappe](https://frappe.io/framework) app. It installs on a standard bench, runs beside ERPNext on the same site, or reaches SAP S/4HANA and other systems through an adapter. A development bench creates a working site with `./bench.sh up` from `docker/`, and `./bench.sh serve` opens it on port 8000 ([Tutorial 1](Tutorial-1-Install-FoaMES)).
 - **Open protocols at the edge.** Machines report over a signed webhook, MQTT, OPC UA or Sparkplug B, so most lines connect with equipment and gateways they already own ([Send machine data](How-to-Send-machine-data)).
 - **Source you can read and change.** Integrators and plant engineers see exactly how each adapter maps data, and they extend it for their own systems. The [Apache-2.0 licence](Explanation-Why-Apache-2.0) lets them do that inside their own products.
-- **Low-risk first steps.** [Read-only mode](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/read-only-mode.md) lets a pilot read from connected systems first, with every write waiting for a person's e-signature. A plant proves the value on one line before it commits more.
+- **Low-risk first steps.** [Read-only mode](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/read-only-mode.md) lets a pilot read from connected systems first. Each write FoaMES makes to another system waits for a person's e-signature, or is refused and logged when the connector is set to Block. A plant proves the value on one line before it commits more.
 - **Agents connect the same way people do.** The MCP server gives any AI agent the floor under normal user permissions, so new analyses reach the floor without new integration work ([Tutorial 3](Tutorial-3-Your-first-agent-over-MCP)).
 
 The result is a short path from first install to live data, and a large community of developers who already know the framework.
@@ -32,7 +32,7 @@ These capabilities sit in the paid platform largely because of what regulation a
 | **Technical data marking** | Mark drawings, specifications, work instructions and records with their control and distribution status, and keep that marking with the data wherever it goes |
 | **Access restrictions** | Limit who can see and change each record by person, role, program, site and authorisation |
 
-FoaMES for Regulation is on the roadmap and is available with Roastery and Industrial Workbench.
+FoaMES for Regulation is on the roadmap for Roastery and Industrial Workbench.
 
 ### Pay for scale
 

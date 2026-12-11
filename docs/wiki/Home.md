@@ -11,7 +11,7 @@ This wiki is for people who are new to FoaMES. It is organised the [Diátaxis](h
 
 ## Editions
 
-FoaMES comes in three editions: **Cafe**, the free community edition in this repository; **Roastery**, the integrated edition with supported adapters and a hosted AI workspace; and **Industrial Workbench**, the enterprise edition with a native edition and the Bael console, both on the roadmap. The paid platform adds **Deep FoaMES** for part traceability and genealogy at production volume and **FoaMES for Regulation** for export control, technical data marking and access restrictions, priced to scale. [[Editions|Editions]] compares them feature by feature, along with the Simplified, Technical and Agentic chat interfaces, and [[Open platform, paid scale|Explanation-Open-platform-and-paid-scale]] explains the choice.
+FoaMES comes in three editions: **Cafe**, the free community edition in this repository; **Roastery**, the integrated edition with supported adapters and a hosted AI workspace; and **Industrial Workbench**, the enterprise edition with a native edition and the Bael console, both on the roadmap. The paid platform roadmap adds **Deep FoaMES** for part traceability and genealogy at production volume and **FoaMES for Regulation** for export control, technical data marking and access restrictions, priced to scale. [[Editions|Editions]] compares them feature by feature, along with the Simplified, Technical and Agentic chat interfaces, and [[Open platform, paid scale|Explanation-Open-platform-and-paid-scale]] explains the choice.
 
 ## What FoaMES does today
 
@@ -32,7 +32,7 @@ Everything below is on the `main` branch and is described in this wiki.
 - **Quality and validation**: PFMEA with AIAG-VDA action priority, work instructions run at the station, process validation and qualification (IQ, OQ, PQ, PPQ, CPV) and equipment commissioning.
 - **Risk and safety**: an enterprise risk register with the hierarchy of controls, and environmental health and safety (incidents, permits and lockout/tagout, hazards, exposure).
 - **Plant structure**: P&ID support with a tag register and DEXPI import, and a live topology graph of machines and the data paths that serve them.
-- **Read-only mode**: connectors read first, and any write waits for an operator's e-signature, recorded in a tamper-evident audit log.
+- **Read-only mode**: connectors read first, and each write FoaMES makes to another system waits for an operator's e-signature (or is refused under the Block setting), recorded in a tamper-evident audit log.
 - **Operator recognition**: kudos, credited ideas, milestones and team highlights.
 - **An MCP server**, so Claude, Cursor or any MCP client can read the floor and raise suggestions under a normal user's permissions.
 - **Finance and ERP integration**: actual run time, good and scrap counts, stock entries, downtime and repairs posted to the ERP, so routing and BOM costing work from real numbers. See [[Finance and ERP integration|Explanation-Finance-and-ERP-integration]].

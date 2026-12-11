@@ -66,7 +66,7 @@ High-volume part traceability and genealogy belong to the paid platform, largely
 
 ### FoaMES for Regulation
 
-**FoaMES for Regulation** (a working name) is the paid offering for manufacturers that handle controlled items and controlled information. It is available with Roastery and Industrial Workbench.
+**FoaMES for Regulation** (a working name) is the paid offering for manufacturers that handle controlled items and controlled information. It is on the roadmap for Roastery and Industrial Workbench.
 
 | Feature | Cafe | Roastery | Industrial Workbench |
 | --- | :---: | :---: | :---: |
@@ -96,7 +96,7 @@ Three chat interfaces are on the roadmap.
 - Start on **Cafe** to learn FoaMES, run a pilot line or build on the code. [Tutorial 1](Tutorial-1-Install-FoaMES) gets a site running.
 - Move to **Roastery** when FoaMES runs beside your ERP or MES every day and you want supported adapters, an AI workspace and engineers to call.
 - Move to **Industrial Workbench** for the native edition and the Bael console.
-- Add **Deep FoaMES** for part traceability and genealogy at production volume, and **FoaMES for Regulation** for export control, technical data marking and access restrictions.
+- Plan for **Deep FoaMES**, on the roadmap, for part traceability and genealogy at production volume, and **FoaMES for Regulation**, also on the roadmap, for export control, technical data marking and access restrictions.
 
 To ask about Roastery, Industrial Workbench, Deep FoaMES or FoaMES for Regulation, [open an issue](https://github.com/CLR-Technologies-Inc/foames/issues/new) titled "Editions enquiry" and CLR Technologies will follow up.
 
