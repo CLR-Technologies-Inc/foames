@@ -67,14 +67,13 @@ jobs:
           else
             echo "range=$AFTER~1..$AFTER" >> "$GITHUB_OUTPUT"
           fi
+      # The guard reads the pull request title and body from the event payload file. Never put
+      # them in env: Actions prints a step's env block in this public log.
       - name: Check words, private identities and other people's emails
         env:
           NAME_GUARD_WORDS: ${{ secrets.NAME_GUARD_WORDS }}
-          PR_TEXT: |
-            ${{ github.event.pull_request.title }}
-            ${{ github.event.pull_request.body }}
           RANGE: ${{ steps.range.outputs.range }}
-        run: python .github/scripts/name_guard.py --range "$RANGE" --text-env PR_TEXT
+        run: python .github/scripts/name_guard.py --range "$RANGE" --pr-event "$GITHUB_EVENT_PATH"
 
   gitleaks:
     name: Secret scan (gitleaks)
