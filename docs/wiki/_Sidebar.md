@@ -1,6 +1,6 @@
 **[[Home|Home]]**
 
-**[[Editions|Editions]]**: Cafe, Roastery, Industrial Workbench
+**[[Editions|Editions]]**: Cafe, Roastery, Industrial Workbench, FoaMES for Regulation
 
 **[[Tutorials|Tutorials]]** (learn)
 - [[1. Install FoaMES|Tutorial-1-Install-FoaMES]]
@@ -58,8 +58,9 @@
 - [[How the benchmark scores agents|Explanation-How-the-benchmark-scores-agents]]
 - [[Equipment complexity levels|Explanation-Equipment-complexity-levels]]
 - [[Building systems beside the process|Explanation-Building-systems-beside-the-process]]
-- [[Material processing complexity (upcoming)|Explanation-Material-processing-complexity]]
+- [[Material processing complexity|Explanation-Material-processing-complexity]]
 - [[Data creep in AI context|Explanation-Data-creep-in-AI-context]]
+- [[Open platform, paid scale|Explanation-Open-platform-and-paid-scale]]
 - [[Why Apache-2.0|Explanation-Why-Apache-2.0]]
 
 **[[Upcoming features|Upcoming-features]]**

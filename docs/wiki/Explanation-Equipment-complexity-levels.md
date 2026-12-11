@@ -55,7 +55,7 @@ FoaMES already ends every agent action in a suggestion that a person accepts (se
 
 ## The material side
 
-ECL rates the equipment. Its counterpart for what goes through the equipment is [Material processing complexity (MPC)](Explanation-Material-processing-complexity), which is upcoming. MPC uses the same oversight at the top: a single expert at level 4, and an expert team at level 5.
+ECL rates the equipment. Its counterpart for what goes through the equipment is [Material processing complexity (MPC)](Explanation-Material-processing-complexity). MPC uses the same oversight at the top: a single expert at level 4, and an expert team at level 5.
 
 ## ECL on the Machine record
 

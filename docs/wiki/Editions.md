@@ -9,6 +9,8 @@ FoaMES comes in three editions. Each one builds on the one before it, so a plant
 
 **Cafe** is the open counter: everything in this repository, free to run and change. **Roastery** is where the beans get processed at scale: the same core with supported integrations, an AI workspace and people to call. **Industrial Workbench** is the shop floor itself: a native edition and the Bael console, both on the roadmap.
 
+Every edition keeps the same data model, APIs and integrations, so moving up keeps everything a plant has already connected. The paid editions add high-volume traceability, regulatory controls and support, and they are priced to scale. [Open platform, paid scale](Explanation-Open-platform-and-paid-scale) explains why.
+
 ## Feature comparison
 
 ✓ means included. *Planned* means on the roadmap for that edition.
@@ -52,6 +54,26 @@ FoaMES comes in three editions. Each one builds on the one before it, so a plant
 | AI calls and measurements traced to each unit, batch or lot | *Planned* | ✓ | ✓ |
 | Hosted AI workspace for your team | | ✓ | ✓ |
 
+### Scale and regulation
+
+High-volume part traceability and genealogy belong to the paid platform, largely because regulated manufacturers must keep those records complete, retained and ready for an auditor. **Deep FoaMES** is the high-performance platform that carries them.
+
+| Feature | Cafe | Roastery | Industrial Workbench |
+| --- | :---: | :---: | :---: |
+| Part traceability and genealogy at production volume (**Deep FoaMES**) | | *Planned* | *Planned* |
+| Record retention and validation evidence for regulated records | | *Planned* | *Planned* |
+| Priced to scale: sites, machines, traced parts and retention | Free | ✓ | ✓ |
+
+### FoaMES for Regulation
+
+**FoaMES for Regulation** (a working name) is the paid offering for manufacturers that handle controlled items and controlled information. It is available with Roastery and Industrial Workbench.
+
+| Feature | Cafe | Roastery | Industrial Workbench |
+| --- | :---: | :---: | :---: |
+| Export control: classify items and technical data, and keep them with the people and places allowed to receive them | | *Planned* | *Planned* |
+| Technical data marking: control and distribution markings that stay with drawings, specifications, work instructions and records | | *Planned* | *Planned* |
+| Access restrictions by person, role, program, site and authorisation | | *Planned* | *Planned* |
+
 ### Industrial Workbench
 
 | Feature | Cafe | Roastery | Industrial Workbench |
@@ -74,7 +96,8 @@ Three chat interfaces are on the roadmap.
 - Start on **Cafe** to learn FoaMES, run a pilot line or build on the code. [Tutorial 1](Tutorial-1-Install-FoaMES) gets a site running.
 - Move to **Roastery** when FoaMES runs beside your ERP or MES every day and you want supported adapters, an AI workspace and engineers to call.
 - Move to **Industrial Workbench** for the native edition and the Bael console.
+- Add **Deep FoaMES** for part traceability and genealogy at production volume, and **FoaMES for Regulation** for export control, technical data marking and access restrictions.
 
-To ask about Roastery or Industrial Workbench, [open an issue](https://github.com/CLR-Technologies-Inc/foames/issues/new) titled "Editions enquiry" and CLR Technologies will follow up.
+To ask about Roastery, Industrial Workbench, Deep FoaMES or FoaMES for Regulation, [open an issue](https://github.com/CLR-Technologies-Inc/foames/issues/new) titled "Editions enquiry" and CLR Technologies will follow up.
 
 Cafe stays complete and free: every feature with a ✓ in the Cafe column is on `main` under Apache-2.0, and the [Home](Home) page lists what it does today.

@@ -11,7 +11,7 @@ This wiki is for people who are new to FoaMES. It is organised the [Diátaxis](h
 
 ## Editions
 
-FoaMES comes in three editions: **Cafe**, the free community edition in this repository; **Roastery**, the integrated edition with supported adapters and a hosted AI workspace; and **Industrial Workbench**, the enterprise edition with a native edition and the Bael console, both on the roadmap. [[Editions|Editions]] compares them feature by feature, along with the Simplified, Technical and Agentic chat interfaces.
+FoaMES comes in three editions: **Cafe**, the free community edition in this repository; **Roastery**, the integrated edition with supported adapters and a hosted AI workspace; and **Industrial Workbench**, the enterprise edition with a native edition and the Bael console, both on the roadmap. The paid platform adds **Deep FoaMES** for part traceability and genealogy at production volume and **FoaMES for Regulation** for export control, technical data marking and access restrictions, priced to scale. [[Editions|Editions]] compares them feature by feature, along with the Simplified, Technical and Agentic chat interfaces, and [[Open platform, paid scale|Explanation-Open-platform-and-paid-scale]] explains the choice.
 
 ## What FoaMES does today
 
@@ -28,13 +28,19 @@ Everything below is on the `main` branch and is described in this wiki.
 - **Building management**: utilities and building services (water, wastewater, electricity, chilled water, HVAC, RTUs, chillers, lighting, server rooms, hazmat storage) read over BACnet/IP or Modbus TCP, with alarm limits, communication-loss alarms, utility consumption per good unit and maintenance on building equipment. Read-only.
 - **Standard operating procedures** as controlled documents, with sign-off, effective dates and a training matrix.
 - **Process mining**: event logs, discovery, conformance, XES and OCEL 2.0 export.
+- **Planning and material flow**: finite-capacity scheduling, time projections of when work will finish, lineside inventory, material queues with Q-time limits, dry-line alerts and [[Material processing complexity|Explanation-Material-processing-complexity]] (MPC).
+- **Quality and validation**: PFMEA with AIAG-VDA action priority, work instructions run at the station, process validation and qualification (IQ, OQ, PQ, PPQ, CPV) and equipment commissioning.
+- **Risk and safety**: an enterprise risk register with the hierarchy of controls, and environmental health and safety (incidents, permits and lockout/tagout, hazards, exposure).
+- **Plant structure**: P&ID support with a tag register and DEXPI import, and a live topology graph of machines and the data paths that serve them.
+- **Read-only mode**: connectors read first, and any write waits for an operator's e-signature, recorded in a tamper-evident audit log.
+- **Operator recognition**: kudos, credited ideas, milestones and team highlights.
 - **An MCP server**, so Claude, Cursor or any MCP client can read the floor and raise suggestions under a normal user's permissions.
 - **Finance and ERP integration**: actual run time, good and scrap counts, stock entries, downtime and repairs posted to the ERP, so routing and BOM costing work from real numbers. See [[Finance and ERP integration|Explanation-Finance-and-ERP-integration]].
 - **Adapters** for ERPNext, SAP S/4HANA, Siemens Insights Hub and eleven MES and frontline platforms (including Tulip), all alpha.
 - **An agent benchmark** that scores any coding agent (Claude Code, Codex, Gemini CLI, OpenCode, Aider or your own harness) on FoaMES tasks, in a sandbox, against the manufacturing invariants, with time, tokens and cost.
 - **Role workspaces, dashboards and reports** for operators, supervisors, maintenance, quality and integration staff.
 
-Features that are still being reviewed are listed on [[Upcoming features|Upcoming-features]]. They are not on `main` yet and may change.
+Features in review are listed on [[Upcoming features|Upcoming-features]] and join this list when they merge.
 
 ## Starting with agents
 
