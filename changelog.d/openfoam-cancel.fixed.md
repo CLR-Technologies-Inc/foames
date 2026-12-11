@@ -1,0 +1,1 @@
+Cancelling an OpenFOAM run stops the running solver and the processes it started within a second or so, instead of waiting for the current command to finish; command timeouts stop the whole process group too. Stopping the provider (Ctrl+C, SIGTERM or a closed terminal) stops running solvers too, and on Windows a solver that ignores Ctrl+Break is terminated after the grace period.

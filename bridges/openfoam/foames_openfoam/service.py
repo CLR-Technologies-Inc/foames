@@ -22,7 +22,7 @@ Endpoints (all JSON; mutating calls need `Authorization: Bearer <token>`):
     GET  /cases                       registered case names and descriptions
     POST /runs                        {"manifest": {...}, "requester": "..."} -> run record (202)
     GET  /runs/{id}                   run status, timestamps, result summary
-    POST /runs/{id}/cancel            request cancellation at the next step boundary
+    POST /runs/{id}/cancel            stop the running solver and every later step
     GET  /runs/{id}/artifacts         artifact names (logs)
     GET  /runs/{id}/artifacts/{name}  one artifact's content (confined to the run dir)
 
@@ -41,7 +41,7 @@ from urllib.parse import unquote, urlsplit
 from foames_openfoam.cases import BUILTIN_CASES, get_case
 from foames_openfoam.lifecycle import RUN_ID, Run, RunStore, idempotency_key, new_run_id
 from foames_openfoam.manifest import ManifestError, config_hash, validate_manifest
-from foames_openfoam.runner import Cancelled, RunnerError, request_cancel, run_case
+from foames_openfoam.runner import Cancelled, RunnerError, request_cancel, run_case, stop_all
 
 API_VERSION = 1
 MAX_BODY = 1024 * 1024
@@ -287,4 +287,8 @@ def serve(provider: Provider, host: str = "127.0.0.1", port: int = 8765) -> None
 	server = ThreadingHTTPServer((host, port), make_handler(provider))
 	# Plain HTTP on loopback by default: put TLS in front (a reverse proxy) before binding wider.
 	print(f"foames-openfoam provider on http://{host}:{port} (api v{API_VERSION})")  # NOSONAR
-	server.serve_forever()
+	try:
+		server.serve_forever()
+	finally:
+		server.server_close()
+		stop_all()  # runs execute on daemon threads: stop their solvers before the process exits
