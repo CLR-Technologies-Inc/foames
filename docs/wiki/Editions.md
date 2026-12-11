@@ -4,12 +4,10 @@ FoaMES comes in three editions. Each one builds on the one before it, so a plant
 | --- | --- | --- | --- |
 | Edition | Community | Integrated | Enterprise |
 | Best for | Teams learning FoaMES, pilots, single lines, contributors | Plants running FoaMES beside their ERP, MES and AI tools every day | Multi-machine and multi-line operations |
-| How you get it | Free and open source under Apache-2.0, self-hosted from this repository | Annual subscription per site from CLR Technologies | Annual licence per plant from CLR Technologies, quoted to your site |
+| How you get it | Free and open source under Apache-2.0, self-hosted from this repository | From CLR Technologies | From CLR Technologies |
 | Available | Today, from `main` | By arrangement | By arrangement; items marked *Planned* are on the roadmap |
 
 **Cafe** is the open counter: everything in this repository, free to run and change. **Roastery** is where the beans get processed at scale: the same core with supported integrations, an AI workspace and people to call. **Industrial Workbench** is the shop floor itself: a native edition and the Bael console, both on the roadmap.
-
-Every edition keeps the same data model, APIs and integrations, so moving up keeps everything a plant has already connected.
 
 ## Feature comparison
 
@@ -41,7 +39,7 @@ Every edition keeps the same data model, APIs and integrations, so moving up kee
 | Adapter onboarding and testing against your own ERP or MES | | ✓ | ✓ |
 | A new adapter built for a system you run | | *Planned* | ✓ |
 | Validation evidence packages for each release | | *Planned* | ✓ |
-| Response-time support from CLR engineers | Community, through Issues | ✓ business hours | ✓ around the clock |
+| Support from CLR engineers | Community, through Issues | ✓ | ✓ |
 
 ### AI and agents
 
@@ -53,25 +51,6 @@ Every edition keeps the same data model, APIs and integrations, so moving up kee
 | Agent benchmark for coding agents on FoaMES tasks | ✓ | ✓ | ✓ |
 | AI calls and measurements traced to each unit, batch or lot | *Planned* | ✓ | ✓ |
 | Hosted AI workspace for your team | | ✓ | ✓ |
-
-### Traceability at volume
-
-**Deep FoaMES** carries part traceability and genealogy at production volume.
-
-| Feature | Cafe | Roastery | Industrial Workbench |
-| --- | :---: | :---: | :---: |
-| Part traceability and genealogy at production volume (**Deep FoaMES**) | | *Planned* | *Planned* |
-| Record retention and validation evidence for regulated records | | *Planned* | *Planned* |
-
-### FoaMES for Regulation
-
-**FoaMES for Regulation** (a working name) serves manufacturers that handle controlled items and controlled information. It is on the roadmap for Roastery and Industrial Workbench.
-
-| Feature | Cafe | Roastery | Industrial Workbench |
-| --- | :---: | :---: | :---: |
-| Export control: classify items and technical data, and keep them with the people and places allowed to receive them | | *Planned* | *Planned* |
-| Technical data marking: control and distribution markings that stay with drawings, specifications, work instructions and records | | *Planned* | *Planned* |
-| Access restrictions by person, role, program, site and authorisation | | *Planned* | *Planned* |
 
 ### Industrial Workbench
 
@@ -95,8 +74,7 @@ Three chat interfaces are on the roadmap.
 - Start on **Cafe** to learn FoaMES, run a pilot line or build on the code. [Tutorial 1](Tutorial-1-Install-FoaMES) gets a site running.
 - Move to **Roastery** when FoaMES runs beside your ERP or MES every day and you want supported adapters, an AI workspace and engineers to call.
 - Move to **Industrial Workbench** for the native edition and the Bael console.
-- Plan for **Deep FoaMES**, on the roadmap, for part traceability and genealogy at production volume, and **FoaMES for Regulation**, also on the roadmap, for export control, technical data marking and access restrictions.
 
-To ask about Roastery, Industrial Workbench, Deep FoaMES or FoaMES for Regulation, [open an issue](https://github.com/CLR-Technologies-Inc/foames/issues/new) titled "Editions enquiry" and CLR Technologies will follow up.
+To ask about Roastery or Industrial Workbench, [open an issue](https://github.com/CLR-Technologies-Inc/foames/issues/new) titled "Editions enquiry" and CLR Technologies will follow up.
 
 Cafe stays complete and free: every feature with a ✓ in the Cafe column is on `main` under Apache-2.0, and the [Home](Home) page lists what it does today.

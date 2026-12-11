@@ -11,7 +11,7 @@ This wiki is for people who are new to FoaMES. It is organised the [Diátaxis](h
 
 ## Editions
 
-FoaMES comes in three editions: **Cafe**, the free community edition in this repository; **Roastery**, the integrated edition with supported adapters and a hosted AI workspace; and **Industrial Workbench**, the enterprise edition with a native edition and the Bael console, both on the roadmap. The roadmap adds **Deep FoaMES** for part traceability and genealogy at production volume and **FoaMES for Regulation** for export control, technical data marking and access restrictions. [[Editions|Editions]] compares them feature by feature, along with the Simplified, Technical and Agentic chat interfaces.
+FoaMES comes in three editions: **Cafe**, the free community edition in this repository; **Roastery**, the integrated edition with supported adapters and a hosted AI workspace; and **Industrial Workbench**, the enterprise edition with a native edition and the Bael console, both on the roadmap. [[Editions|Editions]] compares them feature by feature, along with the Simplified, Technical and Agentic chat interfaces.
 
 ## What FoaMES does today
 
