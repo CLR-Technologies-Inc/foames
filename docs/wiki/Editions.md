@@ -78,3 +78,5 @@ Three chat interfaces are on the roadmap.
 To ask about Roastery or Industrial Workbench, [open an issue](https://github.com/CLR-Technologies-Inc/foames/issues/new) titled "Editions enquiry" and CLR Technologies will follow up.
 
 Cafe stays complete and free: every feature with a ✓ in the Cafe column is on `main` under Apache-2.0, and the [Home](Home) page lists what it does today.
+
+Prices for each edition, hosting choices and FoaMES for Regulation are on [Pricing](Pricing).

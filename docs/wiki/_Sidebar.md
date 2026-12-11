@@ -63,3 +63,5 @@
 - [[Why Apache-2.0|Explanation-Why-Apache-2.0]]
 
 **[[Upcoming features|Upcoming-features]]**
+
+**[[Pricing|Pricing]]**: FoaMES Commercial and FoaMES for Regulation

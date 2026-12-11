@@ -13,6 +13,8 @@ This wiki is for people who are new to FoaMES. It is organised the [Diátaxis](h
 
 FoaMES comes in three editions: **Cafe**, the free community edition in this repository; **Roastery**, the integrated edition with supported adapters and a hosted AI workspace; and **Industrial Workbench**, the enterprise edition with a native edition and the Bael console, both on the roadmap. [[Editions|Editions]] compares them feature by feature, along with the Simplified, Technical and Agentic chat interfaces.
 
+[[Pricing|Pricing]] sets out FoaMES Commercial (free self-hosted, hosted, and the Industrial Workbench custom build) and FoaMES for Regulation (hosted and on premises), with the unit economics behind each price.
+
 ## What FoaMES does today
 
 Everything below is on the `main` branch and is described in this wiki.
