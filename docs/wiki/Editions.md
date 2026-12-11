@@ -9,7 +9,7 @@ FoaMES comes in three editions. Each one builds on the one before it, so a plant
 
 **Cafe** is the open counter: everything in this repository, free to run and change. **Roastery** is where the beans get processed at scale: the same core with supported integrations, an AI workspace and people to call. **Industrial Workbench** is the shop floor itself: a native edition and the Bael console, both on the roadmap.
 
-Every edition keeps the same data model, APIs and integrations, so moving up keeps everything a plant has already connected. The paid editions add high-volume traceability, regulatory controls and support, and they are priced to scale. [Open platform, paid scale](Explanation-Open-platform-and-paid-scale) explains why.
+Every edition keeps the same data model, APIs and integrations, so moving up keeps everything a plant has already connected.
 
 ## Feature comparison
 
@@ -54,19 +54,18 @@ Every edition keeps the same data model, APIs and integrations, so moving up kee
 | AI calls and measurements traced to each unit, batch or lot | *Planned* | ✓ | ✓ |
 | Hosted AI workspace for your team | | ✓ | ✓ |
 
-### Scale and regulation
+### Traceability at volume
 
-High-volume part traceability and genealogy belong to the paid platform, largely because regulated manufacturers must keep those records complete, retained and ready for an auditor. **Deep FoaMES** is the high-performance platform that carries them.
+**Deep FoaMES** carries part traceability and genealogy at production volume.
 
 | Feature | Cafe | Roastery | Industrial Workbench |
 | --- | :---: | :---: | :---: |
 | Part traceability and genealogy at production volume (**Deep FoaMES**) | | *Planned* | *Planned* |
 | Record retention and validation evidence for regulated records | | *Planned* | *Planned* |
-| Priced to scale: sites, machines, traced parts and retention | Free | ✓ | ✓ |
 
 ### FoaMES for Regulation
 
-**FoaMES for Regulation** (a working name) is the paid offering for manufacturers that handle controlled items and controlled information. It is on the roadmap for Roastery and Industrial Workbench.
+**FoaMES for Regulation** (a working name) serves manufacturers that handle controlled items and controlled information. It is on the roadmap for Roastery and Industrial Workbench.
 
 | Feature | Cafe | Roastery | Industrial Workbench |
 | --- | :---: | :---: | :---: |

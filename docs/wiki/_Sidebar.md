@@ -60,7 +60,6 @@
 - [[Building systems beside the process|Explanation-Building-systems-beside-the-process]]
 - [[Material processing complexity|Explanation-Material-processing-complexity]]
 - [[Data creep in AI context|Explanation-Data-creep-in-AI-context]]
-- [[Open platform, paid scale|Explanation-Open-platform-and-paid-scale]]
 - [[Why Apache-2.0|Explanation-Why-Apache-2.0]]
 
 **[[Upcoming features|Upcoming-features]]**

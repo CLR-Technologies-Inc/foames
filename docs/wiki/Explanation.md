@@ -12,5 +12,4 @@ Explanation pages discuss *why* FoaMES is built the way it is. Read them away fr
 | [Building systems beside the process](Explanation-Building-systems-beside-the-process) | Why FoaMES watches utilities and building services but never commands them, and where they meet production |
 | [Material processing complexity (MPC)](Explanation-Material-processing-complexity) | How hard a material is to handle, rated from existing standards, and when an expert or an expert team must review it |
 | [Data creep: live plant data in AI context](Explanation-Data-creep-in-AI-context) | What goes wrong when models of different sizes and context lengths read and write real-time plant data: bloat, overruns, truncation, sampling, polling, precision, time and units |
-| [Open platform, paid scale](Explanation-Open-platform-and-paid-scale) | Why FoaMES runs on an open, easy-to-deploy platform for quick integrations, and why high-volume traceability, genealogy and regulatory controls are paid |
 | [Why Apache-2.0](Explanation-Why-Apache-2.0) | Why this licence, what the CLA is for, and how it sits next to Frappe and ERPNext |
