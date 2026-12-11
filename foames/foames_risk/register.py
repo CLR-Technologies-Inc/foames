@@ -150,7 +150,7 @@ def source_rating(doctype: str, name: str) -> str | None:
 	return None
 
 
-def source_values(doctype: str, name: str) -> dict:
+def source_values(doctype: str, name: str) -> dict:  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	"""Fields for a new risk made from a source record."""
 	if not frappe.db.exists(doctype, name):
 		frappe.throw(_("{0} {1} not found").format(doctype, name))

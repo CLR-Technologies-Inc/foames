@@ -9,6 +9,10 @@ This wiki is for people who are new to FoaMES. It is organised the [Diátaxis](h
 | **Look something up**: a DocType, a setting, an API method, an MCP tool | [Reference](Reference) | [DocTypes](Reference-DocTypes) |
 | **Understand** why FoaMES works the way it does | [Explanation](Explanation) | [The ERP-agnostic core and adapters](Explanation-ERP-agnostic-core-and-adapters) |
 
+## Editions
+
+FoaMES comes in three editions: **Cafe**, the free community edition in this repository; **Roastery**, the integrated edition with supported adapters and a hosted AI workspace; and **Industrial Workbench**, the enterprise edition with a native edition and the Bael console, both on the roadmap. [[Editions|Editions]] compares them feature by feature, along with the Simplified, Technical and Agentic chat interfaces.
+
 ## What FoaMES does today
 
 Everything below is on the `main` branch and is described in this wiki.
@@ -25,6 +29,7 @@ Everything below is on the `main` branch and is described in this wiki.
 - **Standard operating procedures** as controlled documents, with sign-off, effective dates and a training matrix.
 - **Process mining**: event logs, discovery, conformance, XES and OCEL 2.0 export.
 - **An MCP server**, so Claude, Cursor or any MCP client can read the floor and raise suggestions under a normal user's permissions.
+- **Finance and ERP integration**: actual run time, good and scrap counts, stock entries, downtime and repairs posted to the ERP, so routing and BOM costing work from real numbers. See [[Finance and ERP integration|Explanation-Finance-and-ERP-integration]].
 - **Adapters** for ERPNext, SAP S/4HANA, Siemens Insights Hub and eleven MES and frontline platforms (including Tulip), all alpha.
 - **An agent benchmark** that scores any coding agent (Claude Code, Codex, Gemini CLI, OpenCode, Aider or your own harness) on FoaMES tasks, in a sandbox, against the manufacturing invariants, with time, tokens and cost.
 - **Role workspaces, dashboards and reports** for operators, supervisors, maintenance, quality and integration staff.

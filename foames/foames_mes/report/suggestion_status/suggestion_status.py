@@ -31,7 +31,9 @@ GROUPS = ("Category", "Severity", "Agent")
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	start, end = date_window(filters, days=90)
 	group_by = filters.get("group_by") if filters.get("group_by") in GROUPS else "Category"
 	field = group_by.lower()

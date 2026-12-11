@@ -17,7 +17,7 @@
 "use strict";
 
 (() => {
-	const $ = (id) => document.getElementById(id);
+	const $ = (id) => document.getElementById(id); // skipcq: JS-C1002 -- deliberate getElementById alias used throughout this file
 	const state = {
 		data: null,
 		scenario: null,
@@ -61,7 +61,7 @@
 		return node;
 	}
 	function format(value, unit = "") {
-		if (value === null || value === undefined || value === "") return "Not recorded";
+		if (value == null || value === "") return "Not recorded";
 		return `${typeof value === "number" ? number.format(value) : value}${
 			unit ? ` ${unit}` : ""
 		}`;
@@ -167,7 +167,8 @@
 			"M51 23q-8-8 0-17m20 17q-8-8 0-17M20 96h102M114 27l7 7 12-16",
 		],
 	};
-	function svgNode(tag, attributes = {}, text) {
+	function svgNode(tag, attributes, text) {
+		attributes = attributes || {};
 		const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
 		for (const [key, value] of Object.entries(attributes))
 			node.setAttribute(key, String(value));
@@ -718,10 +719,10 @@
 			["setpoint_c", "espresso-setpoint"],
 			["temperature_c", "espresso-temperature"],
 		]) {
-			const d = model.samples
+			const pathData = model.samples
 				.map((sample, i) => `${i ? "L" : "M"}${x(sample.elapsed_s)} ${y(sample[key])}`)
 				.join(" ");
-			svg.append(svgNode("path", { d, class: className }));
+			svg.append(svgNode("path", { d: pathData, class: className }));
 		}
 		const cursor = svgNode("path", { class: "espresso-cursor" });
 		const point = svgNode("circle", { r: 4, class: "espresso-point" });
@@ -878,14 +879,16 @@
 		button.addEventListener("click", action);
 		return button;
 	}
+	function isRepositoryPath(path) {
+		return (
+			typeof path === "string" &&
+			path &&
+			!path.split("/").some((part) => ["", ".", ".."].includes(part))
+		);
+	}
 	function repositoryLink(label, path) {
 		const wrapper = element("span", null, "definition-source");
-		if (
-			typeof path !== "string" ||
-			!path ||
-			path.split("/").some((part) => ["", ".", ".."].includes(part))
-		)
-			return wrapper;
+		if (!isRepositoryPath(path)) return wrapper;
 		const revision = /^[a-f0-9]{40}$/i.test(state.data.engine?.revision)
 			? state.data.engine.revision
 			: "main";
@@ -2066,7 +2069,7 @@
 			const record = records.get(id);
 			if (!record) return;
 			chain.push(record);
-			for (const parent of record.parent_ids || []) visit(parent);
+			(record.parent_ids || []).forEach(visit);
 		}
 		visit(state.trace);
 		let selectedTitle = $("trace-selected-title");
@@ -2353,6 +2356,6 @@
 		state.dialogOpener = null;
 		(opener?.isConnected ? opener : $("stage-title")).focus({ preventScroll: true });
 	});
-	window.addEventListener("pagehide", () => state.espressoCleanup?.());
-	void load();
+	window.addEventListener("pagehide", stopEspressoReplay);
+	void load(); // skipcq: JS-0098 -- fire-and-forget; load() handles its own errors
 })();

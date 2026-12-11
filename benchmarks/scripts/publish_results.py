@@ -112,7 +112,7 @@ def _run_notes(out: Path) -> list[str]:
 def collect(runs: Path) -> dict:
 	"""Every agent's rows, merged across run directories, with the notes and manifests seen."""
 	cfg = {a["name"]: a for a in json.loads((BENCH / "agents.json").read_text())["agents"]}
-	agents = {}
+	agents = {}  # skipcq: TYP-068
 	for src in sorted(runs.rglob("results.jsonl")):
 		rd = src.parent
 		try:

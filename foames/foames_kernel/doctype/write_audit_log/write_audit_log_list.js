@@ -19,14 +19,14 @@ frappe.listview_settings["Write Audit Log"] = {
 		if (!frappe.user.has_role(["System Manager", "FoaMES Quality"])) return;
 		listview.page.add_inner_button(__("Verify Chain"), () =>
 			frappe.call("foames.foames_kernel.write_gate.verify_audit_trail").then((r) => {
-				const v = r.message || {};
+				const result = r.message || {};
 				frappe.msgprint(
-					v.intact
-						? __("All {0} entries are intact.", [v.entries])
+					result.intact
+						? __("All {0} entries are intact.", [result.entries])
 						: __("{0} of {1} entries do not match: {2}", [
-								v.broken.length,
-								v.entries,
-								v.broken.join(", "),
+								result.broken.length,
+								result.entries,
+								result.broken.join(", "),
 						  ])
 				);
 			})

@@ -88,7 +88,7 @@ class TestCodexConfig(unittest.TestCase):
 	def test_workflow_maps_the_secret_only_on_the_inference_step(self):
 		text = (BENCH_ROOT.parent / ".github/workflows/codex-benchmark.yml").read_text(encoding="utf-8")
 		steps = text.split("      - ")
-		inference = next(
+		inference = next(  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 			step
 			for step in steps
 			if step.startswith("name: Verify the container CLI and run the Docker experiment")

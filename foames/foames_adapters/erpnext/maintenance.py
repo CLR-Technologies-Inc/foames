@@ -61,7 +61,7 @@ def machine_assets(machines: list[str]) -> dict[str, str]:
 	return machine_records(machines, "asset_reference", "Asset")
 
 
-def on_update(doc, method=None) -> str | None:
+def on_update(doc, method=None) -> str | None:  # skipcq: PYL-W0613 — doc_events handler signature
 	"""Registered under `doc_events` for Maintenance Work Order. Returns the outbox record queued,
 	if any: nothing for an open work order, and nothing for a cancellation that never started.
 

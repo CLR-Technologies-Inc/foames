@@ -54,6 +54,18 @@ impl Batcher {
         self.queue.drain(..n).collect()
     }
 
+    /// Put a batch that failed to send back at the head of the queue, oldest first, so the
+    /// next send keeps FIFO order. Events that no longer fit are counted as dropped.
+    pub fn requeue_front(&mut self, batch: Vec<Event>) {
+        for event in batch.into_iter().rev() {
+            if self.queue.len() >= self.capacity {
+                self.dropped += 1;
+                continue;
+            }
+            self.queue.push_front(event);
+        }
+    }
+
     /// Force a partial flush: take everything queued, up to `max` events.
     pub fn drain_all(&mut self, max: usize) -> Vec<Event> {
         let n = max.min(self.queue.len());
@@ -83,6 +95,18 @@ mod tests {
         let rest = b.drain_all(10);
         assert_eq!(rest.len(), 4);
         assert!(b.is_empty());
+    }
+
+    #[test]
+    fn requeued_batch_goes_back_in_front_in_order() {
+        let mut b = Batcher::new(100, 2);
+        for i in 0..5 {
+            b.push(ev(i));
+        }
+        let failed = b.drain_batch();
+        b.requeue_front(failed);
+        let values: Vec<_> = b.drain_all(10).iter().map(|e| e.timestamp).collect();
+        assert_eq!(values, vec![0, 1, 2, 3, 4]);
     }
 
     #[test]

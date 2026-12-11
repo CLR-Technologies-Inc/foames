@@ -32,6 +32,7 @@ from frappe import _
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
 from foames.foames_bms import bms
+from foames.foames_bms.zones import zone_and_children
 
 MAX_ROWS = 500
 
@@ -60,7 +61,7 @@ def ingest_point_readings():
 	return record_readings(readings, source=source)
 
 
-def _limit(limit, default=100) -> int:
+def _limit(limit, default=100) -> int:  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	try:
 		return max(1, min(int(limit or default), MAX_ROWS))
 	except (TypeError, ValueError):
@@ -75,11 +76,11 @@ def list_facility_assets(
 	frappe.has_permission("Facility Asset", "read", throw=True)
 	filters = {"disabled": 0}
 	if system:
-		filters["system"] = system
+		filters["system"] = system  # skipcq: TYP-060
 	if status:
-		filters["status"] = status
+		filters["status"] = status  # skipcq: TYP-060
 	if zone:
-		filters["zone"] = ("in", zone_and_children(zone))
+		filters["zone"] = ("in", zone_and_children(zone))  # skipcq: TYP-060
 	return frappe.get_list(
 		"Facility Asset",
 		filters=filters,
@@ -147,13 +148,13 @@ def list_building_alarms(
 	frappe.has_permission("Building Alarm", "read", throw=True)
 	filters = {"status": status} if status else {"status": ("in", bms.OPEN_ALARM_STATUSES)}
 	if priority:
-		filters["priority"] = priority
+		filters["priority"] = priority  # skipcq: TYP-060
 	if system:
-		filters["system"] = system
+		filters["system"] = system  # skipcq: TYP-060
 	if facility_asset:
-		filters["facility_asset"] = facility_asset
+		filters["facility_asset"] = facility_asset  # skipcq: TYP-060
 	if zone:
-		filters["zone"] = ("in", zone_and_children(zone))
+		filters["zone"] = ("in", zone_and_children(zone))  # skipcq: TYP-060
 	return frappe.get_list(
 		"Building Alarm",
 		filters=filters,
@@ -222,7 +223,7 @@ def get_utility_consumption(
 	from foames.foames_bms.report.utility_consumption.utility_consumption import consumption_rows
 
 	frappe.has_permission("Building Point Reading", "read", throw=True)
-	filters = frappe._dict(
+	filters = frappe._dict(  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 		from_date=from_date,
 		to_date=to_date,
 		period=period or "Day",
@@ -264,18 +265,6 @@ def facility_summary() -> dict:
 		)
 		row["open_alarms"][alarm.priority] = row["open_alarms"].get(alarm.priority, 0) + 1
 	return {"systems": systems, "open_alarms": sum(sum(r["open_alarms"].values()) for r in systems.values())}
-
-
-def zone_and_children(zone: str) -> list[str]:
-	"""A zone and every zone below it in the tree."""
-	bounds = frappe.db.get_value("Facility Zone", zone, ["lft", "rgt"], as_dict=True)
-	if not bounds:
-		return [zone]
-	return frappe.get_all(
-		"Facility Zone",
-		filters={"lft": (">=", bounds.lft), "rgt": ("<=", bounds.rgt)},
-		pluck="name",
-	)
 
 
 def mcp_tools():
