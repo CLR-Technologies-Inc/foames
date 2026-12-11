@@ -264,6 +264,7 @@ def unit_readings(key: str, visits: list[dict], limit: int) -> list[dict]:
 			"Machine Event",
 			filters={"event_type": "Measurement", "unit_key": key},
 			fields=fields,
+			order_by="timestamp asc",
 			limit_page_length=limit,
 		)
 	}
@@ -281,7 +282,12 @@ def unit_readings(key: str, visits: list[dict], limit: int) -> list[dict]:
 			["Machine Event", "unit_key", "=", key],
 		]
 		for r in frappe.get_list(
-			"Machine Event", filters=filters, or_filters=owned_by, fields=fields, limit_page_length=limit
+			"Machine Event",
+			filters=filters,
+			or_filters=owned_by,
+			fields=fields,
+			order_by="timestamp asc",
+			limit_page_length=limit,
 		):
 			rows.setdefault(r.name, r)
 	return sorted(rows.values(), key=lambda r: (get_datetime(r.timestamp), r.name))[:limit]
@@ -320,21 +326,26 @@ def unit_trace(unit_type, unit_id, limit: int = 200) -> dict:
 	key = units.unit_key(unit_type, unit_id)
 	limit = max(1, min(int(limit or 200), 1000))
 	conf = settings()
+	# One row past the limit shows whether anything was left out.
 	visits = frappe.get_list(
 		"Unit Visit",
 		filters={"unit_key": key},
 		fields=["name", "machine", "started_on", "ended_on", "job_reference"],
 		order_by="started_on asc",
-		limit_page_length=limit,
+		limit_page_length=limit + 1,
 	)
 	calls = frappe.get_list(
 		"AI Call Record",
 		filters={"unit_key": key},
 		fields=CALL_FIELDS,
 		order_by="started_on asc",
-		limit_page_length=limit,
+		limit_page_length=limit + 1,
 	)
-	readings = unit_readings(key, visits, limit)
+	truncated = len(visits) > limit or len(calls) > limit
+	visits, calls = visits[:limit], calls[:limit]
+	readings = unit_readings(key, visits, limit + 1)
+	truncated = truncated or len(readings) > limit
+	readings = readings[:limit]
 	ledger = units.unit_ledger(calls, readings, control_limits(readings, conf))
 	unit_type, unit_id = units.parse_unit_key(key)
 	return {
@@ -342,5 +353,5 @@ def unit_trace(unit_type, unit_id, limit: int = 200) -> dict:
 		"visits": visits,
 		"ai_calls": calls,
 		"ledger": ledger,
-		"truncated": len(visits) >= limit or len(calls) >= limit or len(readings) >= limit,
+		"truncated": truncated,
 	}

@@ -240,6 +240,8 @@ class TestGatewayPayload(unittest.TestCase):
 		)
 		self.assertIsNone(trace_url("https://lf.example/", "x"))
 		self.assertIsNone(trace_url(None, "x"))
+		# Too long for the field: left out, so the call is still recorded.
+		self.assertIsNone(trace_url("https://lf.example/" + "p" * 990 + "/{trace_id}", "abcdef"))
 
 
 class TestLedger(unittest.TestCase):

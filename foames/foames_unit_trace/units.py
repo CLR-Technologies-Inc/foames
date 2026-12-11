@@ -322,6 +322,9 @@ def _as_text(value) -> str | None:
 	return json.dumps(value, default=str, ensure_ascii=False)
 
 
+TRACE_URL_LENGTH = 1000
+
+
 def trace_url(template: str | None, trace_id: str | None) -> str | None:
 	"""The observability link for a trace, from a template such as
 	``https://langfuse.example/project/p1/traces/{trace_id}``."""
@@ -329,7 +332,9 @@ def trace_url(template: str | None, trace_id: str | None) -> str | None:
 		return None
 	from urllib.parse import quote
 
-	return template.replace("{trace_id}", quote(trace_id, safe=""))
+	url = template.replace("{trace_id}", quote(trace_id, safe=""))
+	# A link that does not fit the field is left out rather than cut, which would break it.
+	return url if len(url) <= TRACE_URL_LENGTH else None
 
 
 # The unit ledger ---------------------------------------------------------------------------------
