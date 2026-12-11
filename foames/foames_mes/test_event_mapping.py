@@ -164,6 +164,27 @@ class TestNormaliseEvent(unittest.TestCase):
 		self.assertEqual(EVENT_TYPES, ("State", "Count", "Measurement", "Alarm", "Message"))
 
 
+class TestEventUnit(unittest.TestCase):
+	"""A sender may name the produced unit an event concerns (docs/unit-trace.md)."""
+
+	def base(self, **extra):
+		return {"machine": "M1", "type": "Measurement", "name": "diameter", "value": 10.0, **extra}
+
+	def test_unit_key_and_split_fields(self):
+		event = normalise_event(self.base(foames_unit="serial:SN-0042"))
+		self.assertEqual((event["unit_type"], event["unit_id"]), ("Serial", "SN-0042"))
+		event = normalise_event(self.base(foames_unit_type="batch", foames_unit_id="B-7"))
+		self.assertEqual((event["unit_type"], event["unit_id"]), ("Batch", "B-7"))
+
+	def test_engineering_unit_is_not_a_produced_unit(self):
+		event = normalise_event(self.base(unit="mm"))
+		self.assertNotIn("unit_type", event)
+
+	def test_malformed_unit_rejects_the_event(self):
+		with self.assertRaises(EventError):
+			normalise_event(self.base(foames_unit="SN-0042"))
+
+
 class TestParseTimestamp(unittest.TestCase):
 	def test_float_seconds(self):
 		self.assertEqual(parse_timestamp(1_700_000_000.5), datetime(2023, 11, 14, 22, 13, 20, 500000))
