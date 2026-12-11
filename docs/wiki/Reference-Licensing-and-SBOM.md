@@ -41,3 +41,9 @@ FoaMES publishes a [CycloneDX](https://cyclonedx.org/) 1.7 SBOM for every change
 It lists every library with version, licence, package URL and scope (`required`, `optional`, `excluded`), a cryptography bill of materials (algorithms, protocols, certificates and kinds of secret, with the file that uses each), and the services FoaMES exposes and connects to with their trust boundaries. It is marked `TLP:CLEAR`. A site-level CBOM of the deployed OPC UA certificates is written by `bench --site <site> execute foames.foames_mes.site_cbom.write`.
 
 Details: [docs/sbom.md](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/sbom.md). Why FoaMES chose Apache-2.0 is explained in [Why Apache-2.0](Explanation-Why-Apache-2.0).
+
+## Export control
+
+FoaMES is publicly available open-source software. It uses only standard, published cryptography supplied by widely used libraries: TLS through the host's OpenSSL and through rustls, the OPC UA secure channel defined by IEC 62541, and HMAC-SHA256 and SHA-256 for message authentication and integrity. FoaMES implements no cryptographic algorithm of its own. The full inventory, with the file that uses each item, is in the [cryptography bill of materials](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/sbom.md#the-cryptography-bill-of-materials).
+
+Under the U.S. Export Administration Regulations, publicly available encryption source code that uses standard cryptography, and object code built from it, is not subject to the EAR (15 CFR 734.7(b) and 742.15(b)). Your country may restrict the import, possession or use of encryption software; check its rules before you download or deploy FoaMES.

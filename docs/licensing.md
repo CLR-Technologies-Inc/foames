@@ -61,3 +61,9 @@ To keep this clean, FoaMES does not copy ERPNext code, does not import ERPNext a
 ### asyncua (LGPL-3.0)
 
 FoaMES uses asyncua as an unmodified library that the user installs, which the LGPL allows for software under any license. If you ship asyncua inside an image or installer, include its license and source (or a link to it), and keep it replaceable, as the LGPL requires.
+
+## Export control
+
+FoaMES is publicly available open-source software. It uses only standard, published cryptography supplied by widely used libraries: TLS through the host's OpenSSL and through rustls, the OPC UA secure channel defined by IEC 62541, and HMAC-SHA256 and SHA-256 for message authentication and integrity. FoaMES implements no cryptographic algorithm of its own. The full inventory, with the file that uses each item, is in the [cryptography bill of materials](sbom.md#the-cryptography-bill-of-materials).
+
+Under the U.S. Export Administration Regulations, publicly available encryption source code that uses standard cryptography, and object code built from it, is not subject to the EAR (15 CFR 734.7(b) and 742.15(b)). Your country may restrict the import, possession or use of encryption software; check its rules before you download or deploy FoaMES.
