@@ -53,16 +53,23 @@ author identity. Matching ignores case; words need whole-word matches.
 Findings print only where something was found, never the word or the address, so the
 public CI log does not disclose them either.
 
+CI reads the pull request title and body from the event payload file GitHub writes on
+the runner (``--pr-event "$GITHUB_EVENT_PATH"``). Do not pass them in through a step's
+``env``: Actions prints a step's env block at the top of its log, so the whole pull
+request text would be copied into the public log, where it outlives an edited or
+withdrawn description.
+
 Usage:
-  name_guard.py --range BASE..HEAD [--text-env VAR ...]   CI: the whole change
-  name_guard.py --staged [PATH ...]                       pre-commit: staged changes
-  name_guard.py --message FILE                            commit-msg hook
+  name_guard.py --range BASE..HEAD [--pr-event FILE] [--text-env VAR ...]   CI: the whole change
+  name_guard.py --staged [PATH ...]                                         pre-commit: staged changes
+  name_guard.py --message FILE                                              commit-msg hook
 """
 
 from __future__ import annotations
 
 import argparse
 import fnmatch
+import json
 import os
 import re
 import shutil
@@ -320,13 +327,42 @@ def emails_at(rev: str) -> set[str]:
 
 
 def local_email() -> str:
-	return subprocess.run([_GIT, "config", "user.email"], capture_output=True, text=True, check=False).stdout.strip()
+	return subprocess.run(
+		[_GIT, "config", "user.email"], capture_output=True, text=True, check=False
+	).stdout.strip()
+
+
+# ---- pull request text ------------------------------------------------------------
+
+
+def pr_texts(event_path: str) -> list[tuple[str, str]]:
+	"""(label, text) for the pull request title and body in a GitHub event payload.
+
+	Nothing for an event without a pull request (push, workflow_dispatch). An unreadable
+	payload stops the guard rather than skipping the check; the error names only the kind
+	of failure, never the payload's content.
+	"""
+	try:
+		# The event payload file the Actions runner writes ($GITHUB_EVENT_PATH); not request input.
+		with open(event_path, encoding="utf-8") as f:  # nosemgrep  # NOSONAR
+			event = json.load(f)
+	except (OSError, ValueError) as e:
+		raise SystemExit(f"name guard: cannot read the event payload ({type(e).__name__})") from None
+	pr = event.get("pull_request") if isinstance(event, dict) else None
+	if not isinstance(pr, dict):
+		return []
+	return [
+		("pull request title", pr.get("title") or ""),
+		("pull request body", pr.get("body") or ""),
+	]
 
 
 # ---- modes ------------------------------------------------------------------------
 
 
-def run_range(rev_range: str, guard: GuardList, text_vars: list[str]) -> list[str]:
+def run_range(
+	rev_range: str, guard: GuardList, text_vars: list[str], texts: list[tuple[str, str]] | None = None
+) -> list[str]:
 	base, _, head = rev_range.partition("..")
 	head = head or "HEAD"
 	for rev in (base, head):
@@ -361,12 +397,11 @@ def run_range(rev_range: str, guard: GuardList, text_vars: list[str]) -> list[st
 			)
 		for lineno, index in find_in_text(message, guard.words):
 			problems.append(f"commit {sha} message:{lineno}: guarded word #{index}")
-	for var in text_vars:
-		text = os.environ.get(var, "")
+	for label, text in [(var, os.environ.get(var, "")) for var in text_vars] + list(texts or []):
 		for lineno in emails_in_text(text, policy):
-			problems.append(f"{var}:{lineno}: email address of someone who is not part of this change")
+			problems.append(f"{label}:{lineno}: email address of someone who is not part of this change")
 		for lineno, index in find_in_text(text, guard.words):
-			problems.append(f"{var}:{lineno}: guarded word #{index}")
+			problems.append(f"{label}:{lineno}: guarded word #{index}")
 
 	problems += scan_files_for_words(tracked_files(), guard.words)
 	return problems
@@ -406,7 +441,17 @@ def main(argv: list[str] | None = None) -> int:
 	mode.add_argument("--staged", action="store_true", help="check the staged changes (pre-commit)")
 	mode.add_argument("--message", help="check a commit message file (commit-msg hook)")
 	parser.add_argument(
-		"--text-env", action="append", default=[], help="with --range: also check this variable"
+		"--pr-event",
+		metavar="FILE",
+		help="with --range: also check the pull request title and body in this GitHub event payload "
+		'(CI passes "$GITHUB_EVENT_PATH"; the text never goes through the environment or the log)',
+	)
+	parser.add_argument(
+		"--text-env",
+		action="append",
+		default=[],
+		help="with --range: also check this variable (not for pull request text in CI: "
+		"Actions prints a step's env in the log; use --pr-event)",
 	)
 	parser.add_argument("--require", action="store_true", help="fail when no private list is configured")
 	args = parser.parse_args(argv)
@@ -423,7 +468,8 @@ def main(argv: list[str] | None = None) -> int:
 			print(msg, file=sys.stderr)
 
 	if args.range:
-		problems += run_range(args.range, guard, args.text_env)
+		texts = pr_texts(args.pr_event) if args.pr_event else []
+		problems += run_range(args.range, guard, args.text_env, texts)
 	elif args.staged:
 		problems += run_staged(args.paths, guard)
 	else:

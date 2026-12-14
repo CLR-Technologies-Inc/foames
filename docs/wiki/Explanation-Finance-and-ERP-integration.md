@@ -1,11 +1,11 @@
-FoaMES connects the shop floor to the books. Every machine minute, good part, scrap part, stoppage and repair becomes a record your ERP can cost, so finance sees what production actually spent while the work is still running. Plants on ERPNext get the same routing, BOM and valuation integration that SAP plants get today, and adapters for Odoo, Dolibarr and Axelor are next on the roadmap. All of it sits alongside the machine data, OEE and Floor View that people expect from an MES.
+FoaMES connects the shop floor to the books. Every machine minute, good part, scrap part, stoppage and repair becomes a record your ERP can cost, so finance sees what production actually spent while the work is still running. Plants on ERPNext and on SAP S/4HANA get routing, BOM and valuation integration, and the adapter contract opens the same path to other ERPs. All of it sits alongside the machine data, OEE and Floor View that people expect from an MES.
 
 This page explains what reaches finance, how it gets there safely, and what a site needs to switch it on.
 
 ## Who it is for
 
 - **Manufacturers on ERPNext**, where FoaMES runs on the same Frappe site and posts through ERPNext's own functions.
-- **Manufacturers on Odoo, Dolibarr, Axelor and other open-source ERPs**, through adapters on the roadmap that a site can sponsor to bring forward (see [Other ERPs](#other-erps)).
+- **Manufacturers on other ERPs**, through adapters written to the same contract (see [Other ERPs](#other-erps)).
 - **Manufacturers on SAP S/4HANA**, through the S/4HANA adapter, with the same posting rules for the confirmations and goods movements listed under [SAP S/4HANA](#sap-s4hana).
 - **Controllers and plant accountants** who want actual operating cost, yield and scrap per job without waiting for month end.
 
@@ -57,15 +57,13 @@ The S/4HANA adapter posts the same floor data the SAP way: partial **production 
 
 The core of FoaMES depends only on Frappe and refers to ERP records through External References, so each ERP gets its own adapter behind the same contract ([The ERP-agnostic core and adapters](Explanation-ERP-agnostic-core-and-adapters), [Write an adapter](How-to-Write-an-adapter)). Adapters talk to the ERP over its network API, which keeps the ERP's own licence on its side of the line.
 
-Next on the adapter roadmap:
+How some open-source ERPs expose the records an adapter needs:
 
 | ERP | Connects through | Site requirement |
 | --- | --- | --- |
 | **Odoo** | The [External JSON-2 API](https://www.odoo.com/documentation/latest/developer/reference/external_api.html), against manufacturing orders, work orders and work centers | An API key for an integration user; Odoo Online sites need a subscription plan that includes external API access |
 | **Dolibarr** | Its REST API, against manufacturing orders and BOMs | The REST API module enabled and an API key |
 | **Axelor** | Its REST web services, against manufacturing orders and work centers | A user with API access to the production module |
-
-A site that wants one of these sooner can sponsor the adapter: it is built against that site's ERP version and cost setup, then released for everyone under Apache-2.0.
 
 ## What a site needs
 
