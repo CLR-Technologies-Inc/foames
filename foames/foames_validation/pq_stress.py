@@ -299,13 +299,13 @@ def main(argv=None) -> int:
 				daemon=True,
 			)
 		)
-	print(f"{run_tag}: {prof['name']} for {prof['duration']:.0f} s against {base}", file=sys.stderr)
+	sys.stderr.write(f"{run_tag}: {prof['name']} for {prof['duration']:.0f} s against {base}\n")
 	for t in threads:
 		t.start()
 	try:
 		stop.wait(prof["duration"])
 	except KeyboardInterrupt:
-		print("interrupted: analysing what was collected", file=sys.stderr)
+		sys.stderr.write("interrupted: analysing what was collected\n")
 	stop.set()
 	for t in threads:
 		t.join(timeout=35)
@@ -338,11 +338,11 @@ def main(argv=None) -> int:
 		result["implicit_validation_run"] = message.get("name") if ok else None
 		result["outcome"] = message.get("outcome") if ok else None
 		if not ok:
-			print(f"storing the run failed with HTTP {status}", file=sys.stderr)
+			sys.stderr.write(f"storing the run failed with HTTP {status}\n")
 	with open(out, "w", encoding="utf-8") as fh:  # nosemgrep
 		json.dump(result, fh, indent=1, default=str)
 	s = result["summary"]
-	print(
+	sys.stdout.write(
 		json.dumps(
 			{
 				k: s.get(k)
@@ -362,6 +362,7 @@ def main(argv=None) -> int:
 			},
 			default=str,
 		)
+		+ "\n"
 	)
 	return 0 if not args.post_run or result.get("outcome") == "Pass" else 1
 

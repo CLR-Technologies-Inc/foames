@@ -243,6 +243,9 @@ def set_my_recognition_preferences(show_on_floor: int = 1, milestones: int = 1) 
 	user = frappe.session.user
 	if user == "Guest":
 		raise frappe.PermissionError
+	# Opting out only makes sense for someone who can see recognitions; the save below stays
+	# self-scoped to this user's own opt-out row on the Single.
+	frappe.has_permission("Recognition", "read", throw=True)
 	settings = frappe.get_single("Recognition Settings")
 	settings.set("opt_out", [r for r in settings.opt_out if r.user != user])
 	if not cint(show_on_floor) or not cint(milestones):

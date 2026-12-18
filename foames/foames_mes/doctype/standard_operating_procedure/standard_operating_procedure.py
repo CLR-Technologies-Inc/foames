@@ -425,7 +425,7 @@ def record_review(name: str, comment: str | None = None) -> dict:
 	doc.last_reviewed_on = nowdate()
 	doc.flags.status_change = True
 	try:
-		doc.save(ignore_permissions=True)
+		doc.save()
 	finally:
 		doc.flags.status_change = False
 	doc.add_comment("Comment", _("Periodic review: still current. {0}").format(comment or ""))
