@@ -76,15 +76,16 @@ def enforcing_roles():
 	the test flag off around the call."""
 	flag = frappe.flags.in_test
 	module_flag = getattr(frappe, "in_test", None)
-	frappe.flags.in_test = False
+	# frappe.flags is a _dict: its entries are dict keys, so patch.object cannot reach them.
+	frappe.flags["in_test"] = False
 	if module_flag is not None:
-		frappe.in_test = False
+		vars(frappe)["in_test"] = False
 	try:
 		yield
 	finally:
-		frappe.flags.in_test = flag
+		frappe.flags["in_test"] = flag
 		if module_flag is not None:
-			frappe.in_test = module_flag
+			vars(frappe)["in_test"] = module_flag
 
 
 @contextmanager

@@ -247,12 +247,10 @@ def ai_call_from_gateway(payload: dict, store_text: bool = False, tz=None) -> di
 	if not call_id:
 		raise ValueError("a log entry needs an id")
 	metadata = payload.get("metadata") if isinstance(payload.get("metadata"), dict) else {}
-	requester = (
-		metadata.get("requester_metadata") if isinstance(metadata.get("requester_metadata"), dict) else {}
-	)
-	spend = (
-		metadata.get("spend_logs_metadata") if isinstance(metadata.get("spend_logs_metadata"), dict) else {}
-	)
+	requester = metadata.get("requester_metadata")
+	spend = metadata.get("spend_logs_metadata")
+	requester = requester if isinstance(requester, dict) else {}
+	spend = spend if isinstance(spend, dict) else {}
 	tags = [t for t in (payload.get("request_tags") or metadata.get("tags") or []) if isinstance(t, str)]
 	# The caller's own metadata wins over the proxy's, then spend-log metadata, then tags.
 	context = {**spend, **requester, "tags": tags}
