@@ -16,17 +16,16 @@
 # SPDX-License-Identifier: Apache-2.0
 
 set -eu
-[ "$#" -gt 0 ] || exit 0
+[ "$#" -eq 1 ] || { echo "usage: $0 LOCK_DIRECTORY" >&2; exit 2; }
 
-npm install -g --ignore-scripts "$@"
-for spec do
-	# npm rebuild expects installed package names, rather than dist-tags or
-	# version selectors. Preserve a scoped name before removing its selector.
-	case "$spec" in
-		@*) package="${spec#@}"; package="@${package%%@*}" ;;
-		*) package="${spec%%@*}" ;;
-	esac
-	# Required native install scripts still run for each requested agent.
-	npm rebuild -g "$package"
-done
+lock_directory=$1
+script_directory=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+python3 "$script_directory/validate-npm-lock.py" \
+	"$lock_directory/package.json" "$lock_directory/package-lock.json"
+
+cd "$lock_directory"
+# npm ci refuses package/lock mismatches and verifies each downloaded archive against the
+# committed integrity. Lifecycle scripts run only after resolution, as the unprivileged image user.
+npm ci --ignore-scripts --omit=dev --no-audit --no-fund
+npm rebuild --omit=dev
 npm cache clean --force

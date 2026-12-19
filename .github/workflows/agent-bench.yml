@@ -50,6 +50,9 @@ on:
 permissions:
   contents: read
 
+env:
+  BENCHMARK_PYTHON_DIGEST: ${{ vars.BENCHMARK_PYTHON_DIGEST }}
+
 jobs:
   plan:
     runs-on: ubuntu-latest
@@ -154,7 +157,7 @@ jobs:
           PY
           pip-compile --generate-hashes --pip-args='--only-binary=:all:' --output-file benchmarks/sandbox/requirements-aider.txt benchmarks/sandbox/requirements-aider.in
           docker build -t foames-bench-agent \
-            --build-arg NPM_AGENTS="" \
+            --build-arg "PYTHON_DIGEST=${BENCHMARK_PYTHON_DIGEST:?set the BENCHMARK_PYTHON_DIGEST repository variable}" \
             --build-arg PIP_AGENT_REQUIREMENTS="requirements-aider.txt" \
             benchmarks/sandbox
           mkdir -p notes

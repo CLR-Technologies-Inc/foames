@@ -30,16 +30,16 @@ A successful compatibility artifact establishes the pinned executable version an
 
 Use the same FoaMES commit, task set, prompts, image and machine for each model, and at least five repetitions per task. Keep the six core tasks separate from the sector suite when comparing coverage. One shared analysis across many fixtures is a different experiment from independent model starts on each task.
 
-The optional **Codex benchmark (manual)** workflow runs only on explicit dispatch. It requires `OPENAI_API_KEY` as an Actions secret, exact CLI version, at least five repetitions, a spend estimate cap and three explicit provider tariffs. Only the inference step maps that repository secret to `CODEX_API_KEY`, the environment variable supported by direct `codex exec` automation ([Authenticate in automation](https://learn.chatgpt.com/docs/non-interactive-mode)). Each Codex agent explicitly includes that variable in its sandbox environment list; unrelated agents do not inherit it through the global passthrough list. No key value is written to commands, version metadata or logs, and no saved `auth.json` or login directory is mounted.
+The optional **Codex benchmark (manual)** workflow runs only on explicit dispatch. It requires `OPENAI_API_KEY` as an Actions secret, the committed exact CLI lock, at least five repetitions, a spend estimate cap and three explicit provider tariffs. Only the inference step maps that repository secret to `CODEX_API_KEY`, the environment variable supported by direct `codex exec` automation ([Authenticate in automation](https://learn.chatgpt.com/docs/non-interactive-mode)). Each Codex agent explicitly includes that variable in its sandbox environment list; unrelated agents do not inherit it through the global passthrough list. No key value is written to commands, version metadata or logs, and no saved `auth.json` or login directory is mounted.
 
-The workflow builds the existing sandbox with only that pinned Codex npm package, verifies the image's version/help before inference and uses the immutable local image ID for every repetition. The default npm version `0.172.0` was confirmed in the public registry on 2026-12-01; it is not auto-updated. Actual model access is checked by the provider when the requested model runs.
+The workflow builds the existing sandbox from the committed Codex npm lock, verifies the image's version/help before inference and uses the immutable local image ID for every repetition. Version `0.172.0` and every platform archive integrity are reviewable in `sandbox/npm-agents-lock.json`; they are not auto-updated. Actual model access is checked by the provider when the requested model runs.
 
 The workflow preserves every result, patch, prompt, stdout/stderr, runtime record, image inspection, CLI help/version, source commit and run plan as an artifact, including partial output from failed or capped runs. The inference step has a 340-minute limit inside the 360-minute job budget, leaving time for the always-upload step after an inference timeout. It reports incomplete coverage as a job failure and does not publish or commit rankings automatically. Download the artifact before its retention period ends. The image ID records the built environment; rebuilding an image later can change its OS/dependency bytes, so archive the image itself when exact later replay is required.
 
 For a local Docker host, first build and inspect the same pinned image:
 
 ```bash
-docker build --build-arg NPM_AGENTS=@openai/codex@0.172.0 -t foames-bench-codex:0.172.0 benchmarks/sandbox
+docker build --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> -t foames-bench-codex:0.172.0 benchmarks/sandbox
 docker run --rm foames-bench-codex:0.172.0 codex --version > codex-version.txt
 docker run --rm foames-bench-codex:0.172.0 codex exec --help > codex-exec-help.txt
 ```
