@@ -176,7 +176,9 @@ class Provider:
 			if run is None or run.status != "queued":
 				return
 			run.set_status("running")
-			run.work_dir = self.work_dir(run)
+			# The run record is a file; the directory comes from the confined id, never the record.
+			work_dir = self.work_dir(run)
+			run.work_dir = work_dir
 			self.store.save(run)
 		manifest = (run.result or {}).get("manifest") or {}
 		params = manifest.get("params") or {}
@@ -185,7 +187,7 @@ class Provider:
 			result = run_case(
 				spec,
 				params,
-				run.work_dir,
+				work_dir,
 				tutorials_root=self.tutorials_root,
 				command_timeout=self.command_timeout,
 				run_timeout=self.run_timeout,
