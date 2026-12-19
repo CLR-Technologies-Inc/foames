@@ -196,7 +196,7 @@ def post_suggestion(
 	severity: str = "Warning",
 	reference_doctype: str | None = None,
 	reference_name: str | None = None,
-	evidence: str | dict | None = None,
+	evidence: str | dict | list | None = None,
 	rule_key: str | None = None,
 ) -> str:
 	"""An external agent (for example through MCP) posts one suggestion for people to act on."""
