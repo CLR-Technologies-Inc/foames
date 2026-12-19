@@ -202,12 +202,7 @@ def post_suggestion(
 		"evidence": evidence or {},
 		"rule_key": rule_key or f"{agent}:{frappe.generate_hash(length=12)}",
 	}
-	created = raise_suggestions([finding], agent=agent)
-	return (
-		created[0]
-		if created
-		else frappe.db.get_value("Agent Suggestion", {"rule_key": finding["rule_key"]}, "name")
-	)
+	return raise_suggestions([finding], agent=agent, for_user=True)[0]
 
 
 # Material flow ---------------------------------------------------------------------------------------
