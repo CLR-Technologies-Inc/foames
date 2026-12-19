@@ -32,7 +32,7 @@ DocTypes in `foames/foames_adapters/doctype/`: `s4hana_settings` (with the Entit
 | --- | --- |
 | Hook `foames_s4hana_idoc_handlers` | A dict of IDoc message type to a list of dotted paths. Each handler is called with `(inbound_doc, idoc, summary)` after the IDoc's External Reference is recorded, inside a savepoint: if a handler raises, its writes are rolled back and the IDoc is marked Failed with the error. |
 | `foames.foames_adapters.doctype.s4hana_outbox.s4hana_outbox.enqueue(operation, payload, idempotency_key, sequence_group=None, ...)` | Queue a posting. |
-| `foames.foames_adapters.s4hana.api.receive_idoc` (POST) | S/4HANA's XML HTTP port posts IDocs here. Needs create on S4HANA Inbound IDoc, which the FoaMES Integration role has; refuses when the adapter is not enabled. |
+| `foames.foames_adapters.s4hana.api.receive_idoc` (POST) | S/4HANA's XML HTTP port posts IDocs here. Requires the dedicated FoaMES Integration user and exact SNDPRN configured in S4HANA Settings; refuses mismatches and a disabled adapter before inserting an IDoc. |
 | `foames.foames_adapters.s4hana.api.*` | Whitelisted reads (orders, confirmations, goods movements, balance, routings, bills of material, work centers) and postings (`confirm_order`, `post_goods_receipt`, `post_goods_issue`, `post_transfer`, `post_scrap`, `cancel_confirmation`, `reverse_material_document`). Each checks its own permission; the list is in the postings guide. |
 | Document methods | `S4HANA Settings.test_connection`, `S4HANA Outbox.requeue`, `S4HANA Outbox.cancel_posting`. |
 | Scheduler (in `hooks.py`) | `s4hana_outbox.process_outbox` on every tick, and `s4hana.rollup.roll_up_all`; each returns at once unless the adapter is enabled. |

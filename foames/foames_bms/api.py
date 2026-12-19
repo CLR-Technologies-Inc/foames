@@ -18,7 +18,7 @@
 
 POST JSON to /api/method/foames.foames_bms.api.ingest_point_readings with {"readings": [...]} (or one
 reading, or a list), signed exactly like the machine-event webhook (foames.foames_mes.signing, with
-the webhook secret in Machine Data Settings). Each reading is {"point": "<Building Point id>",
+that bridge's Building Point Readings collector secret). Each reading is {"point": "<Building Point id>",
 "value": 21.4, "timestamp": "...", "quality": "Good", "id": "<optional source id>"}. Unsigned calls
 need a logged-in user with FoaMES Operator, Engineer or System Manager.
 
@@ -33,6 +33,7 @@ from frappe.utils import add_to_date, get_datetime, now_datetime
 
 from foames.foames_bms import bms
 from foames.foames_bms.zones import zone_and_children
+from foames.foames_kernel.access import require_read
 
 MAX_ROWS = 500
 
@@ -40,10 +41,15 @@ MAX_ROWS = 500
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
 def ingest_point_readings():
 	from foames.foames_bms.engine import record_readings
-	from foames.foames_mes.api import _authorised
+	from foames.foames_mes.telemetry import (
+		BUILDING_POINT_READINGS,
+		authorise_telemetry,
+		building_point_targets,
+	)
 
 	body = frappe.request.get_data() if frappe.request else b""
-	if not _authorised(body):
+	authorisation = authorise_telemetry(body, BUILDING_POINT_READINGS)
+	if not authorisation:
 		frappe.throw(_("Invalid or missing signature"), frappe.AuthenticationError)
 	try:
 		data = json.loads(body or b"{}")
@@ -57,8 +63,36 @@ def ingest_point_readings():
 		readings = [data]
 	if not isinstance(readings, list):
 		frappe.throw(_("readings must be a list"))
-	source = "Webhook" if frappe.session.user == "Guest" else "Manual"
+	if not authorisation.allows(building_point_targets(readings)):
+		frappe.throw(_("Invalid or missing signature"), frappe.AuthenticationError)
+	guest = frappe.session.user == "Guest"
+	if not guest:
+		_require_reading_target_access(readings)
+	source = "Webhook" if guest else "Manual"
 	return record_readings(readings, source=source)
+
+
+def _require_reading_target_access(readings: list) -> None:
+	"""Check every valid point before a logged-in batch can create its first reading.
+
+	The ingestion role grants use of this API; read permission on the Building Point keeps that
+	grant inside the caller's User Permissions. Invalid and unknown readings retain the engine's
+	per-reading rejection behaviour because neither can reach a reading insert.
+	"""
+	from foames.foames_mes.api import site_timezone
+
+	tz = site_timezone()
+	for raw in readings:
+		try:
+			reading = bms.normalise_reading(raw, tz=tz)
+		except bms.ReadingError:
+			continue
+		point = frappe.db.get_value(
+			"Building Point", reading["point"], ["name", "disabled", "facility_asset"], as_dict=True
+		)
+		if point and not point.disabled:
+			require_read("Building Point", point.name)
+			require_read("Facility Asset", point.facility_asset)
 
 
 def _limit(limit, default=100) -> int:  # skipcq: TYP-003 — ends in frappe.throw, which raises
@@ -242,11 +276,39 @@ def get_facility_summary() -> dict:
 	return facility_summary()
 
 
-def facility_summary() -> dict:
+def _visible_open_alarms(
+	asset_names: set[str], fields: list[str], order_by: str | None = None, limit: int = 0
+) -> list[dict]:
+	"""Open alarms the session user may read, limited to Facility Assets they may read."""
+	if not asset_names or not frappe.has_permission("Building Alarm", "read"):
+		return []
+	return frappe.get_list(
+		"Building Alarm",
+		filters={
+			"status": ("in", bms.OPEN_ALARM_STATUSES),
+			"facility_asset": ("in", sorted(asset_names)),
+		},
+		fields=fields,
+		order_by=order_by,
+		limit_page_length=limit,
+	)
+
+
+def _visible_summary_records() -> tuple[list[dict], list[dict], set[str]]:
+	assets = frappe.get_list(
+		"Facility Asset",
+		filters={"disabled": 0},
+		fields=["name", "system", "status"],
+		limit_page_length=0,
+	)
+	asset_names = {asset.name for asset in assets}
+	alarms = _visible_open_alarms(asset_names, ["system", "priority"])
+	return assets, alarms, asset_names
+
+
+def _summarize_facility(assets: list[dict], alarms: list[dict]) -> dict:
 	systems: dict[str, dict] = {}
-	for asset in frappe.get_all(
-		"Facility Asset", filters={"disabled": 0}, fields=["name", "system", "status"]
-	):
+	for asset in assets:
 		row = systems.setdefault(
 			asset.system, {"assets": 0, "alarm": 0, "stale": 0, "out_of_service": 0, "open_alarms": {}}
 		)
@@ -254,17 +316,40 @@ def facility_summary() -> dict:
 		key = {"Alarm": "alarm", "Stale": "stale", "Out of Service": "out_of_service"}.get(asset.status)
 		if key:
 			row[key] += 1
-	for alarm in frappe.get_all(
-		"Building Alarm",
-		filters={"status": ("in", bms.OPEN_ALARM_STATUSES)},
-		fields=["system", "priority"],
-	):
+	for alarm in alarms:
 		row = systems.setdefault(
 			alarm.system or "Other",
 			{"assets": 0, "alarm": 0, "stale": 0, "out_of_service": 0, "open_alarms": {}},
 		)
 		row["open_alarms"][alarm.priority] = row["open_alarms"].get(alarm.priority, 0) + 1
 	return {"systems": systems, "open_alarms": sum(sum(r["open_alarms"].values()) for r in systems.values())}
+
+
+def facility_summary() -> dict:
+	assets, alarms, _asset_names = _visible_summary_records()
+	return _summarize_facility(assets, alarms)
+
+
+def facility_floor_snapshot() -> dict:
+	"""Permission-scoped facility summary and at most 50 readable open alarm rows."""
+	assets, alarms, asset_names = _visible_summary_records()
+	summary = _summarize_facility(assets, alarms)
+	summary["alarms"] = _visible_open_alarms(
+		asset_names,
+		[
+			"name",
+			"facility_asset",
+			"system",
+			"zone",
+			"priority",
+			"alarm_condition",
+			"status",
+			"raised_at",
+		],
+		order_by="raised_at desc",
+		limit=50,
+	)
+	return summary
 
 
 def mcp_tools():

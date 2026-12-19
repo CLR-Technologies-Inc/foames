@@ -18,7 +18,7 @@ The bridge runs outside the Frappe app, on any computer that can reach both the 
 
 1. **Find the agent.** Ask the machine builder or your controls team for the agent's address, usually `http://<agent host>:5000`. Opening `http://<agent host>:5000/probe` in a browser shows its devices.
 2. **Create the Machines in FoaMES** and give each a **Source ID** (for example `mill-1`). Set **Counter Rollover** if the control's part counter wraps.
-3. **Copy the webhook secret** from Machine Data Settings into the environment that will run the bridge as `FOAMES_WEBHOOK_SECRET`.
+3. **Create Telemetry Collector Settings** for this bridge, choose Machine Events, allow only its Machine source ids, and put its unique secret in the bridge environment as `FOAMES_WEBHOOK_SECRET`.
 4. **Write the configuration** (below) and check it without posting:
 
    ```bash

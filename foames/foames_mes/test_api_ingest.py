@@ -21,10 +21,12 @@ import json
 import time
 
 import frappe
-from frappe.utils import get_datetime, now_datetime
+from frappe.permissions import add_user_permission
+from frappe.utils import add_to_date, get_datetime, now_datetime
 
 from foames.foames_mes.api import ingest_machine_events, record_event, record_events
 from foames.foames_mes.signing import SIGNATURE_HEADER, TIMESTAMP_HEADER, sign
+from foames.foames_mes.telemetry import MACHINE_EVENTS
 from foames.tests_compat import IntegrationTestCase
 from foames.tests_helpers import as_user, fake_request, make_machine, make_user
 
@@ -36,14 +38,33 @@ def signed_headers(body: bytes, timestamp=None, secret=SECRET):
 	return {TIMESTAMP_HEADER: str(timestamp), SIGNATURE_HEADER: sign(secret, timestamp, body)}
 
 
+def make_collector(collector_id, secret, targets, audience=MACHINE_EVENTS, **values):
+	doc = (
+		frappe.get_doc("Telemetry Collector Settings", collector_id)
+		if frappe.db.exists("Telemetry Collector Settings", collector_id)
+		else frappe.new_doc("Telemetry Collector Settings")
+	)
+	doc.update(
+		{
+			"collector_id": collector_id,
+			"audience": audience,
+			"allowed_targets": "\n".join(targets),
+			"webhook_secret": secret,
+			"disabled": 0,
+			**values,
+		}
+	)
+	return doc.save(ignore_permissions=True) if doc.name else doc.insert(ignore_permissions=True)
+
+
 class TestWebhook(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		make_machine("T-WH", source_id="wh-press")
 		settings = frappe.get_single("Machine Data Settings")
-		settings.webhook_secret = SECRET
 		settings.signature_tolerance_seconds = 300
 		settings.save()
+		make_collector("test-machine-collector", SECRET, ["wh-press"])
 
 	def post(self, body, headers=None, user="Guest"):
 		if not isinstance(body, bytes):
@@ -72,6 +93,23 @@ class TestWebhook(IntegrationTestCase):
 		[event] = self.events_of()
 		self.assertEqual((event.event_type, event.source, event.text), ("Message", "Webhook", "hi"))
 
+	def test_signed_idless_request_is_accepted_only_once(self):
+		body = json.dumps({"events": [{"machine": "wh-press", "type": "Message", "text": "once"}]}).encode()
+		headers = signed_headers(body)
+		self.assertEqual(len(self.post(body, headers)["accepted"]), 1)
+		replay_headers = dict(headers)
+		replay_headers[SIGNATURE_HEADER] = "  " + headers[SIGNATURE_HEADER].upper() + "\n"
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post(body, replay_headers)
+		self.assertEqual(frappe.db.count("Machine Event", {"machine": "T-WH"}), 1)
+
+	def test_distinct_signed_idless_requests_remain_accepted(self):
+		body = json.dumps({"events": [{"machine": "wh-press", "type": "Message", "text": "repeat"}]}).encode()
+		timestamp = int(time.time())
+		self.assertEqual(len(self.post(body, signed_headers(body, timestamp))["accepted"]), 1)
+		self.assertEqual(len(self.post(body, signed_headers(body, timestamp + 1))["accepted"]), 1)
+		self.assertEqual(frappe.db.count("Machine Event", {"machine": "T-WH"}), 2)
+
 	def test_wrong_secret_tampered_body_and_old_timestamp_are_rejected(self):
 		body = json.dumps({"machine": "wh-press", "type": "Message"}).encode()
 		with self.assertRaises(frappe.AuthenticationError):
@@ -89,13 +127,54 @@ class TestWebhook(IntegrationTestCase):
 		result = self.post(body, signed_headers(body, timestamp=int(time.time()) - 3600))
 		self.assertEqual(len(result["accepted"]), 1)
 
-	def test_without_a_secret_no_guest_call_passes(self):
-		settings = frappe.get_single("Machine Data Settings")
-		settings.webhook_secret = None
-		settings.save()
+	def test_disabled_collector_cannot_authenticate(self):
+		collector = frappe.get_doc("Telemetry Collector Settings", "test-machine-collector")
+		collector.disabled = 1
+		collector.save(ignore_permissions=True)
 		body = json.dumps({"machine": "wh-press", "type": "Message"}).encode()
 		with self.assertRaises(frappe.AuthenticationError):
-			self.post(body, signed_headers(body, secret=""))
+			self.post(body, signed_headers(body))
+
+	def test_collectors_are_target_scoped_and_mixed_batches_fail_closed(self):
+		make_machine("T-WH-OTHER", source_id="wh-other")
+		make_collector("test-other-collector", "other-secret", ["wh-other"])
+		other = {"machine": "wh-other", "type": "Message", "text": "other"}
+		body = json.dumps(other).encode()
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post(body, signed_headers(body))
+		self.assertEqual(self.events_of("T-WH-OTHER"), [])
+
+		result = self.post(body, signed_headers(body, secret="other-secret"))
+		self.assertEqual(len(result["accepted"]), 1)
+		mixed = json.dumps(
+			{"events": [other, {"source_id": "wh-press", "type": "Message", "text": "press"}]}
+		).encode()
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post(mixed, signed_headers(mixed, secret="other-secret"))
+		self.assertEqual(self.events_of(), [])
+
+	def test_duplicate_secret_is_ambiguous_and_rejected(self):
+		make_collector("test-duplicate-secret", SECRET, ["wh-press"])
+		body = json.dumps({"machine": "wh-press", "type": "Message"}).encode()
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post(body, signed_headers(body))
+		self.assertEqual(self.events_of(), [])
+
+	def test_previous_secret_supports_bounded_rotation(self):
+		collector = frappe.get_doc("Telemetry Collector Settings", "test-machine-collector")
+		collector.previous_webhook_secret = SECRET
+		collector.previous_secret_valid_until = add_to_date(now_datetime(), hours=1)
+		collector.webhook_secret = "new-secret"
+		collector.save(ignore_permissions=True)
+		body = json.dumps({"machine": "wh-press", "type": "Message", "text": "old key"}).encode()
+		self.assertEqual(len(self.post(body, signed_headers(body))["accepted"]), 1)
+
+		collector.previous_secret_valid_until = add_to_date(now_datetime(), seconds=-1)
+		collector.save(ignore_permissions=True)
+		body = json.dumps({"machine": "wh-press", "type": "Message", "text": "expired key"}).encode()
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post(body, signed_headers(body))
+		self.assertEqual(len(self.post(body, signed_headers(body, secret="new-secret"))["accepted"]), 1)
 
 	def test_body_shapes(self):
 		single = json.dumps({"machine": "wh-press", "type": "Message", "text": "one"}).encode()
@@ -120,6 +199,37 @@ class TestWebhook(IntegrationTestCase):
 		self.assertEqual(self.events_of()[0].source, "Manual")
 		with self.assertRaises(frappe.AuthenticationError):
 			self.post(body, user="foames-wh-quality@example.com")
+		signed = json.dumps(body).encode()
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post(signed, signed_headers(signed), user="foames-wh-quality@example.com")
+
+	def test_logged_in_batch_stays_within_machine_user_permissions(self):
+		user = "foames-wh-scoped-operator@example.com"
+		other = make_machine("T-WH-OTHER", source_id="wh-other")
+		make_user(user, "FoaMES Operator")
+		frappe.db.delete("User Permission", {"user": user})
+		add_user_permission("Machine", "T-WH", user)
+
+		mixed = {
+			"events": [
+				{"machine": "wh-press", "type": "State", "state": "Down"},
+				{"source_id": "wh-other", "event_type": "Message", "text": "not mine"},
+			]
+		}
+		with self.assertRaises(frappe.PermissionError):
+			self.post(mixed, user=user)
+		self.assertEqual(self.events_of(), [])
+		self.assertEqual(self.events_of(other.name), [])
+		self.assertEqual(frappe.db.count("Downtime Record", {"machine": "T-WH"}), 0)
+
+		result = self.post(mixed["events"][0], user=user)
+		self.assertEqual(len(result["accepted"]), 1)
+		self.assertEqual(frappe.db.get_value("Machine", "T-WH", "status"), "Down")
+		make_collector("test-other-collector", "other-secret", ["wh-other"])
+		bridge_body = json.dumps(mixed["events"][1]).encode()
+		result = self.post(bridge_body, signed_headers(bridge_body, secret="other-secret"))
+		self.assertEqual(len(result["accepted"]), 1)
+		self.assertEqual(self.events_of(other.name)[0].source, "Webhook")
 
 	def test_signed_caller_may_claim_a_gateway_source(self):
 		events = [

@@ -17,9 +17,17 @@
 """Tests for the Frappe-side simulation client and lifecycle mirror. No site needed."""
 
 import json
+import ssl
 import unittest
 
-from foames.foames_simulation.client import ProviderClient, ProviderError
+from foames.foames_simulation.client import (
+	_LOOPBACK_OPENER,
+	_TLS_CONTEXT,
+	ProviderClient,
+	ProviderError,
+	_default_open,
+	_NoRedirect,
+)
 from foames.foames_simulation.simulation import (
 	TransitionError,
 	epoch_to_datetime,
@@ -47,7 +55,7 @@ def fake_transport(routes):
 
 class ClientTests(unittest.TestCase):
 	def client(self, routes, **kw):
-		values = {"base_url": "http://worker:8765", "token": "t0k", "timeout": 5}
+		values = {"base_url": "https://worker:8765", "token": "t0k", "timeout": 5}
 		values.update(kw)
 		return ProviderClient(transport=fake_transport(routes), **values)
 
@@ -73,11 +81,54 @@ class ClientTests(unittest.TestCase):
 				json.dumps({"ok": True, "run": {"run_id": "r1", "status": "queued"}}).encode(),
 			)
 
-		client = ProviderClient("http://w:1", token="sekrit", transport=transport)
+		client = ProviderClient("https://w:1", token="sekrit", transport=transport)
 		response = client.submit({"case": "pitzdaily", "params": {}}, requester="eng@x")
 		self.assertEqual(response["run"]["run_id"], "r1")
 		self.assertEqual(seen["body"]["requester"], "eng@x")
 		self.assertEqual(seen["auth"], "Bearer sekrit")
+
+	def test_non_loopback_http_is_rejected(self):
+		for url in ("http://worker:8765", "http://192.0.2.10:8765"):
+			with self.subTest(url=url), self.assertRaisesRegex(ProviderError, "must use HTTPS"):
+				ProviderClient(url, token="sekrit", transport=lambda *args: self.fail("transport called"))
+
+	def test_loopback_http_remains_available(self):
+		seen = {}
+
+		def transport(method, url, headers, body, timeout):
+			seen["url"] = url
+			seen["auth"] = headers.get("Authorization")
+			return 200, {"Content-Type": "application/json"}, b'{"ok": true}'
+
+		client = ProviderClient("http://127.0.0.1:8765/", token="sekrit", transport=transport)
+		self.assertTrue(client.health()["ok"])
+		self.assertEqual(seen["url"], "http://127.0.0.1:8765/health")
+		self.assertEqual(seen["auth"], "Bearer sekrit")
+
+	def test_redirects_are_not_followed(self):
+		from urllib.error import HTTPError
+		from urllib.request import Request
+
+		request = Request("https://worker:8765/runs")
+		with self.assertRaisesRegex(HTTPError, "configure its final URL"):
+			_NoRedirect().redirect_request(request, None, 302, "", {}, "https://other.example/runs")
+		calls = []
+
+		def transport(method, url, headers, body, timeout):
+			calls.append((url, headers.get("Authorization")))
+			return 302, {"Location": "https://other.example/runs"}, None
+
+		client = ProviderClient("https://worker:8765", token="sekrit", transport=transport)
+		with self.assertRaisesRegex(ProviderError, "redirect refused"):
+			client.submit({"case": "pitzdaily", "params": {}})
+		self.assertEqual(calls, [("https://worker:8765/runs", "Bearer sekrit")])
+
+	def test_loopback_http_bypasses_environment_proxies(self):
+		self.assertEqual(_default_open("http://127.0.0.1:8765"), _LOOPBACK_OPENER.open)
+
+	def test_https_verifies_certificates_and_hostnames(self):
+		self.assertEqual(_TLS_CONTEXT.verify_mode, ssl.CERT_REQUIRED)
+		self.assertTrue(_TLS_CONTEXT.check_hostname)
 
 	def test_auth_failure_is_not_retryable(self):
 		client = self.client({("GET", "/cases"): (401, {"error": "unauthorized"})})

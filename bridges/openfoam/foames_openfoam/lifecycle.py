@@ -177,6 +177,20 @@ class RunStore:
 		with open(path, encoding="utf-8") as f:  # nosemgrep
 			return Run.from_dict(json.load(f))
 
+	def delete(self, run_id: str) -> bool:
+		"""Delete one validated run record; returns whether it existed."""
+		import os
+
+		try:
+			path = self._path(run_id)
+		except ValueError:
+			return False
+		try:
+			os.remove(path)
+		except FileNotFoundError:
+			return False
+		return True
+
 	def find_by_key(self, key: str) -> Run | None:
 		import glob
 		import os

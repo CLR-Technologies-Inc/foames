@@ -27,7 +27,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from foames_bench.paths import STUBS_DIR
+from foames_bench import workspace as workspace_mod
 from foames_bench.sandbox import NoSandbox
 
 _GIT = shutil.which("git") or "git"
@@ -84,7 +84,7 @@ def run_tests(files: list[Path], workspace: Path, timeout: int = TEST_TIMEOUT, s
 	try:
 		staged = _stage(files, workspace, grade_dir / "tests")
 		# A pristine stub and runner, not the copies the agent could have edited.
-		shutil.copytree(STUBS_DIR, grade_dir / "stubs", ignore=shutil.ignore_patterns("__pycache__"))
+		workspace_mod.copy_frozen_stubs(grade_dir / "stubs")
 		shutil.copy2(RUNNER, grade_dir / "_unit_runner.py")
 		out = grade_dir / "results.json"
 

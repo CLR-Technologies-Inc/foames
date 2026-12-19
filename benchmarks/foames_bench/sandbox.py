@@ -22,9 +22,9 @@ Three backends:
   workspace at /workspace. Works on Linux, macOS and Windows (Docker Desktop). The strongest, and
   the one to use for results you publish.
 - `unshare`: Linux without a container runtime. A private mount and PID namespace (util-linux
-  `unshare`) hides the whole `benchmarks/` directory behind an empty tmpfs, mounts the FoaMES
-  checkout read-only, and mounts the workspace back in its place. The agent keeps your user's
-  home directory, so CLI logins work, and the host network.
+  `unshare`) hides the FoaMES checkout behind an empty tmpfs and mounts only the prepared workspace
+  back in its place. The agent keeps your user's home directory, so CLI logins work, and the host
+  network.
 - `none`: no isolation. Only for trying an agent out; the run is marked unsandboxed.
 
 `auto` picks docker when the daemon answers and the image exists, else unshare when the kernel
@@ -45,34 +45,27 @@ _DOCKER = shutil.which("docker") or "docker"
 _UNSHARE = shutil.which("unshare") or "unshare"
 
 DEFAULT_IMAGE = "foames-bench-agent"
-# API keys an agent CLI commonly reads; passed into a container only when they are set.
+# Non-secret connection settings commonly needed by local agents. Provider credentials are never
+# global passthroughs: an agent must name its one provider variable in its sandbox configuration.
 DEFAULT_PASSTHROUGH = (
-	"ANTHROPIC_API_KEY",
-	"ANTHROPIC_BASE_URL",
-	"OPENAI_API_KEY",
-	"OPENAI_BASE_URL",
-	"GEMINI_API_KEY",
-	"GOOGLE_API_KEY",
-	"OPENROUTER_API_KEY",
 	"OLLAMA_HOST",
 	"HTTPS_PROXY",
 	"HTTP_PROXY",
 	"NO_PROXY",
 )
 
-# Runs inside the new namespaces: keep the workspace reachable, mount the checkout read-only, hide
-# every given path behind an empty tmpfs, put the workspace back, and start the command there.
+# Runs inside the new namespaces: keep the workspace reachable, hide every additional path and the
+# source checkout behind empty tmpfs mounts, put the workspace back, and start the command there.
 _UNSHARE_SCRIPT = r"""
 set -e
 ws=$1; stage=$2; repo=$3; shift 3
 mount --bind "$ws" "$stage"
-mount --bind "$repo" "$repo"
-mount -o remount,bind,ro "$repo"
 while [ "$1" != "--" ]; do
 	mount -t tmpfs -o size=1m,mode=755 foames-bench-hidden "$1"
 	shift
 done
 shift
+mount -t tmpfs -o size=1m,mode=755 foames-bench-source "$repo"
 mkdir -p "$ws"
 mount --bind "$stage" "$ws"
 cd "$ws"
@@ -113,9 +106,9 @@ class UnshareSandbox(NoSandbox):
 		self.repo = repo.resolve()
 		self.hide = [p.resolve() for p in (hide or [BENCH_ROOT])]
 		self._stage = None
-		# The tests run with this interpreter; one inside a hidden folder (benchmarks/.venv) is gone.
+		# The tests run with this interpreter; one inside the hidden source checkout is unavailable.
 		exe = Path(sys.executable).resolve()
-		if any(exe.is_relative_to(p) for p in self.hide):
+		if exe.is_relative_to(self.repo) or any(exe.is_relative_to(p) for p in self.hide):
 			self.python = shutil.which("python3", path="/usr/local/bin:/usr/bin:/bin") or "python3"
 
 	@staticmethod
@@ -160,7 +153,8 @@ class UnshareSandbox(NoSandbox):
 	def wrap(self, argv, workspace, env, forward=()):
 		self.cleanup()
 		self._stage = tempfile.mkdtemp(prefix="foames-bench-stage-")
-		hide = [str(path) for path in self.hide]
+		# The checkout mount already hides its descendants, including the default benchmarks path.
+		hide = [str(path) for path in self.hide if not path.is_relative_to(self.repo)]
 		return [
 			*self._base(),
 			"sh",
@@ -209,7 +203,8 @@ class DockerSandbox(NoSandbox):
 			reason = info.stderr.strip().splitlines()[-1] if info.stderr.strip() else "unknown error"
 			return (
 				False,
-				f"image {self.image} is not available ({reason}); build it with: docker build -t {self.image} benchmarks/sandbox",
+				f"image {self.image} is not available ({reason}); build it with: docker build "
+				f"-t {self.image} benchmarks/sandbox",
 			)
 		return True, f"image {self.image}"
 

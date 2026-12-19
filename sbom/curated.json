@@ -59,7 +59,7 @@
 			"bom-ref": "crypto:algorithm:hmac-sha256",
 			"type": "cryptographic-asset",
 			"name": "HMAC-SHA256",
-			"description": "Signs and verifies machine events posted to the webhook: hex HMAC-SHA256 over '<timestamp>.<body>' with the shared secret from Machine Data Settings, checked with a constant-time compare and a replay window. The bridges (historian, BMS, MTConnect, Open Industry Project, Bluesky) and the native WAFT sender sign their posts the same way. Also signs each Onshape API request (base64 HMAC-SHA256 over the method, nonce, date, content type, path and query, keyed with the Onshape secret key), and is the symmetric signature of every OPC UA message under the three security policies the OPC UA gateway offers, with a 256-bit key derived for each secure channel.",
+			"description": "Signs and verifies machine events and building point readings posted to the telemetry webhooks: hex HMAC-SHA256 over '<timestamp>.<body>' with a collector-specific secret, checked with a constant-time compare and a replay window. Each secret resolves to one enabled collector, endpoint audience and explicit target allowlist; ambiguous reused secrets fail closed. The bridges (historian, BMS, MTConnect, Open Industry Project, Bluesky) and the native WAFT sender sign their posts the same way. Also signs each Onshape API request (base64 HMAC-SHA256 over the method, nonce, date, content type, path and query, keyed with the Onshape secret key), and is the symmetric signature of every OPC UA message under the three security policies the OPC UA gateway offers, with a 256-bit key derived for each secure channel.",
 			"cryptoProperties": {
 				"assetType": "algorithm",
 				"oid": "1.2.840.113549.2.9",
@@ -659,8 +659,8 @@
 		{
 			"bom-ref": "crypto:material:webhook-secret",
 			"type": "cryptographic-asset",
-			"name": "Machine event webhook secret",
-			"description": "The shared HMAC key for the machine event webhook. Stored in a Password field of Machine Data Settings and read with get_password; never logged.",
+			"name": "Telemetry collector webhook secrets",
+			"description": "A unique HMAC key per telemetry collector, bound to one webhook audience and an explicit Machine or Building Point allowlist. Stored in Password fields of Telemetry Collector Settings and read with get_decrypted_password; never logged. A time-bounded previous key supports staged rotation.",
 			"cryptoProperties": {
 				"assetType": "related-crypto-material",
 				"relatedCryptoMaterialProperties": {
@@ -770,7 +770,7 @@
 		{
 			"bom-ref": "service:machine-event-webhook",
 			"name": "FoaMES machine event webhook",
-			"description": "Exposed by FoaMES. PLC gateways and IoT bridges POST machine events here. A Guest request must carry X-FoaMES-Timestamp and an X-FoaMES-Signature HMAC-SHA256 within the replay window; a logged-in session or API token of a user with the FoaMES Operator, FoaMES Engineer or System Manager role is accepted without the signature.",
+			"description": "Exposed by FoaMES. PLC gateways and IoT bridges POST machine events here. A Guest request must carry X-FoaMES-Timestamp and an X-FoaMES-Signature HMAC-SHA256 from one enabled Machine Events collector within the replay window, and every selected Machine must be in that collector's allowlist; a logged-in session or API token of a user with the FoaMES Operator, FoaMES Engineer or System Manager role is accepted without the signature.",
 			"endpoints": [
 				"https://foames.example/api/method/foames.foames_mes.api.ingest_machine_events"
 			],
@@ -792,7 +792,7 @@
 		{
 			"bom-ref": "service:building-point-readings-webhook",
 			"name": "FoaMES building point readings webhook",
-			"description": "Exposed by FoaMES. The BMS gateway (BACnet/IP and Modbus TCP, read-only) and other clients POST building point readings here. Signed exactly like the machine event webhook: a Guest request must carry X-FoaMES-Timestamp and an X-FoaMES-Signature HMAC-SHA256 with the Machine Data Settings webhook secret within the replay window; a logged-in session or API token of a user with the FoaMES Operator, FoaMES Engineer or System Manager role is accepted without the signature.",
+			"description": "Exposed by FoaMES. The BMS gateway (BACnet/IP and Modbus TCP, read-only) and other clients POST building point readings here. A Guest request must carry X-FoaMES-Timestamp and an X-FoaMES-Signature HMAC-SHA256 from one enabled Building Point Readings collector within the replay window, and every selected point must be in that collector's allowlist; a logged-in session or API token of a user with the FoaMES Operator, FoaMES Engineer or System Manager role is accepted without the signature.",
 			"endpoints": [
 				"https://foames.example/api/method/foames.foames_bms.api.ingest_point_readings"
 			],

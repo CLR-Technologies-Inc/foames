@@ -30,34 +30,129 @@ Three kinds of source feed a log:
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Iterator
-from datetime import datetime
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 
 import frappe
 from frappe.utils import get_datetime
 
-from foames.foames_process_mining.eventlog import COMPLETE, START, Event, EventLog
+from foames.foames_kernel.access import readable_machines, restricted_machines
+from foames.foames_process_mining.eventlog import (
+	COMPLETE,
+	START,
+	Event,
+	EventLog,
+	event_from_dict,
+	event_to_dict,
+)
 
 BUILT_IN = ("Machine States", "Downtime")
+MAX_WINDOW_DAYS = 31
+MAX_SOURCES = 25
+MAX_QUERY_ROWS = 10_000
+MAX_EVENTS = 10_000
+MAX_CASES = 5_000
+MAX_ATTRIBUTES = 100_000
+MAX_EVENT_LOG_BYTES = 8 * 1024 * 1024
+MAX_EXPORT_BYTES = 32 * 1024 * 1024
+
+
+@dataclass
+class ExtractionBudget:
+	"""One request-wide budget shared by every extractor before EventLog materializes events."""
+
+	max_query_rows: int = MAX_QUERY_ROWS
+	max_events: int = MAX_EVENTS
+	max_cases: int = MAX_CASES
+	max_attributes: int = MAX_ATTRIBUTES
+	max_bytes: int = MAX_EVENT_LOG_BYTES
+	query_rows: int = 0
+	event_count: int = 0
+	attribute_count: int = 0
+	byte_count: int = 0
+	case_ids: set[str] = field(default_factory=set)
+
+	def query_limit(self) -> int:
+		"""Fetch one sentinel row so an oversized query is rejected, never silently truncated."""
+		return max(self.max_query_rows - self.query_rows, 0) + 1
+
+	def consume_rows(self, rows: list, source: str) -> None:
+		remaining = self.max_query_rows - self.query_rows
+		if len(rows) > remaining:
+			_limit_exceeded(f"database rows while reading {source}", self.max_query_rows)
+		self.query_rows += len(rows)
+
+	def accept(self, event: Event) -> Event:
+		if self.event_count >= self.max_events:
+			_limit_exceeded("events", self.max_events)
+		if event.case_id not in self.case_ids and len(self.case_ids) >= self.max_cases:
+			_limit_exceeded("cases", self.max_cases)
+		attributes = len(event.attributes) + sum(len(values) for values in event.objects.values())
+		if self.attribute_count + attributes > self.max_attributes:
+			_limit_exceeded("attributes and object references", self.max_attributes)
+		encoded = json.dumps(
+			event_to_dict(event), default=str, ensure_ascii=False, separators=(",", ":")
+		).encode("utf-8")
+		if self.byte_count + len(encoded) > self.max_bytes:
+			_limit_exceeded("event payload bytes", self.max_bytes)
+		self.event_count += 1
+		self.attribute_count += attributes
+		self.byte_count += len(encoded)
+		self.case_ids.add(event.case_id)
+		return event
 
 
 def build_event_log(
-	since=None, until=None, sources: Iterable[str] | None = None, name: str = "", built_in: bool = True
+	since=None,
+	until=None,
+	sources: Iterable[str] | None = None,
+	name: str = "",
+	built_in: bool = True,
+	for_user: bool = False,
 ) -> EventLog:
 	"""Every event from the enabled sources in the window. `sources` limits to the named Event Log
-	Source records (plus the built-in extractors when `built_in` is true)."""
-	since, until = _window(since, until)
+	Source records (plus the built-in extractors when `built_in` is true).
+
+	`for_user` applies the session user's Machine User Permissions. Built-ins query only readable
+	machines; mapped and hook extractors must identify each machine-scoped event through its
+	`objects["machine"]` list. When the user is restricted, an event that cannot express that scope
+	is omitted rather than treated as site-wide. The default is the unrestricted system extraction
+	used by internal callers. Every extraction shares one request-wide budget (`ExtractionBudget`).
+	"""
+	since, until = bounded_window(since, until)
+	allowed_machines, require_machine = _machine_scope(for_user)
+	requested_sources = list(dict.fromkeys(sources or []))
+	if len(requested_sources) > MAX_SOURCES:
+		_limit_exceeded("sources", MAX_SOURCES)
+	budget = ExtractionBudget()
 	events: list[Event] = []
 	if built_in:
-		events.extend(machine_state_events(since, until))
-		events.extend(downtime_events(since, until))
+		events.extend(machine_state_events(since, until, allowed_machines, budget=budget))
+		events.extend(downtime_events(since, until, allowed_machines, budget=budget))
 	filters = {"enabled": 1}
-	if sources:
-		filters["name"] = ("in", list(sources))  # skipcq: TYP-060
-	for source in frappe.get_all("Event Log Source", filters, pluck="name"):
-		events.extend(frappe.get_doc("Event Log Source", source).extract(since, until))
-	for extractor in frappe.get_hooks("foames_process_event_extractors") or []:
-		events.extend(frappe.get_attr(extractor)(since, until))
+	if requested_sources:
+		filters["name"] = ("in", requested_sources)  # skipcq: TYP-060
+	source_names = frappe.get_all(
+		"Event Log Source", filters, pluck="name", limit_page_length=MAX_SOURCES + 1
+	)
+	hook_extractors = list(frappe.get_hooks("foames_process_event_extractors") or [])
+	source_count = len(source_names) + len(hook_extractors) + (len(BUILT_IN) if built_in else 0)
+	if source_count > MAX_SOURCES:
+		_limit_exceeded("sources", MAX_SOURCES)
+
+	def in_scope(event: Event) -> bool:
+		return _event_in_machine_scope(event, allowed_machines, require_machine)
+
+	for source in source_names:
+		# Out-of-scope events are dropped before they count against the shared budget.
+		events.extend(
+			frappe.get_doc("Event Log Source", source).extract(since, until, budget=budget, keep=in_scope)
+		)
+	for extractor in hook_extractors:
+		events.extend(
+			budget.accept(event) for event in frappe.get_attr(extractor)(since, until) if in_scope(event)
+		)
 	log = EventLog(events, name=name or "FoaMES event log")
 	if since:
 		log.attributes["since"] = since.isoformat()
@@ -69,58 +164,103 @@ def build_event_log(
 # Built-in extractors --------------------------------------------------------------------------
 
 
-def machine_state_events(since: datetime | None, until: datetime | None) -> Iterator[Event]:
+def machine_state_events(
+	since: datetime | None,
+	until: datetime | None,
+	allowed_machines: set[str] | None = None,
+	*,
+	budget: ExtractionBudget | None = None,
+) -> Iterator[Event]:
 	"""One trace per machine per calendar day; each State event is an activity named by the
 	state it entered. Alarms are their own activity. The machine is an OCEL object."""
+	if allowed_machines is not None and not allowed_machines:
+		return
 	filters = [["event_type", "in", ("State", "Alarm")], ["processed", "=", 1]]
+	if allowed_machines is not None:
+		filters.append(["machine", "in", sorted(allowed_machines)])
 	filters += _window_filters("timestamp", since, until)
+	budget = budget or ExtractionBudget()
 	rows = frappe.get_all(
 		"Machine Event",
 		filters,
 		["name", "machine", "event_type", "state", "timestamp", "source"],
 		order_by="timestamp asc",
+		limit_page_length=budget.query_limit(),
 	)
+	budget.consume_rows(rows, "Machine Event")
 	for row in rows:
 		timestamp = get_datetime(row.timestamp)
 		activity = row.state if row.event_type == "State" else "Alarm"
 		if not activity:
 			continue
-		yield Event(
-			case_id=f"{row.machine}:{timestamp.date().isoformat()}",
-			activity=activity,
-			timestamp=timestamp,
-			resource=row.machine,
-			attributes={"source": row.source, "machine_event": row.name},
-			objects={"machine": [row.machine]},
+		yield budget.accept(
+			Event(
+				case_id=f"{row.machine}:{timestamp.date().isoformat()}",
+				activity=activity,
+				timestamp=timestamp,
+				resource=row.machine,
+				attributes={"source": row.source, "machine_event": row.name},
+				objects={"machine": [row.machine]},
+			)
 		)
 
 
-def downtime_events(since: datetime | None, until: datetime | None) -> Iterator[Event]:
+def downtime_events(
+	since: datetime | None,
+	until: datetime | None,
+	allowed_machines: set[str] | None = None,
+	*,
+	budget: ExtractionBudget | None = None,
+) -> Iterator[Event]:
 	"""Each Downtime Record is a case: Down (start) and, when closed, Down (complete) with the
 	reason as an attribute. Lets downtime be mined for duration by reason and by machine."""
+	if allowed_machines is not None and not allowed_machines:
+		return
 	# A downtime that overlaps the window is kept whole, so its duration can still be measured.
 	filters, or_filters = _overlap_filters("start_time", "end_time", since, until)
+	if allowed_machines is not None:
+		filters.append(["machine", "in", sorted(allowed_machines)])
+	budget = budget or ExtractionBudget()
 	rows = frappe.get_all(
 		"Downtime Record",
 		filters,
 		["name", "machine", "reason", "status", "start_time", "end_time", "source"],
 		or_filters=or_filters,
 		order_by="start_time asc",
+		limit_page_length=budget.query_limit(),
 	)
+	budget.consume_rows(rows, "Downtime Record")
 	for row in rows:
 		attributes = {"reason": row.reason, "status": row.status, "source": row.source}
 		objects = {"machine": [row.machine], "downtime": [row.name]}
-		yield Event(row.name, "Down", get_datetime(row.start_time), row.machine, START, attributes, objects)
+		yield budget.accept(
+			Event(row.name, "Down", get_datetime(row.start_time), row.machine, START, attributes, objects)
+		)
 		if row.end_time:
-			yield Event(
-				row.name, "Down", get_datetime(row.end_time), row.machine, COMPLETE, attributes, objects
+			yield budget.accept(
+				Event(
+					row.name,
+					"Down",
+					get_datetime(row.end_time),
+					row.machine,
+					COMPLETE,
+					attributes,
+					objects,
+				)
 			)
 
 
 # Field-mapped sources ------------------------------------------------------------------------
 
 
-def extract_from_mapping(mapping: dict, since: datetime | None, until: datetime | None) -> Iterator[Event]:
+def extract_from_mapping(
+	mapping: dict,
+	since: datetime | None,
+	until: datetime | None,
+	*,
+	budget: ExtractionBudget | None = None,
+	keep: Callable[[Event], bool] | None = None,
+) -> Iterator[Event]:
 	"""Events from any DocType described by a field map.
 
 	mapping keys: source_doctype, case_field, activity_field or fixed_activity, timestamp_field,
@@ -131,7 +271,9 @@ def extract_from_mapping(mapping: dict, since: datetime | None, until: datetime 
 	The query runs with the current user's permissions (frappe.get_list), so a source can only
 	yield records and fields that user may read. With an end field, a record whose activity
 	overlaps the window is kept whole, start and complete, so durations stay measurable.
+	Events that `keep` rejects are dropped before they count against the budget.
 	"""
+	budget = budget or ExtractionBudget()
 	doctype = mapping["source_doctype"]
 	if not frappe.db.exists("DocType", doctype):
 		return
@@ -171,7 +313,9 @@ def extract_from_mapping(mapping: dict, since: datetime | None, until: datetime 
 		or_filters=or_filters,
 		fields=list(fields),
 		order_by=f"{mapping['timestamp_field']} asc",
+		limit_page_length=budget.query_limit(),
 	)
+	budget.consume_rows(rows, doctype)
 	for row in rows:
 		case_id = row.get(mapping["case_field"])
 		started = row.get(mapping["timestamp_field"])
@@ -189,28 +333,95 @@ def extract_from_mapping(mapping: dict, since: datetime | None, until: datetime 
 		attributes["source_doctype"], attributes["source_name"] = doctype, row.name
 		objects = {t: [str(row.get(f))] for t, f in object_fields if row.get(f)}
 		ended = row.get(mapping["end_timestamp_field"]) if mapping.get("end_timestamp_field") else None
-		if ended:
-			yield Event(
-				str(case_id), str(activity), get_datetime(started), resource, START, attributes, objects
-			)
-			yield Event(
-				str(case_id), str(activity), get_datetime(ended), resource, COMPLETE, attributes, objects
-			)
-		else:
-			yield Event(
-				str(case_id), str(activity), get_datetime(started), resource, COMPLETE, attributes, objects
-			)
+		marks = (
+			((get_datetime(started), START), (get_datetime(ended), COMPLETE))
+			if ended
+			else ((get_datetime(started), COMPLETE),)
+		)
+		for timestamp, lifecycle in marks:
+			event = Event(str(case_id), str(activity), timestamp, resource, lifecycle, attributes, objects)
+			if keep is None or keep(event):
+				yield budget.accept(event)
 
 
 # Helpers ------------------------------------------------------------------------------------
 
 
-def _window(since, until) -> tuple[datetime | None, datetime | None]:
-	since = get_datetime(since) if since else None
-	until = get_datetime(until) if until else None
-	if since and until and until <= since:
+def _machine_scope(for_user: bool) -> tuple[set[str] | None, bool]:
+	if not for_user:
+		return None, False
+	allowed = readable_machines()
+	all_machines = set(frappe.get_all("Machine", pluck="name", limit_page_length=0))
+	restricted = restricted_machines(doctype="Machine") is not None or allowed != all_machines
+	return allowed, restricted
+
+
+def events_for_user(extracted: Iterable[Event]) -> list[Event]:
+	"""Apply the session user's Machine scope to events produced outside the shared log builder."""
+	allowed_machines, require_machine = _machine_scope(True)
+	return [event for event in extracted if _event_in_machine_scope(event, allowed_machines, require_machine)]
+
+
+def event_log_for_user(log: EventLog) -> EventLog:
+	"""A saved event log narrowed to the session user's Machine scope."""
+	return EventLog(events_for_user(log), name=log.name, attributes=log.attributes)
+
+
+def _event_in_machine_scope(event: Event, allowed_machines: set[str] | None, require_machine: bool) -> bool:
+	if allowed_machines is None:
+		return True
+	values = event.objects.get("machine") if isinstance(event.objects, dict) else None
+	if not isinstance(values, list | tuple | set | frozenset) or not values:
+		return not require_machine
+	machines = {str(machine) for machine in values if machine}
+	return bool(machines) and machines <= allowed_machines
+
+
+def bounded_window(since, until) -> tuple[datetime, datetime]:
+	"""A required positive window whose duration cannot scale with site retention."""
+	if not since or not until:
+		frappe.throw(frappe._("Process mining requires both From and To"))
+	since = get_datetime(since)
+	until = get_datetime(until)
+	if until <= since:
 		frappe.throw(frappe._("The window's end must be after its start"))
+	if until - since > timedelta(days=MAX_WINDOW_DAYS):
+		frappe.throw(frappe._("The process-mining window cannot exceed {0} days").format(MAX_WINDOW_DAYS))
 	return since, until
+
+
+def event_log_from_json(value, name: str = "") -> EventLog:
+	"""Load a saved log only after its encoded and structured forms pass the shared budget."""
+	if isinstance(value, str):
+		ensure_size(value, MAX_EVENT_LOG_BYTES, "saved event log")
+		rows = json.loads(value or "[]")
+	else:
+		rows = value or []
+	if not isinstance(rows, list):
+		frappe.throw(frappe._("Saved event log data must be a JSON array"))
+	if len(rows) > MAX_EVENTS:
+		_limit_exceeded("events", MAX_EVENTS)
+	budget = ExtractionBudget(max_query_rows=0)
+	return EventLog((budget.accept(event_from_dict(row)) for row in rows), name=name)
+
+
+def event_log_json(log: EventLog) -> str:
+	content = json.dumps(log.to_dicts(), default=str)
+	ensure_size(content, MAX_EVENT_LOG_BYTES, "saved event log")
+	return content
+
+
+def ensure_export_size(content: str) -> None:
+	ensure_size(content, MAX_EXPORT_BYTES, "process-mining export")
+
+
+def ensure_size(content: str, maximum: int, label: str) -> None:
+	if len(content.encode("utf-8")) > maximum:
+		_limit_exceeded(f"{label} bytes", maximum)
+
+
+def _limit_exceeded(label: str, maximum: int) -> None:
+	frappe.throw(frappe._("Process mining exceeds the {0} limit of {1}").format(label, maximum))
 
 
 def _window_filters(fieldname: str, since, until) -> list[list]:

@@ -32,7 +32,9 @@ Bearer-token auth when a token is configured. Transport is
 
 from __future__ import annotations
 
+import ipaddress
 import json
+import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -50,12 +52,61 @@ class ProviderError(Exception):
 		self.retryable = retryable
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+	"""Send a bearer token only to the configured provider URL."""
+
+	def redirect_request(self, req, fp, code, msg, headers, newurl):
+		raise urllib.error.HTTPError(
+			req.full_url, code, f"provider redirected to {newurl}; configure its final URL", headers, fp
+		)
+
+
+_TLS_CONTEXT = ssl.create_default_context()
+_HTTPS_OPENER = urllib.request.build_opener(
+	_NoRedirect,
+	urllib.request.HTTPSHandler(context=_TLS_CONTEXT),
+)
+# Loopback HTTP must not inherit an environment proxy that could observe the bearer token.
+_LOOPBACK_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+
+
+def normalize_provider_url(url: str) -> str:
+	"""Validate the provider transport and return its canonical base URL."""
+	base_url = (url or "").strip().rstrip("/")
+	try:
+		parsed = urllib.parse.urlsplit(base_url)
+		_ = parsed.port
+	except ValueError as e:
+		raise ProviderError("provider URL has an invalid port") from e
+	if parsed.scheme.lower() not in ("http", "https"):
+		raise ProviderError("provider URL must use http:// or https://")
+	if not parsed.hostname:
+		raise ProviderError("provider URL must include a host")
+	if parsed.scheme.lower() == "http" and not _is_loopback(parsed.hostname):
+		raise ProviderError("provider URL must use HTTPS unless it targets loopback")
+	return base_url
+
+
+def _is_loopback(hostname: str) -> bool:
+	hostname = hostname.rstrip(".").lower()
+	if hostname == "localhost":
+		return True
+	try:
+		return ipaddress.ip_address(hostname).is_loopback
+	except ValueError:
+		return False
+
+
+def _default_open(url: str):
+	return (
+		_LOOPBACK_OPENER.open if urllib.parse.urlsplit(url).scheme.lower() == "http" else _HTTPS_OPENER.open
+	)
+
+
 def urllib_transport(method: str, url: str, headers: dict, body: bytes | None, timeout: float):
 	req = urllib.request.Request(url, data=body, headers=headers, method=method)
 	try:
-		with urllib.request.urlopen(
-			req, timeout=timeout
-		) as resp:  # skipcq: BAN-B310 -- the provider URL is operator configuration, not request input
+		with _default_open(url)(req, timeout=timeout) as resp:  # skipcq: BAN-B310
 			raw = resp.read()
 			return resp.status, dict(resp.headers), _parse(resp.headers.get("Content-Type", ""), raw)
 	except urllib.error.HTTPError as e:
@@ -88,7 +139,7 @@ class ProviderClient:
 	transport: object = urllib_transport
 
 	def __post_init__(self):
-		self.base_url = (self.base_url or "").rstrip("/")
+		self.base_url = normalize_provider_url(self.base_url)
 
 	def _call(self, method: str, path: str, payload: dict | None = None) -> dict:
 		url = self.base_url + path
@@ -110,6 +161,8 @@ class ProviderClient:
 			raise ProviderError("provider has no such resource", status=status)
 		if status == 400:
 			raise ProviderError(_message(data) or "provider rejected the request", status=status)
+		if 300 <= status < 400:
+			raise ProviderError("provider redirect refused", status=status)
 		if status >= 500:
 			raise ProviderError(f"provider error HTTP {status}", status=status, retryable=True)
 		if not 200 <= status < 300:

@@ -31,18 +31,18 @@ foames-bench validate
 docker build -t foames-bench-agent sandbox
 ```
 
-The image includes Claude Code, Codex CLI, Gemini CLI and OpenCode. An agent in the container sees only its workspace, at `/workspace`, and none of the hidden tests.
+The image includes the exact, integrity-locked Codex CLI. The required digest pins the reviewed `python:3.12-slim` manifest. An agent in the container sees only its workspace, at `/workspace`, and none of the hidden tests.
 
 ## 4. Make your agent available
 
-Set the API key your agent needs in your shell. The sandbox passes the common ones through (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_HOST` and proxy settings):
+Set the one API key your selected agent declares in `agents.json`. Provider keys are never global passthroughs; the bundled Codex entries request `CODEX_API_KEY` explicitly:
 
 ```bash
-export ANTHROPIC_API_KEY=...     # or OPENAI_API_KEY, GEMINI_API_KEY, ...
+export CODEX_API_KEY=...
 foames-bench agents
 ```
 
-`agents` lists the configured agents in `agents.json` and whether each CLI and sandbox is available. Pick one that says it is available, for example `claude-code-baseline`, `codex-frontier`, `gemini-frontier` or `opencode-local`. If your harness is not listed, follow [Add your own agent to the benchmark](How-to-Add-your-own-agent-to-the-benchmark) and come back.
+`agents` lists the configured agents in `agents.json` and whether each CLI and sandbox is available. The bundled image makes `codex-frontier` available. For another configured harness, follow [Add your own agent to the benchmark](How-to-Add-your-own-agent-to-the-benchmark) and come back.
 
 Before a paid run, check the agent's command line by hand once: CLI flags change between releases.
 
@@ -51,10 +51,10 @@ Before a paid run, check the agent's command line by hand once: CLI flags change
 Start with the smallest task, which asks the agent to find why a PLC restart added phantom parts:
 
 ```bash
-foames-bench run --tasks counter-reset --agents claude-code-baseline --reps 1 --sandbox docker --cap-usd 2
+foames-bench run --tasks counter-reset --agents codex-frontier --reps 1 --sandbox docker --cap-usd 2
 ```
 
-Use your agent's name instead of `claude-code-baseline`. The run prints one line per attempt, with PASS or fail, quality, composite score, time and cost, and the run directory it wrote, `runs/<run id>`.
+Use your agent's name instead of `codex-frontier`. The run prints one line per attempt, with PASS or fail, quality, composite score, time and cost, and the run directory it wrote, `runs/<run id>`.
 
 ## 6. Read the result
 

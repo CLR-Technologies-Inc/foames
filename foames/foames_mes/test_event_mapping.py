@@ -33,7 +33,7 @@ from foames.foames_mes.gateway.mapping import (
 	parse_timestamp,
 	parse_topic,
 )
-from foames.foames_mes.signing import SIGNATURE_HEADER, TIMESTAMP_HEADER, sign, verify
+from foames.foames_mes.signing import SIGNATURE_HEADER, TIMESTAMP_HEADER, sign, signature_digest, verify
 
 
 class TestNormaliseEvent(unittest.TestCase):
@@ -281,6 +281,10 @@ class TestSigning(unittest.TestCase):
 		signature = sign("s", 1, b"")
 		self.assertEqual(len(signature), 64)
 		int(signature, 16)
+
+	def test_signature_digest_normalises_accepted_header_forms(self):
+		signature = sign("s", 1, b"")
+		self.assertEqual(signature_digest(signature), signature_digest("  " + signature.upper() + "\n"))
 
 	def test_case_and_whitespace_of_the_header_do_not_matter(self):
 		body = b"{}"

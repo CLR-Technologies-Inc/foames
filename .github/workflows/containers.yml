@@ -81,14 +81,13 @@ jobs:
             build-args: |
               PYTHON_VERSION=3.11
               NODE_VERSION=20
-          # The agent benchmark sandbox, with the agent CLIs whose licenses allow redistribution.
-          # Agents under proprietary terms are added by building the image locally (see the docs).
+          # The agent benchmark sandbox, with the integrity-locked Codex CLI.
+          # Other agents are added with reviewed package and lock files (see the docs).
           - image: foames-bench-agent
             suffix: ""
             context: benchmarks/sandbox
-            description: FoaMES agent benchmark sandbox with Codex CLI, Gemini CLI and OpenCode. See docs/container-images.md.
-            build-args: |
-              NPM_AGENTS=@openai/codex @google/gemini-cli opencode-ai
+            description: FoaMES agent benchmark sandbox with integrity-locked Codex CLI. See docs/container-images.md.
+            build-args: ""
 
     steps:
       - name: Resolve the release
@@ -167,7 +166,9 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
-          build-args: ${{ matrix.build-args }}
+          build-args: |
+            ${{ matrix.build-args }}
+            ${{ matrix.context == 'benchmarks/sandbox' && vars.BENCHMARK_PYTHON_DIGEST && format('PYTHON_DIGEST={0}', vars.BENCHMARK_PYTHON_DIGEST) || '' }}
           platforms: ${{ steps.rel.outputs.push == 'true' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           push: ${{ steps.rel.outputs.push == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}

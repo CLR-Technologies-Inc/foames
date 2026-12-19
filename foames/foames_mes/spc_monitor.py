@@ -27,6 +27,7 @@ from __future__ import annotations
 import frappe
 from frappe.utils import add_to_date, cint, get_datetime, now_datetime
 
+from foames.foames_kernel.access import require_read
 from foames.foames_mes import spc
 
 SETTINGS_DEFAULTS = {
@@ -151,6 +152,7 @@ def get_control_chart(
 	{"chart", "points": [{"at", "value"}], "cl", "ucl", "lcl", "signals", "sigma_within",
 	"secondary": the MR or R chart}. `baseline_points` 0 takes limits from every reading."""
 	frappe.has_permission("Machine Event", "read", throw=True)
+	require_read("Machine", machine)
 	return chart_data(
 		machine,
 		measurement,

@@ -182,6 +182,56 @@ class TestIngestAndIsolation(IntegrationTestCase):
 			"t-topo-collector",
 		)
 
+	def test_retirement_is_limited_to_writable_tenants(self):
+		provider = "t-topo-shared-provider"
+
+		def tenant_report(tenant_name, suffix):
+			physical = f"t-topo:{suffix}-machine"
+			signal = f"t-topo:{suffix}-signal"
+			return {
+				"provider": provider,
+				"tenant": tenant(tenant_name),
+				"assets": [
+					{"asset_id": physical, "kind": "Machine"},
+					{"asset_id": signal, "kind": "Signal"},
+				],
+				"links": [{"from_asset": signal, "to_asset": physical, "link_type": "Data Flow"}],
+				"bindings": [{"signal": signal, "physical_asset": physical}],
+			}
+
+		api.apply_report(tenant_report("T-Topo A", "a"), writable_tenants=None)
+		api.apply_report(tenant_report("T-Topo B", "b"), writable_tenants=None)
+		empty_report = {"provider": provider, "retire_missing": True}
+
+		out = api.apply_report(empty_report, writable_tenants={"T-Topo A"})
+		self.assertEqual(out["retired"], 4)
+		records = (
+			("Topology Asset", "name", "t-topo:a-machine", "t-topo:b-machine"),
+			("Topology Asset", "name", "t-topo:a-signal", "t-topo:b-signal"),
+			(
+				"Topology Link",
+				"link_key",
+				"t-topo:a-signal|Data Flow|t-topo:a-machine",
+				"t-topo:b-signal|Data Flow|t-topo:b-machine",
+			),
+			(
+				"Signal Binding",
+				"binding_key",
+				"t-topo:a-signal|Read|t-topo:a-machine",
+				"t-topo:b-signal|Read|t-topo:b-machine",
+			),
+		)
+		for doctype, key_field, a_key, b_key in records:
+			self.assertTrue(frappe.db.get_value(doctype, {key_field: a_key}, "disabled"))
+			self.assertFalse(frappe.db.get_value(doctype, {key_field: b_key}, "disabled"))
+
+		out = api.apply_report(empty_report, writable_tenants=set())
+		self.assertEqual(out["retired"], 0)
+		out = api.apply_report(empty_report, writable_tenants=None)
+		self.assertEqual(out["retired"], 4)
+		for doctype, key_field, _a_key, b_key in records:
+			self.assertTrue(frappe.db.get_value(doctype, {key_field: b_key}, "disabled"))
+
 	def test_reserved_provider_is_refused(self):
 		with self.assertRaises(frappe.ValidationError):
 			api.apply_report(self.report(provider="foames-mes"), writable_tenants=None)

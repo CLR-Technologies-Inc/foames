@@ -28,7 +28,7 @@
    "label": "Provider"
   },
   {
-   "description": "Base URL of the foames-openfoam provider service (bridges/openfoam), for example http://openfoam-worker:8765. Must be reachable from this site only.",
+   "description": "HTTPS base URL of the foames-openfoam provider service (bridges/openfoam), for example https://openfoam.internal.example. Plain HTTP is accepted only for an explicit loopback address on the same host.",
    "fieldname": "provider_url",
    "fieldtype": "Data",
    "label": "Provider URL",

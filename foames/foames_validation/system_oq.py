@@ -352,9 +352,9 @@ def _https(site: dict):
 def _webhook_secret(site: dict):
 	return (
 		PASS if site["webhook_secret_set"] else WARN,
-		"secret set"
+		"collector credential configured"
 		if site["webhook_secret_set"]
-		else "no webhook secret: only logged-in users can post events",
+		else "no telemetry collector credential: only logged-in users can post telemetry",
 	)
 
 

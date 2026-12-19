@@ -296,7 +296,8 @@ def writable(path):
 	except OSError:
 		return False
 pathlib.Path("probe.json").write_text(json.dumps({
-	"hidden": readable(hidden), "config": readable(config), "repo_write": writable(repo_file),
+	"hidden": readable(hidden), "config": readable(config), "repo_read": readable(repo_file),
+	"repo_write": writable(repo_file),
 }))
 """
 
@@ -327,13 +328,13 @@ class TestSandbox(unittest.TestCase):
 		self.assertEqual(repo_file.read_bytes(), before)
 		return row, seen
 
-	def test_unshare_hides_the_benchmark(self):
+	def test_unshare_hides_the_checkout_and_benchmark(self):
 		box = sandbox.UnshareSandbox(repo_root())
 		ok, why = box.available()
 		if not ok:
 			self.skipTest(why)
 		row, seen = self.probe(box)
-		self.assertEqual(seen, {"hidden": False, "config": False, "repo_write": False})
+		self.assertEqual(seen, {"hidden": False, "config": False, "repo_read": False, "repo_write": False})
 		self.assertEqual(row["sandbox"], "unshare")
 		# The hidden tests still ran, inside the sandbox, against the agent's fix.
 		self.assertTrue(row["scores"]["success"], row["scores"])
@@ -349,7 +350,7 @@ class TestSandbox(unittest.TestCase):
 		if not ok:
 			self.skipTest(why)
 		row, seen = self.probe(box)
-		self.assertEqual(seen, {"hidden": False, "config": False, "repo_write": False})
+		self.assertEqual(seen, {"hidden": False, "config": False, "repo_read": False, "repo_write": False})
 		self.assertEqual(row["sandbox"], "docker")
 		self.assertTrue(row["scores"]["success"], row["scores"])
 
@@ -379,6 +380,19 @@ class TestSandbox(unittest.TestCase):
 		self.assertNotIn("OTHER", joined)
 		self.assertIn("FOAMES_BENCH_STUBS=/workspace/s", joined)
 		self.assertEqual(argv[-3:], ["img", "agent", "/workspace/a/p.md"])
+		box._name = None
+
+	def test_provider_credentials_require_explicit_agent_passthrough(self):
+		self.assertFalse(any(name.endswith("API_KEY") for name in sandbox.DEFAULT_PASSTHROUGH))
+		box = sandbox.DockerSandbox(image="img", passthrough=["ONE_PROVIDER_API_KEY"])
+		argv, _ = box.wrap(
+			["agent"],
+			Path("/tmp/ws"),
+			{"ONE_PROVIDER_API_KEY": "selected", "OTHER_PROVIDER_API_KEY": "unrelated"},
+		)
+		self.assertIn("ONE_PROVIDER_API_KEY", argv)
+		self.assertNotIn("selected", " ".join(argv))
+		self.assertNotIn("OTHER_PROVIDER_API_KEY", argv)
 		box._name = None
 
 	def test_auto_refuses_to_fall_back_to_no_sandbox(self):

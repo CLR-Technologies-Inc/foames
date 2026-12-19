@@ -59,7 +59,7 @@ Enable Ignition's OPC UA server and give it a user. Ignition exposes tags as str
 
 ## Webhook from a gateway script
 
-A gateway tag-change script can post events as soon as a tag changes. The script below signs the request the way FoaMES expects (HMAC-SHA256 of `<timestamp>.<body>` with the webhook secret from Machine Data Settings). Ignition scripts run in Jython, so the standard `hmac` and `hashlib` modules are available.
+A gateway tag-change script can post events as soon as a tag changes. Create Telemetry Collector Settings with the Machine Events audience and only the script's Machine source ids, then have the script sign each request with that collector's unique secret (HMAC-SHA256 of `<timestamp>.<body>`). Ignition scripts run in Jython, so the standard `hmac` and `hashlib` modules are available.
 
 ```python
 # Gateway event script: Tag Change, on the tags you want to report.
@@ -67,7 +67,7 @@ import hashlib, hmac, time
 import system
 
 FOAMES = "https://foames.example.com/api/method/foames.foames_mes.api.ingest_machine_events"
-SECRET = "the webhook secret"
+SECRET = "this collector's unique webhook secret"
 
 
 def post_events(events):

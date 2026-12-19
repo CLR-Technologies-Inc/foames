@@ -37,6 +37,13 @@ UNKNOWN = b"""<ZFOAM01>
 HANDLED = []
 
 
+def matmas_batch(second_sender=b"S4HCLNT100"):
+	second = MATMAS.split(b"<MATMAS05>", 1)[1].rsplit(b"</MATMAS05>", 1)[0]
+	second = second.replace(b"0000000000000777", b"0000000000000778")
+	second = second.replace(b"S4HCLNT100", second_sender).replace(b"FG-1", b"FG-2")
+	return MATMAS.replace(b"</MATMAS05>", second + b"</MATMAS05>")
+
+
 def remember(doc, parsed, summary):
 	HANDLED.append((doc.name, parsed.message_type, summary.get("external_id")))
 
@@ -135,16 +142,21 @@ class TestReceiveIDocEndpoint(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
 		frappe.db.set_single_value("FoaMES Settings", "skip_resolution_on_save", 1)
-		frappe.db.set_single_value("S4HANA Settings", "enabled", 1)
 		frappe.db.delete("S4HANA Inbound IDoc")
 		make_user("foames-idoc-integration@example.com", "FoaMES Integration")
+		make_user("foames-other-integration@example.com", "FoaMES Integration")
 		make_user("foames-idoc-nobody@example.com")
+		frappe.db.set_single_value("S4HANA Settings", "enabled", 1)
+		frappe.db.set_single_value(
+			"S4HANA Settings", "inbound_idoc_api_user", "foames-idoc-integration@example.com"
+		)
+		frappe.db.set_single_value("S4HANA Settings", "inbound_idoc_sender", "S4HCLNT100")
 
 	def post(self, body, user="foames-idoc-integration@example.com"):
 		with as_user(user), fake_request(body, {"Content-Type": "application/xml"}):
 			return receive_idoc()
 
-	def test_integration_user_posts_idocs(self):
+	def test_configured_integration_user_posts_matching_idocs(self):
 		result = self.post(MATMAS)
 		self.assertEqual(result, {"received": ["S4HCLNT100-777"], "duplicates": []})
 		result = self.post(MATMAS)
@@ -152,10 +164,34 @@ class TestReceiveIDocEndpoint(IntegrationTestCase):
 		doc = frappe.get_doc("S4HANA Inbound IDoc", "S4HCLNT100-777")
 		self.assertEqual(doc.status, "Processed")
 		self.assertTrue(doc.external_reference)
+		self.assertEqual(
+			self.post(matmas_batch()),
+			{"received": ["S4HCLNT100-778"], "duplicates": ["S4HCLNT100-777"]},
+		)
 
-	def test_needs_the_integration_role(self):
+	def test_other_integration_user_cannot_preempt_idoc(self):
+		with self.assertRaises(frappe.PermissionError):
+			self.post(MATMAS, user="foames-other-integration@example.com")
+		self.assertFalse(frappe.db.exists("S4HANA Inbound IDoc", "S4HCLNT100-777"))
+		self.assertEqual(self.post(MATMAS)["received"], ["S4HCLNT100-777"])
+
+	def test_configured_user_needs_the_integration_role(self):
+		frappe.db.set_single_value(
+			"S4HANA Settings", "inbound_idoc_api_user", "foames-idoc-nobody@example.com"
+		)
 		with self.assertRaises(frappe.PermissionError):
 			self.post(MATMAS, user="foames-idoc-nobody@example.com")
+		self.assertEqual(frappe.db.count("S4HANA Inbound IDoc"), 0)
+
+	def test_batch_with_another_sender_is_rejected_before_insert(self):
+		with self.assertRaises(frappe.PermissionError):
+			self.post(matmas_batch(b"OTHER"))
+		self.assertEqual(frappe.db.count("S4HANA Inbound IDoc"), 0)
+		self.assertEqual(self.post(MATMAS)["received"], ["S4HCLNT100-777"])
+
+	def test_integration_users_cannot_insert_idocs_directly(self):
+		with as_user("foames-other-integration@example.com"):
+			self.assertFalse(frappe.has_permission("S4HANA Inbound IDoc", "create"))
 
 	def test_disabled_adapter_refuses(self):
 		frappe.db.set_single_value("S4HANA Settings", "enabled", 0)

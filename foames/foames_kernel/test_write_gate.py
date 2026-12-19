@@ -239,7 +239,7 @@ class TestWriteGate(IntegrationTestCase):
 		frappe.db.set_value(
 			"ERPNext Outbox", name, "payload", json.dumps({"work_order": "MFG-WO-RO-1", "qty": 500})
 		)
-		with self.assertRaisesRegex(frappe.ValidationError, "payload changed"):
+		with self.assertRaisesRegex(frappe.ValidationError, "payload or controls changed"):
 			self.sign(pending)
 		self.assertEqual(frappe.db.get_value("Pending Write", pending, "status"), policy.AWAITING)
 		self.assertIn(policy.EVENT_SIGNATURE_FAILED, events(pending_write=pending))
@@ -278,6 +278,65 @@ class TestWriteGate(IntegrationTestCase):
 		self.assertIsNotNone(doc)
 		self.assertEqual(doc.status, "Sending")
 		self.assertEqual(frappe.db.get_value("Pending Write", pending, "status"), policy.RELEASED)
+
+	def test_outbox_controls_changed_after_holding_cannot_be_signed(self):
+		for number, (field, changed_value) in enumerate(
+			(
+				("operation", "Material Consumption for Manufacture"),
+				("sequence_group", "MFG-WO-OTHER"),
+				("idempotency_key", "ro:controls:changed"),
+				("reference_doctype", "Role"),
+				("reference_name", "Guest"),
+			),
+			start=1,
+		):
+			with self.subTest(field=field):
+				name = enqueue(
+					"Manufacture",
+					MANUFACTURE,
+					f"ro:controls:{number}",
+					"MFG-WO-RO-1",
+					"User",
+					"Administrator",
+				)
+				pending = frappe.db.get_value("Pending Write", {"reference_name": name}, "name")
+				frappe.db.set_value("ERPNext Outbox", name, field, changed_value)
+				self.assertFalse(write_gate.verify_pending_write(pending)["payload_ok"])
+				with self.assertRaisesRegex(frappe.ValidationError, "payload or controls changed"):
+					self.sign(pending)
+				self.assertEqual(frappe.db.get_value("Pending Write", pending, "status"), policy.AWAITING)
+
+	def test_released_posting_is_rechecked_before_retry(self):
+		name = enqueue("Manufacture", MANUFACTURE, "ro:retry:controls", "MFG-WO-RO-1")
+		pending = frappe.db.get_value("Pending Write", {"reference_name": name}, "name")
+		self.sign(pending)
+		self.assertIsNotNone(claim(name))
+		frappe.db.set_value("ERPNext Outbox", name, "status", "Retry")
+		doc = frappe.get_doc("ERPNext Outbox", name)
+		self.assertTrue(write_gate.outbox_may_send(doc), "an unchanged released posting may retry")
+		frappe.db.set_value("ERPNext Outbox", name, "sequence_group", "MFG-WO-OTHER")
+		doc.reload()
+		self.assertFalse(write_gate.outbox_may_send(doc), "changed ordering must invalidate approval")
+		self.assertEqual(frappe.db.get_value("Pending Write", pending, "status"), policy.WITHDRAWN)
+
+	def test_changed_awaiting_posting_is_replaced_for_new_sign_off(self):
+		name = enqueue("Manufacture", MANUFACTURE, "ro:replace:controls", "MFG-WO-RO-1")
+		original = frappe.db.get_value("Pending Write", {"reference_name": name}, "name")
+		frappe.db.set_value("ERPNext Outbox", name, "sequence_group", "MFG-WO-REORDERED")
+		self.assertIsNone(claim(name))
+		self.assertEqual(frappe.db.get_value("Pending Write", original, "status"), policy.WITHDRAWN)
+		replacement = frappe.db.get_value(
+			"Pending Write",
+			{"reference_name": name, "status": policy.AWAITING},
+			["name", "sequence_group"],
+			as_dict=True,
+		)
+		self.assertNotEqual(replacement.name, original)
+		self.assertEqual(replacement.sequence_group, "MFG-WO-REORDERED")
+		self.assertIn(policy.EVENT_WITHDRAWN, events(pending_write=original))
+		self.assertIn(policy.EVENT_HELD, events(pending_write=replacement.name))
+		self.sign(replacement.name)
+		self.assertIsNotNone(claim(name), "the replacement approval preserves legitimate sending")
 
 	# Signature rules -----------------------------------------------------------------------------
 

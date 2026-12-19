@@ -41,6 +41,11 @@ def main(argv=None) -> int:
 		p.add_argument("--provider", required=True, help="the provider name this collector reports as")
 		p.add_argument("--tenant", help="the Topology Tenant the items belong to (empty: shared)")
 		p.add_argument("--url", help="the FoaMES site URL")
+		p.add_argument(
+			"--allow-loopback-http",
+			action="store_true",
+			help="development only: allow plain HTTP to localhost or a loopback IP address",
+		)
 		p.add_argument("--dry-run", action="store_true", help="print the report instead of sending it")
 		if name == "network":
 			p.add_argument("--status-file", help="read `tailscale status --json` output from this file")
@@ -108,7 +113,13 @@ def main(argv=None) -> int:
 	if not key or not secret:
 		print("set FOAMES_API_KEY and FOAMES_API_SECRET", file=sys.stderr)
 		return 2
-	result = sender.send(report, args.url, key, secret)
+	result = sender.send(
+		report,
+		args.url,
+		key,
+		secret,
+		allow_loopback_http=args.allow_loopback_http,
+	)
 	json.dump(result, sys.stdout, indent=1, default=str)
 	print()
 	return 1 if result.get("rejected") else 0

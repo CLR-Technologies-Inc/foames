@@ -33,6 +33,7 @@ without a system.
 from __future__ import annotations
 
 import base64
+import ipaddress
 import json
 import ssl
 import time
@@ -92,15 +93,100 @@ AUTH_OAUTH = "OAuth 2.0 Client Credentials"
 AUTH_METHODS = (AUTH_NONE, AUTH_BASIC, AUTH_BEARER, AUTH_API_KEY, AUTH_OAUTH)
 
 
+def _is_loopback(host: str | None) -> bool:
+	if (host or "").lower() == "localhost":
+		return True
+	try:
+		return ipaddress.ip_address(host or "").is_loopback
+	except ValueError:
+		return False
+
+
+def _url_parts(url: str, label: str) -> urllib.parse.SplitResult:
+	unsafe_character = "\\" in url or any(ord(char) < 32 or ord(char) == 127 for char in url)
+	if not url or url != url.strip() or unsafe_character:
+		raise ValueError(f"{label} is not a safe URL: {url!r}")
+	try:
+		parts = urllib.parse.urlsplit(url)
+		# Accessing these properties also rejects malformed ports and bracketed hosts.
+		parts.port
+		host = parts.hostname
+	except ValueError as e:
+		raise ValueError(f"{label} is not a valid URL: {url!r}") from e
+	if (
+		parts.scheme not in ("http", "https")
+		or not host
+		or parts.username is not None
+		or parts.password is not None
+	):
+		raise ValueError(f"{label} must be an HTTP(S) URL without embedded credentials")
+	if parts.fragment:
+		raise ValueError(f"{label} must not contain a fragment")
+	if parts.scheme == "http" and not _is_loopback(host):
+		raise ValueError(f"{label} must use HTTPS (HTTP is allowed only for loopback development)")
+	return parts
+
+
+def secure_base_url(base_url: str) -> str:
+	"""A canonical HTTPS base URL, or HTTP only for an explicit loopback host."""
+	parts = _url_parts(base_url, "MES base URL")
+	if parts.query:
+		raise ValueError("MES base URL must not contain a query")
+	host = (parts.hostname or "").lower()
+	netloc = f"[{host}]" if ":" in host else host
+	if parts.port is not None:
+		netloc += f":{parts.port}"
+	origin = urllib.parse.urlunsplit((parts.scheme, netloc, "/", "", ""))
+	canonical = urllib.parse.urljoin(origin, parts.path.lstrip("/"))
+	canonical_parts = urllib.parse.urlsplit(canonical)
+	return urllib.parse.urlunsplit(
+		(canonical_parts.scheme, canonical_parts.netloc, canonical_parts.path.rstrip("/"), "", "")
+	)
+
+
+def validate_relative_path(path: str) -> str:
+	"""Return a relative request target, rejecting every absolute or network-path URL reference."""
+	path = str(path or "")
+	if path != path.strip() or "\\" in path or any(ord(char) < 32 or ord(char) == 127 for char in path):
+		raise ValueError(f"MES request path is not a safe relative path: {path!r}")
+	parts = urllib.parse.urlsplit(path)
+	if parts.scheme or parts.netloc or path.startswith("//"):
+		raise ValueError(f"MES request path must be relative to the connection: {path!r}")
+	if parts.fragment:
+		raise ValueError("MES request path must not contain a fragment")
+	return path
+
+
+def _origin(parts: urllib.parse.SplitResult) -> tuple[str, str, int | None]:
+	port = parts.port
+	if port is None:
+		port = 443 if parts.scheme == "https" else 80 if parts.scheme == "http" else None
+	return parts.scheme.lower(), (parts.hostname or "").lower(), port
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+	"""Never forward connection credentials or fixed headers to a redirect target."""
+
+	def redirect_request(self, req, fp, code, msg, headers, newurl):
+		raise urllib.error.HTTPError(
+			req.full_url, code, f"redirected to {newurl}; configure the final URL instead", headers, fp
+		)
+
+
 def urllib_transport(cafile: str | None = None):
-	"""Default transport: urllib over TLS with the host's CA store, or a given CA file."""
+	"""Default transport: verified TLS, no redirects, and no proxy for loopback development."""
 	context = ssl.create_default_context(cafile=cafile) if cafile else ssl.create_default_context()
-	opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context))
+	opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=context))
+	local_opener = urllib.request.build_opener(
+		urllib.request.ProxyHandler({}), _NoRedirect, urllib.request.HTTPSHandler(context=context)
+	)
 
 	def send(method: str, url: str, headers: dict, body: bytes | None, timeout: float) -> Response:
 		request = urllib.request.Request(url, data=body, headers=headers, method=method)
+		parts = urllib.parse.urlsplit(url)
+		selected = local_opener if parts.scheme == "http" and _is_loopback(parts.hostname) else opener
 		try:
-			with opener.open(request, timeout=timeout) as response:
+			with selected.open(request, timeout=timeout) as response:
 				return Response(response.status, dict(response.headers.items()), response.read())
 		except urllib.error.HTTPError as e:
 			return Response(e.code, dict(e.headers.items()) if e.headers else {}, e.read() or b"")
@@ -139,19 +225,19 @@ class Connection:
 class RestClient:
 	def __init__(self, connection: Connection, transport=None):
 		self.connection = connection
+		self._base_url = secure_base_url(connection.base_url)
+		self._base_origin = _origin(urllib.parse.urlsplit(self._base_url))
 		self.transport = transport or urllib_transport(connection.cafile)
 		self._token: tuple[str, float] | None = None
 
 	# URLs
 
 	def url(self, path: str, query: dict | None = None) -> str:
-		"""`<base>/<path>`, with `{site}` filled in and the query values URL-encoded. A path that is
-		already absolute is used as it is."""
-		path = self.connection.fill(path, quote=True)
-		if path.startswith("http://") or path.startswith("https://"):
-			url = path
-		else:
-			url = self.connection.base_url.rstrip("/") + "/" + path.lstrip("/")
+		"""Resolve one relative path under the connection's fixed, origin-bound base URL."""
+		path = validate_relative_path(self.connection.fill(path, quote=True))
+		url = urllib.parse.urljoin(self._base_url.rstrip("/") + "/", path.lstrip("/"))
+		if _origin(urllib.parse.urlsplit(url)) != self._base_origin:
+			raise ValueError("MES request path resolved outside the connection origin")
 		if query:
 			pairs = [(k, self.connection.fill(str(v))) for k, v in query.items() if v is not None]
 			url += ("&" if "?" in url else "?") + urllib.parse.urlencode(
@@ -180,13 +266,15 @@ class RestClient:
 		c = self.connection
 		if not c.token_url:
 			raise MESError("OAuth 2.0 client credentials need a token URL")
+		token_parts = _url_parts(c.token_url, "OAuth token URL")
+		token_url = urllib.parse.urlunsplit(token_parts)
 		form = {"grant_type": "client_credentials"}
 		if c.scope:
 			form["scope"] = c.scope
 		basic = base64.b64encode(f"{c.client_id}:{c.client_secret}".encode()).decode("ascii")
 		response = self.send(
 			"POST",
-			c.token_url,
+			token_url,
 			{
 				"Authorization": "Basic " + basic,
 				"Content-Type": "application/x-www-form-urlencoded",
@@ -228,10 +316,11 @@ class RestClient:
 
 	def get(self, path: str, query: dict | None = None):
 		"""GET a resource. Returns the decoded JSON, or None when the system answers 404."""
-		response = self.send("GET", self.url(path, query), self.headers())
+		url = self.url(path, query)
+		response = self.send("GET", url, self.headers())
 		if response.status == 404:
 			return None
-		if response.status >= 400:
+		if not 200 <= response.status < 300:
 			raise error_from_response(response, write=False)
 		return response.json()
 
@@ -241,10 +330,11 @@ class RestClient:
 
 	def write(self, method: str, path: str, payload, *, idempotent: bool = False):
 		"""PUT, POST or PATCH a JSON body. Returns the decoded answer (None for an empty body)."""
+		url = self.url(path)
 		body = json.dumps(payload).encode("utf-8") if payload is not None else None
 		headers = self.headers({"Content-Type": "application/json"} if body is not None else {})
-		response = self.send(method, self.url(path), headers, body, idempotent=idempotent)
-		if response.status >= 400:
+		response = self.send(method, url, headers, body, idempotent=idempotent)
+		if not 200 <= response.status < 300:
 			raise error_from_response(response, maybe_applied=not idempotent)
 		try:
 			return response.json() if response.body else None

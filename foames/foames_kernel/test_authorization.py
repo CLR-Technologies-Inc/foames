@@ -21,17 +21,26 @@ reports); plus who may weaken a connector write policy.
 bench --site <site> run-tests --app foames --module foames.foames_kernel.test_authorization
 """
 
+from unittest.mock import patch
+
 import frappe
 from frappe.permissions import add_user_permission
 
 from foames.foames_kernel import write_gate
 from foames.foames_kernel.access import require_read
 from foames.foames_mcp import reads
-from foames.foames_mes.api import get_floor_snapshot, get_material_status
+from foames.foames_mes.api import get_floor_snapshot, get_material_status, record_events
+from foames.foames_mes.cycle_time_api import get_observed_cycle
+from foames.foames_mes.doctype.oee_period.oee_period import get_oee
+from foames.foames_mes.doctype.production_schedule.production_schedule import get_machine_schedule
+from foames.foames_mes.spc_monitor import get_control_chart
+from foames.foames_process_mining import api as process_mining_api
+from foames.foames_process_mining.eventlog import Event
+from foames.foames_process_mining.extractors import build_event_log
 from foames.foames_validation.api import get_qualification_status
 from foames.foames_validation.test_validation import make_protocol
 from foames.tests_compat import IntegrationTestCase
-from foames.tests_helpers import as_user, make_machine, make_user
+from foames.tests_helpers import as_user, extra_hooks, make_machine, make_user
 
 AREA_A = "T-AUTH-A"
 AREA_B = "T-AUTH-B"
@@ -39,6 +48,18 @@ READER_A = "auth-reader-a@example.com"
 READER_B = "auth-reader-b@example.com"
 ENGINEER = "auth-engineer@example.com"
 POLICY_ADMIN = "auth-policy-admin@example.com"
+
+
+def process_events_for_authorization(since, until):  # skipcq: PYL-W0613 — hook contract args
+	from frappe.utils import get_datetime
+
+	at = get_datetime("2036-02-03 10:00:00")
+	return [
+		Event("hook-a", "Hook A", at, objects={"machine": [AREA_A]}),
+		Event("hook-b", "Hook B", at, objects={"machine": [AREA_B]}),
+		Event("hook-mixed", "Hook Mixed", at, objects={"machine": [AREA_A, AREA_B]}),
+		Event("hook-unscoped", "Hook Unscoped", at),
+	]
 
 
 def suggestion(machine, title):
@@ -154,6 +175,147 @@ class TestRecordScope(IntegrationTestCase):
 			subjects = {row["subject"] for row in get_qualification_status(protocol_type="IQ")}
 		self.assertIn(AREA_A, subjects)
 		self.assertNotIn(AREA_B, subjects)
+
+	def test_machine_analytics_keep_to_the_area(self):
+		since, until = "2026-01-01 08:00:00", "2026-01-01 09:00:00"
+		with as_user(READER_A):
+			self.assertIn("oee", get_oee(AREA_A, since, until))
+			self.assertEqual(
+				get_control_chart(AREA_A, "temperature", from_date=since, to_date=until)["readings"],
+				0,
+			)
+			self.assertEqual(get_observed_cycle(AREA_A, since=since, until=until)["machine"], AREA_A)
+			for endpoint, args, kwargs in (
+				(get_oee, (AREA_B, since, until), {}),
+				(
+					get_control_chart,
+					(AREA_B, "temperature"),
+					{"from_date": since, "to_date": until},
+				),
+				(get_observed_cycle, (AREA_B,), {"since": since, "until": until}),
+			):
+				with self.assertRaises(frappe.PermissionError):
+					endpoint(*args, **kwargs)
+
+	def test_machine_schedule_keeps_to_the_area(self):
+		def slots(machines, _since, _until):
+			return {machine: [{"start": "2026-01-01 08:00:00"}] for machine in machines}
+
+		with (
+			patch(
+				"foames.foames_mes.doctype.production_schedule.production_schedule.published_slots",
+				side_effect=slots,
+			),
+			as_user(READER_A),
+		):
+			self.assertEqual({row["machine"] for row in get_machine_schedule()}, {AREA_A})
+			self.assertEqual({row["machine"] for row in get_machine_schedule(AREA_A)}, {AREA_A})
+			with self.assertRaises(frappe.PermissionError):
+				get_machine_schedule(AREA_B)
+
+	def test_process_mining_keeps_built_in_events_and_derivations_to_the_area(self):
+		for machine in (AREA_A, AREA_B):
+			result = record_events(
+				[
+					{
+						"machine": machine,
+						"type": "State",
+						"state": "Down",
+						"timestamp": "2036-02-03T08:00:00",
+					},
+					{
+						"machine": machine,
+						"type": "State",
+						"state": "Running",
+						"timestamp": "2036-02-03T09:00:00",
+					},
+				]
+			)
+			self.assertEqual(len(result["accepted"]), 2)
+
+		arguments = {"since": "2036-02-03", "until": "2036-02-04"}
+		with as_user(READER_A):
+			rows = process_mining_api.events(**arguments, limit=0)
+			discovered = process_mining_api.discover(**arguments)
+			conformance = process_mining_api.check_conformance(model='["Down", "Running"]', **arguments)
+			exported = process_mining_api.export(**arguments)
+
+		machines = {machine for row in rows for machine in row.get("objects", {}).get("machine", [])}
+		self.assertIn(AREA_A, machines)
+		self.assertNotIn(AREA_B, machines)
+		self.assertEqual(discovered["summary"]["events"], 4)
+		self.assertEqual(conformance["cases"], 2)
+		self.assertIn(AREA_A, exported)
+		self.assertNotIn(AREA_B, exported)
+
+	def test_process_mining_hooks_must_express_an_allowed_machine(self):
+		hook = "foames.foames_kernel.test_authorization.process_events_for_authorization"
+		with extra_hooks(foames_process_event_extractors=[hook]):
+			with as_user(READER_A):
+				log = build_event_log("2036-02-03", "2036-02-04", built_in=False, for_user=True)
+			self.assertEqual(log.case_ids(), ["hook-a"])
+			site_wide = build_event_log("2036-02-03", "2036-02-04", built_in=False, for_user=True)
+		self.assertEqual(site_wide.case_ids(), ["hook-a", "hook-b", "hook-mixed", "hook-unscoped"])
+
+	def test_process_mining_source_preview_uses_the_same_machine_contract(self):
+		def source(name, object_fields=""):
+			return frappe.get_doc(
+				{
+					"doctype": "Event Log Source",
+					"source_name": name,
+					"source_doctype": "Machine",
+					"case_field": "code",
+					"fixed_activity": "Machine",
+					"timestamp_field": "creation",
+					"object_fields": object_fields,
+				}
+			).insert()
+
+		scoped = source("T Auth scoped source", "machine=code")
+		unscoped = source("T Auth unscoped source")
+		with as_user(READER_A):
+			preview = scoped.preview()
+			unscoped_preview = unscoped.preview()
+		self.assertEqual(preview["total"], 1)
+		self.assertEqual(preview["events"][0]["objects"], {"machine": [AREA_A]})
+		self.assertEqual(unscoped_preview["events"], [])
+
+	def test_process_mining_saved_logs_are_scoped_before_analysis(self):
+		saved = frappe.get_doc(
+			{
+				"doctype": "Process Event Log",
+				"title": "T Auth saved log",
+				"from_time": "2036-02-03 00:00:00",
+				"to_time": "2036-02-04 00:00:00",
+				"status": "Extracted",
+				"events_json": frappe.as_json(
+					[
+						{
+							"case_id": "saved-a",
+							"activity": "Run",
+							"timestamp": "2036-02-03T10:00:00",
+							"objects": {"machine": [AREA_A]},
+						},
+						{
+							"case_id": "saved-b",
+							"activity": "Run",
+							"timestamp": "2036-02-03T10:00:00",
+							"objects": {"machine": [AREA_B]},
+						},
+					]
+				),
+			}
+		).insert()
+		with as_user(READER_A):
+			rows = process_mining_api.events(event_log=saved.name, limit=0)
+			discovered = process_mining_api.discover(event_log=saved.name)
+			conformance = process_mining_api.check_conformance(model='["Run"]', event_log=saved.name)
+			exported = process_mining_api.export(event_log=saved.name)
+		self.assertEqual([row["case_id"] for row in rows], ["saved-a"])
+		self.assertEqual(discovered["summary"]["events"], 1)
+		self.assertEqual(conformance["cases"], 1)
+		self.assertIn(AREA_A, exported)
+		self.assertNotIn(AREA_B, exported)
 
 
 class TestPolicyAuthority(IntegrationTestCase):

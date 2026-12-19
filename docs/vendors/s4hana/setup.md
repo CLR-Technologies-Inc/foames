@@ -133,8 +133,10 @@ so a wrong name is caught on the first posting, not silently.
 Only needed when S/4HANA should push orders, materials or batches to FoaMES instead of FoaMES
 reading them on demand.
 
-1. In FoaMES, create a user with the **FoaMES Integration** role and generate an API key and
-   secret for it (User > Settings > API Access).
+1. In FoaMES, create a dedicated user with the **FoaMES Integration** role and generate an API key
+   and secret for it (User > Settings > API Access). In **S4HANA Settings**, select that user as
+   **Inbound IDoc API User** and set **Sender Partner (SNDPRN)** to the exact `EDI_DC40-SNDPRN`
+   value the S/4HANA logical system sends. Leaving either field blank disables inbound IDocs.
 2. In S/4HANA, **SM59**: an RFC destination of type **G** (HTTP to external server) with the
    FoaMES host, path prefix `/api/method/foames.foames_adapters.s4hana.api.receive_idoc`, SSL
    active, and Basic authentication with the API key as user and the secret as password.

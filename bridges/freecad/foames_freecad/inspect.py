@@ -24,10 +24,14 @@ spawns `freecad_probe.py` under FreeCAD's own Python; tests inject a fake.
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
 import json
 import os
 import shutil
+import stat
 import subprocess
+import tempfile
 
 from foames_freecad import manifest as manifest_mod
 from foames_freecad import protocol
@@ -46,27 +50,146 @@ class InspectError(Exception):
 
 def check_path(path: str, config: Config) -> str:
 	"""Resolve and confine `path`: .FCStd suffix, inside an allowed root, a real file."""
-	candidate = os.path.abspath(os.path.expanduser(path))
+	candidate = _canonical_path(path)
 	if not candidate.lower().endswith(DOCUMENT_SUFFIX.lower()):
 		raise InspectError(protocol.ERR_PATH_REJECTED, "only .FCStd documents can be inspected")
-	if config.allowed_roots:
-		if not any(_within(candidate, root) for root in config.allowed_roots):
+	roots = [_canonical_path(root) for root in config.allowed_roots] if config.allowed_roots else []
+	if roots:
+		if not any(_within(candidate, root) for root in roots):
 			raise InspectError(
 				protocol.ERR_PATH_REJECTED,
 				f"{candidate} is outside the configured allowed_roots",
 			)
 	else:
 		# No roots configured: only the current directory and below.
-		if not _within(candidate, os.getcwd()):
+		if not _within(candidate, _canonical_path(os.getcwd())):
 			raise InspectError(protocol.ERR_PATH_REJECTED, f"{candidate} is outside the working directory")
 	if not os.path.isfile(candidate):
 		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"{candidate} is not a readable file")
 	return candidate
 
 
+def _canonical_path(path: str) -> str:
+	return os.path.realpath(os.path.abspath(os.path.expanduser(path)))
+
+
 def _within(path: str, root: str) -> bool:
-	root = os.path.abspath(root)
-	return path == root or path.startswith(root + os.sep)
+	path_cmp = os.path.normcase(path)
+	root_cmp = os.path.normcase(root)
+	try:
+		return os.path.commonpath([path_cmp, root_cmp]) == root_cmp
+	except ValueError:
+		# Different drives on Windows, or otherwise incomparable paths.
+		return False
+
+
+def _document_roots(config: Config) -> list[str]:
+	roots = config.allowed_roots or [os.getcwd()]
+	return [_canonical_path(root) for root in roots]
+
+
+def _open_nofollow(path: str, roots: list[str]) -> int:
+	"""Open the canonical document without following path components at use time."""
+	if os.open in os.supports_dir_fd and hasattr(os, "O_NOFOLLOW") and os.path.isabs(path):
+		directory_flags = os.O_RDONLY | os.O_NOFOLLOW
+		if hasattr(os, "O_DIRECTORY"):
+			directory_flags |= os.O_DIRECTORY
+		if hasattr(os, "O_CLOEXEC"):
+			directory_flags |= os.O_CLOEXEC
+		file_flags = os.O_RDONLY | os.O_NOFOLLOW
+		if hasattr(os, "O_CLOEXEC"):
+			file_flags |= os.O_CLOEXEC
+		if hasattr(os, "O_BINARY"):
+			file_flags |= os.O_BINARY
+		parts = [part for part in path.split(os.sep) if part]
+		if not parts:
+			raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"{path} is not a readable file")
+		current_fd = os.open(os.sep, directory_flags)
+		try:
+			for part in parts[:-1]:
+				next_fd = os.open(part, directory_flags, dir_fd=current_fd)
+				os.close(current_fd)
+				current_fd = next_fd
+			return os.open(parts[-1], file_flags, dir_fd=current_fd)
+		finally:
+			os.close(current_fd)
+
+	# Windows does not expose openat(2). Verify the path attached to the
+	# opened handle before copying from that stable handle.
+	flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+	fd = os.open(path, flags)
+	actual = _descriptor_path(fd)
+	if actual is None or not any(_within(actual, root) for root in roots):
+		os.close(fd)
+		raise InspectError(protocol.ERR_PATH_REJECTED, f"{path} could not be securely confined")
+	return fd
+
+
+def _descriptor_path(fd: int) -> str | None:
+	"""Return the canonical path attached to a Windows file descriptor."""
+	if os.name != "nt":
+		return None
+	try:
+		import ctypes
+		import msvcrt
+		from ctypes import wintypes
+
+		handle = msvcrt.get_osfhandle(fd)
+		buffer = ctypes.create_unicode_buffer(32768)
+		get_final_path = ctypes.windll.kernel32.GetFinalPathNameByHandleW
+		get_final_path.argtypes = [wintypes.HANDLE, wintypes.LPWSTR, wintypes.DWORD, wintypes.DWORD]
+		get_final_path.restype = wintypes.DWORD
+		length = get_final_path(wintypes.HANDLE(handle), buffer, len(buffer), 0)
+		if not length or length >= len(buffer):
+			return None
+		path = buffer.value
+		if path.startswith("\\\\?\\UNC\\"):
+			path = "\\\\" + path[8:]
+		elif path.startswith("\\\\?\\"):
+			path = path[4:]
+		return _canonical_path(path)
+	except (AttributeError, ImportError, OSError, ValueError):
+		return None
+
+
+@contextlib.contextmanager
+def _snapshot_document(path: str, config: Config):
+	"""Yield an immutable-by-path private copy from a securely opened document."""
+	try:
+		fd = _open_nofollow(path, _document_roots(config))
+	except OSError as e:
+		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"{path} is not a readable file: {e}") from e
+	try:
+		info = os.fstat(fd)
+		if not stat.S_ISREG(info.st_mode):
+			raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"{path} is not a regular file")
+		if info.st_size > config.max_bytes:
+			raise InspectError(
+				protocol.ERR_TOO_LARGE,
+				f"{path} is {info.st_size} bytes; the limit is {config.max_bytes}",
+			)
+		with tempfile.TemporaryDirectory(prefix="foames-freecad-") as directory:
+			snapshot = os.path.join(directory, os.path.basename(path))
+			digest = hashlib.sha256()
+			size = 0
+			with os.fdopen(fd, "rb", closefd=False) as source, open(snapshot, "xb") as target:
+				while True:
+					chunk = source.read(min(1024 * 1024, config.max_bytes + 1 - size))
+					if not chunk:
+						break
+					size += len(chunk)
+					if size > config.max_bytes:
+						raise InspectError(
+							protocol.ERR_TOO_LARGE,
+							f"{path} exceeds the limit of {config.max_bytes} bytes",
+						)
+					target.write(chunk)
+					digest.update(chunk)
+			if size == 0:
+				raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"{path} is empty")
+			yield snapshot, size, digest.hexdigest()
+	finally:
+		os.close(fd)
 
 
 def check_size(path: str, config: Config) -> int:
@@ -107,24 +230,32 @@ def subprocess_runner(config: Config):
 def inspect_document(path: str, config: Config, runner=None) -> Manifest:
 	"""Inspect one .FCStd and return its manifest. Read-only: the source is never modified."""
 	resolved = check_path(path, config)
-	size = check_size(resolved, config)
 	runner = runner or subprocess_runner(config)
-	try:
-		stdout, stderr, code = runner(resolved, config.timeout_seconds)
-	except InspectError:
-		raise
-	except Exception as e:
-		raise InspectError(protocol.ERR_INTERNAL, f"probe failed: {e}") from e
-	if code != 0:
-		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, _probe_error(stderr, stdout))
-	try:
-		payload = json.loads(stdout)
-	except ValueError as e:
-		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"probe did not return JSON: {e}") from e
-	try:
-		return manifest_mod.build_manifest(resolved, payload, byte_size=size)
-	except ManifestError as e:
-		raise InspectError(protocol.ERR_INTERNAL, f"bad manifest: {e}") from e
+	with _snapshot_document(resolved, config) as (snapshot, size, digest):
+		try:
+			stdout, stderr, code = runner(snapshot, config.timeout_seconds)
+		except InspectError:
+			raise
+		except Exception as e:
+			raise InspectError(protocol.ERR_INTERNAL, f"probe failed: {e}") from e
+		if code != 0:
+			raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, _probe_error(stderr, stdout))
+		try:
+			payload = json.loads(stdout)
+		except ValueError as e:
+			raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"probe did not return JSON: {e}") from e
+		if not isinstance(payload, dict):
+			raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, "probe did not return a JSON object")
+		probe_digest = payload.get("sha256")
+		if probe_digest is not None and probe_digest != digest:
+			raise InspectError(
+				protocol.ERR_DOCUMENT_UNREADABLE, "probe reported a mismatched document digest"
+			)
+		payload["sha256"] = digest
+		try:
+			return manifest_mod.build_manifest(resolved, payload, byte_size=size)
+		except ManifestError as e:
+			raise InspectError(protocol.ERR_INTERNAL, f"bad manifest: {e}") from e
 
 
 def _probe_error(stderr: str, stdout: str) -> str:

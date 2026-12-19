@@ -20,7 +20,9 @@ Assets and points carry a **Brick class** and **Project Haystack tags**, filled 
 
 ## Readings in
 
-POST JSON to `/api/method/foames.foames_bms.api.ingest_point_readings`, signed exactly like the machine-event webhook: the hex HMAC-SHA256 of `<timestamp>.<body>` with the webhook secret from **Machine Data Settings**, in `X-FoaMES-Signature`, and the Unix timestamp in `X-FoaMES-Timestamp` (see [machine-data.md](machine-data.md) and `foames/foames_mes/signing.py`). A logged-in user with FoaMES Operator, Engineer or System Manager can post unsigned.
+POST JSON to `/api/method/foames.foames_bms.api.ingest_point_readings`, signed exactly like the machine-event webhook: the hex HMAC-SHA256 of `<timestamp>.<body>` with that collector's secret, in `X-FoaMES-Signature`, and the Unix timestamp in `X-FoaMES-Timestamp` (see [machine-data.md](machine-data.md) and `foames/foames_mes/signing.py`). Give each bridge its own **Telemetry Collector Settings** record with the **Building Point Readings** audience and only its Building Point ids under **Allowed Targets**. The credential cannot call the machine-event endpoint, and a batch containing an unlisted point is rejected before any reading is stored. A logged-in user with FoaMES Operator, Engineer or System Manager can post unsigned.
+
+FoaMES retains a digest of each accepted signature until its timestamp expires and rejects an exact retry before recording readings or changing alarms. Reading IDs still make a newly signed retry idempotent.
 
 ```json
 {"readings": [
@@ -39,7 +41,7 @@ A reading older than the point's present value is stored for history and consump
 
 ```bash
 cd bridges/bms && pip install .
-export FOAMES_WEBHOOK_SECRET=...
+export FOAMES_WEBHOOK_SECRET=...  # this BMS collector's unique secret
 python -m foames_bms_gateway check --config bms.json     # what it would read
 python -m foames_bms_gateway read  --config bms.json     # read once, print JSON Lines
 python -m foames_bms_gateway poll  --config bms.json --site https://foames.example.com --interval 60

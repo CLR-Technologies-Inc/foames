@@ -29,3 +29,8 @@ paths = [
   '''(^|/)tests/''',
   '''^docker/\.env\.example$''',
 ]
+# The benchmark workspace scanner's list of PEM private-key headers (detection strings, no key),
+# as first committed; the file now builds the headers from parts.
+commits = [
+  "d2ad9acfc387f3ae88a19defd5f36eceb1b1f8c8",
+]

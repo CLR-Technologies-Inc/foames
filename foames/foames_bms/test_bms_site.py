@@ -19,8 +19,10 @@ close and their suggestions, communication loss, the hourly check, utility consu
 unit, maintenance plans on facility assets, the topology report and the read API."""
 
 import json
+import time
 
 import frappe
+from frappe.permissions import add_user_permission
 from frappe.utils import add_to_date, now_datetime
 
 from foames.foames_bms import api
@@ -28,10 +30,14 @@ from foames.foames_bms.doctype.building_alarm.building_alarm import acknowledge
 from foames.foames_bms.engine import check_bms, check_stale_points, record_readings
 from foames.foames_bms.report.utility_consumption.utility_consumption import execute as consumption_report
 from foames.foames_mes.api import record_events
+from foames.foames_mes.signing import SIGNATURE_HEADER, TIMESTAMP_HEADER, sign
+from foames.foames_mes.telemetry import BUILDING_POINT_READINGS, MACHINE_EVENTS
 from foames.tests_compat import IntegrationTestCase
-from foames.tests_helpers import as_user, make_machine, make_user
+from foames.tests_helpers import as_user, fake_request, make_machine, make_user
 
 FACILITIES = "bms-facilities@example.com"
+SCOPED_READER = "bms-scoped-reader@example.com"
+ASSET_ONLY_READER = "bms-asset-only-reader@example.com"
 
 
 def stamp(dt):
@@ -90,6 +96,70 @@ def suggestions_for(alarm):
 	)
 
 
+def make_collector(collector_id, audience, secret, targets):
+	return frappe.get_doc(
+		{
+			"doctype": "Telemetry Collector Settings",
+			"collector_id": collector_id,
+			"audience": audience,
+			"webhook_secret": secret,
+			"allowed_targets": "\n".join(targets),
+		}
+	).insert(ignore_permissions=True)
+
+
+def signed_headers(body: bytes, secret: str):
+	timestamp = int(time.time())
+	return {TIMESTAMP_HEADER: str(timestamp), SIGNATURE_HEADER: sign(secret, timestamp, body)}
+
+
+class TestBMSWebhook(IntegrationTestCase):
+	def setUp(self):
+		super().setUp()
+		zone = make_zone("T-BMS Webhook Site", zone_type="Site")
+		asset = make_asset("T-BMS-WEBHOOK-ASSET", zone=zone.name)
+		self.point = make_point("T-BMS.WEBHOOK.1", asset.name)
+		self.other_point = make_point("T-BMS.WEBHOOK.2", asset.name)
+		make_collector("test-bms-collector", BUILDING_POINT_READINGS, "bms-secret", [self.point.name])
+
+	def post(self, payload, secret):
+		body = json.dumps(payload).encode()
+		with as_user("Guest"), fake_request(body, signed_headers(body, secret)):
+			return api.ingest_point_readings()
+
+	def test_bms_collectors_are_target_scoped(self):
+		allowed = {"point_id": self.point.name, "value": 21.5}
+		self.assertEqual(len(self.post(allowed, "bms-secret")["accepted"]), 1)
+
+		other = {"point": self.other_point.name, "value": 22}
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post(other, "bms-secret")
+		self.assertEqual(frappe.db.count("Building Point Reading", {"point": self.other_point.name}), 0)
+		make_collector(
+			"test-other-bms-collector",
+			BUILDING_POINT_READINGS,
+			"other-bms-secret",
+			[self.other_point.name],
+		)
+		self.assertEqual(len(self.post(other, "other-bms-secret")["accepted"]), 1)
+
+		mixed = {"readings": [allowed, other]}
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post(mixed, "other-bms-secret")
+
+	def test_machine_credential_cannot_call_bms_audience(self):
+		make_machine("T-BMS-WRONG-AUDIENCE", source_id="bms-wrong-audience")
+		make_collector(
+			"test-machine-only-collector",
+			MACHINE_EVENTS,
+			"machine-only-secret",
+			["bms-wrong-audience"],
+		)
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post({"point": self.point.name, "value": 23}, "machine-only-secret")
+		self.assertEqual(frappe.db.count("Building Point Reading", {"point": self.point.name}), 0)
+
+
 class TestBuildingManagement(IntegrationTestCase):
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
@@ -126,6 +196,50 @@ class TestBuildingManagement(IntegrationTestCase):
 			)
 		with self.assertRaises(frappe.ValidationError):
 			make_point("T-METER-NO-UTILITY", self.asset.name, point_type="Meter")
+
+	def test_logged_in_batch_stays_within_facility_user_permissions(self):
+		user = "bms-scoped-operator@example.com"
+		other_asset = make_asset("T-CH-OTHER", zone=self.site.name)
+		other = make_point(
+			"T-CH-OTHER.CHWS",
+			other_asset.name,
+			limits=[{"limit_type": "High", "value": 5, "priority": "Medium"}],
+		)
+		make_user(user, "FoaMES Operator")
+		frappe.db.delete("User Permission", {"user": user})
+		add_user_permission("Facility Asset", self.asset.name, user)
+		frappe.db.set_single_value("Machine Data Settings", "signature_tolerance_seconds", 300)
+		make_collector("bms-scope-collector", BUILDING_POINT_READINGS, "bms-scope-secret", [other.name])
+
+		mine = reading(self.point.name, 7)
+		not_mine = reading(other.name, 8)
+		not_mine["point_id"] = not_mine.pop("point")
+		mixed_body = json.dumps({"readings": [mine, not_mine]}).encode()
+		with as_user(user), fake_request(mixed_body):
+			with self.assertRaises(frappe.PermissionError):
+				api.ingest_point_readings()
+		self.assertEqual(
+			frappe.db.count("Building Point Reading", {"point": ("in", [self.point.name, other.name])}), 0
+		)
+		self.assertEqual(frappe.db.count("Building Alarm", {"point": other.name}), 0)
+
+		mine_body = json.dumps(mine).encode()
+		with as_user(user), fake_request(mine_body):
+			result = api.ingest_point_readings()
+		self.assertEqual(len(result["accepted"]), 1)
+
+		bridge_body = json.dumps(not_mine).encode()
+		timestamp = int(time.time())
+		headers = {
+			TIMESTAMP_HEADER: str(timestamp),
+			SIGNATURE_HEADER: sign("bms-scope-secret", timestamp, bridge_body),
+		}
+		with as_user("Guest"), fake_request(bridge_body, headers):
+			result = api.ingest_point_readings()
+		self.assertEqual(len(result["accepted"]), 1)
+		self.assertEqual(
+			frappe.db.get_value("Building Point Reading", {"point": other.name}, "source"), "Webhook"
+		)
 
 	def test_alarm_lifecycle(self):
 		result = record_readings([reading(self.point.name, 6.5, 10)])
@@ -343,6 +457,50 @@ class TestBuildingManagement(IntegrationTestCase):
 		extend_snapshot(snapshot, None, now_datetime())
 		self.assertIn("facility", snapshot)
 		json.dumps(snapshot, default=str)
+
+	def test_summary_and_snapshot_respect_facility_asset_scope(self):
+		other_asset = make_asset("T-RTU-2", system="Rooftop Unit", zone=self.site.name)
+		other_point = make_point(
+			"T-RTU-2.SAT",
+			other_asset.name,
+			limits=[{"limit_type": "High", "value": 10, "priority": "High"}],
+		)
+		record_readings([reading(self.point.name, 13), reading(other_point.name, 11)])
+		visible_alarm = frappe.db.get_value("Building Point", self.point.name, "open_alarm")
+		hidden_alarm = frappe.db.get_value("Building Point", other_point.name, "open_alarm")
+		reader = make_user(SCOPED_READER, "FoaMES Operator").name
+		frappe.db.delete("User Permission", {"user": reader})
+		add_user_permission("Facility Asset", self.asset.name, reader)
+
+		with as_user(reader):
+			summary = api.get_facility_summary()
+			snapshot = {}
+			from foames.foames_bms.floor import extend_snapshot
+
+			extend_snapshot(snapshot, None, now_datetime())
+
+		self.assertEqual(summary["open_alarms"], 1)
+		self.assertEqual(summary["systems"]["Chiller"]["assets"], 1)
+		self.assertNotIn("Rooftop Unit", summary["systems"])
+		alarm_names = {alarm["name"] for alarm in snapshot["facility"]["alarms"]}
+		self.assertEqual(alarm_names, {visible_alarm})
+		self.assertNotIn(hidden_alarm, alarm_names)
+
+	def test_floor_omits_alarm_data_without_alarm_read_permission(self):
+		record_readings([reading(self.point.name, 13)])
+		reader = make_user(ASSET_ONLY_READER, "FoaMES Integration").name
+		frappe.db.delete("User Permission", {"user": reader})
+
+		with as_user(reader):
+			summary = api.get_facility_summary()
+			snapshot = {}
+			from foames.foames_bms.floor import extend_snapshot
+
+			extend_snapshot(snapshot, None, now_datetime())
+
+		self.assertEqual(summary["systems"]["Chiller"]["assets"], 1)
+		self.assertEqual(summary["open_alarms"], 0)
+		self.assertEqual(snapshot["facility"]["alarms"], [])
 
 	def test_mcp_tools_registered(self):
 		from foames.foames_mcp.api import catalogue

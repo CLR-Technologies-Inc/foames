@@ -142,15 +142,10 @@ def site_facts(today=None) -> dict:
 		if frappe.db.table_exists("Connector Write Policy")
 		else []
 	)
-	secret = None
-	try:
-		from frappe.utils.password import get_decrypted_password
-
-		secret = get_decrypted_password(
-			"Machine Data Settings", "Machine Data Settings", "webhook_secret", raise_exception=False
-		)
-	except Exception:
-		secret = None
+	collectors_configured = bool(
+		frappe.db.table_exists("Telemetry Collector Settings")
+		and frappe.db.exists("Telemetry Collector Settings", {"disabled": 0})
+	)
 	admin = frappe.db.get_value("User", "Administrator", ["enabled", "last_login"], as_dict=True) or {}
 	score = _single("System Settings", "minimum_password_score")
 	return {
@@ -161,7 +156,7 @@ def site_facts(today=None) -> dict:
 		"login_attempts": cint(_single("System Settings", "allow_consecutive_login_attempts")),
 		"lockout_seconds": cint(_single("System Settings", "allow_login_after_fail")),
 		"https": get_url().startswith("https://"),
-		"webhook_secret_set": bool(secret),
+		"webhook_secret_set": collectors_configured,
 		"read_only_mode": bool(cint(_single("FoaMES Settings", "read_only_mode"))),
 		"signer_must_differ": bool(cint(_single("FoaMES Settings", "require_second_person"))),
 		"writable_connectors": writable,

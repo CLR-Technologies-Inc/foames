@@ -1,6 +1,6 @@
 **Goal:** watch the plant's building systems (water, wastewater, electricity, chilled water, HVAC, RTUs, chillers, lighting, server rooms, hazmat storage) from FoaMES, get alarms and suggestions when they leave their limits or go silent, and see utility use per production line.
 
-**You need:** FoaMES Engineer (or Maintenance) on the site, the webhook secret from **Machine Data Settings**, and network access from a small host to the building controllers and meters. The full reference is [docs/building-management.md](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/building-management.md).
+**You need:** FoaMES Engineer (or Maintenance) on the site, a **Telemetry Collector Settings** credential with the Building Point Readings audience and only this gateway's point ids, and network access from a small host to the building controllers and meters. The full reference is [docs/building-management.md](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/building-management.md).
 
 ## 1. Describe the facility
 
