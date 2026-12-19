@@ -19,7 +19,9 @@ It is **read-only by construction**: the REST sources only send GET requests, th
 
 1. A JSON **configuration file** names one historian (the source) and lists the tags to read (the tag map). Each entry says which FoaMES Machine the tag belongs to and what it becomes.
 2. `sync` reads each tag from where it last stopped up to a little before now, maps the samples to events, sorts them oldest first and posts them in signed batches to `ingest_machine_events`.
-3. A **checkpoint file** remembers, per tag map entry, the end of the last window FoaMES accepted. A restart carries on from there; a failed post leaves it where it was.
+3. A **checkpoint file** remembers, per tag map entry, the end of the last window FoaMES accounted
+   for with an accepted or rejected disposition. A restart carries on from there; a failed post or
+   invalid response leaves it where it was.
 4. Every event carries an `id` built from the source name, the tag map entry and the sample time, so replaying a window or retrying a post never stores a value twice. FoaMES answers "duplicate event id" for a repeat, which the bridge counts as already stored.
 
 ## The tag map
@@ -61,7 +63,12 @@ The same tag may appear in several entries, for example once raw and once as a o
 
 1. **Make the Machines** in FoaMES and set their **Source ID**.
 2. **Set the webhook secret** in Machine Data Settings and give it to the bridge in `FOAMES_WEBHOOK_SECRET`.
-3. **Give the bridge a read-only historian account.** Its password goes in `FOAMES_HISTORIAN_PASSWORD`, or a token in `FOAMES_HISTORIAN_TOKEN` (change the variable names per source with `password_env` / `token_env`). A password or token in the configuration file is refused.
+3. **Give the bridge a narrowly scoped read-only historian account.** For REST sources, grant
+   query/read access only to the databases, buckets or tags in the map, with no write or
+   administrative scope. For SQL sources, grant `SELECT` only on the required history tables or
+   views. Its password goes in `FOAMES_HISTORIAN_PASSWORD`, or a token in
+   `FOAMES_HISTORIAN_TOKEN` (change the variable names per source with `password_env` /
+   `token_env`). A password or token in the configuration file is refused.
 4. **Install** where the historian is reachable: `pip install ./bridges/historian`, with `[postgres]`, `[mysql]` or `[mssql]` for a SQL source. Examples for every source are in [`bridges/historian/examples/`](../../../bridges/historian/examples/).
 5. **Check the tag map.** `check` reads the last hour of every entry and reports how many events each would give and why any were skipped. `read` prints one tag's samples.
 6. **Try a dry run**, then sync for real, then run it supervised with `--follow`.
@@ -74,6 +81,12 @@ python -m foames_historian read  --config historian.json --tag "\\\\PISRV01\\Pre
 python -m foames_historian sync  --config historian.json --checkpoint state.json --dry-run
 python -m foames_historian sync  --config historian.json --checkpoint state.json --site https://foames.example.com --follow 60
 ```
+
+For REST sources, both the historian `url` and the FoaMES `--site` must use HTTPS. Plain HTTP is
+accepted only for literal loopback addresses (`localhost`, `127.0.0.0/8` or `::1`) during
+development and bypasses configured proxies. TLS certificate and hostname verification cannot be
+disabled; use `ca_file` in the source configuration to trust a private CA. The bridge refuses
+redirects, so configure each final HTTPS address directly.
 
 ### Sync options
 
