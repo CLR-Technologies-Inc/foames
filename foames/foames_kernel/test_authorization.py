@@ -290,6 +290,8 @@ class TestRecordScope(IntegrationTestCase):
 			{
 				"doctype": "Process Event Log",
 				"title": "T Auth saved log",
+				"from_time": "2036-02-03 00:00:00",
+				"to_time": "2036-02-04 00:00:00",
 				"status": "Extracted",
 				"events_json": frappe.as_json(
 					[
