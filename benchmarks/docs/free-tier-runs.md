@@ -3,7 +3,7 @@
 
 # Running the benchmark on free models in GitHub Actions
 
-The [Agent benchmark workflow](../../.github/workflows/agent-bench.yml) runs the benchmark without a paid key and without anyone's own machine. Start it from the repository's **Actions** tab (Agent benchmark, Run workflow). Each agent is one job, so each model's rate limit is spent on its own, and the last job combines the runs into `benchmarks/results/<date>/`.
+The [Agent benchmark workflow](../../.github/workflows/agent-bench.yml) runs the benchmark without a paid key and without anyone's own machine. Start it from the repository's **Actions** tab (Agent benchmark, Run workflow) and select the default branch; jobs deliberately refuse other refs. Each agent is one job, so each model's rate limit is spent on its own, and the last job combines the runs into `benchmarks/results/<date>/` and uploads them as the `bench-report` artifact.
 
 Every agent here is [aider](https://aider.chat) in the benchmark's Docker sandbox, so the comparison is between models, not harnesses. The harness version is pinned by the `aider_version` input and recorded with the results.
 
@@ -20,7 +20,7 @@ GitHub Models was tried first, because a workflow's own token can call it with n
 
 ## Free API tiers you can add
 
-Each needs one Actions secret (Settings, Secrets and variables, Actions, New repository secret). The plan job skips an agent whose secret is missing and says so in the run summary. Keys go into Actions secrets only, never into a file, an issue or a chat.
+Each needs one Actions secret (Settings, Secrets and variables, Actions, New repository secret). The plan job receives only a boolean for each secret, skips an agent whose secret is missing and says so in the run summary. A benchmark job receives only its selected provider's key. Keys go into Actions secrets only, never into a file, an issue or a chat.
 
 | Agent | Provider and free tier | Secret name | Sign up |
 | --- | --- | --- | --- |
@@ -45,10 +45,9 @@ Each report folder is named after the date its runs started (`benchmarks/results
 
 `benchmarks/results/<date>/README.md` ranks the agents by quality and shows tokens, the actual cost ($0 on free tiers) and a list-price equivalent from each agent's `_list_prices`. `comparison.html` in the same folder has a **reference bar** slider: set the bar as a share of the reference solution's own score on each task (or as an absolute score), choose the score (quality, correctness, process, composite) and whether invariants must hold, and the table re-ranks by how many tasks each agent clears. `publish_results.py --reference 0.8 --reference-mode relative` sets the bar written into the README.
 
-## Overlapping runs
+## Combining runs
 
-A push run whose `run-request.txt` has a `report: raw` line commits only its run files under `benchmarks/results/<date>/runs/`, so it can finish while a longer run is still going without the two rewriting the same README. To rebuild the pages from everything in a day's folder, run `python benchmarks/scripts/publish_results.py --runs benchmarks/results/<date>/runs --out benchmarks/results/<date>`.
-A `collect: <run id> <run id>` line runs no agents: the report job downloads those workflow runs' `run-*` artifacts and adds them to the day's report (with `report: raw`, only the run files). It is how a run whose own report job could not keep its files is added afterwards.
+Each manual run uploads its per-agent `run-*` artifacts and a combined `bench-report` artifact without writing to the repository. To combine results from separate runs, download their `run-*` artifacts into one directory and run `python benchmarks/scripts/publish_results.py --runs <download-directory> --out benchmarks/results/<date>` from a trusted checkout.
 
 ## Why the first local run scored like the no-op agent
 
