@@ -26,6 +26,7 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 from foames.foames_process_mining import conformance, discovery
+from foames.foames_process_mining.access import get_readable_process_event_log
 from foames.foames_process_mining.eventlog import EventLog
 from foames.foames_process_mining.extractors import build_event_log
 from foames.foames_process_mining.ocel import to_ocel_json
@@ -91,7 +92,7 @@ class ProcessEventLog(Document):
 	def check_against(self, reference: str) -> dict:
 		"""Conformance of this log against the graph discovered from another Process Event Log."""
 		frappe.has_permission(self.doctype, "read", self, throw=True)
-		model = discovery.discover_dfg(frappe.get_doc(self.doctype, reference).load())
+		model = discovery.discover_dfg(get_readable_process_event_log(reference).load())
 		return conformance.check_conformance(self.load(), model).to_dict()
 
 	@frappe.whitelist()

@@ -135,6 +135,68 @@ class TestProcessComparison(IntegrationTestCase):
 			frappe.db.delete("User Permission", {"user": reader})
 			frappe.clear_cache(user=reader)
 
+	def test_saved_log_apis_enforce_record_scope_and_preserve_allowed_reads(self):
+		reader = "foames-process-mining-reader@example.com"
+		make_user(reader, "FoaMES Engineer")
+		frappe.db.delete("User Permission", {"user": reader})
+		add_user_permission("Process Event Log", self.before.name, reader)
+		frappe.clear_cache(user=reader)
+		requests = {
+			"summary": lambda: api.summary(event_log=self.after.name),
+			"events": lambda: api.events(event_log=self.after.name),
+			"discover": lambda: api.discover(event_log=self.after.name),
+			"check_conformance": lambda: api.check_conformance(
+				model='["Cut", "Pack"]', event_log=self.after.name
+			),
+			"export": lambda: api.export(event_log=self.after.name),
+		}
+		try:
+			with as_user(reader):
+				self.assertEqual(api.summary(event_log=self.before.name)["events"], 2)
+				self.assertEqual(len(api.events(event_log=self.before.name)), 2)
+				self.assertIn("dfg", api.discover(event_log=self.before.name))
+				self.assertEqual(
+					api.check_conformance(
+						model='["Cut", "Pack"]', event_log=self.before.name
+					)["cases"],
+					1,
+				)
+				self.assertIn("<log", api.export(event_log=self.before.name))
+				for method, request in requests.items():
+					with self.subTest(method=method), patch.object(ProcessEventLog, "load") as load:
+						with self.assertRaises(frappe.PermissionError):
+							request()
+						load.assert_not_called()
+		finally:
+			frappe.db.delete("User Permission", {"user": reader})
+			frappe.clear_cache(user=reader)
+
+	def test_reference_log_paths_deny_a_restricted_model_before_loading_it(self):
+		reader = "foames-process-model-reader@example.com"
+		make_user(reader, "FoaMES Engineer")
+		frappe.db.delete("User Permission", {"user": reader})
+		add_user_permission("Process Event Log", self.before.name, reader)
+		frappe.clear_cache(user=reader)
+		loaded = []
+		original_load = ProcessEventLog.load
+
+		def load(doc):
+			loaded.append(doc.name)
+			return original_load(doc)
+
+		try:
+			with as_user(reader), patch.object(ProcessEventLog, "load", load):
+				with self.assertRaises(frappe.PermissionError):
+					api.check_conformance(model=self.after.name, event_log=self.before.name)
+				self.assertEqual(loaded, [self.before.name])
+				loaded.clear()
+				with self.assertRaises(frappe.PermissionError):
+					self.before.check_against(self.after.name)
+				self.assertEqual(loaded, [])
+		finally:
+			frappe.db.delete("User Permission", {"user": reader})
+			frappe.clear_cache(user=reader)
+
 	def test_uncovered_observation_window_is_rejected(self):
 		with patch.object(ProcessEventLog, "load") as load:
 			with self.assertRaises(frappe.ValidationError):
