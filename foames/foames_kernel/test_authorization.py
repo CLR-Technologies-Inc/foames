@@ -21,6 +21,8 @@ reports); plus who may weaken a connector write policy.
 bench --site <site> run-tests --app foames --module foames.foames_kernel.test_authorization
 """
 
+from unittest.mock import patch
+
 import frappe
 from frappe.permissions import add_user_permission
 
@@ -28,6 +30,10 @@ from foames.foames_kernel import write_gate
 from foames.foames_kernel.access import require_read
 from foames.foames_mcp import reads
 from foames.foames_mes.api import get_floor_snapshot, get_material_status
+from foames.foames_mes.cycle_time_api import get_observed_cycle
+from foames.foames_mes.doctype.oee_period.oee_period import get_oee
+from foames.foames_mes.doctype.production_schedule.production_schedule import get_machine_schedule
+from foames.foames_mes.spc_monitor import get_control_chart
 from foames.foames_validation.api import get_qualification_status
 from foames.foames_validation.test_validation import make_protocol
 from foames.tests_compat import IntegrationTestCase
@@ -154,6 +160,40 @@ class TestRecordScope(IntegrationTestCase):
 			subjects = {row["subject"] for row in get_qualification_status(protocol_type="IQ")}
 		self.assertIn(AREA_A, subjects)
 		self.assertNotIn(AREA_B, subjects)
+
+	def test_machine_analytics_keep_to_the_area(self):
+		since, until = "2026-01-01 08:00:00", "2026-01-01 09:00:00"
+		with as_user(READER_A):
+			self.assertIn("oee", get_oee(AREA_A, since, until))
+			self.assertEqual(
+				get_control_chart(AREA_A, "temperature", from_date=since, to_date=until)["readings"],
+				0,
+			)
+			self.assertEqual(get_observed_cycle(AREA_A, since=since, until=until)["machine"], AREA_A)
+			for endpoint, args, kwargs in (
+				(get_oee, (AREA_B, since, until), {}),
+				(
+					get_control_chart,
+					(AREA_B, "temperature"),
+					{"from_date": since, "to_date": until},
+				),
+				(get_observed_cycle, (AREA_B,), {"since": since, "until": until}),
+			):
+				with self.assertRaises(frappe.PermissionError):
+					endpoint(*args, **kwargs)
+
+	def test_machine_schedule_keeps_to_the_area(self):
+		def slots(machines, _since, _until):
+			return {machine: [{"start": "2026-01-01 08:00:00"}] for machine in machines}
+
+		with patch(
+			"foames.foames_mes.doctype.production_schedule.production_schedule.published_slots",
+			side_effect=slots,
+		), as_user(READER_A):
+			self.assertEqual({row["machine"] for row in get_machine_schedule()}, {AREA_A})
+			self.assertEqual({row["machine"] for row in get_machine_schedule(AREA_A)}, {AREA_A})
+			with self.assertRaises(frappe.PermissionError):
+				get_machine_schedule(AREA_B)
 
 
 class TestPolicyAuthority(IntegrationTestCase):
