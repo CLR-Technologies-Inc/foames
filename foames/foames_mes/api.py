@@ -57,7 +57,10 @@ def ingest_machine_events():
 		events = [data]
 	if not isinstance(events, list):
 		frappe.throw(_("events must be a list"))
-	source = "Webhook" if frappe.session.user == "Guest" else "Manual"
+	guest = frappe.session.user == "Guest"
+	if not guest:
+		_require_event_target_access(events)
+	source = "Webhook" if guest else "Manual"
 	return record_events(events, source=source)
 
 
@@ -70,8 +73,8 @@ def _event_source(raw, default: str) -> str:
 
 def _authorised(body: bytes) -> bool:
 	roles = set(frappe.get_roles())
-	if frappe.session.user != "Guest" and roles & {"FoaMES Operator", "FoaMES Engineer", "System Manager"}:
-		return True
+	if frappe.session.user != "Guest":
+		return bool(roles & {"FoaMES Operator", "FoaMES Engineer", "System Manager"})
 	secret = get_decrypted_password(
 		"Machine Data Settings", "Machine Data Settings", "webhook_secret", raise_exception=False
 	)
@@ -80,6 +83,24 @@ def _authorised(body: bytes) -> bool:
 	headers = frappe.request.headers
 	tolerance = frappe.db.get_single_value("Machine Data Settings", "signature_tolerance_seconds") or 300
 	return verify(secret, headers.get(TIMESTAMP_HEADER), body, headers.get(SIGNATURE_HEADER), tolerance)
+
+
+def _require_event_target_access(events: list) -> None:
+	"""Check every valid target before a logged-in batch can create its first event.
+
+	The ingestion role grants use of this API; read permission on the resolved Machine keeps that
+	grant inside the caller's Machine User Permissions. Invalid and unknown events retain the normal
+	per-event rejection behaviour because neither can reach a Machine Event insert.
+	"""
+	tz = site_timezone()
+	for raw in events:
+		try:
+			event = normalise_event(raw, "Manual", tz=tz)
+		except EventError:
+			continue
+		machine = get_machine_by_source(event["source_id"])
+		if machine:
+			require_read("Machine", machine)
 
 
 def record_events(events: list[dict], source: str = "Manual") -> dict:
