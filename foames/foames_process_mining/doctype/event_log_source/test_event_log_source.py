@@ -15,12 +15,13 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import json
+from unittest.mock import patch
 
 import frappe
 
 from foames.foames_mes.api import record_events
 from foames.foames_mes.doctype.oee_period.test_oee_period import make_machine
-from foames.foames_process_mining.extractors import build_event_log
+from foames.foames_process_mining.extractors import MAX_QUERY_ROWS, build_event_log
 from foames.tests_compat import IntegrationTestCase
 
 
@@ -60,7 +61,9 @@ class TestEventLogSource(IntegrationTestCase):
 				"object_fields": "machine",
 			}
 		).insert()
-		events = source.extract("2026-10-22 00:00:00", "2026-10-23 00:00:00")
+		with patch.object(frappe, "get_list", wraps=frappe.get_list) as get_list:
+			events = source.extract("2026-10-22 00:00:00", "2026-10-23 00:00:00")
+		self.assertEqual(get_list.call_args.kwargs["limit_page_length"], MAX_QUERY_ROWS + 1)
 		self.assertEqual(events[0].activity, "good")  # the 08:00 reading comes first
 		self.assertEqual(sorted(e.activity for e in events[1:]), ["good", "scrap"])  # both at 09:00
 		self.assertEqual(events[0].objects, {"machine": [self.machine]})

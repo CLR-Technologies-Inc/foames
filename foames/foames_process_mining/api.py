@@ -16,8 +16,8 @@
 
 """Process-mining API for the desk, for scripts and for external agents (for example over MCP).
 
-Every method takes an optional window and source list and works on a log built on the fly, or
-on a saved Process Event Log by name. Results are plain dicts.
+Every single-log method takes either a saved Process Event Log name or a required bounded window
+and optional source list for a live log. Results are plain dicts.
 """
 
 from __future__ import annotations
@@ -29,7 +29,11 @@ from frappe import _
 
 from foames.foames_process_mining import comparison, conformance, discovery
 from foames.foames_process_mining.eventlog import EventLog, event_to_dict
-from foames.foames_process_mining.extractors import build_event_log
+from foames.foames_process_mining.extractors import (
+	MAX_EVENTS,
+	build_event_log,
+	ensure_export_size,
+)
 from foames.foames_process_mining.ocel import to_ocel_json
 from foames.foames_process_mining.xes import to_xes
 
@@ -37,8 +41,16 @@ from foames.foames_process_mining.xes import to_xes
 def _log(event_log: str | None, since: str | None, until: str | None, sources: str | list | None) -> EventLog:
 	frappe.has_permission("Process Event Log", "read", throw=True)
 	if event_log:
-		return frappe.get_doc("Process Event Log", event_log).load()
+		return _saved_log(event_log)
 	return build_event_log(since, until, _list(sources))
+
+
+def _saved_log(name: str) -> EventLog:
+	"""Reject legacy oversized snapshots from metadata before fetching their JSON payload."""
+	event_count = frappe.db.get_value("Process Event Log", name, "event_count")
+	if event_count is not None and int(event_count or 0) > MAX_EVENTS:
+		frappe.throw(_("Saved Process Event Log exceeds the analysis event limit"))
+	return frappe.get_doc("Process Event Log", name).load()
 
 
 def _list(value: str | list | None) -> list | None:
@@ -183,7 +195,7 @@ def _model(
 			model = json.loads(text)
 		else:
 			frappe.has_permission("Process Event Log", "read", throw=True)
-			return discovery.discover_dfg(frappe.get_doc("Process Event Log", text).load())
+			return discovery.discover_dfg(_saved_log(text))
 	if isinstance(model, list):
 		return conformance.model_from_sequence([str(step) for step in model])
 	if isinstance(model, dict):
@@ -203,7 +215,11 @@ def export(  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	log = _log(event_log, since, until, sources)
 	fmt = (fmt or "xes").lower()
 	if fmt == "xes":
-		return to_xes(log)
+		content = to_xes(log)
+		ensure_export_size(content)
+		return content
 	if fmt in ("ocel", "ocel2", "json"):
-		return to_ocel_json(log)
+		content = to_ocel_json(log)
+		ensure_export_size(content)
+		return content
 	frappe.throw(_("Unknown format {0}; use xes or ocel").format(fmt))

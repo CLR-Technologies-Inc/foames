@@ -50,13 +50,15 @@
    "fieldname": "from_time",
    "fieldtype": "Datetime",
    "label": "From",
-   "description": "Leave empty for no lower bound."
+   "reqd": 1,
+   "description": "Required. Extraction windows are limited to 31 days."
   },
   {
    "fieldname": "to_time",
    "fieldtype": "Datetime",
    "label": "To",
-   "description": "Leave empty for no upper bound."
+   "reqd": 1,
+   "description": "Required. Must be after From and no more than 31 days later."
   },
   {
    "fieldname": "include_built_in",
