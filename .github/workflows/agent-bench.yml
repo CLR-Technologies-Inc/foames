@@ -23,15 +23,12 @@ name: Agent benchmark
 # slow CPU run of a 14B model has the whole 6-hour job limit for one task; a hosted model gets one
 # job for all tasks, so its free-tier rate limit is spent in order. The report job combines the runs
 # into benchmarks/results/<date>/ (README.md, one page per agent, comparison.html with a reference
-# bar slider) and, on a claude/ working branch, commits them there.
-# Start it from the Actions tab. On a working branch, a push that changes
-# benchmarks/results/run-request.txt starts it too (workflow_dispatch needs the file on main).
+# bar slider) and uploads them as an artifact.
+# Start it from the Actions tab on the default branch. Secret-bearing jobs refuse other refs and
+# check out the immutable commit that received the manual dispatch.
 # How to add keys and what each agent is: benchmarks/docs/free-tier-runs.md.
 
 on:
-  push:
-    branches: [claude/project-thread-97ppc8]
-    paths: [benchmarks/results/run-request.txt]
   workflow_dispatch:
     inputs:
       agents:
@@ -52,24 +49,26 @@ permissions:
 
 jobs:
   plan:
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
       - id: plan
         env:
           AGENTS: ${{ inputs.agents || '' }}
           TASKS: ${{ inputs.tasks || '' }}
-          EVENT: ${{ github.event_name }}
-          # Only whether each is set is read here; the values never leave the bench job's sandbox.
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
-          CEREBRAS_API_KEY: ${{ secrets.CEREBRAS_API_KEY }}
-          NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+          # Planning needs availability, not credentials; only boolean results reach repository code.
+          GEMINI_API_KEY_SET: ${{ secrets.GEMINI_API_KEY != '' }}
+          GROQ_API_KEY_SET: ${{ secrets.GROQ_API_KEY != '' }}
+          OPENROUTER_API_KEY_SET: ${{ secrets.OPENROUTER_API_KEY != '' }}
+          MISTRAL_API_KEY_SET: ${{ secrets.MISTRAL_API_KEY != '' }}
+          CEREBRAS_API_KEY_SET: ${{ secrets.CEREBRAS_API_KEY != '' }}
+          NVIDIA_API_KEY_SET: ${{ secrets.NVIDIA_API_KEY != '' }}
         run: |
           python3 - <<'PY'
           import json, os, sys
@@ -78,17 +77,6 @@ jobs:
           cfg = {a["name"]: a for a in json.load(open("benchmarks/agents.json"))["agents"]}
           aider = [n for n, a in cfg.items() if n.startswith("aider-") and n != "aider-local"]
           agents_in, tasks_in = os.environ["AGENTS"], os.environ["TASKS"]
-          if os.environ["EVENT"] == "push":
-              # A push run reads "agents:" and "tasks:" lines from the request file.
-              for line in open("benchmarks/results/run-request.txt"):
-                  key, _, value = line.partition(":")
-                  if key.strip() == "agents":
-                      agents_in = value
-                  elif key.strip() == "tasks":
-                      tasks_in = value
-                  elif key.strip() == "collect" and value.strip():
-                      # Only gather earlier runs' artifacts into the report; run no agents.
-                      agents_in = "none"
           wanted = [a.strip() for a in agents_in.split(",") if a.strip()] or [
               n for n in aider if cfg[n].get("_runs_on", "runner") == "runner" and not cfg[n].get("_skip_reason")]
           tasks = tasks_in.split() or [t.id for t in tasks_mod.all_tasks("pure")]
@@ -100,7 +88,7 @@ jobs:
                   skipped.append(f"{name}: not in agents.json")
               elif a.get("_skip_reason"):
                   skipped.append(f"{name}: {a['_skip_reason']}")
-              elif secret and not os.environ.get(secret):
+              elif secret and os.environ.get(f"{secret}_SET") != "true":
                   skipped.append(f"{name}: no {secret} secret")
               elif a.get("_runs_on") == "gpu":
                   skipped.append(f"{name}: needs a GPU (run it with benchmarks/notebooks/foames-bench-gpu.ipynb)")
@@ -118,7 +106,9 @@ jobs:
 
   bench:
     needs: plan
-    if: needs.plan.outputs.matrix != '{"include":[]}'
+    if: >-
+      github.ref_name == github.event.repository.default_branch &&
+      needs.plan.outputs.matrix != '{"include":[]}'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
@@ -127,6 +117,8 @@ jobs:
     name: ${{ matrix.agent }} ${{ contains(matrix.task, ' ') && 'all tasks' || matrix.task }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -203,6 +195,9 @@ jobs:
       - name: Run the benchmark
         working-directory: benchmarks
         env:
+          AGENT: ${{ matrix.agent }}
+          REPS: ${{ inputs.reps || '1' }}
+          TASKS: ${{ matrix.task }}
           # Free-tier provider keys, from Actions secrets. Each agent's sandbox passes in only its own.
           GEMINI_API_KEY: ${{ startsWith(matrix.agent, 'aider-gemini-') && secrets.GEMINI_API_KEY || '' }}
           GROQ_API_KEY: ${{ startsWith(matrix.agent, 'aider-groq-') && secrets.GROQ_API_KEY || '' }}
@@ -213,8 +208,9 @@ jobs:
           NVIDIA_NIM_API_KEY: ${{ startsWith(matrix.agent, 'aider-nvidia-') && secrets.NVIDIA_API_KEY || '' }}
           OUT: runs/${{ steps.names.outputs.slug }}
         run: |
-          python -m foames_bench run --agents "${{ matrix.agent }}" --reps "${{ inputs.reps || '1' }}" \
-            --tasks ${{ matrix.task }} --sandbox docker --out "$OUT"
+          read -r -a task_args <<< "$TASKS"
+          python -m foames_bench run --agents "$AGENT" --reps "$REPS" \
+            --tasks "${task_args[@]}" --sandbox docker --out "$OUT"
           cp ../notes/*.txt "$OUT/"
           python -m foames_bench report "$OUT" || true
           cat "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
@@ -229,19 +225,15 @@ jobs:
 
   report:
     needs: bench
-    if: always()
+    if: always() && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      # Write only to commit the report back to a claude/ working branch (never to main).
-      contents: write
-      # Read, to download the run files of earlier workflow runs named on a "collect:" line.
-      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The branch as it is now, so this report adds to results that other runs committed meanwhile.
-          ref: ${{ github.ref_name }}
+          ref: ${{ github.sha }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -249,30 +241,13 @@ jobs:
         with:
           pattern: run-*
           path: runs
-      - name: Earlier runs named on a "collect:" line
-        if: github.event_name == 'push'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # "collect: <run id> ..." adds those workflow runs' agent results (run-* artifacts) to this report,
-          # for runs whose own report could not keep them.
-          for id in $(sed -n 's/^collect:[[:space:]]*//p' benchmarks/results/run-request.txt); do
-            gh run download "$id" --repo "${{ github.repository }}" --pattern 'run-*' --dir "runs/$id"
-          done
-          ls runs || true
       - name: Calibration (reference and no-op agents)
         working-directory: benchmarks
         run: python -m foames_bench validate --out ../runs/calibration
       - name: Combine the runs into a dated report
-        env:
-          EVENT: ${{ github.event_name }}
         run: |
-          # "report: raw" in the request file adds only the run files, for a run that overlaps another
-          # one still going; the later full report (or a rerun of the publisher) rebuilds the pages.
-          RAW=""
-          if [ "$EVENT" = push ] && grep -Eq '^report:[[:space:]]*raw' benchmarks/results/run-request.txt; then RAW="--raw-only"; fi
           # The folder is named after the date the runs started, so a run that crosses midnight stays together.
-          python benchmarks/scripts/publish_results.py --runs runs --out-root benchmarks/results $RAW \
+          python benchmarks/scripts/publish_results.py --runs runs --out-root benchmarks/results \
             --workflow-run "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" | tee report.log
           cat "$(ls -td benchmarks/results/*/ | head -1)README.md" >> "$GITHUB_STEP_SUMMARY" || true
           # The results table in the repository README, and the website's top models page, from every dated report.
@@ -282,12 +257,3 @@ jobs:
         with:
           name: bench-report
           path: benchmarks/results
-      - name: Commit the report to the working branch
-        if: startsWith(github.ref_name, 'claude/')
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898499+github-actions[bot]@users.noreply.github.com"
-          git add benchmarks/results README.md
-          git diff --cached --quiet && exit 0
-          git commit -m "Add agent benchmark results from run ${{ github.run_id }}"
-          for i in 1 2 3; do git pull --rebase origin "${{ github.ref_name }}" && git push origin "HEAD:${{ github.ref_name }}" && break; sleep 10; done
