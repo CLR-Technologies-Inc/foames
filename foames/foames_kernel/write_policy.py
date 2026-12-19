@@ -24,8 +24,8 @@ so the rules can be tested and read on their own:
 - `decide` says whether a write goes now, waits for an operator's sign-off, or is refused.
 - `context_of` finds the work order, Job Card, process run and machine a write belongs to, so the
   sign-off and the audit entry are logged against them.
-- `payload_hash`, `signature_hash` and `entry_hash` bind a signature to exactly what was signed and
-  chain the audit entries, so an edited payload or a removed entry shows.
+- `outbox_envelope`, `payload_hash`, `signature_hash` and `entry_hash` bind a signature to exactly
+  what was signed and chain the audit entries, so an edited posting or a removed entry shows.
 - `check_signature` holds the sign-off rules: a meaning, a reason, an authorised role, and (unless
   the site turns it off) a signer other than the requester.
 """
@@ -176,8 +176,39 @@ def sha256(text: str) -> str:
 	return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def outbox_envelope(
+	*,
+	outbox_doctype: str,
+	outbox_name: str,
+	connector: str,
+	operation: str,
+	payload,
+	idempotency_key: str = "",
+	sequence_group: str = "",
+	reference_doctype: str = "",
+	reference_name: str = "",
+) -> dict:
+	"""The complete, canonical meaning of an outbox approval.
+
+	The outbox identity and every mutable value that selects, orders or identifies the eventual send
+	are part of the signed arguments. Callers normalise ``payload`` before building the envelope.
+	"""
+	return {
+		"outbox": {"doctype": str(outbox_doctype or ""), "name": str(outbox_name or "")},
+		"connector": str(connector or ""),
+		"operation": str(operation or ""),
+		"payload": payload,
+		"idempotency_key": str(idempotency_key or ""),
+		"sequence_group": str(sequence_group or ""),
+		"source_reference": {
+			"doctype": str(reference_doctype or ""),
+			"name": str(reference_name or ""),
+		},
+	}
+
+
 def payload_hash(connector: str, kind: str, action: str, arguments) -> str:
-	"""What a signature is bound to: the connector, the kind and name of the write, and its payload."""
+	"""What a signature is bound to: the connector, kind, action and canonical arguments."""
 	return sha256(canonical({"connector": connector, "kind": kind, "action": action, "arguments": arguments}))
 
 
