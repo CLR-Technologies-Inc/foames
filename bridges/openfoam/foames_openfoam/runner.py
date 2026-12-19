@@ -74,6 +74,19 @@ def request_cancel(work_dir: str) -> None:
 		f.write("cancel")
 
 
+def _work_size(work_dir: str) -> int:
+	"""Return bytes stored beneath a run directory without following symlinks."""
+	total = 0
+	for root, directories, files in os.walk(work_dir, followlinks=False):
+		directories[:] = [name for name in directories if not os.path.islink(os.path.join(root, name))]
+		for name in files:
+			try:
+				total += os.stat(os.path.join(root, name), follow_symlinks=False).st_size
+			except OSError:
+				continue
+	return total
+
+
 def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 	"""Write declared numeric params into the copied controlDict; returns what changed."""
 	applied = []  # skipcq: TYP-068
@@ -166,9 +179,11 @@ def _run_command(
 	*,
 	poll: float | None = None,
 	grace: float | None = None,
+	max_work_bytes: int | None = None,
 ) -> tuple:
 	"""One allowlisted command; logs to file; returns (returncode, seconds). A cancellation request
-	or the timeout stops the running command and its process group. Raises Cancelled."""
+	or the timeout stops the running command and its process group, and so does a run directory
+	that grows past `max_work_bytes` (returned as "storage_limit"). Raises Cancelled."""
 	poll = POLL_SECONDS if poll is None else poll
 	grace = STOP_GRACE_SECONDS if grace is None else grace
 	if _cancel_requested(work_dir):
@@ -197,6 +212,9 @@ def _run_command(
 				if time.monotonic() - start >= timeout:
 					_stop(proc, grace)
 					return "timeout", time.monotonic() - start
+				if max_work_bytes is not None and _work_size(work_dir) > max_work_bytes:
+					_stop(proc, grace)
+					return "storage_limit", time.monotonic() - start
 		except BaseException:
 			if proc.poll() is None:
 				_stop(proc, grace)
@@ -204,6 +222,8 @@ def _run_command(
 		finally:
 			with _LIVE_LOCK:
 				_LIVE.discard(proc)
+	if max_work_bytes is not None and _work_size(work_dir) > max_work_bytes:
+		return "storage_limit", time.monotonic() - start
 	return code, time.monotonic() - start
 
 
@@ -242,6 +262,7 @@ def run_case(
 	tutorials_root: str,
 	command_timeout: float = 3600.0,
 	run_timeout: float = 14400.0,
+	max_work_bytes: int | None = None,
 ) -> dict:
 	"""Execute the case pipeline; returns result metadata. Raises RunnerError/Cancelled.
 
@@ -257,6 +278,8 @@ def run_case(
 		shutil.rmtree(case_dir)
 	shutil.copytree(case_src, case_dir, symlinks=False)
 	applied = _apply_params(case_dir, spec, params)
+	if max_work_bytes is not None and _work_size(work_dir) > max_work_bytes:
+		return {"status": "failed", "reason": "run exceeded the storage budget", "logs": [], "artifacts": []}
 
 	steps = ["blockMesh", "checkMesh", spec.solver, *spec.pipeline]
 	logs, artifacts = [], []  # skipcq: TYP-068
@@ -270,11 +293,26 @@ def run_case(
 			return {"status": "timed_out", "step": step, "logs": logs, "artifacts": artifacts}
 		log_name = f"{index:02d}-{step}.log"
 		log_path = os.path.join(work_dir, log_name)
-		code, seconds = _run_command([step], case_dir, log_path, min(command_timeout, remaining), work_dir)
+		code, seconds = _run_command(
+			[step],
+			case_dir,
+			log_path,
+			min(command_timeout, remaining),
+			work_dir,
+			max_work_bytes=max_work_bytes,
+		)
 		logs.append({"step": step, "returncode": code, "seconds": round(seconds, 3), "log": log_name})
 		artifacts.append(log_name)
 		if code == "timeout":
 			return {"status": "timed_out", "step": step, "logs": logs, "artifacts": artifacts}
+		if code == "storage_limit":
+			return {
+				"status": "failed",
+				"step": step,
+				"reason": "run exceeded the storage budget",
+				"logs": logs,
+				"artifacts": artifacts,
+			}
 		if index == 1:  # checkMesh
 			mesh_ok = code == 0
 			if not mesh_ok:

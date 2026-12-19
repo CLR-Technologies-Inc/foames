@@ -35,6 +35,12 @@ from foames_openfoam.lifecycle import (
 )
 from foames_openfoam.manifest import ManifestError, config_hash, validate_manifest
 from foames_openfoam.runner import Cancelled, _run_command, request_cancel, residual_summary, stop_all
+from foames_openfoam.service import (
+	CapacityError,
+	Provider,
+	bearer_token_matches,
+	validate_server_security,
+)
 
 
 class LifecycleTests(unittest.TestCase):
@@ -132,11 +138,82 @@ class RunStoreTests(unittest.TestCase):
 	def test_load_missing_returns_none(self):
 		self.assertIsNone(self.store.load("run-nope"))
 
+	def test_delete_accepts_only_run_ids(self):
+		run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k")
+		self.store.save(run)
+		self.assertTrue(self.store.delete(run.run_id))
+		self.assertFalse(self.store.delete(run.run_id))
+		self.assertFalse(self.store.delete("../outside"))
+
+
+class ProviderSecurityTests(unittest.TestCase):
+	def test_bearer_auth_fails_closed_and_accepts_the_configured_token(self):
+		self.assertFalse(bearer_token_matches("", ""))
+		self.assertFalse(bearer_token_matches("secret", "Bearer wrong"))
+		self.assertTrue(bearer_token_matches("secret", "Bearer secret"))
+
+	def test_tokenless_service_requires_explicit_loopback_mode(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root, token="")
+			with self.assertRaises(ValueError):
+				validate_server_security(provider, "127.0.0.1")
+			self.assertTrue(validate_server_security(provider, "127.0.0.1", True))
+			with self.assertRaises(ValueError):
+				validate_server_security(provider, "0.0.0.0", True)
+
+	def test_token_allows_non_loopback_bind(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root, token="secret")
+			self.assertFalse(validate_server_security(provider, "0.0.0.0"))
+
+
+class ProviderCapacityTests(unittest.TestCase):
+	def test_requester_variation_cannot_bypass_global_queue_limit(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(
+				root,
+				root,
+				max_active_runs=1,
+				max_queued_runs=1,
+				max_run_bytes=1024,
+				max_storage_bytes=4096,
+			)
+			gate = threading.Event()
+			provider._execute = lambda run_id: gate.wait()
+			manifest = {"case": "pitzdaily", "params": {}}
+			try:
+				first, created = provider.submit(manifest, requester="engineer")
+				self.assertTrue(created)
+				again, created = provider.submit(manifest, requester="engineer")
+				self.assertFalse(created)
+				self.assertEqual(again.run_id, first.run_id)
+				provider.submit(manifest, requester="quality")
+				with self.assertRaises(CapacityError):
+					provider.submit(manifest, requester="attacker-controlled")
+			finally:
+				gate.set()
+				provider._run_queue.join()
+
+	def test_storage_reservation_rejects_a_run_over_global_budget(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(
+				root,
+				root,
+				max_active_runs=1,
+				max_queued_runs=0,
+				max_run_bytes=8,
+				max_storage_bytes=8,
+			)
+			os.makedirs(os.path.join(root, "work"), exist_ok=True)
+			with open(os.path.join(root, "work", "retained.log"), "wb") as f:
+				f.write(b"x")
+			with self.assertRaises(CapacityError):
+				provider.submit({"case": "pitzdaily", "params": {}}, requester="engineer")
+
 
 class ProviderWorkDirTests(unittest.TestCase):
 	def test_work_dir_comes_from_the_run_id_not_the_record(self):
 		from foames_openfoam.runner import RunnerError
-		from foames_openfoam.service import Provider
 
 		with tempfile.TemporaryDirectory() as root:
 			provider = Provider(root, root)

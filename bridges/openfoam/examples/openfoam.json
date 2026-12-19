@@ -4,5 +4,13 @@
   "token_env": "FOAMES_OPENFOAM_TOKEN",
   "command_timeout": 3600,
   "run_timeout": 14400,
+  "max_active_runs": 2,
+  "max_queued_runs": 8,
+  "max_run_bytes": 2147483648,
+  "max_storage_bytes": 21474836480,
+  "max_retained_runs": 100,
+  "retention_seconds": 604800,
+  "max_request_threads": 16,
+  "request_timeout": 30,
   "solver_version": "2606"
 }

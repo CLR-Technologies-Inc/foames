@@ -8,7 +8,9 @@ The guide is [docs/vendors/openfoam/](../../docs/vendors/openfoam/README.md); th
 pip install .
 python -m foames_openfoam cases
 python -m foames_openfoam run --case pitzdaily --params '{"end_time": 300}'
-python -m foames_openfoam serve --config examples/openfoam.json --port 8765
+FOAMES_OPENFOAM_TOKEN=<token> python -m foames_openfoam serve --config examples/openfoam.json --port 8765
+# Tokenless development must stay on loopback and be explicitly enabled:
+python -m foames_openfoam serve --config examples/openfoam.json --allow-insecure-loopback
 python -m unittest discover -s tests -v
 ```
 
