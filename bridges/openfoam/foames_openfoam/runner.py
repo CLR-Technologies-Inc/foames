@@ -34,7 +34,6 @@ import re
 import shutil
 import signal
 import subprocess
-import tempfile
 import threading
 import time
 
@@ -81,39 +80,33 @@ def _inside(work_dir: str, relative: str) -> str:
 	return path
 
 
-# POSIX renames a file while it is open, so a command log is readable at its final name while the
-# command runs. Windows renames a file only after every handle to it is closed.
-_RENAME_WHILE_OPEN = os.name != "nt"
+# How many times a write retries when an entry reappears at its name between unlink and create
+_CREATE_ATTEMPTS = 5
+_CREATE_FLAGS = (
+	os.O_WRONLY
+	| os.O_CREAT
+	| os.O_EXCL
+	| getattr(os, "O_NOFOLLOW", 0)
+	| getattr(os, "O_CLOEXEC", 0)
+	| getattr(os, "O_BINARY", 0)
+	| getattr(os, "O_NOINHERIT", 0)
+)
 
 
-@contextlib.contextmanager
 def _open_for_write(path: str):
-	"""Write a fresh file at `path` as text. The file is created under a random name with O_EXCL
-	(never an existing file or link) and renamed over `path`; a rename replaces a link planted at
-	that name instead of following it. POSIX renames before the first write; Windows renames once
-	the handle is closed, also when the body raises, so a failed command still leaves its log."""
-	directory = os.path.dirname(path)
-	fd, temporary = tempfile.mkstemp(dir=directory, prefix=".write-", suffix=".tmp")
-	published = False
-	try:
-		if _RENAME_WHILE_OPEN:
-			os.replace(temporary, path)
-			published = True
-		target = os.fdopen(fd, "w", encoding="utf-8", errors="replace")
-		fd = -1
+	"""Open a fresh file at `path` for text writing. Whatever entry holds the name is unlinked
+	(a link itself, never its target), and the file is created with O_EXCL, which refuses any
+	entry that reappears there, a link included, on POSIX and on Windows alike. Command logs
+	stay readable at their name while the command runs, and no rename waits on open handles."""
+	for _ in range(_CREATE_ATTEMPTS):
+		with contextlib.suppress(FileNotFoundError):
+			os.unlink(path)
 		try:
-			yield target
-		finally:
-			target.close()
-			if not published:
-				os.replace(temporary, path)
-				published = True
-	finally:
-		if fd >= 0:
-			os.close(fd)
-		if not published:
-			with contextlib.suppress(OSError):
-				os.unlink(temporary)
+			fd = os.open(path, _CREATE_FLAGS, 0o600)
+		except FileExistsError:
+			continue
+		return os.fdopen(fd, "w", encoding="utf-8", errors="replace")
+	raise RunnerError(f"{os.path.basename(path)!r} keeps reappearing in the run directory")
 
 
 def _cancel_flag(work_dir: str) -> str:
