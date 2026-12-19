@@ -338,6 +338,31 @@ def _outbox_payload(doc) -> dict:
 	return payload if isinstance(payload, dict) else {}
 
 
+def _outbox_envelope(doc, connector: str) -> dict:
+	"""The one representation hashed when an outbox posting is held, signed or claimed."""
+	return policy.outbox_envelope(
+		outbox_doctype=doc.doctype,
+		outbox_name=doc.name,
+		connector=connector,
+		operation=doc.get("operation") or "",
+		payload=_normalised(_outbox_payload(doc)),
+		idempotency_key=doc.get("idempotency_key") or "",
+		sequence_group=doc.get("sequence_group") or "",
+		reference_doctype=doc.get("reference_doctype") or "",
+		reference_name=doc.get("reference_name") or "",
+	)
+
+
+def _outbox_envelope_hash(doc, connector: str | None = None) -> str:
+	connector = outbox_connector(doc) if connector is None else connector
+	return policy.payload_hash(
+		connector,
+		policy.KIND_OUTBOX,
+		doc.get("operation") or "",
+		_outbox_envelope(doc, connector),
+	)
+
+
 def _pending_for(doctype: str, name: str):
 	return frappe.db.get_value(
 		PENDING,
@@ -350,13 +375,14 @@ def _pending_for(doctype: str, name: str):
 
 def _hold_outbox(doc, connector: str, decision: str):
 	payload = _outbox_payload(doc)
+	envelope = _outbox_envelope(doc, connector)
 	# The sequence group is usually the work order; a work order named in the payload wins.
 	context = {"work_order": doc.get("sequence_group") or ""}
 	if decision == policy.BLOCK:
 		refuse(
 			connector,
 			doc.operation,
-			payload,
+			envelope,
 			context=context,
 			user=doc.owner,
 			reference_doctype=doc.doctype,
@@ -372,7 +398,7 @@ def _hold_outbox(doc, connector: str, decision: str):
 		connector,
 		policy.KIND_OUTBOX,
 		doc.operation,
-		payload,
+		envelope,
 		requested_by=doc.owner,
 		source=doc.doctype,
 		reference_doctype=doc.doctype,
@@ -413,15 +439,12 @@ def outbox_may_send(doc) -> bool:
 	pending = _pending_for(doc.doctype, doc.name)
 	if pending:
 		if pending.status in policy.SENDABLE:
+			# APPROVED is the first claim and RELEASED covers every retry. Both must still match the
+			# complete live envelope; an approval never follows mutable outbox controls.
+			if _outbox_envelope_hash(doc, connector) != pending.payload_hash:
+				_withdraw(pending.name, _("The posting changed after it was signed"))
+				return False
 			if pending.status == policy.APPROVED:
-				if (
-					policy.payload_hash(
-						connector, policy.KIND_OUTBOX, pending.action, _normalised(_outbox_payload(doc))
-					)
-					!= pending.payload_hash
-				):
-					_withdraw(pending.name, _("The posting's payload changed after it was signed"))
-					return False
 				frappe.db.set_value(PENDING, pending.name, "status", policy.RELEASED, update_modified=False)
 				audit(
 					policy.EVENT_RELEASED,
@@ -434,6 +457,9 @@ def outbox_may_send(doc) -> bool:
 				)
 			return True
 		if pending.status == policy.AWAITING:
+			if _outbox_envelope_hash(doc, connector) != pending.payload_hash:
+				_withdraw(pending.name, _("The posting changed before it was signed"))
+				_hold_outbox(doc, connector, policy.QUEUE)
 			return False
 	# Nothing is held for it, or what was held went away: decide now.
 	decision = decision_for(connector)[0]
@@ -714,9 +740,9 @@ def _integrity_problem(doc) -> str | None:
 		row = frappe.get_doc(doc.reference_doctype, doc.reference_name)
 		if row.status not in OUTBOX_PENDING_STATUSES:
 			return _("The outbox posting is {0} and can no longer be signed").format(row.status)
-		current = policy.payload_hash(doc.connector, doc.kind, doc.action, _normalised(_outbox_payload(row)))
+		current = _outbox_envelope_hash(row)
 		if current != doc.payload_hash:
-			return _("The outbox posting's payload changed after it was held")
+			return _("The outbox posting's payload or controls changed after it was held")
 	return None
 
 
@@ -917,11 +943,19 @@ def verify_audit_trail() -> dict:
 
 @frappe.whitelist()
 def verify_pending_write(pending_write: str) -> dict:
-	"""Whether a Pending Write's payload and signature still match their hashes."""
+	"""Whether a Pending Write's stored and live payload and signature still match their hashes."""
 	frappe.has_permission(PENDING, "read", pending_write, throw=True)
 	doc = frappe.get_doc(PENDING, pending_write)
 	arguments = json.loads(doc.arguments or "{}")
 	payload_ok = policy.payload_hash(doc.connector, doc.kind, doc.action, arguments) == doc.payload_hash
+	if payload_ok and doc.kind == policy.KIND_OUTBOX:
+		payload_ok = bool(
+			doc.reference_doctype
+			and doc.reference_name
+			and frappe.db.exists(doc.reference_doctype, doc.reference_name)
+			and _outbox_envelope_hash(frappe.get_doc(doc.reference_doctype, doc.reference_name))
+			== doc.payload_hash
+		)
 	signature_ok = None
 	if doc.signed_by:
 		signature_ok = (
