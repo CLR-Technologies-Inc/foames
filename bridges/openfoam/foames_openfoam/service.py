@@ -16,7 +16,7 @@
 
 """The provider service: a small HTTP API that accepts case manifests and runs them.
 
-Endpoints (all JSON; mutating calls need `Authorization: Bearer <token>`):
+Endpoints (all JSON; every route except health needs `Authorization: Bearer <token>`):
 
     GET  /health                      liveness + solver version probe
     GET  /cases                       registered case names and descriptions
@@ -26,15 +26,20 @@ Endpoints (all JSON; mutating calls need `Authorization: Bearer <token>`):
     GET  /runs/{id}/artifacts         artifact names (logs)
     GET  /runs/{id}/artifacts/{name}  one artifact's content (confined to the run dir)
 
-Runs execute on a worker thread; submission is idempotent via the manifest's
-idempotency key. Standard library only.
+Runs execute in a fixed-size worker pool; submission is idempotent via the
+manifest's idempotency key. Standard library only.
 """
 
 from __future__ import annotations
 
+import hmac
+import ipaddress
 import json
 import os
+import queue
+import shutil
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
@@ -45,6 +50,18 @@ from foames_openfoam.runner import Cancelled, RunnerError, request_cancel, run_c
 
 API_VERSION = 1
 MAX_BODY = 1024 * 1024
+DEFAULT_MAX_ACTIVE_RUNS = 2
+DEFAULT_MAX_QUEUED_RUNS = 8
+DEFAULT_MAX_RUN_BYTES = 2 * 1024 * 1024 * 1024
+DEFAULT_MAX_STORAGE_BYTES = 20 * 1024 * 1024 * 1024
+DEFAULT_MAX_RETAINED_RUNS = 100
+DEFAULT_RETENTION_SECONDS = 7 * 24 * 60 * 60
+DEFAULT_MAX_REQUEST_THREADS = 16
+DEFAULT_REQUEST_TIMEOUT = 30.0
+
+
+class CapacityError(Exception):
+	"""The provider cannot accept another run within its configured budgets."""
 
 
 class Provider:
@@ -59,7 +76,19 @@ class Provider:
 		command_timeout: float = 3600.0,
 		run_timeout: float = 14400.0,
 		solver_version: str = "",
+		max_active_runs: int = DEFAULT_MAX_ACTIVE_RUNS,
+		max_queued_runs: int = DEFAULT_MAX_QUEUED_RUNS,
+		max_run_bytes: int = DEFAULT_MAX_RUN_BYTES,
+		max_storage_bytes: int = DEFAULT_MAX_STORAGE_BYTES,
+		max_retained_runs: int = DEFAULT_MAX_RETAINED_RUNS,
+		retention_seconds: float = DEFAULT_RETENTION_SECONDS,
 	):
+		if max_active_runs < 1 or max_queued_runs < 0:
+			raise ValueError("max_active_runs must be positive and max_queued_runs cannot be negative")
+		if max_run_bytes < 1 or max_storage_bytes < max_run_bytes:
+			raise ValueError("max_storage_bytes must be at least max_run_bytes")
+		if max_retained_runs < 0 or retention_seconds < 0:
+			raise ValueError("retention limits cannot be negative")
 		self.store = RunStore(os.path.join(work_root, "runs"))
 		self.work_root = work_root
 		self.tutorials_root = tutorials_root
@@ -67,49 +96,92 @@ class Provider:
 		self.command_timeout = command_timeout
 		self.run_timeout = run_timeout
 		self.solver_version = solver_version
-		self._threads: dict = {}
-		self._lock = threading.Lock()
+		self.max_active_runs = int(max_active_runs)
+		self.max_queued_runs = int(max_queued_runs)
+		self.max_run_bytes = int(max_run_bytes)
+		self.max_storage_bytes = int(max_storage_bytes)
+		self.max_retained_runs = int(max_retained_runs)
+		self.retention_seconds = float(retention_seconds)
+		self._allow_unauthenticated = False
+		self._pending: set[str] = set()
+		self._run_queue: queue.Queue = queue.Queue(maxsize=self.max_active_runs + self.max_queued_runs)
+		self._workers_started = False
+		self._lock = threading.RLock()
 
 	def submit(self, manifest: dict, requester: str = "") -> tuple:
 		"""Validate + register a run; returns (run, created?). Idempotent."""
 		clean = validate_manifest(manifest, known_cases=tuple(BUILTIN_CASES))
 		key = idempotency_key(clean, requester)
-		existing = self.store.find_by_key(key)
-		if existing is not None:
-			return existing, False
-		spec = get_case(clean["case"])
-		run = Run(
-			run_id=new_run_id(),
-			case=clean["case"],
-			idempotency_key=key,
-			status="queued",
-			solver=spec.solver,
-			solver_version=self.solver_version,
-			config_hash=config_hash(clean, self.solver_version),
-			requester=requester,
-			work_dir="",
-		)
-		run.work_dir = self.work_dir(run)
-		# Stash the validated manifest on the run for the worker thread.
-		run.result = {"manifest": clean}
-		self.store.save(run)
-		thread = threading.Thread(target=self._execute, args=(run.run_id,), daemon=True)
 		with self._lock:
-			self._threads[run.run_id] = thread
-		thread.start()
-		return run, True
+			self._prune_retained()
+			existing = self.store.find_by_key(key)
+			if existing is not None:
+				return existing, False
+			if len(self._pending) >= self.max_active_runs + self.max_queued_runs:
+				raise CapacityError("run queue is full; retry later")
+			reserved = (len(self._pending) + 1) * self.max_run_bytes
+			if self._storage_bytes() + reserved > self.max_storage_bytes:
+				raise CapacityError("provider storage budget is exhausted; retry after retention cleanup")
+			spec = get_case(clean["case"])
+			run = Run(
+				run_id=new_run_id(),
+				case=clean["case"],
+				idempotency_key=key,
+				status="queued",
+				solver=spec.solver,
+				solver_version=self.solver_version,
+				config_hash=config_hash(clean, self.solver_version),
+				requester=requester,
+				work_dir="",
+			)
+			run.work_dir = self.work_dir(run)
+			# Stash the validated manifest on the run for the worker thread.
+			run.result = {"manifest": clean}
+			self.store.save(run)
+			self._pending.add(run.run_id)
+			self._start_workers()
+			try:
+				self._run_queue.put_nowait(run.run_id)
+			except queue.Full as e:  # defensive: admission and insertion share the same lock
+				self._pending.discard(run.run_id)
+				self.store.delete(run.run_id)
+				raise CapacityError("run queue is full; retry later") from e
+			return run, True
+
+	def _start_workers(self) -> None:
+		if self._workers_started:
+			return
+		for index in range(self.max_active_runs):
+			threading.Thread(
+				target=self._worker_loop,
+				name=f"foames-openfoam-{index + 1}",
+				daemon=True,
+			).start()
+		self._workers_started = True
+
+	def _worker_loop(self) -> None:
+		while True:
+			run_id = self._run_queue.get()
+			try:
+				self._execute(run_id)
+			finally:
+				with self._lock:
+					self._pending.discard(run_id)
+					self._prune_retained()
+				self._run_queue.task_done()
 
 	def _execute(self, run_id: str) -> None:
-		run = self.store.load(run_id)
-		if run is None:
-			return
+		with self._lock:
+			run = self.store.load(run_id)
+			if run is None or run.status != "queued":
+				return
+			run.set_status("running")
+			run.work_dir = self.work_dir(run)
+			self.store.save(run)
 		manifest = (run.result or {}).get("manifest") or {}
 		params = manifest.get("params") or {}
 		spec = get_case(run.case)
 		try:
-			run.set_status("running")
-			run.work_dir = self.work_dir(run)
-			self.store.save(run)
 			result = run_case(
 				spec,
 				params,
@@ -117,12 +189,15 @@ class Provider:
 				tutorials_root=self.tutorials_root,
 				command_timeout=self.command_timeout,
 				run_timeout=self.run_timeout,
+				max_work_bytes=self.max_run_bytes,
 			)
 			status = result.pop("status")
 			run.result = {**(run.result or {}), **result}
 			run.set_status(status if status in ("succeeded", "failed", "timed_out") else "failed")
 			if status == "timed_out":
 				run.error = "run exceeded the time budget"
+			elif status == "failed" and result.get("reason"):
+				run.error = str(result["reason"])
 		except Cancelled:
 			run.set_status("cancelled")
 		except RunnerError as e:
@@ -131,20 +206,52 @@ class Provider:
 		except Exception as e:  # never leave a run stuck in running
 			run.error = f"{type(e).__name__}: {e}"
 			run.set_status("failed")
-		self.store.save(run)
+		with self._lock:
+			self.store.save(run)
 
 	def cancel(self, run_id: str) -> Run | None:
-		run = self.store.load(run_id)
-		if run is None:
-			return None
-		if run.status == "queued":
-			run.set_status("cancelled")
-		elif run.status == "running":
-			request_cancel(self.work_dir(run))
-		else:
+		with self._lock:
+			run = self.store.load(run_id)
+			if run is None:
+				return None
+			if run.status == "queued":
+				run.set_status("cancelled")
+			elif run.status == "running":
+				request_cancel(self.work_dir(run))
+			else:
+				return run
+			self.store.save(run)
 			return run
-		self.store.save(run)
-		return run
+
+	def _storage_bytes(self) -> int:
+		total = 0
+		for directory in (self.store.directory, os.path.join(self.work_root, "work")):
+			for root, directories, files in os.walk(directory, followlinks=False):
+				directories[:] = [
+					name for name in directories if not os.path.islink(os.path.join(root, name))
+				]
+				for name in files:
+					try:
+						total += os.stat(os.path.join(root, name), follow_symlinks=False).st_size
+					except OSError:
+						continue
+		return total
+
+	def _prune_retained(self) -> None:
+		terminal = [run for run in self.store.all() if run.finished_at is not None]
+		terminal.sort(key=lambda run: (run.finished_at or run.created_at, run.run_id))
+		now = time.time()
+		expired = [run for run in terminal if now - (run.finished_at or run.created_at) > self.retention_seconds]
+		remaining = [run for run in terminal if run not in expired]
+		excess = max(0, len(remaining) - self.max_retained_runs)
+		for run in [*expired, *remaining[:excess]]:
+			try:
+				shutil.rmtree(self.work_dir(run))
+			except FileNotFoundError:
+				pass
+			except OSError:
+				continue
+			self.store.delete(run.run_id)
 
 	def work_dir(self, run: Run) -> str:
 		"""The run's work directory, always derived from its id under the work root. The path
@@ -172,6 +279,37 @@ class Provider:
 		return path
 
 
+def bearer_token_matches(token: str, authorization: str) -> bool:
+	"""Fail closed and compare bearer credentials without data-dependent string equality."""
+	if not token or not token.strip():
+		return False
+	return hmac.compare_digest(
+		(authorization or "").encode("utf-8"),
+		("Bearer " + token).encode("utf-8"),
+	)
+
+
+def _loopback_host(host: str) -> bool:
+	host = (host or "").strip().strip("[]")
+	if host.lower() == "localhost":
+		return True
+	try:
+		return ipaddress.ip_address(host).is_loopback
+	except ValueError:
+		return False
+
+
+def validate_server_security(provider: Provider, host: str, allow_insecure_loopback: bool = False) -> bool:
+	"""Validate the bind/auth combination; return whether explicit tokenless mode is active."""
+	if provider.token and provider.token.strip():
+		return False
+	if allow_insecure_loopback and _loopback_host(host):
+		return True
+	if allow_insecure_loopback:
+		raise ValueError("--allow-insecure-loopback is valid only with a loopback --host")
+	raise ValueError("a nonempty FOAMES_OPENFOAM_TOKEN is required; tokenless use needs --allow-insecure-loopback")
+
+
 def make_handler(provider: Provider):
 	class Handler(BaseHTTPRequestHandler):
 		server_version = "FoaMESOpenFOAM/1"
@@ -185,9 +323,9 @@ def make_handler(provider: Provider):
 			self.wfile.write(body)
 
 		def _auth_ok(self) -> bool:
-			if not provider.token:
+			if provider._allow_unauthenticated:
 				return True
-			return self.headers.get("Authorization", "") == "Bearer " + provider.token
+			return bearer_token_matches(provider.token, self.headers.get("Authorization", ""))
 
 		def _read_json(self) -> dict:
 			length = int(self.headers.get("Content-Length") or 0)
@@ -236,13 +374,12 @@ def make_handler(provider: Provider):
 				artifact = provider.artifact_path(run, name)
 				if artifact is None:
 					return self._send(404, {"ok": False, "error": "artifact not found"})
-				with open(artifact, "rb") as f:  # nosemgrep
-					body = f.read()
 				self.send_response(200)
 				self.send_header("Content-Type", "text/plain")
-				self.send_header("Content-Length", str(len(body)))
+				self.send_header("Content-Length", str(os.path.getsize(artifact)))
 				self.end_headers()
-				self.wfile.write(body)
+				with open(artifact, "rb") as f:  # nosemgrep
+					shutil.copyfileobj(f, self.wfile, length=64 * 1024)
 				return
 			if len(parts) == 3 and parts[0] == "runs" and parts[2] == "artifacts":
 				run = provider.store.load(unquote(parts[1]))
@@ -263,6 +400,8 @@ def make_handler(provider: Provider):
 					)
 				except ManifestError as e:
 					return self._send(400, {"ok": False, "error": str(e)})
+				except CapacityError as e:
+					return self._send(503, {"ok": False, "error": str(e)})
 				return self._send(
 					202 if created else 200, {"ok": True, "run": run.to_dict(), "deduplicated": not created}
 				)
@@ -283,8 +422,65 @@ def make_handler(provider: Provider):
 	return Handler
 
 
-def serve(provider: Provider, host: str = "127.0.0.1", port: int = 8765) -> None:
-	server = ThreadingHTTPServer((host, port), make_handler(provider))
+class BoundedThreadingHTTPServer(ThreadingHTTPServer):
+	"""Threading HTTP server with a fixed upper bound on request handlers."""
+
+	daemon_threads = True
+
+	def __init__(
+		self,
+		*args,
+		max_request_threads: int = DEFAULT_MAX_REQUEST_THREADS,
+		request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
+		**kwargs,
+	):
+		if max_request_threads < 1:
+			raise ValueError("max_request_threads must be positive")
+		if request_timeout <= 0:
+			raise ValueError("request_timeout must be positive")
+		self._request_slots = threading.BoundedSemaphore(max_request_threads)
+		self._request_timeout = float(request_timeout)
+		super().__init__(*args, **kwargs)
+
+	def get_request(self):
+		request, client_address = super().get_request()
+		request.settimeout(self._request_timeout)
+		return request, client_address
+
+	def process_request(self, request, client_address):
+		self._request_slots.acquire()
+		try:
+			super().process_request(request, client_address)
+		except Exception:
+			self._request_slots.release()
+			raise
+
+	def process_request_thread(self, request, client_address):
+		try:
+			super().process_request_thread(request, client_address)
+		finally:
+			self._request_slots.release()
+
+
+def serve(
+	provider: Provider,
+	host: str = "127.0.0.1",
+	port: int = 8765,
+	*,
+	allow_insecure_loopback: bool = False,
+	max_request_threads: int = DEFAULT_MAX_REQUEST_THREADS,
+	request_timeout: float = DEFAULT_REQUEST_TIMEOUT,
+) -> None:
+	provider._allow_unauthenticated = validate_server_security(provider, host, allow_insecure_loopback)
+	server = BoundedThreadingHTTPServer(
+		(host, port),
+		make_handler(provider),
+		max_request_threads=max_request_threads,
+		request_timeout=request_timeout,
+	)
 	# Plain HTTP on loopback by default: put TLS in front (a reverse proxy) before binding wider.
 	print(f"foames-openfoam provider on http://{host}:{port} (api v{API_VERSION})")  # NOSONAR
-	server.serve_forever()
+	try:
+		server.serve_forever()
+	finally:
+		server.server_close()

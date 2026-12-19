@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import os
 import re
+import signal
 import shutil
 import subprocess
 import time
@@ -54,7 +55,7 @@ def _cancel_flag(work_dir: str) -> str:
 
 
 def request_cancel(work_dir: str) -> None:
-	"""Ask a running job to stop at the next command boundary."""
+	"""Ask a running job to stop during the current command or at the next boundary."""
 	os.makedirs(work_dir, exist_ok=True)
 	with open(  # nosemgrep  # skipcq: PTC-W6004 -- work_dir is derived from the validated run id
 		_cancel_flag(work_dir), "w"
@@ -65,6 +66,38 @@ def request_cancel(work_dir: str) -> None:
 def _check_cancel(work_dir: str) -> None:
 	if os.path.exists(_cancel_flag(work_dir)):
 		raise Cancelled()
+
+
+def _work_size(work_dir: str) -> int:
+	"""Return bytes stored beneath a run directory without following symlinks."""
+	total = 0
+	for root, directories, files in os.walk(work_dir, followlinks=False):
+		directories[:] = [name for name in directories if not os.path.islink(os.path.join(root, name))]
+		for name in files:
+			try:
+				total += os.stat(os.path.join(root, name), follow_symlinks=False).st_size
+			except OSError:
+				continue
+	return total
+
+
+def _stop_process(proc: subprocess.Popen) -> None:
+	"""Stop the solver and any child processes started in its process group."""
+	try:
+		if os.name == "posix":
+			os.killpg(proc.pid, signal.SIGTERM)
+		else:
+			proc.terminate()
+	except ProcessLookupError:
+		return
+	try:
+		proc.wait(timeout=5)
+	except subprocess.TimeoutExpired:
+		if os.name == "posix":
+			os.killpg(proc.pid, signal.SIGKILL)
+		else:
+			proc.kill()
+		proc.wait()
 
 
 def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
@@ -89,7 +122,14 @@ def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 	return applied
 
 
-def _run_command(cmd: list, cwd: str, log_path: str, timeout: float, work_dir: str) -> tuple:
+def _run_command(
+	cmd: list,
+	cwd: str,
+	log_path: str,
+	timeout: float,
+	work_dir: str,
+	max_work_bytes: int | None = None,
+) -> tuple:
 	"""One allowlisted command; logs to file; returns (returncode, seconds)."""
 	_check_cancel(work_dir)
 	cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
@@ -98,18 +138,32 @@ def _run_command(cmd: list, cwd: str, log_path: str, timeout: float, work_dir: s
 		log_path, "w", encoding="utf-8", errors="replace"
 	) as log:
 		try:
-			proc = subprocess.run(
+			proc = subprocess.Popen(
 				cmd,
 				cwd=cwd,
 				stdout=log,
 				stderr=subprocess.STDOUT,
-				timeout=timeout,
-				check=False,
+				start_new_session=os.name == "posix",
 			)
-		except subprocess.TimeoutExpired:
-			return "timeout", time.monotonic() - start
 		except FileNotFoundError as e:
 			raise RunnerError(f"solver command not found: {cmd[0]}") from e
+		while proc.poll() is None:
+			elapsed = time.monotonic() - start
+			if elapsed >= timeout:
+				_stop_process(proc)
+				return "timeout", elapsed
+			if os.path.exists(_cancel_flag(work_dir)):
+				_stop_process(proc)
+				raise Cancelled()
+			if max_work_bytes is not None and _work_size(work_dir) > max_work_bytes:
+				_stop_process(proc)
+				return "storage_limit", elapsed
+			try:
+				proc.wait(timeout=min(0.5, timeout - elapsed))
+			except subprocess.TimeoutExpired:
+				pass
+	if max_work_bytes is not None and _work_size(work_dir) > max_work_bytes:
+		return "storage_limit", time.monotonic() - start
 	return proc.returncode, time.monotonic() - start
 
 
@@ -148,6 +202,7 @@ def run_case(
 	tutorials_root: str,
 	command_timeout: float = 3600.0,
 	run_timeout: float = 14400.0,
+	max_work_bytes: int | None = None,
 ) -> dict:
 	"""Execute the case pipeline; returns result metadata. Raises RunnerError/Cancelled.
 
@@ -163,6 +218,8 @@ def run_case(
 		shutil.rmtree(case_dir)
 	shutil.copytree(case_src, case_dir, symlinks=False)
 	applied = _apply_params(case_dir, spec, params)
+	if max_work_bytes is not None and _work_size(work_dir) > max_work_bytes:
+		return {"status": "failed", "reason": "run exceeded the storage budget", "logs": [], "artifacts": []}
 
 	steps = ["blockMesh", "checkMesh", spec.solver, *spec.pipeline]
 	logs, artifacts = [], []  # skipcq: TYP-068
@@ -175,11 +232,26 @@ def run_case(
 			return {"status": "timed_out", "step": step, "logs": logs, "artifacts": artifacts}
 		log_name = f"{index:02d}-{step}.log"
 		log_path = os.path.join(work_dir, log_name)
-		code, seconds = _run_command([step], case_dir, log_path, min(command_timeout, remaining), work_dir)
+		code, seconds = _run_command(
+			[step],
+			case_dir,
+			log_path,
+			min(command_timeout, remaining),
+			work_dir,
+			max_work_bytes=max_work_bytes,
+		)
 		logs.append({"step": step, "returncode": code, "seconds": round(seconds, 3), "log": log_name})
 		artifacts.append(log_name)
 		if code == "timeout":
 			return {"status": "timed_out", "step": step, "logs": logs, "artifacts": artifacts}
+		if code == "storage_limit":
+			return {
+				"status": "failed",
+				"step": step,
+				"reason": "run exceeded the storage budget",
+				"logs": logs,
+				"artifacts": artifacts,
+			}
 		if index == 1:  # checkMesh
 			mesh_ok = code == 0
 			if not mesh_ok:
