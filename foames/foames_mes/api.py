@@ -28,13 +28,13 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import cint
+from frappe.utils import add_to_date, cint, now_datetime
 from frappe.utils.password import get_decrypted_password
 
 from foames.foames_kernel.access import readable, require_read
 from foames.foames_mes.doctype.machine.machine import get_machine_by_source
 from foames.foames_mes.gateway.mapping import EventError, normalise_event
-from foames.foames_mes.signing import SIGNATURE_HEADER, TIMESTAMP_HEADER, verify
+from foames.foames_mes.signing import SIGNATURE_HEADER, TIMESTAMP_HEADER, signature_digest, verify
 
 # The gateway sources a signed webhook caller may claim; the Machine Event select holds the same values.
 INGEST_SOURCES = ("MQTT", "OPC UA", "WAFT")
@@ -79,7 +79,30 @@ def _authorised(body: bytes) -> bool:
 		return False
 	headers = frappe.request.headers
 	tolerance = frappe.db.get_single_value("Machine Data Settings", "signature_tolerance_seconds") or 300
-	return verify(secret, headers.get(TIMESTAMP_HEADER), body, headers.get(SIGNATURE_HEADER), tolerance)
+	signature = headers.get(SIGNATURE_HEADER)
+	return verify(secret, headers.get(TIMESTAMP_HEADER), body, signature, tolerance) and _claim_signed_request(
+		signature, tolerance
+	)
+
+
+def _claim_signed_request(signature: str, tolerance_seconds: int) -> bool:
+	"""Atomically retain one valid signature until every timestamp it could authenticate expires."""
+	now = now_datetime()
+	frappe.db.delete("FoaMES Webhook Request", {"expires_at": ("<", now)})
+	# A timestamp up to one tolerance interval in the future is valid for another full interval.
+	# The extra second covers verify()'s inclusive boundary.
+	expires_at = add_to_date(now, seconds=2 * max(int(tolerance_seconds), 1) + 1)
+	try:
+		frappe.get_doc(
+			{
+				"doctype": "FoaMES Webhook Request",
+				"request_digest": signature_digest(signature),
+				"expires_at": expires_at,
+			}
+		).insert(ignore_permissions=True)
+	except (frappe.DuplicateEntryError, frappe.UniqueValidationError):
+		return False
+	return True
 
 
 def record_events(events: list[dict], source: str = "Manual") -> dict:

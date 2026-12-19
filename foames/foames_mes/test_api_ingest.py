@@ -72,6 +72,23 @@ class TestWebhook(IntegrationTestCase):
 		[event] = self.events_of()
 		self.assertEqual((event.event_type, event.source, event.text), ("Message", "Webhook", "hi"))
 
+	def test_signed_idless_request_is_accepted_only_once(self):
+		body = json.dumps({"events": [{"machine": "wh-press", "type": "Message", "text": "once"}]}).encode()
+		headers = signed_headers(body)
+		self.assertEqual(len(self.post(body, headers)["accepted"]), 1)
+		replay_headers = dict(headers)
+		replay_headers[SIGNATURE_HEADER] = "  " + headers[SIGNATURE_HEADER].upper() + "\n"
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post(body, replay_headers)
+		self.assertEqual(frappe.db.count("Machine Event", {"machine": "T-WH"}), 1)
+
+	def test_distinct_signed_idless_requests_remain_accepted(self):
+		body = json.dumps({"events": [{"machine": "wh-press", "type": "Message", "text": "repeat"}]}).encode()
+		timestamp = int(time.time())
+		self.assertEqual(len(self.post(body, signed_headers(body, timestamp))["accepted"]), 1)
+		self.assertEqual(len(self.post(body, signed_headers(body, timestamp + 1))["accepted"]), 1)
+		self.assertEqual(frappe.db.count("Machine Event", {"machine": "T-WH"}), 2)
+
 	def test_wrong_secret_tampered_body_and_old_timestamp_are_rejected(self):
 		body = json.dumps({"machine": "wh-press", "type": "Message"}).encode()
 		with self.assertRaises(frappe.AuthenticationError):
