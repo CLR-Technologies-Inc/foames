@@ -16,6 +16,7 @@
 
 """OEE for one machine over one period, computed from its Machine Events and Downtime Records."""
 
+from datetime import datetime
 from itertools import pairwise
 
 import frappe
@@ -230,7 +231,12 @@ def scheduled_window(day, shift_start, scheduled_minutes):
 
 
 @frappe.whitelist()
-def get_oee(machine: str, from_time, to_time, planned_minutes: float | None = None) -> dict:
+def get_oee(
+	machine: str,
+	from_time: str | datetime,
+	to_time: str | datetime,
+	planned_minutes: float | None = None,
+) -> dict:
 	"""OEE on demand, without saving a period."""
 	frappe.has_permission("OEE Period", "read", throw=True)
 	require_read("Machine", machine)
