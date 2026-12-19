@@ -305,6 +305,69 @@ class ProviderWorkDirTests(unittest.TestCase):
 			self.assertFalse(body["ok"])
 			self.assertNotIn(root, body["error"])
 
+	@staticmethod
+	def _with_log(provider: Provider, text: str = "log") -> tuple:
+		run = ProviderWorkDirTests._running(provider)
+		directory = os.path.join(provider.work_root, "work", run.run_id)
+		os.makedirs(directory)
+		with open(os.path.join(directory, "00-blockMesh.log"), "w") as f:
+			f.write(text)
+		return run, directory
+
+	def test_running_log_is_served_from_the_run_directory(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run, _ = self._with_log(provider, "mesh ok")
+			artifact = provider.open_artifact(run, "00-blockMesh.log")
+			self.assertIsNotNone(artifact)
+			with artifact:
+				self.assertEqual(artifact.read(), b"mesh ok")
+
+	@unittest.skipIf(os.name == "nt", "POSIX symlinks")
+	def test_link_planted_under_an_artifact_name_is_not_served(self):
+		import http.client
+		from http.server import ThreadingHTTPServer
+
+		with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:
+			provider = Provider(root, root)
+			provider._allow_unauthenticated = True
+			run, directory = self._with_log(provider)
+			secret = os.path.join(outside, "secret.txt")
+			with open(secret, "w") as f:
+				f.write("outside")
+			os.symlink(secret, os.path.join(directory, "01-simpleFoam.log"))
+			run.result = {"artifacts": ["00-blockMesh.log", "01-simpleFoam.log"]}
+			self.assertEqual(provider.artifact_names(run), ["00-blockMesh.log"])
+			self.assertIsNone(provider.artifact_path(run, "01-simpleFoam.log"))
+			self.assertIsNone(provider.open_artifact(run, "01-simpleFoam.log"))
+			server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(provider))
+			thread = threading.Thread(target=server.serve_forever, daemon=True)
+			thread.start()
+			try:
+				connection = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)
+				connection.request("GET", f"/runs/{run.run_id}/artifacts/01-simpleFoam.log")
+				response = connection.getresponse()
+				body = response.read()
+				connection.close()
+			finally:
+				server.shutdown()
+				server.server_close()
+			self.assertEqual(response.status, 404)
+			self.assertNotIn(b"outside", body)
+
+	def test_artifact_swapped_after_the_check_is_refused(self):
+		from foames_openfoam import service
+
+		with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:
+			provider = Provider(root, root)
+			run, _ = self._with_log(provider)
+			other = os.path.join(outside, "other.log")
+			with open(other, "w") as f:
+				f.write("other")
+			checked = os.lstat(other)
+			with mock.patch.object(service, "_regular_entry", return_value=checked):
+				self.assertIsNone(provider.open_artifact(run, "00-blockMesh.log"))
+
 	@unittest.skipIf(os.name == "nt", "POSIX symlinks")
 	def test_pruning_removes_a_planted_link_and_keeps_its_target(self):
 		with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:

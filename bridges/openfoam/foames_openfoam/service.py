@@ -38,6 +38,7 @@ import json
 import os
 import queue
 import shutil
+import stat
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -317,7 +318,7 @@ class Provider:
 		return sorted(
 			name
 			for name in (run.result or {}).get("artifacts", [])
-			if os.path.isfile(os.path.join(directory, name))
+			if _regular_entry(os.path.join(directory, name)) is not None
 		)
 
 	def artifact_path(self, run: Run, name: str) -> str | None:
@@ -329,9 +330,62 @@ class Provider:
 		except (RunnerError, OSError):
 			return None
 		path = os.path.abspath(os.path.join(directory, name))
-		if os.path.commonpath([directory, path]) != directory or not os.path.isfile(path):
+		if os.path.commonpath([directory, path]) != directory or _regular_entry(path) is None:
 			return None
 		return path
+
+	def open_artifact(self, run: Run, name: str):
+		"""Open an artifact for reading, refusing links and entries swapped after the check.
+
+		A case command can plant a link under an artifact's name, and the provider serves
+		logs while the run is still going. The entry has to be a regular file in the run
+		directory itself, and the opened handle has to be that same file.
+		"""
+		path = self.artifact_path(run, name)
+		expected = _regular_entry(path) if path else None
+		if expected is None:
+			return None
+		try:
+			fd = os.open(path, _ARTIFACT_READ_FLAGS)
+		except OSError:
+			return None
+		opened = os.fstat(fd)
+		if not stat.S_ISREG(opened.st_mode) or (opened.st_dev, opened.st_ino) != (
+			expected.st_dev,
+			expected.st_ino,
+		):
+			os.close(fd)
+			return None
+		return os.fdopen(fd, "rb")
+
+
+_ARTIFACT_READ_FLAGS = (
+	os.O_RDONLY
+	| getattr(os, "O_NOFOLLOW", 0)
+	| getattr(os, "O_NONBLOCK", 0)
+	| getattr(os, "O_BINARY", 0)
+	| getattr(os, "O_CLOEXEC", 0)
+)
+
+
+def _copy_prefix(source, sink, size: int) -> None:
+	"""Send the first size bytes, matching Content-Length while a running step's log keeps growing."""
+	remaining = size
+	while remaining > 0:
+		chunk = source.read(min(remaining, 64 * 1024))
+		if not chunk:
+			break
+		sink.write(chunk)
+		remaining -= len(chunk)
+
+
+def _regular_entry(path: str) -> os.stat_result | None:
+	"""The entry's own status when it is a regular file; links, folders and devices give None."""
+	try:
+		info = os.lstat(path)
+	except OSError:
+		return None
+	return info if stat.S_ISREG(info.st_mode) else None
 
 
 def bearer_token_matches(token: str, authorization: str) -> bool:
@@ -428,15 +482,16 @@ def make_handler(provider: Provider):
 				if run is None:
 					return self._send(404, {"ok": False, "error": "not found"})
 				name = unquote(parts[3])
-				artifact = provider.artifact_path(run, name)
+				artifact = provider.open_artifact(run, name)
 				if artifact is None:
 					return self._send(404, {"ok": False, "error": "artifact not found"})
-				self.send_response(200)
-				self.send_header("Content-Type", "text/plain")
-				self.send_header("Content-Length", str(os.path.getsize(artifact)))
-				self.end_headers()
-				with open(artifact, "rb") as f:  # nosemgrep
-					shutil.copyfileobj(f, self.wfile, length=64 * 1024)
+				with artifact:
+					size = os.fstat(artifact.fileno()).st_size
+					self.send_response(200)
+					self.send_header("Content-Type", "text/plain")
+					self.send_header("Content-Length", str(size))
+					self.end_headers()
+					_copy_prefix(artifact, self.wfile, size)
 				return
 			if len(parts) == 3 and parts[0] == "runs" and parts[2] == "artifacts":
 				run = provider.store.load(unquote(parts[1]))
