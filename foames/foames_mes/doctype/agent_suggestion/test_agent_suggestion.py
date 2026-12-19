@@ -17,6 +17,7 @@
 import json
 
 import frappe
+from frappe.permissions import add_user_permission
 
 from foames.foames_mes.api import post_suggestion
 from foames.foames_mes.doctype.agent_suggestion.agent_suggestion import raise_suggestions
@@ -120,6 +121,15 @@ class TestRaiseSuggestions(IntegrationTestCase):
 
 
 class TestPostSuggestion(IntegrationTestCase):
+	def scoped_operator(self):
+		suffix = frappe.generate_hash(length=8).upper()
+		allowed = make_machine(f"T-SUG-ALLOWED-{suffix}").name
+		denied = make_machine(f"T-SUG-DENIED-{suffix}").name
+		user = f"foames-sug-{suffix.lower()}@example.com"
+		make_user(user, "FoaMES Operator")
+		add_user_permission("Machine", allowed, user)
+		return user, allowed, denied
+
 	def test_evidence_may_arrive_as_a_json_string(self):
 		name = post_suggestion(
 			"Chiller", "Downtime", "Check it.", agent="ext", evidence='{"trips": 3}', rule_key="ext:chiller:1"
@@ -149,3 +159,118 @@ class TestPostSuggestion(IntegrationTestCase):
 		self.assertEqual(
 			frappe.db.get_value("Agent Suggestion", name, "owner"), "foames-sug-operator@example.com"
 		)
+
+	def test_reference_requires_a_linkable_document_type_and_name(self):
+		with self.assertRaises(frappe.ValidationError):
+			post_suggestion(
+				"A", "Other", "x", agent="ext", reference_doctype="Machine", rule_key="ext:half-reference"
+			)
+		with self.assertRaises(frappe.ValidationError):
+			post_suggestion(
+				"A",
+				"Other",
+				"x",
+				agent="ext",
+				reference_doctype="No Such DocType",
+				reference_name="anything",
+				rule_key="ext:bad-doctype",
+			)
+		with self.assertRaises(frappe.ValidationError):
+			post_suggestion(
+				"A",
+				"Other",
+				"x",
+				agent="ext",
+				reference_doctype="Shift Pattern Shift",
+				reference_name="anything",
+				rule_key="ext:child-doctype",
+			)
+
+	def test_restricted_operator_can_post_only_to_an_allowed_machine(self):
+		user, allowed, denied = self.scoped_operator()
+		denied_key = f"ext:denied:{denied}"
+		allowed_key = f"ext:allowed:{allowed}"
+		with as_user(user):
+			with self.assertRaises(frappe.PermissionError):
+				post_suggestion(
+					"Denied machine",
+					"Other",
+					"x",
+					agent="ext",
+					reference_doctype="Machine",
+					reference_name=denied,
+					rule_key=denied_key,
+				)
+			name = post_suggestion(
+				"Allowed machine",
+				"Other",
+				"x",
+				agent="ext",
+				reference_doctype="Machine",
+				reference_name=allowed,
+				rule_key=allowed_key,
+			)
+			self.assertEqual(
+				post_suggestion(
+					"Allowed machine",
+					"Other",
+					"ignored duplicate",
+					agent="ext",
+					reference_doctype="Machine",
+					reference_name=allowed,
+					rule_key=allowed_key,
+				),
+				name,
+			)
+		self.assertFalse(frappe.db.exists("Agent Suggestion", {"rule_key": denied_key}))
+		doc = frappe.get_doc("Agent Suggestion", name)
+		self.assertEqual((doc.reference_name, doc.suggestion), (allowed, "x"))
+		doc.status = "Done"
+		doc.save()
+		with as_user(user):
+			self.assertEqual(
+				post_suggestion(
+					"Allowed machine",
+					"Other",
+					"authorized update",
+					agent="ext",
+					reference_doctype="Machine",
+					reference_name=allowed,
+					rule_key=allowed_key,
+				),
+				name,
+			)
+		doc.reload()
+		self.assertEqual((doc.status, doc.suggestion, doc.reference_name), ("Open", "authorized update", allowed))
+
+	def test_cross_area_rule_key_cannot_disclose_or_reopen_a_suggestion(self):
+		user, allowed, denied = self.scoped_operator()
+		for status in ("Open", "Done"):
+			key = f"ext:hidden:{status.lower()}:{denied}"
+			hidden = frappe.get_doc(
+				{
+					"doctype": "Agent Suggestion",
+					"title": "Hidden",
+					"category": "Other",
+					"suggestion": "Original",
+					"agent": "other-agent",
+					"rule_key": key,
+					"status": status,
+					"reference_doctype": "Machine",
+					"reference_name": denied,
+				}
+			).insert(ignore_permissions=True)
+			with as_user(user), self.assertRaises(frappe.PermissionError) as denied_error:
+				post_suggestion(
+					"Replacement",
+					"Other",
+					"Changed",
+					agent="ext",
+					reference_doctype="Machine",
+					reference_name=allowed,
+					rule_key=key,
+				)
+			self.assertNotIn(hidden.name, str(denied_error.exception))
+			self.assertNotIn(denied, str(denied_error.exception))
+			hidden.reload()
+			self.assertEqual((hidden.status, hidden.suggestion, hidden.reference_name), (status, "Original", denied))
