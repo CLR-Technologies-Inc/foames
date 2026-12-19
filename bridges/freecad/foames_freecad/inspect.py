@@ -157,8 +157,6 @@ def _snapshot_document(path: str, config: Config):
 	"""Yield an immutable-by-path private copy from a securely opened document."""
 	try:
 		fd = _open_nofollow(path, _document_roots(config))
-	except InspectError:
-		raise
 	except OSError as e:
 		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"{path} is not a readable file: {e}") from e
 	try:

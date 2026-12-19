@@ -20,17 +20,17 @@
 from __future__ import annotations
 
 import base64
-import binascii
 import json
 import re
 import sys
 from pathlib import Path
+from typing import NoReturn
 from urllib.parse import urlsplit
 
 EXACT_VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 
 
-def fail(message: str) -> None:
+def fail(message: str) -> NoReturn:
 	raise SystemExit(f"unsafe npm agent lock: {message}")
 
 
@@ -58,7 +58,7 @@ def validate_integrity(package: str, value: object) -> None:
 		fail(f"{package} must have one SHA-512 integrity value")
 	try:
 		digest = base64.b64decode(value.removeprefix("sha512-"), validate=True)
-	except (binascii.Error, ValueError):
+	except ValueError:  # binascii.Error is a ValueError
 		fail(f"{package} has malformed SHA-512 integrity")
 	if len(digest) != 64:
 		fail(f"{package} has malformed SHA-512 integrity")

@@ -68,7 +68,8 @@ class NpmAgentTests(unittest.TestCase):
 		}
 		return manifest, lock
 
-	def install(self, manifest, lock, fail=""):
+	@staticmethod
+	def install(manifest, lock, fail=""):
 		with tempfile.TemporaryDirectory() as directory:
 			root = Path(directory)
 			(root / "package.json").write_text(json.dumps(manifest), encoding="utf-8")
