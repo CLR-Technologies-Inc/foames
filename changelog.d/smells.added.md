@@ -1,1 +1,1 @@
-foaMES-smells: testbench for running trained small models on memory-constrained assets (plant-floor edge first), with Python, C and Rust backends emitting a common result schema; the Python harness skeleton is runnable.
+foaMES-smells: a testbench for running small trained models on memory-constrained plant-floor assets, with a runnable Python harness.

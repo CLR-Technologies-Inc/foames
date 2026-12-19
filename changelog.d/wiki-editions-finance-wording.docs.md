@@ -1,1 +1,1 @@
-The Editions and Finance and ERP integration wiki pages describe the editions, support and ERP adapters in shorter, general terms.
+The Finance and ERP integration wiki page describes the ERP adapters in shorter, general terms.
