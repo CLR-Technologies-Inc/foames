@@ -61,8 +61,8 @@ def receive(idoc: idoc_parser.IDoc) -> tuple[str, bool]:
 		if summary.get("reference_type") and summary.get("external_id"):
 			from foames.foames_kernel.doctype.external_reference.external_reference import get_reference
 
-			# receive_idoc checked the caller's permission on the IDoc; the reference it derives is
-			# recorded with that authority, since integration users cannot create references.
+			# receive_idoc authenticated the configured connector user and sender before this
+			# privileged reference write; integration users cannot create references directly.
 			doc.external_reference = get_reference(
 				summary["reference_type"], summary["external_id"], ADAPTER_KEY, ignore_permissions=True
 			)
