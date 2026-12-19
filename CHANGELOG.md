@@ -10,6 +10,159 @@ Work for 0.3.0 (`main` reads `0.3.0.dev0`). See the fragments in [`changelog.d/`
 
 <!-- releases go below; release.py collect inserts the newest first -->
 
+## [0.3.0] - 2026-12-19
+
+The third public alpha. It adds building management for utilities and building services, a deviation, concession and CAPA register, calibration and equipment registers, implicit validation, performance monitoring periods, operational qualification of FoaMES itself as a computerized system, and qualification of facilities and infrastructure. New read-only bridges cover MTConnect machine tools, FreeCAD, Onshape, the Open Industry Project simulator and an optional OpenFOAM simulation worker; foames-waft streams signed machine events from edge devices; unit trace ties AI model calls and measurements to each produced unit. The release also carries a security review: record-level permissions on machine, facility and process-mining reads, per-collector webhook secrets, HTTPS-only credentials in the bridges and connectors, sign-off that covers the whole pending write, and a hardened agent benchmark sandbox. FoaMES runs on Frappe v15 and v16 and is licensed under Apache-2.0. Interfaces, DocTypes and MCP tools may still change between 0.x minor versions.
+
+### Upgrade notes
+
+- Telemetry webhooks now authenticate with per-collector secrets. Create a Telemetry Collector Settings record for each gateway, scoped to its Machines or Building Points, and give each gateway its own secret; the single site-wide webhook secret is retired (#223).
+- Set `inbound_idoc_api_user` and `inbound_idoc_sender` in S/4HANA Settings before upgrading if you receive IDocs (#207).
+- Pending Writes signed before the upgrade are held again for a fresh signature (#206).
+- Bridges and connectors send credentials only over HTTPS; plain HTTP stays available for loopback addresses (#208, #210, #211, #218).
+- Process-mining requests need a start and an end and cover at most 31 days (#225).
+- The OpenFOAM worker needs an access token to start (#227).
+- `get_floor_snapshot` and `foames_get_floor_snapshot` return a page of machines (200 by default) with `next_offset`; `limit` 0 now means the default page.
+
+### Added
+
+- A weekly Vendor terms workflow re-checks the vendor terms pages cited in the interoperability page and opens an issue when one changes, breaks or becomes unreachable, with a monthly reminder for pages that must be read by a person. (#79)
+- The README has an agent benchmark results table: one row per model and provider with what it was built for (off-label models marked), pass rate, ECL reached and a link to the dated report, plus the providers skipped and why. The benchmark workflow refreshes it with every report. (#87)
+- `benchmarks/results/top-models.md` is a "Top performing models" page for the website, ranked from the dated reports with a footnote on what the numbers show, and refreshed by every report.
+- Building management for the utilities and building services that support production off its process route (water, wastewater, electricity, gas, chilled and hot water, steam, compressed air, HVAC, rooftop units, chillers, boilers, lighting, server rooms, hazardous material storage): facility zones and assets, building points with Brick and Haystack tags, and the FoaMES Building workspace.
+- Building points carry high-high, high, low, low-low and alarm-state limits with priorities, on-delays and a deadband; a point past a limit or silent past its stale time opens a Building Alarm and an Agent Suggestion, and people acknowledge it.
+- A signed readings webhook and a read-only gateway (`bridges/bms`) that reads BACnet/IP devices (ReadProperty, with status flags as quality) and Modbus TCP meters (function codes 1 to 4) and never writes.
+- The Utility Consumption report charges each meter's use to the zone it serves, per day, week or month, and per good unit made where the zone names a production line.
+- Maintenance Plans can be for a facility asset, worn by its run-status point or its totalizing meter.
+- Hazardous material storage links its Hazard Assessment; its alarms are Safety suggestions, and the hourly check flags storage with no assessment or no monitored point.
+- Facility zones, assets and points appear in the topology graph and the floor snapshot, and six read-only MCP tools let agents read assets, alarms, point history, utility consumption and a per-system summary.
+- The manufacturing-data track has a CNC equipment study: a public CNC lathe dataset (62 parts, eight sensors, three planted deviations) and a three-machine CNC milling vibration dataset, checked for SPC limits and signals, energy per part and the ECL profile each machine gives an equipment agent, with a reported study of which sensor sees which deviation, false alarms and limit transfer between machines. Kaggle sources are fetched with the license Kaggle states checked first, or imported from a browser download saved in the cache inbox with `foames-bench data import`.
+- Add a source-backed, simulated coffee journey from land and nursery through trellised cultivation, processing, packaging, brewing and cup handoff. The portable website demo uses FoaMES counter, OEE and process-mining calculations, with quality-hold, missing-signal and traceability scenarios and stage-specific research references.
+- The coffee demo adds an espresso machine concept, a playable synthetic PID temperature-control model, a separately traceable espresso cup and a draft espresso-review work instruction, while retaining the existing filter-brew scenarios.
+- The coffee demo adds automated and manual filling workflows for roasted-coffee bags at packaging and a proposed ready-to-drink branch after brewing. Shared quality checks, step evidence and Draft instructions use the same asset framework. Previews preserve recorded production, genealogy and OEE; manual or bottled output is never inferred from missing machine signals or existing cups.
+- The coffee demonstration offers supply chain, manufacturing and engineering views of the same assets, with sample work instructions, equipment graphs and a proposed Arabica product introduction route.
+- Releases publish the dev bench and agent benchmark sandbox images to ghcr.io for amd64 and arm64, with signed build provenance and CycloneDX SBOMs attached to the release.
+- The dev bench pulls a published image when `BENCH_IMAGE` is set in `docker/.env`.
+- A deviation register in the Validation module: Deviations (Minor, Major, Critical) with investigation, impact assessment, disposition and closure by someone who neither raised nor investigated them; Major and Critical ones need a root cause and a CAPA or a reason for none.
+- Concessions (planned deviations) approved in advance by FoaMES Quality and bounded by scope, dates and optionally a quantity; Record Use refuses a use outside those bounds, which then needs a deviation.
+- CAPA records with an owner, due date, implementation and an effectiveness check by someone other than the owner.
+- Approving a Validation Execution enters each failed result's deviation in the register, linked back to the result.
+- The Deviation Review report, `get_deviation_summary`, and a daily check that raises suggestions for overdue and recurring deviations, concessions ending, used up or expired in use, overdue CAPAs and effectiveness checks due.
+- Machines carry manufacturer, model, serial number, firmware or software version and installation date, and the Equipment Register report lists machines, facility assets, P&ID equipment, measuring instruments and physical topology assets with the same columns, the machines' qualification status and what each record is missing.
+- A calibration register: Measuring Instruments with range, tolerance (absolute, percent of span or of reading) and interval, and Calibration Records with as-found and as-left readings per point, a result, the next due date, and an impact assessment when the instrument was out of tolerance as found. A daily check raises suggestions for calibrations overdue or due soon, instruments out of tolerance, critical instruments never calibrated and as-found failures without an impact assessment.
+- A Cable Run record for the as-built cable schedule: both ends and ports, pathway, length and the certification test result.
+- An offline machine-data replay command checks synthetic outage, heartbeat, counter, recovery and signed-message scenarios against independent expectations and writes reproducible verification evidence.
+- A read-only FreeCAD bridge (`bridges/freecad`) inspects `.FCStd` documents in a separate FreeCAD runtime and returns a versioned JSON manifest — object tree, placements, bounding boxes and provenance — without FreeCAD or any CAD dependency in Frappe.
+- Implicit validation: requirement, metrology (units, calibration, traceability, sampling, uncertainty, bias, gauge R&R) and statistical (bounds, capability, control, drift) checks of a configuration revision, returning Pass, Fail, Indeterminate or Manual Review and failing closed.
+- Each run is stored once as an Implicit Validation Run with SHA-256 input and result hashes, pinned to its configuration revision; gates check it by ID with `require_passed`, and the MCP server can read a run or dry-run a definition.
+- The benchmark has a manufacturing-data validation track (`foames-bench data`). It replays public CNC changeover, beverage bottling and SECOM datasets through FoaMES's counter, OEE ledger, SPC and process-mining code, and checks each result against an independent calculation. Downloads are license- and checksum-checked.
+- Performance monitoring periods: a submittable Monitoring Period with a sample target from a fixed count, ISO 2859-1 (sample size code letters, levels I to III and S-1 to S-4), the success-run theorem or a duration; samples entered by hand or counted from machine data against limits, an optional Ppk minimum, a daily check with suggestions, and an independent review to close it. See `docs/performance-monitoring.md`.
+- A read-only MTConnect bridge (`bridges/mtconnect`) reads CNC machine tools through an MTConnect agent and posts their execution state, part counts, alarms and chosen samples to FoaMES as machine events, following the agent's buffer by sequence number with a checkpoint so a restart catches up without repeating events, as long as the agent's buffer still holds the observations since the checkpoint (otherwise the gap is logged and the bridge starts again from current values).
+- A discovery skill and a vendor guide (`docs/vendors/mtconnect/`) cover setting it up, and the vendor interoperability page records the MTConnect terms.
+- Native WireGuard can be used alongside the existing connectivity options, with a read-only topology collector for interfaces, peer handshake observations and transfer counters, plus deployment guidance for gateways and bridges.
+- Onshape CAD/PDM can be connected read-only: Items, Work Orders and other records link to Onshape documents, parts, assemblies and drawings, pinned to immutable versions or microversions so a design change never silently moves a production baseline.
+- A read-only bridge (`bridges/open_industry`) reads the Open Industry Project simulator's OPC UA server or MQTT publisher and posts its PLC variables as machine events: states, running counts, per-item measurements for SPC and alarms. When the simulation stops it sends one Unknown state per mapped State (that time counts as unknown, not as downtime) and then nothing until Play, never writes to the simulator, can record and replay captures, prints Node Map rows for the built-in OPC UA gateway, and sends a topology report with each variable bound to its machine (retiring old entries only when asked).
+- A worked example, `examples/open-industry-sorting-line`, runs a simulated colour sorting line with a jam alarm (its Structured Text program, machines and tag map) and ships a synthetic capture so it also runs without the simulator.
+- An optional OpenFOAM CFD integration: an isolated `foames-openfoam` provider (`bridges/openfoam`) runs version-pinned solver cases behind a run-lifecycle API, and the new Simulation module (`foames_simulation`) submits manifests, tracks `Simulation Run` records and surfaces results as candidate validation evidence. The solver is GPL and stays in its own worker; it never touches plant systems.
+- PQ load, stress and soak harness for the MES itself: signed machine-event ingest at a scheduled rate, concurrent read users, outbox backlog and ingest-to-visible lag, judged per window against stated limits (and statistical control over a soak) and stored as an Implicit Validation Run a PQ cites by ID. Includes a bench set-up helper and a manual Actions workflow on a throwaway bench. See `docs/pq-stress.md`.
+- Compare process performance across saved before-and-after event logs with explicit observation windows, product-cohort checks and visible incomplete-case coverage through the API and read-only MCP tool.
+- IQ, OQ and PQ protocols can qualify more than machines: a Facility Asset (HVAC, chillers, cooling towers, server rooms, storage racking), a Topology Asset (a host, network device, rack or cabling installation) or another system named in words (the MES as a computerized system, a network segment). The IQ-OQ-PQ order, status, the Qualification Status report and requalification suggestions work per subject; existing protocols stay about their machine.
+- Acceptance criteria can be judged from a Building Point's readings (source Building Data) as they are from machine measurements.
+- Six infrastructure IQ templates (IT and network rack, storage racking, HVAC, cooling, structured cabling, network and industrial protocols) add starting criteria to a draft protocol.
+- foaMES-smells: a testbench for running small trained models on memory-constrained plant-floor assets, with a runnable Python harness.
+- Records and checks for the operational qualification of FoaMES as a computerized system (GAMP 5, Part 11, Annex 11, IEC 62443-3-3).
+- Interface Flows list each flow of data into or out of FoaMES with its mechanism, data, connector key and test method; Record Check keeps dated Pass/Fail checks and the status shows Not Verified, Verified, Verification Due (interval passed or the flow changed) or Failed.
+- Access Reviews load every FoaMES user with roles, last login and flags (dormant, never used, privileged, possibly shared, no roles, test account, disabled with an API key) and need a decision on each flagged account, never by the reviewer on their own.
+- Test Accounts register users made for qualification, with an expiry and a Disable User action.
+- The Role Permission Matrix and System Security Checks reports (password policy, two-factor, session expiry, login lockout, HTTPS, webhook signing, read-only mode, second-person sign-off, administrators, dormant and test accounts, API keys on disabled users, policy administrators who also sign) give the OQ its evidence; a daily check raises suggestions for flows failed or due, test accounts left enabled and an overdue access review.
+- Unit trace: AI model calls and measurements tracked per produced unit (serial, batch, lot, container or work order). New AI Call Record, Unit Visit, AI Session Link and Unit Trace Settings; an intake endpoint for AI gateway logs (LiteLLM's StandardLoggingPayload) that ties each call to a unit explicitly, by a linked chat or agent session, or by the one unit on the named machine; optional unit fields on Machine Event (`foames_unit` in the event); a unit's trace judging its readings against the machine's own control limits; the Unit Trace report; and the read-only `foames_get_unit_trace` MCP tool. Prompt and response text is not stored unless turned on.
+- foames-waft (`native/foames-waft`) is a minimal native Rust bridge that streams signed machine events from simulations and edge devices into the existing foaMES webhook — bounded buffering, exponential backoff, stable event ids, no Python or Frappe on the device.
+- Signed machine-event webhook calls may now set "source" on each event to MQTT, OPC UA or WAFT, so gateways posting through the webhook keep their source attribution; logged-in callers still record Manual, and anything else records Webhook. Machine Event gains WAFT as a source option.
+
+### Changed
+
+- The Floor View snapshot loads per-machine data in batched queries and pages large reads, so it stays fast on plants with many machines (#93). (#160)
+- Every source file (Python, JavaScript, shell, YAML, TOML, CSS, HTML, pip requirements and Dockerfiles) now carries the full Apache License 2.0 notice with the SPDX identifier, and the license-header check enforces it. `python .github/scripts/check_license_headers.py --fix` adds it.
+- Codex benchmark configurations pin model and reasoning effort, record the CLI version and exact command, and retain version-probe failures before inference.
+- Codex token accounting separates cached input from total input and leaves missing, invalid or zero placeholder tariffs as unknown cost.
+- A manual Docker workflow and validated planning command support repeated Codex experiments with explicit tariffs and preserved evidence.
+- The coffee demo explains packaging line availability, filling speed and bag quality, with a worked example of availability during a signal gap.
+- The `get_floor_snapshot` API and the `foames_get_floor_snapshot` MCP tool always return a page of machines: 200 by default, at most 1000, with `next_offset` for the next page. `limit` 0 now means the default page instead of the whole floor; the Floor View page reads every page.
+
+### Fixed
+
+- Keep existing benchmark cache data, archives and provenance unchanged when a downloaded ZIP is invalid. (#100)
+- Refuse cache deletion through intermediate symlinks or Windows junctions.
+- PR comment watching now covers every open pull request in resumable batches, limits activity to repository owners, members and collaborators, labels comment text as untrusted data, and retries activity after interrupted or unsuccessful delivery. Reviews retain their state even when their body is empty. (#101)
+- Benchmark sandbox images rebuild installed npm agent packages by name, including agents selected with a version or dist-tag, while retaining their required native installation scripts.
+- Python agent image dependencies now require a fully pinned requirements lockfile with hashes, selected through `PIP_AGENT_REQUIREMENTS`; the unverified `PIP_AGENTS` override is refused.
+- The `spc-ewma-chart` benchmark task now says `cl` is one number. Its earlier wording ("`cl`, `ucl` and `lcl` (lists, one limit per point)") could be read as a list of centre lines, and three agents on 2026-11-16 read it that way and failed the hidden tests. (#87)
+- Benchmark workspaces exclude neighbouring worktrees and support long Windows paths and repeated preparation of read-only Git objects.
+- Sector case-study anonymity grading matches whole organisation names and requires the cited source URL, avoiding false failures on words such as window and downtime.
+- The benchmark Docker command test checks the host's resolved workspace path on Windows and POSIX systems.
+- Preparation also preserves source ancestors and linked checkouts and refuses symlink/junction destination paths. Offline CI checks now exercise the harness on Linux and Windows.
+- The Frappe Linter also runs on every push to `main` and runs Semgrep even when a pre-commit hook fails, so a file that reaches `main` without passing the hooks shows up at merge time instead of failing every open pull request. The benchmark machining study and `smells/` files now carry the Apache-2.0 notice that hook requires.
+- `.deepsource.toml` now lists the Python, JavaScript, Shell and Docker analyzers itself, with Python type checking off, the ruff line length, test file patterns, and the benchmark task fixtures excluded. Type checking had charged pull requests with issues in files they did not change.
+- Type annotations in `benchmarks/foames_bench/mfgdata.py` and a `None` guard in `valid_class_id` clear the type-check issues DeepSource charged to any pull request that touched the machining study or ECL code.
+- The espresso demo retains replay cleanup after browser history restoration, shows seconds in signal-table timestamps, and uses the CLR deep blue for readable button contrast.
+- NPI gate checks report invalid open-program stages as warnings without interrupting later programs or overdue Conditional Go checks. Workflow helpers report malformed step indices explicitly and avoid misleading parent-level errors after an invalid requirement level is found.
+- The MTConnect bridge keeps each batch in a durable outbox in its checkpoint until FoaMES confirms it, and posts it again after a restart, so state changes and alarms from a post interrupted by a crash are delivered.
+- Cancelling an OpenFOAM run stops the running solver and the processes it started within a second or so, instead of waiting for the current command to finish; command timeouts stop the whole process group too. Stopping the provider (Ctrl+C, SIGTERM or a closed terminal) stops running solvers too, and on Windows a solver that ignores Ctrl+Break is terminated after the grace period.
+- The PQ stress runner evaluates every run against its acceptance limits and exits 1 on Fail or Indeterminate, also when `--post-run` is not given; the result file records `local_outcome` and each check's outcome.
+- S/4HANA outbox retries now honour `Retry-After` seconds and HTTP dates across authentication, CSRF, entity and action requests, while retaining verification before retrying uncertain writes.
+- WAFT `run --once` exits 1 when the final flush fails, events remain buffered or events were dropped, so schedulers see undelivered telemetry.
+- WAFT puts a batch that failed to send back at the head of its buffer, keeping events in order for the retry.
+- A batch the endpoint rejects with a 4xx answer is counted as failed and set aside, so later events keep flowing; transient failures are still requeued in order.
+
+### Security
+
+- Signing a held outbox Pending Write now covers its operation, payload, idempotency key and sequence group, so a posting changed after sign-off is withdrawn and held again. Pending Writes signed before the upgrade are re-held for a fresh signature. (#206)
+- The S/4HANA IDoc receiver accepts IDocs only from the configured inbound API user and sender partner. Set `inbound_idoc_api_user` and `inbound_idoc_sender` in S/4HANA Settings before upgrading. (#207)
+- Generic MES REST connectors send their credentials only to the configured base URL over HTTPS (plain HTTP is allowed for loopback addresses only). (#208)
+- Signed machine events without an event id are accepted once: a replay inside the freshness window is refused. (#209)
+- The historian bridge sends credentials and signed telemetry only over HTTPS, with plain HTTP allowed for loopback addresses. (#210)
+- The topology collector sends API credentials only over HTTPS; plain HTTP to a loopback address needs `--allow-loopback-http`. (#211)
+- Tenant-scoped topology ingest retires only the provider records owned by the calling tenant. (#212)
+- Telemetry ingestion by a signed-in user checks that user's permissions on every target Machine and Building Point. (#213)
+- The agent benchmark workflow runs only from the default branch, so provider secrets reach reviewed code only. (#214)
+- The benchmark sandbox image is pinned to a reviewed Python base digest and installs agent CLIs only from a committed npm lockfile (Codex CLI by default); `BENCHMARK_PYTHON_DIGEST` overrides the digest. (#215)
+- The BMS gateway skips malformed BACnet UDP responses and keeps running. (#216)
+- FreeCAD allowed-root checks resolve symlinks, so a path that points outside the allowed root is refused. (#217)
+- The OpenFOAM provider sends its bearer token and downloads artifacts only over HTTPS, with plain HTTP allowed for loopback addresses. (#218)
+- Machine analytics and schedule endpoints return only the machines the reader may read under Machine User Permissions. (#219)
+- Process-mining APIs check document permission on a saved Process Event Log before loading it. (#220)
+- The facility summary and floor view extension show only the assets and alarms the reader may read. (#221)
+- On-demand process mining includes only events for machines the reader may read. (#222)
+- Telemetry webhooks authenticate with per-collector secrets in the new Telemetry Collector Settings, each scoped to its own Machines or Building Points, and a signed request is accepted once. Create a collector record for each gateway when upgrading; the single site-wide webhook secret is retired. (#223)
+- Posting an agent suggestion needs read and write permission on the linked record, and a suggestion from another area is left unchanged. (#224)
+- Process-mining requests need both a start and an end, cover at most 31 days and stop reading at the response limit. (#225)
+- Benchmark workspaces leave git-ignored files and private keys out of the copy handed to the agent sandbox. (#226)
+- The OpenFOAM worker refuses to start without an access token and limits active, queued and retained runs and the storage each run may use. (#227)
+- The floor snapshot, the MCP reads, the qualification status and the machine reports hold only the machines and records the reader may read, and Agent Suggestions follow the reader's User Permissions on Machine.
+- A missing record and one the reader may not read now give the same error.
+- Weakening a Connector Write Policy (turning read-only off, a less strict "when read-only", another sign-off role, deleting a read-only policy) needs the new FoaMES Policy Administrator role or System Manager.
+- Benchmark workspace preparation clears an existing directory only when it is empty or carries the foames-bench ownership marker; any other directory is left untouched and the command stops. The marker is written before clearing and kept through it, and a discarded run workspace keeps the marker on anything left behind, so an interrupted prepare or a partly removed run directory can be prepared again.
+- The benchmark sandbox image now defaults to an unprivileged user, so agents no longer run as root on hosts where the harness cannot pass your uid (Windows). Where the harness passes --user, that user applies.
+- The Disclosure workflow no longer copies each pull request's title and description into its public job log. The name guard now reads them from the GitHub event payload file (`name_guard.py --pr-event "$GITHUB_EVENT_PATH"`) instead of a step environment variable, which Actions prints at the top of the step's log. A unit test fails if any workflow interpolates the pull request title or body again.
+- SECURITY.md now links straight to the private vulnerability report form.
+
+### Removed
+
+- The Editions wiki page is retired; the README and the wiki describe the open-source code on `main`.
+
+### Documentation
+
+- Docs: a vendor interoperability page lists, for each vendor FoaMES connects to, what its public API documentation discloses and what its published terms allow FoaMES to write (not legal advice). (#79)
+- Document delayed-write permission checks and regression coverage for MCP request isolation and execution rollback.
+- The CNC equipment study records its first full run on the real milling fleet data (1,649 recordings from three mills, 132 charts, all graded checks passing), with the original Bosch release as a download route that needs no Kaggle account.
+- Add a wiki explanation page on data creep: the problems that appear when AI models of different sizes and context lengths read and write real-time plant data.
+- README, docs/licensing.md and the wiki carry an export control statement, and the cryptography bill of materials now lists the HMAC signing in the bridges, WAFT and the Onshape adapter, the Write Audit Log hash chain, and TLS in the historian, MTConnect and MCP bridges and WAFT.
+- Docs: a Finance and ERP integration page in the wiki explains what FoaMES posts to the ERP for routing actuals, BOM costing and valuation, how the shopfloor snapshot serves cost and operations readers and the posting safeguards.
+- Proposed a native Rust gateway design for high-rate MQTT, Sparkplug B and OPC UA ingest under docs/native-gateway.md; it reuses the foames-waft transport and the signed webhook, keeping all validation in Core.
+- The wiki Home page lists selected features merged since the wiki was written, and Upcoming features lists only open pull requests.
+- The material processing complexity pages no longer carry an upcoming label.
+- The Finance and ERP integration wiki page describes the ERP adapters in shorter, general terms.
+
 ## [0.2.0] - 2026-11-16
 
 The second public alpha. It adds quality and compliance modules (PFMEA, process validation and equipment qualification, SOPs, work instructions, EHS, commissioning, enterprise risk), production scheduling and cycle-time projections, shop-floor inventory, P&ID support and a live topology graph, read-only mode for connectors, life-sciences program management, agent skills, an agent benchmark and a user wiki. FoaMES runs on Frappe v15 and v16 and is licensed under Apache-2.0. Interfaces, DocTypes and MCP tools may still change between 0.x minor versions.
@@ -64,5 +217,6 @@ The second public alpha. It adds quality and compliance modules (PFMEA, process 
 
 The first tagged public alpha, cut from `main` at 2148461 and covering #1 to #60: the ERP-agnostic core with the ERPNext and SAP S/4HANA adapters, machine data, OEE and the Floor View, process mining, the MCP server, the Ignition SCADA connector and OPC UA gateway, shift patterns, andon, preventive maintenance, SPC, role workspaces and dashboards, the CycloneDX SBOM, the Bluesky and Tiled bridge and the Docker dev bench. Full notes: [v0.1.0 release](https://github.com/CLR-Technologies-Inc/foames/releases/tag/v0.1.0).
 
+[0.3.0]: https://github.com/CLR-Technologies-Inc/foames/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/CLR-Technologies-Inc/foames/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/CLR-Technologies-Inc/foames/releases/tag/v0.1.0
