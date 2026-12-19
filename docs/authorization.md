@@ -29,6 +29,8 @@ A User Permission limited to other DocTypes ("Applicable For") does not restrict
 
 **System reads.** The scheduler's rules, the write gate, the outboxes and the event processing read with `frappe.get_all` (no permission filter) on purpose: they act for the site, not for a person, and what they produce (a suggestion, a Pending Write, an audit row) is itself filtered when someone reads it. Do not pass their results to a user unfiltered; call `floor_snapshot(for_user=True)` or filter with `foames.foames_kernel.record_scope`.
 
+**Telemetry ingestion.** A logged-in caller needs an ingestion role and read access to every resolved Machine or Building Point (and its Facility Asset) in the request. The endpoints preflight the complete batch against the caller's User Permissions before storing anything, so a mixed in-scope/out-of-scope batch has no partial side effects. A Guest caller instead needs the valid site webhook signature and runs with bridge authority; trusted in-process gateways continue to use the internal record functions with site authority.
+
 ## Access matrix
 
 | Role | Reads | Writes and authority |
