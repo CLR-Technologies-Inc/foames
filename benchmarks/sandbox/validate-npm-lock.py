@@ -50,7 +50,7 @@ def exact_dependencies(value: object, source: str) -> dict[str, str]:
 	for name, version in value.items():
 		if not isinstance(name, str) or not isinstance(version, str) or not EXACT_VERSION.fullmatch(version):
 			fail(f"{source} dependency {name!r} must use one exact semantic version")
-	return value
+	return {str(name): str(version) for name, version in value.items()}
 
 
 def validate_integrity(package: str, value: object) -> None:
@@ -107,8 +107,8 @@ def validate(package_path: Path, lock_path: Path) -> None:
 			continue
 		if not isinstance(entry, dict) or entry.get("link") is True:
 			fail(f"{package} must be an archived package")
-		version = entry.get("version")
-		if not isinstance(version, str) or not EXACT_VERSION.fullmatch(version):
+		locked_version = entry.get("version")
+		if not isinstance(locked_version, str) or not EXACT_VERSION.fullmatch(locked_version):
 			fail(f"{package} must have one exact semantic version")
 		validate_resolved(package, entry.get("resolved"))
 		validate_integrity(package, entry.get("integrity"))
