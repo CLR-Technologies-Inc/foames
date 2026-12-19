@@ -37,6 +37,8 @@ rule, and saved logs are narrowed before API or document analyses and exports. I
 
 A **Process Event Log** is an extraction you keep: a window, the sources to use, and the events as JSON on the record. **Extract** builds it; **Analyse > Discover** shows the directly-follows graph, variants and a Graphviz DOT rendering; **Analyse > Check against another log** replays it on the graph discovered from a reference log (for example a golden week); **Export** attaches the log as an XES or OCEL 2.0 file for ProM, PM4Py, Celonis, Disco or any other tool.
 
+Every saved or on-the-fly extraction requires both ends of a window no longer than 31 days. One extraction may read at most 10,000 source rows and retain at most 10,000 events, 5,000 cases, 100,000 attributes and object references, 25 sources, and 8 MiB of event data; XES and OCEL output is limited to 32 MiB. The database queries receive the remaining row budget before execution, and any overflow rejects the extraction instead of returning a partial log. Hook extractors receive the same bounded window and their yielded events share the event, case, attribute and byte budgets.
+
 ## Analyses
 
 | Analysis | Function | What it returns |

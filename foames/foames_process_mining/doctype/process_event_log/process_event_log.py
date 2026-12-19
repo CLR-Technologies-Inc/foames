@@ -18,8 +18,6 @@
 the same log can be analysed, compared and exported again. Extraction runs on demand from the
 form or the API; a scheduled extraction is one `frappe.enqueue` call away."""
 
-import json
-
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -28,15 +26,22 @@ from frappe.utils import now_datetime
 from foames.foames_process_mining import conformance, discovery
 from foames.foames_process_mining.access import get_readable_process_event_log
 from foames.foames_process_mining.eventlog import EventLog
-from foames.foames_process_mining.extractors import build_event_log, event_log_for_user
+from foames.foames_process_mining.extractors import (
+	MAX_EVENTS,
+	bounded_window,
+	build_event_log,
+	ensure_export_size,
+	event_log_for_user,
+	event_log_from_json,
+	event_log_json,
+)
 from foames.foames_process_mining.ocel import to_ocel_json
 from foames.foames_process_mining.xes import to_xes
 
 
 class ProcessEventLog(Document):
 	def validate(self):
-		if self.from_time and self.to_time and self.to_time <= self.from_time:
-			frappe.throw(_("To must be after From"))
+		bounded_window(self.from_time, self.to_time)
 
 	@frappe.whitelist()
 	def extract(self) -> dict:
@@ -58,7 +63,7 @@ class ProcessEventLog(Document):
 			frappe.msgprint(_("Extraction failed; see the note and the Error Log"), indicator="red")
 			return {"status": "Failed", "error": frappe.get_traceback().strip().splitlines()[-1]}
 		summary = log.summary()
-		self.events_json = json.dumps(log.to_dicts(), default=str)
+		self.events_json = event_log_json(log)
 		self.event_count = summary["events"]
 		self.case_count = summary["cases"]
 		self.variant_count = summary["variants"]
@@ -70,10 +75,9 @@ class ProcessEventLog(Document):
 		return summary
 
 	def load(self) -> EventLog:
-		rows = self.events_json
-		if isinstance(rows, str):
-			rows = json.loads(rows or "[]")
-		return EventLog.from_dicts(rows or [], name=self.title)
+		if int(self.event_count or 0) > MAX_EVENTS:
+			frappe.throw(_("Saved Process Event Log exceeds the analysis event limit"))
+		return event_log_from_json(self.events_json, name=self.title)
 
 	@frappe.whitelist()
 	def discover(self, min_edge_count: int = 1) -> dict:
@@ -109,6 +113,7 @@ class ProcessEventLog(Document):
 			content, extension = to_ocel_json(log), "jsonocel"
 		else:
 			frappe.throw(_("Unknown format {0}; use xes or ocel").format(fmt))
+		ensure_export_size(content)
 		file = frappe.get_doc(
 			{
 				"doctype": "File",

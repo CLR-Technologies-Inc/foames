@@ -39,12 +39,14 @@ except ModuleNotFoundError as exc:
 	# The benchmark stub intentionally lacks site-side extraction utilities. Load the real API
 	# in a private module with an extractor that must never be called by this saved-log method.
 	extractor = ModuleType("foames.foames_process_mining.extractors")
+	extractor.MAX_EVENTS = 10_000
 	extractor.build_event_log = Mock(side_effect=AssertionError("Comparison must not extract live records"))
 
 	def event_log_for_user(log):
 		return log
 
 	extractor.event_log_for_user = event_log_for_user
+	extractor.ensure_export_size = Mock()
 	spec = importlib.util.spec_from_file_location(
 		"_comparison_api_contract", Path(__file__).with_name("api.py")
 	)
