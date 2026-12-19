@@ -24,6 +24,11 @@ Video findings come from exported English captions, not visual inspection. The
 shorter facility tour uses auto-generated captions with transcription errors. No
 full transcripts or video media are redistributed here.
 
+The land, nursery, cultivation and harvest stages also cite Frappe's earlier
+[Agriculture](https://github.com/frappe/agriculture) app (GPL-3.0), whose crop,
+crop cycle, plot and analysis records [docs/agriculture.md](../../docs/agriculture.md)
+maps onto FoaMES records. The demo credits its design and copies none of its code.
+
 The selected trellis method is attributed in the catalog. An independent supporting
 paper is pending. Producer claims of increased yield or improved flavor are not
 used as simulation multipliers. Historical processing examples and published

@@ -9,7 +9,7 @@
       "summary": "Map a fictional plot, assess drainage and access, and review soil and water evidence before establishing the orchard. Keep the land assessment linked to every later harvest.",
       "controls": ["Plot identity and boundaries", "Soil sample and laboratory result", "Drainage, water availability and access review"],
       "foames_records": ["Facility Zone", "Hazard Assessment", "Work Instruction"],
-      "source_ids": ["ctahr-growing"],
+      "source_ids": ["ctahr-growing", "frappe-agriculture"],
       "paper_status": "Papers welcome: land suitability and soil management"
     },
     {
@@ -19,7 +19,7 @@
       "summary": "Follow a seed lot into a nursery cohort and then into planted rows. Record variety, supplier, germination and plant health so the orchard retains its origin story.",
       "controls": ["Seed lot and variety identity", "Germination and rejected seedlings", "Nursery health and transplant review"],
       "foames_records": ["External Reference", "Work Instruction Run", "Process Event Log"],
-      "source_ids": ["wcr-seed", "wcr-nursery", "ctahr-growing"],
+      "source_ids": ["wcr-seed", "wcr-nursery", "ctahr-growing", "frappe-agriculture"],
       "paper_status": "Papers welcome: seed quality and nursery establishment"
     },
     {
@@ -39,7 +39,7 @@
       "summary": "Connect field observations, water use, plant health and maintenance to the plot. A finding prompts a person to review the evidence and choose an action.",
       "controls": ["Irrigation and weather observations", "Pest and disease scouting", "Reviewed nutrition and maintenance activities"],
       "foames_records": ["Building Point Reading", "Maintenance Work Order", "Agent Suggestion"],
-      "source_ids": ["ctahr-growing", "ctahr-cbb"],
+      "source_ids": ["ctahr-growing", "ctahr-cbb", "frappe-agriculture"],
       "paper_status": "Papers welcome: cultivation, water and plant health"
     },
     {
@@ -49,7 +49,7 @@
       "summary": "Assign the picked cherries a harvest lot with plot, date, maturity sample and measured mass. Keep rejected fruit visible and preserve the time between picking and processing.",
       "controls": ["Plot-to-harvest lot identity", "Maturity sample and accepted mass", "Harvest-to-processing elapsed time"],
       "foames_records": ["Work Instruction Run", "External Reference", "Process Event Log"],
-      "source_ids": ["ctahr-growing", "kona-method", "kona-tour"],
+      "source_ids": ["ctahr-growing", "kona-method", "kona-tour", "frappe-agriculture"],
       "paper_status": "Papers welcome: ripeness and selective harvesting"
     },
     {
@@ -223,6 +223,16 @@
       "locator": "Damage and integrated management sections",
       "claim": "Describes coffee berry borer damage and the role of integrated management.",
       "limitations": "Used to motivate scouting and evidence records. Treatment decisions require current local guidance; no automatic treatment or loss forecast is derived."
+    },
+    {
+      "id": "frappe-agriculture",
+      "title": "Agriculture (Agriculture Domain for ERPNext)",
+      "publisher": "Frappe Technologies Pvt. Ltd. and contributors",
+      "url": "https://github.com/frappe/agriculture",
+      "kind": "Open-source software (GPL-3.0)",
+      "locator": "DocTypes Crop, Crop Cycle, Soil Analysis, Plant Analysis, Water Analysis, Weather, Disease and Fertilizer; branch develop, last change 26 May 2025",
+      "claim": "The earlier Frappe design for farm records: crops and crop cycles on located plots, with soil, plant, water and weather analyses, diseases and fertilizers. docs/agriculture.md maps these records onto FoaMES records.",
+      "limitations": "Record design and provenance only. No code, data or documentation is copied, and the app is not installed in this demo. It is listed as unmaintained, and its analysis criteria and task plans supply no demo parameters."
     },
     {
       "id": "ctahr-moisture",

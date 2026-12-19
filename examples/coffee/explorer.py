@@ -86,7 +86,10 @@ STAGE_VIEWS = {
 	"land": {
 		"supply": ["The plot anchors provenance; one hectare is a scenario assumption."],
 		"manufacturing": ["A human reviews the plot before nursery material is assigned."],
-		"engineering": ["Model land as a Facility Zone. Soil and climate measurements are not supplied."],
+		"engineering": [
+			"Model land as a Facility Zone. Soil and climate measurements are not supplied.",
+			"docs/agriculture.md maps Frappe Agriculture's Location, Crop Cycle and analysis records to these FoaMES records.",
+		],
 	},
 	"nursery": {
 		"supply": ["1,200 seeds become 1,000 released seedlings and 200 rejects."],
@@ -962,6 +965,13 @@ def _coverage(assets):
 			"Plot, bench, trellis and irrigation asset definitions; no live Building Point readings or weather API.",
 			["land", "nursery", "trellis", "cultivation"],
 			"building-management",
+		),
+		(
+			"Agricultural records",
+			"Guide only",
+			"Plots, crop seasons, lab analyses and weather follow the crosswalk from Frappe's earlier Agriculture app; no Agriculture records are imported or installed here.",
+			["land", "nursery", "cultivation", "harvest"],
+			"agriculture",
 		),
 		(
 			"Commissioning and loop checks",
