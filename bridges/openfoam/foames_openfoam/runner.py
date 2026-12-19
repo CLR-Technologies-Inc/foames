@@ -60,28 +60,63 @@ class Cancelled(Exception):
 	pass
 
 
+def _confined_work_dir(work_dir: str) -> str:
+	"""Return the canonical run directory, refusing one that is itself a symbolic link."""
+	absolute = os.path.abspath(work_dir)
+	if os.path.islink(absolute):
+		raise RunnerError(f"run directory may not be a symbolic link: {absolute}")
+	return os.path.realpath(absolute)
+
+
+def _inside(work_dir: str, name: str) -> str:
+	"""Join a fixed file name onto the canonical run directory and confirm it stays inside."""
+	root = _confined_work_dir(work_dir)
+	path = os.path.join(root, name)
+	if os.path.dirname(path) != root or os.path.commonpath([root, path]) != root:
+		raise RunnerError(f"{name!r} is not a plain file name inside the run directory")
+	return path
+
+
+def _open_for_write(path: str):
+	"""Open `path` for text writing without following a link planted at that name."""
+	flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+	for extra in ("O_NOFOLLOW", "O_CLOEXEC", "O_NOINHERIT"):
+		flags |= getattr(os, extra, 0)
+	if os.path.islink(path):
+		raise RunnerError(f"refusing to write through a symbolic link: {os.path.basename(path)}")
+	return os.fdopen(os.open(path, flags, 0o600), "w", encoding="utf-8", errors="replace")
+
+
 def _cancel_flag(work_dir: str) -> str:
-	return os.path.join(work_dir, "CANCEL")
+	return _inside(work_dir, "CANCEL")
 
 
 def request_cancel(work_dir: str) -> None:
 	"""Ask a running job to stop. The running command and every process it started are stopped
 	within POLL_SECONDS plus the grace period, and no further command starts."""
-	os.makedirs(work_dir, exist_ok=True)
-	with open(  # nosemgrep  # skipcq: PTC-W6004 -- work_dir is derived from the validated run id
-		_cancel_flag(work_dir), "w"
-	) as f:
+	os.makedirs(_confined_work_dir(work_dir), exist_ok=True)
+	flag = _cancel_flag(work_dir)
+	if os.path.lexists(flag):
+		return  # already requested; never write through whatever is there
+	with _open_for_write(flag) as f:
 		f.write("cancel")
 
 
 def _work_size(work_dir: str) -> int:
 	"""Return bytes stored beneath a run directory without following symlinks."""
 	total = 0
-	for root, directories, files in os.walk(work_dir, followlinks=False):
-		directories[:] = [name for name in directories if not os.path.islink(os.path.join(root, name))]
-		for name in files:
+	pending = [_confined_work_dir(work_dir)]
+	while pending:
+		try:
+			entries = list(os.scandir(pending.pop()))
+		except OSError:
+			continue
+		for entry in entries:
 			try:
-				total += os.stat(os.path.join(root, name), follow_symlinks=False).st_size
+				if entry.is_dir(follow_symlinks=False):
+					pending.append(entry.path)
+				elif entry.is_file(follow_symlinks=False):
+					total += entry.stat(follow_symlinks=False).st_size
 			except OSError:
 				continue
 	return total
@@ -104,13 +139,14 @@ def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 		if count:
 			text = new_text
 			applied.append(f"{field}={float(value):g}")
-	with open(control, "w", encoding="utf-8") as f:  # nosemgrep
+	with _open_for_write(control) as f:
 		f.write(text)
 	return applied
 
 
 def _cancel_requested(work_dir: str) -> bool:
-	return os.path.exists(_cancel_flag(work_dir))
+	"""Any entry named CANCEL counts, a dangling link included; it is never followed."""
+	return os.path.lexists(_cancel_flag(work_dir))
 
 
 def _group_options() -> dict:
@@ -190,9 +226,10 @@ def _run_command(
 		raise Cancelled()
 	cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
 	start = time.monotonic()
-	with open(  # nosemgrep  # NOSONAR  # skipcq: PTC-W6004 -- log_path is derived inside the per-run work dir
-		log_path, "w", encoding="utf-8", errors="replace"
-	) as log:
+	log_file = _inside(work_dir, os.path.basename(log_path))
+	if os.path.realpath(os.path.dirname(os.path.abspath(log_path))) != os.path.dirname(log_file):
+		raise RunnerError("command logs must be written directly inside the run directory")
+	with _open_for_write(log_file) as log:
 		try:
 			proc = subprocess.Popen(cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, **_group_options())
 		except FileNotFoundError as e:
@@ -272,7 +309,8 @@ def run_case(
 	case_src = os.path.join(tutorials_root, spec.tutorial)
 	if not os.path.isdir(case_src):
 		raise RunnerError(f"case files not found: {case_src}")
-	os.makedirs(work_dir, exist_ok=True)
+	os.makedirs(os.path.abspath(work_dir), exist_ok=True)
+	work_dir = _confined_work_dir(work_dir)
 	case_dir = os.path.join(work_dir, "case")
 	if os.path.exists(case_dir):
 		shutil.rmtree(case_dir)

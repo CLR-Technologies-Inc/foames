@@ -20,8 +20,7 @@ set -eu
 
 lock_directory=$1
 script_directory=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-python3 "$script_directory/validate-npm-lock.py" \
-	"$lock_directory/package.json" "$lock_directory/package-lock.json"
+python3 "$script_directory/validate-npm-lock.py" "$lock_directory"
 
 cd "$lock_directory"
 # npm ci refuses package/lock mismatches and verifies each downloaded archive against the

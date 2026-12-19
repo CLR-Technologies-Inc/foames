@@ -260,7 +260,11 @@ class Provider:
 		stored on a run record is informational: records are files, so it is never trusted."""
 		if not RUN_ID.fullmatch(run.run_id or ""):
 			raise RunnerError(f"not a run id: {run.run_id!r}")
-		return os.path.join(os.path.abspath(self.work_root), "work", run.run_id)
+		root = os.path.realpath(os.path.join(os.path.abspath(self.work_root), "work"))
+		directory = os.path.join(root, run.run_id)
+		if os.path.islink(directory) or os.path.commonpath([root, os.path.realpath(directory)]) != root:
+			raise RunnerError(f"run directory for {run.run_id} is outside the work root")
+		return directory
 
 	def artifact_names(self, run: Run) -> list:
 		directory = self.work_dir(run)

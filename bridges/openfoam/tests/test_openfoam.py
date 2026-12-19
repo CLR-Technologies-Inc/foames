@@ -218,8 +218,20 @@ class ProviderWorkDirTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as root:
 			provider = Provider(root, root)
 			run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k", work_dir="/etc")
-			self.assertEqual(provider.work_dir(run), os.path.join(os.path.abspath(root), "work", run.run_id))
+			self.assertEqual(provider.work_dir(run), os.path.join(os.path.realpath(root), "work", run.run_id))
 			run.run_id = "../escape"
+			with self.assertRaises(RunnerError):
+				provider.work_dir(run)
+
+	@unittest.skipIf(os.name == "nt", "POSIX symlinks")
+	def test_symlinked_run_directory_is_refused(self):
+		from foames_openfoam.runner import RunnerError
+
+		with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:
+			provider = Provider(root, root)
+			run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k", work_dir="")
+			os.makedirs(os.path.join(root, "work"))
+			os.symlink(outside, os.path.join(root, "work", run.run_id))
 			with self.assertRaises(RunnerError):
 				provider.work_dir(run)
 
@@ -337,6 +349,70 @@ class CancellationTests(unittest.TestCase):
 		with self.assertRaises(Cancelled):
 			self._run()
 		self.assertFalse(os.path.exists(self.pids))
+
+
+@unittest.skipIf(os.name == "nt", "POSIX symlinks")
+class RunnerPathTests(unittest.TestCase):
+	"""A case's own commands can plant links in the run directory; the runner never follows them."""
+
+	def setUp(self):
+		self.tmp = tempfile.TemporaryDirectory()
+		self.addCleanup(self.tmp.cleanup)
+		self.work = os.path.join(self.tmp.name, "run")
+		os.mkdir(self.work)
+		self.victim = os.path.join(self.tmp.name, "victim.txt")
+		with open(self.victim, "w") as f:
+			f.write("untouched")
+
+	def _victim(self):
+		with open(self.victim) as f:
+			return f.read()
+
+	def test_cancel_never_writes_through_a_planted_link(self):
+		os.symlink(self.victim, os.path.join(self.work, "CANCEL"))
+		request_cancel(self.work)
+		self.assertEqual(self._victim(), "untouched")
+		with self.assertRaises(Cancelled):
+			_run_command(
+				[sys.executable, "-c", "pass"], self.work, os.path.join(self.work, "a.log"), 5, self.work
+			)
+
+	def test_command_log_never_writes_through_a_planted_link(self):
+		from foames_openfoam.runner import RunnerError
+
+		log = os.path.join(self.work, "00-blockMesh.log")
+		os.symlink(self.victim, log)
+		with self.assertRaises(RunnerError):
+			_run_command([sys.executable, "-c", "print('x')"], self.work, log, 5, self.work)
+		self.assertEqual(self._victim(), "untouched")
+
+	def test_command_log_must_sit_in_the_run_directory(self):
+		from foames_openfoam.runner import RunnerError
+
+		with self.assertRaises(RunnerError):
+			_run_command([sys.executable, "-c", "pass"], self.work, self.victim, 5, self.work)
+		self.assertEqual(self._victim(), "untouched")
+
+	def test_symlinked_run_directory_is_refused(self):
+		from foames_openfoam.runner import RunnerError
+
+		link = os.path.join(self.tmp.name, "linked-run")
+		os.symlink(self.work, link)
+		with self.assertRaises(RunnerError):
+			request_cancel(link)
+		self.assertFalse(os.path.lexists(os.path.join(self.work, "CANCEL")))
+
+	def test_storage_size_ignores_linked_files_outside_the_run(self):
+		from foames_openfoam.runner import _work_size
+
+		big = os.path.join(self.tmp.name, "big.bin")
+		with open(big, "wb") as f:
+			f.write(b"x" * 4096)
+		os.symlink(big, os.path.join(self.work, "big-link"))
+		os.symlink(self.tmp.name, os.path.join(self.work, "dir-link"))
+		with open(os.path.join(self.work, "own.bin"), "wb") as f:
+			f.write(b"y" * 10)
+		self.assertEqual(_work_size(self.work), 10)
 
 
 class WindowsStopTests(unittest.TestCase):
