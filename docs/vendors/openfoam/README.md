@@ -32,12 +32,37 @@ FoaMES (Simulation Run) ──POST /runs──▶ foames-openfoam provider ─�
 
    ```bash
    docker build -t foames-openfoam-worker:2606 bridges/openfoam/worker
-   docker run -d --name openfoam -p 8765:8765 \
+   docker run -d --name openfoam -p 127.0.0.1:8765:8765 \
      -e FOAMES_OPENFOAM_TOKEN=<token> \
      -v openfoam-work:/work foames-openfoam-worker:2606 serve
    ```
 
-2. In Frappe, open **Simulation Settings**: enable, set the provider URL (`http://<host>:8765`) and token, save.
+   The provider serves plain HTTP, so keep port 8765 on host loopback and put an authenticated-
+   encryption boundary in front of it before access from another host. For example, a reverse
+   proxy on the worker host can terminate TLS and forward to the loopback-only listener:
+
+   ```nginx
+   server {
+       listen 443 ssl;
+       server_name openfoam.internal.example;
+       ssl_certificate /etc/nginx/tls/openfoam.crt;
+       ssl_certificate_key /etc/nginx/tls/openfoam.key;
+
+       location / {
+           proxy_pass http://127.0.0.1:8765;
+           proxy_set_header Host $host;
+       }
+   }
+   ```
+
+   Use a certificate whose hostname matches the provider URL and whose issuing CA is trusted by
+   the FoaMES host. Do not publish port 8765 on a non-loopback host address.
+
+2. In Frappe, open **Simulation Settings**: enable, set the provider URL
+   (`https://openfoam.internal.example`) and token, save. Non-loopback provider URLs require
+   HTTPS, and redirects are refused so the bearer token cannot move to another origin. Plain HTTP
+   remains available only for same-host development through an explicit loopback URL such as
+   `http://127.0.0.1:8765`.
 3. Submit from the desk or API:
 
    ```python

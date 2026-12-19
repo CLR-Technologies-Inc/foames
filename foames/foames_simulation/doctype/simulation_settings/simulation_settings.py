@@ -18,11 +18,16 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from foames.foames_simulation.client import ProviderError, normalize_provider_url
+
 
 class SimulationSettings(Document):
 	def validate(self):
 		if self.enabled and not (self.provider_url or "").strip():
 			frappe.throw(_("Provider URL is required when simulation is enabled"))
 		url = (self.provider_url or "").strip()
-		if url and not url.lower().startswith(("http://", "https://")):
-			frappe.throw(_("Provider URL must start with http:// or https://"))
+		if url:
+			try:
+				normalize_provider_url(url)
+			except ProviderError as e:
+				frappe.throw(str(e))
