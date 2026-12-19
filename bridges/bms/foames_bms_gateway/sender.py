@@ -17,8 +17,8 @@
 """Post building point readings to the FoaMES readings webhook, signed. Standard library only.
 
 The signature is the one in foames.foames_mes.signing: hex HMAC-SHA256 of `<timestamp>.<body>`
-with the webhook secret from Machine Data Settings, sent in `X-FoaMES-Signature`, with the Unix
-timestamp in `X-FoaMES-Timestamp`. Readings carry ids derived from the point and the sample time, so a
+with this collector's unique secret, sent in `X-FoaMES-Signature`, with the Unix timestamp in
+`X-FoaMES-Timestamp`. Readings carry ids derived from the point and the sample time, so a
 retry after an unclear answer cannot store a reading twice; FoaMES reports the repeat as a rejected
 duplicate. (Same code as the historian bridge's sender; each bridge is a standalone package, so it is
 copied rather than shared.)

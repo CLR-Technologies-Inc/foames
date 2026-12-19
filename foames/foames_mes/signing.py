@@ -14,11 +14,11 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-"""HMAC-SHA256 signing for the machine-event webhook. No Frappe dependency.
+"""HMAC-SHA256 signing for the telemetry webhooks. No Frappe dependency.
 
-The sender signs `<timestamp>.<body>` with the shared secret and sends the hex digest in the
-`X-FoaMES-Signature` header and the Unix timestamp in `X-FoaMES-Timestamp`. The receiver rejects
-a signature older than the configured tolerance, which blocks replay of a captured request.
+The sender signs `<timestamp>.<body>` with its collector-specific secret and sends the hex digest
+in the `X-FoaMES-Signature` header and the Unix timestamp in `X-FoaMES-Timestamp`. The receiver
+rejects a signature older than the configured tolerance, which blocks replay outside that window.
 """
 
 import hashlib

@@ -29,12 +29,11 @@ import json
 import frappe
 from frappe import _
 from frappe.utils import cint
-from frappe.utils.password import get_decrypted_password
 
 from foames.foames_kernel.access import readable, require_read
 from foames.foames_mes.doctype.machine.machine import get_machine_by_source
 from foames.foames_mes.gateway.mapping import EventError, normalise_event
-from foames.foames_mes.signing import SIGNATURE_HEADER, TIMESTAMP_HEADER, verify
+from foames.foames_mes.telemetry import MACHINE_EVENTS, authorise_telemetry, machine_event_targets
 
 # The gateway sources a signed webhook caller may claim; the Machine Event select holds the same values.
 INGEST_SOURCES = ("MQTT", "OPC UA", "WAFT")
@@ -43,7 +42,8 @@ INGEST_SOURCES = ("MQTT", "OPC UA", "WAFT")
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
 def ingest_machine_events():
 	body = frappe.request.get_data() if frappe.request else b""
-	if not _authorised(body):
+	authorisation = _authorised(body)
+	if not authorisation:
 		frappe.throw(_("Invalid or missing signature"), frappe.AuthenticationError)
 	try:
 		data = json.loads(body or b"{}")
@@ -57,6 +57,8 @@ def ingest_machine_events():
 		events = [data]
 	if not isinstance(events, list):
 		frappe.throw(_("events must be a list"))
+	if not authorisation.allows(machine_event_targets(events)):
+		frappe.throw(_("Invalid or missing signature"), frappe.AuthenticationError)
 	source = "Webhook" if frappe.session.user == "Guest" else "Manual"
 	return record_events(events, source=source)
 
@@ -68,18 +70,8 @@ def _event_source(raw, default: str) -> str:
 	return claimed if default == "Webhook" and claimed in INGEST_SOURCES else default
 
 
-def _authorised(body: bytes) -> bool:
-	roles = set(frappe.get_roles())
-	if frappe.session.user != "Guest" and roles & {"FoaMES Operator", "FoaMES Engineer", "System Manager"}:
-		return True
-	secret = get_decrypted_password(
-		"Machine Data Settings", "Machine Data Settings", "webhook_secret", raise_exception=False
-	)
-	if not secret:
-		return False
-	headers = frappe.request.headers
-	tolerance = frappe.db.get_single_value("Machine Data Settings", "signature_tolerance_seconds") or 300
-	return verify(secret, headers.get(TIMESTAMP_HEADER), body, headers.get(SIGNATURE_HEADER), tolerance)
+def _authorised(body: bytes):
+	return authorise_telemetry(body, MACHINE_EVENTS)
 
 
 def record_events(events: list[dict], source: str = "Manual") -> dict:

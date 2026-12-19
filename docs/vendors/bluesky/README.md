@@ -17,12 +17,12 @@ All three use the same mapping, so a run replayed after it was sent live produce
 ## Setting it up
 
 1. **Make a Machine for the instrument.** In FoaMES create a Machine for each instrument or beamline end station whose results you want to chart, and set its **Source ID**. The bridge takes the Source ID from `--machine`, or from the run's start document: the first of `foames_machine`, `beamline_id` or `instrument` that is set (change the keys with `--machine-key`). A run with neither is skipped and reported, never guessed.
-2. **Set the webhook secret** in Machine Data Settings, and give it to the bridge in the `FOAMES_WEBHOOK_SECRET` environment variable. A Tiled API key, if the catalog needs one, goes in `TILED_API_KEY`. Neither is accepted on the command line. A key scoped to `read:metadata read:data` is enough for Tiled.
+2. **Create Telemetry Collector Settings** for this bridge, choose Machine Events, allow only its Machine source ids, and give its unique secret to the bridge in `FOAMES_WEBHOOK_SECRET`. A Tiled API key, if the catalog needs one, goes in `TILED_API_KEY`. Neither is accepted on the command line. A key scoped to `read:metadata read:data` is enough for Tiled.
 3. **Install the bridge** where Bluesky or the Tiled client runs: `pip install ./bridges/bluesky`, with `[tiled]` for the Tiled path.
 4. **Try it dry.** `--dry-run` prints the events instead of posting them.
 
 ```bash
-export FOAMES_WEBHOOK_SECRET=...      # from Machine Data Settings
+export FOAMES_WEBHOOK_SECRET=...      # this collector's unique secret
 python -m foames_bluesky jsonl run.jsonl --machine uvvis-1 --summary mean --dry-run
 python -m foames_bluesky jsonl run.jsonl --machine uvvis-1 --summary mean --site https://foames.example.com
 ```

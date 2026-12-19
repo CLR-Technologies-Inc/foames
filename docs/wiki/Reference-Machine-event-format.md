@@ -51,7 +51,7 @@ Good and scrap are added to make the total, so send counters that do not overlap
 | URL | `POST /api/method/foames.foames_mes.api.ingest_machine_events` |
 | Body | `{"events": [ ... ]}` or one event |
 | `X-FoaMES-Timestamp` | Unix seconds |
-| `X-FoaMES-Signature` | Hex HMAC-SHA256 of `<timestamp>.<body>` with **Webhook Secret** from Machine Data Settings |
+| `X-FoaMES-Signature` | Hex HMAC-SHA256 of `<timestamp>.<body>` with the posting collector's unique **Webhook Secret** |
 | Tolerance | **Signature Tolerance (s)**, 300 by default |
 
 A logged-in user with FoaMES Operator, Engineer or System Manager may post unsigned. The response lists the accepted Machine Event names and the reason for each rejection.

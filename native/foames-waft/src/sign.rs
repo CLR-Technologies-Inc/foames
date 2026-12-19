@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! HMAC-SHA256 request signing, byte-compatible with
-//! `foames.foames_mes.signing`: hex HMAC-SHA256 of `<timestamp>.<body>` with the
-//! shared secret, sent as `X-FoaMES-Signature` + `X-FoaMES-Timestamp`.
+//! `foames.foames_mes.signing`: hex HMAC-SHA256 of `<timestamp>.<body>` with this
+//! collector's unique secret, sent as `X-FoaMES-Signature` + `X-FoaMES-Timestamp`.
 
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
