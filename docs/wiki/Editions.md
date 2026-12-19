@@ -4,7 +4,7 @@ FoaMES comes in three editions. Each one builds on the one before it, so a plant
 | --- | --- | --- | --- |
 | Edition | Community | Integrated | Enterprise |
 | Best for | Teams learning FoaMES, pilots, single lines, contributors | Plants running FoaMES beside their ERP, MES and AI tools every day | Multi-machine and multi-line operations |
-| How you get it | Free and open source under Apache-2.0, self-hosted from this repository | Annual subscription per site from CLR Technologies | Annual licence per plant from CLR Technologies, quoted to your site |
+| How you get it | Free and open source under Apache-2.0, self-hosted from this repository | From CLR Technologies | From CLR Technologies |
 | Available | Today, from `main` | By arrangement | By arrangement; items marked *Planned* are on the roadmap |
 
 **Cafe** is the open counter: everything in this repository, free to run and change. **Roastery** is where the beans get processed at scale: the same core with supported integrations, an AI workspace and people to call. **Industrial Workbench** is the shop floor itself: a native edition and the Bael console, both on the roadmap.
@@ -39,7 +39,7 @@ FoaMES comes in three editions. Each one builds on the one before it, so a plant
 | Adapter onboarding and testing against your own ERP or MES | | ✓ | ✓ |
 | A new adapter built for a system you run | | *Planned* | ✓ |
 | Validation evidence packages for each release | | *Planned* | ✓ |
-| Response-time support from CLR engineers | Community, through Issues | ✓ business hours | ✓ around the clock |
+| Support from CLR engineers | Community, through Issues | ✓ | ✓ |
 
 ### AI and agents
 
