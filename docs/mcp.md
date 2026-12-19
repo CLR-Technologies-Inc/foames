@@ -136,6 +136,7 @@ Permissions are the DocType permissions of the user behind the key, checked by t
 | `foames_get_write_audit_trail(work_order, job_card, process_run, machine, pending_write, connector, limit)` | The Write Audit Log for an order, job, run, machine or connector |
 | `foames_tulip_*` (registered by the Tulip adapter) | Tulip tables, table records and counts, machines and stations, read through Tulip's API ([vendors/tulip](vendors/tulip/README.md)) |
 | `foames_bms_*` (registered by the building management module) | Facility assets and their points, building alarms, point history, utility consumption and a per-system summary, all read-only ([building-management.md](building-management.md)) |
+| `foames_get_unit_trace` (registered by the unit trace module) | One produced unit's machine visits, AI calls (tokens, cost, latency, trace link) and measurements judged against control limits, read-only ([unit-trace.md](unit-trace.md)) |
 
 Every tool carries its input schema and annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`) in `tools/list`, so a client can show which tools write. The server's `initialize` response includes the agent instructions from [agents/floor-agent.md](agents/floor-agent.md) in short form.
 

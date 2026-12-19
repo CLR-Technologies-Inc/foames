@@ -36,6 +36,9 @@ STATES = ("Running", "Idle", "Down", "Setup", "Unknown")
 
 class MachineEvent(Document):
 	def validate(self):
+		from foames.foames_unit_trace.doctype.unit_visit.unit_visit import set_unit_key
+
+		set_unit_key(self, required=False)
 		if self.event_type == "State":
 			if self.state not in STATES:
 				frappe.throw(_("A State event needs one of the states {0}").format(", ".join(STATES)))

@@ -25,6 +25,8 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
+from foames.foames_unit_trace.units import UnitError, unit_from_mapping
+
 EVENT_TYPES = ("State", "Count", "Measurement", "Alarm", "Message")
 MACHINE_STATES = ("Unknown", "Running", "Idle", "Down", "Setup")
 
@@ -75,6 +77,13 @@ def normalise_event(raw: dict, source: str = "Webhook", tz=None) -> dict:
 		"text": raw.get("text") or raw.get("message"),
 		"payload": raw,
 	}
+	# The produced unit the event concerns, when the sender knows it (see docs/unit-trace.md).
+	try:
+		unit = unit_from_mapping(raw)
+	except UnitError as e:
+		raise EventError(str(e)) from None
+	if unit:
+		event["unit_type"], event["unit_id"] = unit
 	if event_type == "State":
 		event["state"] = normalise_state(raw.get("state") or raw.get("value"))
 	elif event_type == "Count":

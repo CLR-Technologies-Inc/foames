@@ -1,0 +1,109 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-04 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "store_message_text",
+  "resolve_by_machine",
+  "cb_main",
+  "trace_url_template",
+  "sb_spc",
+  "baseline_days",
+  "cb_spc",
+  "minimum_baseline_readings"
+ ],
+ "fields": [
+  {
+   "fieldname": "store_message_text",
+   "fieldtype": "Check",
+   "label": "Store Prompt and Response Text",
+   "default": "0",
+   "description": "Off by default: AI Call Records keep counts, cost, timing and ids only. The trace store keeps the text under its own access rules."
+  },
+  {
+   "fieldname": "resolve_by_machine",
+   "fieldtype": "Check",
+   "label": "Resolve Unit by Machine Visit",
+   "default": "1",
+   "description": "When a call names a machine but no unit, use the one unit on that machine at the time"
+  },
+  {
+   "fieldname": "cb_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "trace_url_template",
+   "fieldtype": "Data",
+   "label": "Trace URL Template",
+   "description": "Link from a record to its trace, with {trace_id}, for example https://traces.example.com/project/<project id>/traces/{trace_id}"
+  },
+  {
+   "fieldname": "sb_spc",
+   "fieldtype": "Section Break",
+   "label": "Measurements"
+  },
+  {
+   "fieldname": "baseline_days",
+   "fieldtype": "Int",
+   "label": "Control Limit Baseline (days)",
+   "default": "30",
+   "description": "Control limits for a unit's readings come from the machine's readings in this many days before the unit's first reading"
+  },
+  {
+   "fieldname": "cb_spc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "minimum_baseline_readings",
+   "fieldtype": "Int",
+   "label": "Minimum Baseline Readings",
+   "default": "20",
+   "description": "With fewer readings than this, a measurement shows No limits"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Unit Trace",
+ "name": "Unit Trace Settings",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "issingle": 1,
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1
+  },
+  {
+   "role": "FoaMES Integration",
+   "read": 1
+  }
+ ],
+ "description": "How AI calls and measurements are tied to produced units"
+}
