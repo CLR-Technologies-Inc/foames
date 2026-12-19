@@ -19,7 +19,7 @@ set -eu
 [ "$#" -eq 1 ] || { echo "usage: $0 LOCK_DIRECTORY" >&2; exit 2; }
 
 lock_directory=$1
-script_directory=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+script_directory=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 python3 "$script_directory/validate-npm-lock.py" \
 	"$lock_directory/package.json" "$lock_directory/package-lock.json"
 
