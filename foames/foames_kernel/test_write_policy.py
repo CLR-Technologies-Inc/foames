@@ -77,6 +77,42 @@ class TestHashes(unittest.TestCase):
 			a, p.payload_hash("S4HANA", p.KIND_OUTBOX, "Manufacture", {"work_order": "WO", "qty": 5})
 		)
 
+	def test_outbox_envelope_binds_every_send_control(self):
+		base = {
+			"outbox_doctype": "Insights Hub Outbox",
+			"outbox_name": "IHOB-0000001",
+			"connector": "INSIGHTS_HUB",
+			"operation": "Time Series Write",
+			"payload": {"entityId": "press-1", "data": [{"value": 42}]},
+			"idempotency_key": "press-1:reading:42",
+			"sequence_group": "asset:press-1",
+			"reference_doctype": "Machine",
+			"reference_name": "Press 1",
+		}
+
+		def digest(values):
+			return p.payload_hash(
+				values["connector"],
+				p.KIND_OUTBOX,
+				values["operation"],
+				p.outbox_envelope(**values),
+			)
+
+		expected = digest(base)
+		for field, changed_value in (
+			("outbox_doctype", "MES Outbox"),
+			("outbox_name", "IHOB-0000002"),
+			("connector", "OTHER_HUB"),
+			("operation", "Event"),
+			("payload", {"entityId": "press-1", "data": [{"value": 43}]}),
+			("idempotency_key", "press-1:reading:43"),
+			("sequence_group", "asset:press-2"),
+			("reference_doctype", "Work Order"),
+			("reference_name", "WO-2"),
+		):
+			with self.subTest(field=field):
+				self.assertNotEqual(expected, digest({**base, field: changed_value}))
+
 	def test_signature_hash_binds_every_part(self):
 		base = ("PW-1", "abc", "qa@example.com", p.APPROVE, "checked", "2026-11-15 10:00:00")
 		seal = p.signature_hash(*base)
