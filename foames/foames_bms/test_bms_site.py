@@ -35,6 +35,8 @@ from foames.tests_compat import IntegrationTestCase
 from foames.tests_helpers import as_user, fake_request, make_machine, make_user
 
 FACILITIES = "bms-facilities@example.com"
+SCOPED_READER = "bms-scoped-reader@example.com"
+ASSET_ONLY_READER = "bms-asset-only-reader@example.com"
 
 
 def stamp(dt):
@@ -392,6 +394,50 @@ class TestBuildingManagement(IntegrationTestCase):
 		extend_snapshot(snapshot, None, now_datetime())
 		self.assertIn("facility", snapshot)
 		json.dumps(snapshot, default=str)
+
+	def test_summary_and_snapshot_respect_facility_asset_scope(self):
+		other_asset = make_asset("T-RTU-2", system="Rooftop Unit", zone=self.site.name)
+		other_point = make_point(
+			"T-RTU-2.SAT",
+			other_asset.name,
+			limits=[{"limit_type": "High", "value": 10, "priority": "High"}],
+		)
+		record_readings([reading(self.point.name, 13), reading(other_point.name, 11)])
+		visible_alarm = frappe.db.get_value("Building Point", self.point.name, "open_alarm")
+		hidden_alarm = frappe.db.get_value("Building Point", other_point.name, "open_alarm")
+		reader = make_user(SCOPED_READER, "FoaMES Operator").name
+		frappe.db.delete("User Permission", {"user": reader})
+		add_user_permission("Facility Asset", self.asset.name, reader)
+
+		with as_user(reader):
+			summary = api.get_facility_summary()
+			snapshot = {}
+			from foames.foames_bms.floor import extend_snapshot
+
+			extend_snapshot(snapshot, None, now_datetime())
+
+		self.assertEqual(summary["open_alarms"], 1)
+		self.assertEqual(summary["systems"]["Chiller"]["assets"], 1)
+		self.assertNotIn("Rooftop Unit", summary["systems"])
+		alarm_names = {alarm["name"] for alarm in snapshot["facility"]["alarms"]}
+		self.assertEqual(alarm_names, {visible_alarm})
+		self.assertNotIn(hidden_alarm, alarm_names)
+
+	def test_floor_omits_alarm_data_without_alarm_read_permission(self):
+		record_readings([reading(self.point.name, 13)])
+		reader = make_user(ASSET_ONLY_READER, "FoaMES Integration").name
+		frappe.db.delete("User Permission", {"user": reader})
+
+		with as_user(reader):
+			summary = api.get_facility_summary()
+			snapshot = {}
+			from foames.foames_bms.floor import extend_snapshot
+
+			extend_snapshot(snapshot, None, now_datetime())
+
+		self.assertEqual(summary["systems"]["Chiller"]["assets"], 1)
+		self.assertEqual(summary["open_alarms"], 0)
+		self.assertEqual(snapshot["facility"]["alarms"], [])
 
 	def test_mcp_tools_registered(self):
 		from foames.foames_mcp.api import catalogue

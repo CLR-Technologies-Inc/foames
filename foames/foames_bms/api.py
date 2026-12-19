@@ -269,11 +269,39 @@ def get_facility_summary() -> dict:
 	return facility_summary()
 
 
-def facility_summary() -> dict:
+def _visible_open_alarms(
+	asset_names: set[str], fields: list[str], order_by: str | None = None, limit: int = 0
+) -> list[dict]:
+	"""Open alarms the session user may read, limited to Facility Assets they may read."""
+	if not asset_names or not frappe.has_permission("Building Alarm", "read"):
+		return []
+	return frappe.get_list(
+		"Building Alarm",
+		filters={
+			"status": ("in", bms.OPEN_ALARM_STATUSES),
+			"facility_asset": ("in", sorted(asset_names)),
+		},
+		fields=fields,
+		order_by=order_by,
+		limit_page_length=limit,
+	)
+
+
+def _visible_summary_records() -> tuple[list[dict], list[dict], set[str]]:
+	assets = frappe.get_list(
+		"Facility Asset",
+		filters={"disabled": 0},
+		fields=["name", "system", "status"],
+		limit_page_length=0,
+	)
+	asset_names = {asset.name for asset in assets}
+	alarms = _visible_open_alarms(asset_names, ["system", "priority"])
+	return assets, alarms, asset_names
+
+
+def _summarize_facility(assets: list[dict], alarms: list[dict]) -> dict:
 	systems: dict[str, dict] = {}
-	for asset in frappe.get_all(
-		"Facility Asset", filters={"disabled": 0}, fields=["name", "system", "status"]
-	):
+	for asset in assets:
 		row = systems.setdefault(
 			asset.system, {"assets": 0, "alarm": 0, "stale": 0, "out_of_service": 0, "open_alarms": {}}
 		)
@@ -281,17 +309,40 @@ def facility_summary() -> dict:
 		key = {"Alarm": "alarm", "Stale": "stale", "Out of Service": "out_of_service"}.get(asset.status)
 		if key:
 			row[key] += 1
-	for alarm in frappe.get_all(
-		"Building Alarm",
-		filters={"status": ("in", bms.OPEN_ALARM_STATUSES)},
-		fields=["system", "priority"],
-	):
+	for alarm in alarms:
 		row = systems.setdefault(
 			alarm.system or "Other",
 			{"assets": 0, "alarm": 0, "stale": 0, "out_of_service": 0, "open_alarms": {}},
 		)
 		row["open_alarms"][alarm.priority] = row["open_alarms"].get(alarm.priority, 0) + 1
 	return {"systems": systems, "open_alarms": sum(sum(r["open_alarms"].values()) for r in systems.values())}
+
+
+def facility_summary() -> dict:
+	assets, alarms, _asset_names = _visible_summary_records()
+	return _summarize_facility(assets, alarms)
+
+
+def facility_floor_snapshot() -> dict:
+	"""Permission-scoped facility summary and at most 50 readable open alarm rows."""
+	assets, alarms, asset_names = _visible_summary_records()
+	summary = _summarize_facility(assets, alarms)
+	summary["alarms"] = _visible_open_alarms(
+		asset_names,
+		[
+			"name",
+			"facility_asset",
+			"system",
+			"zone",
+			"priority",
+			"alarm_condition",
+			"status",
+			"raised_at",
+		],
+		order_by="raised_at desc",
+		limit=50,
+	)
+	return summary
 
 
 def mcp_tools():
