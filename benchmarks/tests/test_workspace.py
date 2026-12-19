@@ -137,9 +137,7 @@ class TestWorkspace(unittest.TestCase):
 				setup=lambda target: (target / "task-fixture.txt").write_text("planted", encoding="utf-8")
 			)
 
-		ws = workspace.create(
-			self.repo, self.root / "workspace", SimpleNamespace(module=module)
-		)
+		ws = workspace.create(self.repo, self.root / "workspace", SimpleNamespace(module=module))
 		self.assertEqual((ws / ".env.example").read_text(encoding="utf-8"), "PUBLIC_SETTING=example\n")
 		self.assertEqual((ws / "task-fixture.txt").read_text(encoding="utf-8"), "planted")
 

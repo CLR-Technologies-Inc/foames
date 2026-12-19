@@ -147,9 +147,7 @@ def secure_base_url(base_url: str) -> str:
 def validate_relative_path(path: str) -> str:
 	"""Return a relative request target, rejecting every absolute or network-path URL reference."""
 	path = str(path or "")
-	if path != path.strip() or "\\" in path or any(
-		ord(char) < 32 or ord(char) == 127 for char in path
-	):
+	if path != path.strip() or "\\" in path or any(ord(char) < 32 or ord(char) == 127 for char in path):
 		raise ValueError(f"MES request path is not a safe relative path: {path!r}")
 	parts = urllib.parse.urlsplit(path)
 	if parts.scheme or parts.netloc or path.startswith("//"):

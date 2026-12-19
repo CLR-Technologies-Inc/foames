@@ -98,7 +98,9 @@ def _is_loopback(hostname: str) -> bool:
 
 
 def _default_open(url: str):
-	return _LOOPBACK_OPENER.open if urllib.parse.urlsplit(url).scheme.lower() == "http" else _HTTPS_OPENER.open
+	return (
+		_LOOPBACK_OPENER.open if urllib.parse.urlsplit(url).scheme.lower() == "http" else _HTTPS_OPENER.open
+	)
 
 
 def urllib_transport(method: str, url: str, headers: dict, body: bytes | None, timeout: float):

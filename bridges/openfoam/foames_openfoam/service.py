@@ -241,7 +241,9 @@ class Provider:
 		terminal = [run for run in self.store.all() if run.finished_at is not None]
 		terminal.sort(key=lambda run: (run.finished_at or run.created_at, run.run_id))
 		now = time.time()
-		expired = [run for run in terminal if now - (run.finished_at or run.created_at) > self.retention_seconds]
+		expired = [
+			run for run in terminal if now - (run.finished_at or run.created_at) > self.retention_seconds
+		]
 		remaining = [run for run in terminal if run not in expired]
 		excess = max(0, len(remaining) - self.max_retained_runs)
 		for run in [*expired, *remaining[:excess]]:
@@ -307,7 +309,9 @@ def validate_server_security(provider: Provider, host: str, allow_insecure_loopb
 		return True
 	if allow_insecure_loopback:
 		raise ValueError("--allow-insecure-loopback is valid only with a loopback --host")
-	raise ValueError("a nonempty FOAMES_OPENFOAM_TOKEN is required; tokenless use needs --allow-insecure-loopback")
+	raise ValueError(
+		"a nonempty FOAMES_OPENFOAM_TOKEN is required; tokenless use needs --allow-insecure-loopback"
+	)
 
 
 def make_handler(provider: Provider):

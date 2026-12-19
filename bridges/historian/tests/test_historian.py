@@ -64,9 +64,11 @@ from foames_historian import (
 	sync_once,
 )
 from foames_historian.__main__ import main
-from foames_historian.http import HttpClient, _default_open as historian_open
+from foames_historian.http import HttpClient
+from foames_historian.http import _default_open as historian_open
 from foames_historian.model import epoch_ms, floor_time, iso, opc_quality
-from foames_historian.sender import SendError, WebhookSender, _default_open as sender_open
+from foames_historian.sender import SendError, WebhookSender
+from foames_historian.sender import _default_open as sender_open
 from foames_historian.sources.influx import build_query, parse_tag
 from foames_historian.sources.sql import Placeholders, ident
 from foames_historian.sync import window_for

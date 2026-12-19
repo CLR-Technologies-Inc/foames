@@ -201,10 +201,13 @@ class TestRecordScope(IntegrationTestCase):
 		def slots(machines, _since, _until):
 			return {machine: [{"start": "2026-01-01 08:00:00"}] for machine in machines}
 
-		with patch(
-			"foames.foames_mes.doctype.production_schedule.production_schedule.published_slots",
-			side_effect=slots,
-		), as_user(READER_A):
+		with (
+			patch(
+				"foames.foames_mes.doctype.production_schedule.production_schedule.published_slots",
+				side_effect=slots,
+			),
+			as_user(READER_A),
+		):
 			self.assertEqual({row["machine"] for row in get_machine_schedule()}, {AREA_A})
 			self.assertEqual({row["machine"] for row in get_machine_schedule(AREA_A)}, {AREA_A})
 			with self.assertRaises(frappe.PermissionError):
@@ -237,9 +240,7 @@ class TestRecordScope(IntegrationTestCase):
 			conformance = process_mining_api.check_conformance(model='["Down", "Running"]', **arguments)
 			exported = process_mining_api.export(**arguments)
 
-		machines = {
-			machine for row in rows for machine in row.get("objects", {}).get("machine", [])
-		}
+		machines = {machine for row in rows for machine in row.get("objects", {}).get("machine", [])}
 		self.assertIn(AREA_A, machines)
 		self.assertNotIn(AREA_B, machines)
 		self.assertEqual(discovered["summary"]["events"], 4)
@@ -251,16 +252,10 @@ class TestRecordScope(IntegrationTestCase):
 		hook = "foames.foames_kernel.test_authorization.process_events_for_authorization"
 		with extra_hooks(foames_process_event_extractors=[hook]):
 			with as_user(READER_A):
-				log = build_event_log(
-					"2036-02-03", "2036-02-04", built_in=False, for_user=True
-				)
+				log = build_event_log("2036-02-03", "2036-02-04", built_in=False, for_user=True)
 			self.assertEqual(log.case_ids(), ["hook-a"])
-			site_wide = build_event_log(
-				"2036-02-03", "2036-02-04", built_in=False, for_user=True
-			)
-		self.assertEqual(
-			site_wide.case_ids(), ["hook-a", "hook-b", "hook-mixed", "hook-unscoped"]
-		)
+			site_wide = build_event_log("2036-02-03", "2036-02-04", built_in=False, for_user=True)
+		self.assertEqual(site_wide.case_ids(), ["hook-a", "hook-b", "hook-mixed", "hook-unscoped"])
 
 	def test_process_mining_source_preview_uses_the_same_machine_contract(self):
 		def source(name, object_fields=""):
@@ -314,9 +309,7 @@ class TestRecordScope(IntegrationTestCase):
 		with as_user(READER_A):
 			rows = process_mining_api.events(event_log=saved.name, limit=0)
 			discovered = process_mining_api.discover(event_log=saved.name)
-			conformance = process_mining_api.check_conformance(
-				model='["Run"]', event_log=saved.name
-			)
+			conformance = process_mining_api.check_conformance(model='["Run"]', event_log=saved.name)
 			exported = process_mining_api.export(event_log=saved.name)
 		self.assertEqual([row["case_id"] for row in rows], ["saved-a"])
 		self.assertEqual(discovered["summary"]["events"], 1)

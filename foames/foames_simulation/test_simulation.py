@@ -21,12 +21,12 @@ import ssl
 import unittest
 
 from foames.foames_simulation.client import (
+	_LOOPBACK_OPENER,
+	_TLS_CONTEXT,
 	ProviderClient,
 	ProviderError,
-	_LOOPBACK_OPENER,
-	_NoRedirect,
-	_TLS_CONTEXT,
 	_default_open,
+	_NoRedirect,
 )
 from foames.foames_simulation.simulation import (
 	TransitionError,

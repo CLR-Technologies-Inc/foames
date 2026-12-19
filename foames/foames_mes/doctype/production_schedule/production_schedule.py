@@ -448,9 +448,7 @@ def get_machine_schedule(machine: str | None = None, days: int = 1) -> list[dict
 		require_read("Machine", machine)
 		names = [machine]
 	else:
-		names = frappe.get_list(
-			"Machine", filters={"disabled": 0}, pluck="name", limit_page_length=0
-		)
+		names = frappe.get_list("Machine", filters={"disabled": 0}, pluck="name", limit_page_length=0)
 	slots = published_slots(names, now, add_days(now, max(cint(days), 1)))
 	out = [dict(s, machine=m) for m, rows in slots.items() for s in rows]
 	return sorted(out, key=lambda s: (s["start"], s["machine"]))

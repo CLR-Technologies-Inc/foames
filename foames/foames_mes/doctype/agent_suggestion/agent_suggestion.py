@@ -65,7 +65,9 @@ def _require_reference_access(values, *, conceal=False) -> None:
 	if not frappe.db.exists("DocType", reference_doctype):
 		if conceal:
 			_reference_denied(conceal=True)
-		frappe.throw(_("{0} is not a valid Reference DocType").format(reference_doctype), frappe.ValidationError)
+		frappe.throw(
+			_("{0} is not a valid Reference DocType").format(reference_doctype), frappe.ValidationError
+		)
 	meta = frappe.get_meta(reference_doctype)
 	if meta.issingle or meta.istable:
 		if conceal:

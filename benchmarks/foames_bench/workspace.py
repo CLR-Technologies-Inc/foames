@@ -53,8 +53,7 @@ SENSITIVE_DIRECTORIES = {"credentials", "secrets", "sites"}
 SENSITIVE_SUFFIXES = {".crt", ".jks", ".key", ".p12", ".pfx", ".pem", ".secret"}
 # PEM headers of private keys. Built from parts so secret scanners do not read this list as a key.
 PRIVATE_KEY_HEADERS = tuple(
-	b"-----BEGIN " + kind + b"PRIVATE KEY-----"
-	for kind in (b"", b"ENCRYPTED ", b"RSA ", b"EC ", b"OPENSSH ")
+	b"-----BEGIN " + kind + b"PRIVATE KEY-----" for kind in (b"", b"ENCRYPTED ", b"RSA ", b"EC ", b"OPENSSH ")
 )
 # Written by create(); a non-empty directory without it is never cleared.
 OWNER_MARKER = Path(".foames-bench") / "workspace-owner"

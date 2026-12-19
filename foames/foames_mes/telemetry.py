@@ -152,9 +152,7 @@ def _active_secrets(row, now):
 
 def _password(name: str, fieldname: str) -> str | None:
 	try:
-		return get_decrypted_password(
-			"Telemetry Collector Settings", name, fieldname, raise_exception=False
-		)
+		return get_decrypted_password("Telemetry Collector Settings", name, fieldname, raise_exception=False)
 	except Exception:
 		# Missing or unreadable credential state is never an authorization success.
 		return None

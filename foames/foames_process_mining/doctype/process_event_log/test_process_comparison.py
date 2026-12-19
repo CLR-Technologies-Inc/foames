@@ -156,9 +156,7 @@ class TestProcessComparison(IntegrationTestCase):
 				self.assertEqual(len(api.events(event_log=self.before.name)), 2)
 				self.assertIn("dfg", api.discover(event_log=self.before.name))
 				self.assertEqual(
-					api.check_conformance(
-						model='["Cut", "Pack"]', event_log=self.before.name
-					)["cases"],
+					api.check_conformance(model='["Cut", "Pack"]', event_log=self.before.name)["cases"],
 					1,
 				)
 				self.assertIn("<log", api.export(event_log=self.before.name))

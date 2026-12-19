@@ -123,9 +123,7 @@ class TestSender(unittest.TestCase):
 		for site in ("http://localhost:8000", "http://127.0.0.1:8000", "http://[::1]:8000"):
 			with self.subTest(site=site), self.assertRaisesRegex(sender.SendError, "disabled"):
 				sender.ingest_url(site)
-			self.assertTrue(
-				sender.ingest_url(site, allow_loopback_http=True).endswith(sender.INGEST_PATH)
-			)
+			self.assertTrue(sender.ingest_url(site, allow_loopback_http=True).endswith(sender.INGEST_PATH))
 
 	def test_non_loopback_http_is_never_allowed(self):
 		opened = []
@@ -156,9 +154,7 @@ class TestSender(unittest.TestCase):
 			)
 
 	def test_loopback_http_bypasses_environment_proxies(self):
-		self.assertEqual(
-			sender._default_open("http://127.0.0.1:8000"), sender._LOOPBACK_OPENER.open
-		)
+		self.assertEqual(sender._default_open("http://127.0.0.1:8000"), sender._LOOPBACK_OPENER.open)
 		self.assertEqual(sender._default_open("https://site.example"), sender._OPENER.open)
 
 	def test_retries_then_gives_up(self):

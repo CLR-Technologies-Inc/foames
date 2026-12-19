@@ -241,7 +241,9 @@ class TestPostSuggestion(IntegrationTestCase):
 				name,
 			)
 		doc.reload()
-		self.assertEqual((doc.status, doc.suggestion, doc.reference_name), ("Open", "authorized update", allowed))
+		self.assertEqual(
+			(doc.status, doc.suggestion, doc.reference_name), ("Open", "authorized update", allowed)
+		)
 
 	def test_cross_area_rule_key_cannot_disclose_or_reopen_a_suggestion(self):
 		user, allowed, denied = self.scoped_operator()
@@ -273,4 +275,6 @@ class TestPostSuggestion(IntegrationTestCase):
 			self.assertNotIn(hidden.name, str(denied_error.exception))
 			self.assertNotIn(denied, str(denied_error.exception))
 			hidden.reload()
-			self.assertEqual((hidden.status, hidden.suggestion, hidden.reference_name), (status, "Original", denied))
+			self.assertEqual(
+				(hidden.status, hidden.suggestion, hidden.reference_name), (status, "Original", denied)
+			)

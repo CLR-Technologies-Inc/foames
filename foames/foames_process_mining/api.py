@@ -133,9 +133,7 @@ def compare_periods(
 	extraction windows cover the requested observation windows.
 	"""
 	frappe.has_permission("Process Event Log", "read", throw=True)
-	documents = [
-		get_readable_process_event_log(name) for name in (baseline_event_log, after_event_log)
-	]
+	documents = [get_readable_process_event_log(name) for name in (baseline_event_log, after_event_log)]
 	try:
 		windows = (
 			comparison.observation_window(baseline_since, baseline_until),

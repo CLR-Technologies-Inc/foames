@@ -383,11 +383,7 @@ def _machine_scope(for_user: bool) -> tuple[set[str] | None, bool]:
 def events_for_user(extracted: Iterable[Event]) -> list[Event]:
 	"""Apply the session user's Machine scope to events produced outside the shared log builder."""
 	allowed_machines, require_machine = _machine_scope(True)
-	return [
-		event
-		for event in extracted
-		if _event_in_machine_scope(event, allowed_machines, require_machine)
-	]
+	return [event for event in extracted if _event_in_machine_scope(event, allowed_machines, require_machine)]
 
 
 def event_log_for_user(log: EventLog) -> EventLog:
@@ -402,15 +398,11 @@ def _extend_machine_scoped(
 	require_machine: bool,
 ) -> None:
 	target.extend(
-		event
-		for event in extracted
-		if _event_in_machine_scope(event, allowed_machines, require_machine)
+		event for event in extracted if _event_in_machine_scope(event, allowed_machines, require_machine)
 	)
 
 
-def _event_in_machine_scope(
-	event: Event, allowed_machines: set[str] | None, require_machine: bool
-) -> bool:
+def _event_in_machine_scope(event: Event, allowed_machines: set[str] | None, require_machine: bool) -> bool:
 	if allowed_machines is None:
 		return True
 	values = event.objects.get("machine") if isinstance(event.objects, dict) else None
@@ -429,9 +421,7 @@ def bounded_window(since, until) -> tuple[datetime, datetime]:
 	if until <= since:
 		frappe.throw(frappe._("The window's end must be after its start"))
 	if until - since > timedelta(days=MAX_WINDOW_DAYS):
-		frappe.throw(
-			frappe._("The process-mining window cannot exceed {0} days").format(MAX_WINDOW_DAYS)
-		)
+		frappe.throw(frappe._("The process-mining window cannot exceed {0} days").format(MAX_WINDOW_DAYS))
 	return since, until
 
 

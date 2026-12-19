@@ -120,9 +120,7 @@ class TestBMSWebhook(IntegrationTestCase):
 		asset = make_asset("T-BMS-WEBHOOK-ASSET", zone=zone.name)
 		self.point = make_point("T-BMS.WEBHOOK.1", asset.name)
 		self.other_point = make_point("T-BMS.WEBHOOK.2", asset.name)
-		make_collector(
-			"test-bms-collector", BUILDING_POINT_READINGS, "bms-secret", [self.point.name]
-		)
+		make_collector("test-bms-collector", BUILDING_POINT_READINGS, "bms-secret", [self.point.name])
 
 	def post(self, payload, secret):
 		body = json.dumps(payload).encode()

@@ -250,7 +250,9 @@ def inspect_document(path: str, config: Config, runner=None) -> Manifest:
 			raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, "probe did not return a JSON object")
 		probe_digest = payload.get("sha256")
 		if probe_digest is not None and probe_digest != digest:
-			raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, "probe reported a mismatched document digest")
+			raise InspectError(
+				protocol.ERR_DOCUMENT_UNREADABLE, "probe reported a mismatched document digest"
+			)
 		payload["sha256"] = digest
 		try:
 			return manifest_mod.build_manifest(resolved, payload, byte_size=size)
