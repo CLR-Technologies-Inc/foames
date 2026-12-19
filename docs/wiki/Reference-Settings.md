@@ -1,4 +1,4 @@
-The single DocTypes (one record per site) that configure FoaMES, with every field. All of them are edited in the desk by a System Manager. Which settings you need for a task is in the matching how-to guide.
+The DocTypes that configure FoaMES, with every field. Most have one record per site; Telemetry Collector Settings has one record per bridge. All are edited in the desk by a System Manager. Which settings you need for a task is in the matching how-to guide.
 
 This page is generated from the DocType JSON files on `main`. When the two disagree, the code wins.
 
@@ -17,7 +17,6 @@ This page is generated from the DocType JSON files on `main`. When the two disag
 
 | Field | Fieldname | Type | Notes |
 | --- | --- | --- | --- |
-| Webhook Secret | `webhook_secret` | Password |  |
 | Signature Tolerance (s) | `signature_tolerance_seconds` | Int | default `300` |
 | MQTT Enabled | `mqtt_enabled` | Check | default `0` |
 | Broker Host | `mqtt_broker` | Data |  |
@@ -49,6 +48,18 @@ This page is generated from the DocType JSON files on `main`. When the two disag
 | Baseline Window (days) | `spc_baseline_days` | Int | default `7` |
 | Judge Readings From the Last (hours) | `spc_recent_hours` | Int | default `2` |
 | Minimum Baseline Readings | `spc_min_baseline_points` | Int | default `20` |
+
+### Telemetry Collector Settings
+
+| Field | Fieldname | Type | Notes |
+| --- | --- | --- | --- |
+| Collector ID | `collector_id` | Data | unique; one record per bridge or collector |
+| Disabled | `disabled` | Check | revokes both secrets |
+| Webhook Audience | `audience` | Select | Machine Events or Building Point Readings |
+| Allowed Targets | `allowed_targets` | Small Text | one exact Machine source id or Building Point id per line |
+| Webhook Secret | `webhook_secret` | Password | unique to this collector |
+| Previous Webhook Secret | `previous_webhook_secret` | Password | optional rotation overlap |
+| Previous Secret Valid Until | `previous_secret_valid_until` | Datetime | bounds acceptance of the previous secret |
 
 ## FoaMES Adapters
 

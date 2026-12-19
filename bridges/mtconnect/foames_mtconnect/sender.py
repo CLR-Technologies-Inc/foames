@@ -17,8 +17,8 @@
 """Post events to the FoaMES machine-event webhook, signed. Standard library only.
 
 The signature is the one in foames.foames_mes.signing: hex HMAC-SHA256 of `<timestamp>.<body>`
-with the webhook secret from Machine Data Settings, sent in `X-FoaMES-Signature`, with the Unix
-timestamp in `X-FoaMES-Timestamp`. Events carry ids derived from the agent instance, the device and the MTConnect sequence
+with this collector's unique secret, sent in `X-FoaMES-Signature`, with the Unix timestamp in
+`X-FoaMES-Timestamp`. Events carry ids derived from the agent instance, the device and the MTConnect sequence
 number, so a retry after an unclear answer or a replayed window cannot store a reading twice; FoaMES
 reports the repeat as a rejected duplicate. (Started from the historian bridge's sender; each bridge
 is a standalone package, so it is copied rather than shared. This one also refuses plain HTTP to

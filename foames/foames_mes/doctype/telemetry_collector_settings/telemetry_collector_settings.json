@@ -1,0 +1,118 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:collector_id",
+ "creation": "2026-12-04 18:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "collector_id",
+  "disabled",
+  "audience",
+  "allowed_targets",
+  "sb_credentials",
+  "webhook_secret",
+  "cb_previous",
+  "previous_webhook_secret",
+  "previous_secret_valid_until"
+ ],
+ "fields": [
+  {
+   "description": "Stable id for this bridge or collector. Each collector needs its own record and secret.",
+   "fieldname": "collector_id",
+   "fieldtype": "Data",
+   "label": "Collector ID",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "default": "0",
+   "description": "Immediately revokes both secrets for this collector.",
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  },
+  {
+   "fieldname": "audience",
+   "fieldtype": "Select",
+   "label": "Webhook Audience",
+   "options": "Machine Events\nBuilding Point Readings",
+   "reqd": 1
+  },
+  {
+   "description": "One exact Machine source id or Building Point id per line. Mixed batches containing another target are rejected before any telemetry is stored.",
+   "fieldname": "allowed_targets",
+   "fieldtype": "Small Text",
+   "label": "Allowed Targets",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sb_credentials",
+   "fieldtype": "Section Break",
+   "label": "Credentials"
+  },
+  {
+   "description": "Unique HMAC-SHA256 secret for this collector. Store the same value only in the collector's secret manager.",
+   "fieldname": "webhook_secret",
+   "fieldtype": "Password",
+   "label": "Webhook Secret",
+   "reqd": 1
+  },
+  {
+   "fieldname": "cb_previous",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Optional old secret accepted only until Previous Secret Valid Until, for staged rotation.",
+   "fieldname": "previous_webhook_secret",
+   "fieldtype": "Password",
+   "label": "Previous Webhook Secret"
+  },
+  {
+   "depends_on": "eval:doc.previous_webhook_secret",
+   "description": "After this time the previous secret cannot authenticate requests.",
+   "fieldname": "previous_secret_valid_until",
+   "fieldtype": "Datetime",
+   "label": "Previous Secret Valid Until",
+   "mandatory_depends_on": "eval:doc.previous_webhook_secret"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-04 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES MES",
+ "name": "Telemetry Collector Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "FoaMES Engineer",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "collector_id",
+ "track_changes": 1
+}

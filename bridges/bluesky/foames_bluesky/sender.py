@@ -17,8 +17,8 @@
 """Post events to the FoaMES machine-event webhook, signed. Standard library only.
 
 The signature is the one in foames.foames_mes.signing: hex HMAC-SHA256 of `<timestamp>.<body>`
-with the webhook secret from Machine Data Settings, sent in `X-FoaMES-Signature`, with the Unix
-timestamp in `X-FoaMES-Timestamp`. Events carry Bluesky-derived ids, so a retry after an unclear
+with this collector's unique secret, sent in `X-FoaMES-Signature`, with the Unix timestamp in
+`X-FoaMES-Timestamp`. Events carry Bluesky-derived ids, so a retry after an unclear
 answer cannot store a reading twice; FoaMES reports the repeat as a rejected duplicate.
 """
 

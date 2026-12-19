@@ -102,8 +102,9 @@ Create two Machines. Their Source ID is what the bridge sends as `machine`:
 | `oip-conveyor-1` | Sorting conveyor (simulated) | **Ideal Cycle Time** 2 s (one box every 2 s at rated speed). Leave **Counter Rollover** empty: the simulator restarts its counts at 0 on every Play, and FoaMES must count that as a reset, not a wrap. |
 | `oip-diverter-1` | Reject diverter (simulated) | none |
 
-Copy the **Webhook Secret** from Machine Data Settings. For the topology report, create an API key
-for a user with the **FoaMES Integration** role.
+Create **Telemetry Collector Settings** with the Machine Events audience, allow the three source ids
+above, and give its unique **Webhook Secret** to the bridge. For the topology report, create an API
+key for a user with the **FoaMES Integration** role.
 
 ## 5. Run the bridge
 

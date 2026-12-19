@@ -31,6 +31,7 @@ from foames.foames_bms.engine import check_bms, check_stale_points, record_readi
 from foames.foames_bms.report.utility_consumption.utility_consumption import execute as consumption_report
 from foames.foames_mes.api import record_events
 from foames.foames_mes.signing import SIGNATURE_HEADER, TIMESTAMP_HEADER, sign
+from foames.foames_mes.telemetry import BUILDING_POINT_READINGS, MACHINE_EVENTS
 from foames.tests_compat import IntegrationTestCase
 from foames.tests_helpers import as_user, fake_request, make_machine, make_user
 
@@ -95,6 +96,72 @@ def suggestions_for(alarm):
 	)
 
 
+def make_collector(collector_id, audience, secret, targets):
+	return frappe.get_doc(
+		{
+			"doctype": "Telemetry Collector Settings",
+			"collector_id": collector_id,
+			"audience": audience,
+			"webhook_secret": secret,
+			"allowed_targets": "\n".join(targets),
+		}
+	).insert(ignore_permissions=True)
+
+
+def signed_headers(body: bytes, secret: str):
+	timestamp = int(time.time())
+	return {TIMESTAMP_HEADER: str(timestamp), SIGNATURE_HEADER: sign(secret, timestamp, body)}
+
+
+class TestBMSWebhook(IntegrationTestCase):
+	def setUp(self):
+		super().setUp()
+		zone = make_zone("T-BMS Webhook Site", zone_type="Site")
+		asset = make_asset("T-BMS-WEBHOOK-ASSET", zone=zone.name)
+		self.point = make_point("T-BMS.WEBHOOK.1", asset.name)
+		self.other_point = make_point("T-BMS.WEBHOOK.2", asset.name)
+		make_collector(
+			"test-bms-collector", BUILDING_POINT_READINGS, "bms-secret", [self.point.name]
+		)
+
+	def post(self, payload, secret):
+		body = json.dumps(payload).encode()
+		with as_user("Guest"), fake_request(body, signed_headers(body, secret)):
+			return api.ingest_point_readings()
+
+	def test_bms_collectors_are_target_scoped(self):
+		allowed = {"point_id": self.point.name, "value": 21.5}
+		self.assertEqual(len(self.post(allowed, "bms-secret")["accepted"]), 1)
+
+		other = {"point": self.other_point.name, "value": 22}
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post(other, "bms-secret")
+		self.assertEqual(frappe.db.count("Building Point Reading", {"point": self.other_point.name}), 0)
+		make_collector(
+			"test-other-bms-collector",
+			BUILDING_POINT_READINGS,
+			"other-bms-secret",
+			[self.other_point.name],
+		)
+		self.assertEqual(len(self.post(other, "other-bms-secret")["accepted"]), 1)
+
+		mixed = {"readings": [allowed, other]}
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post(mixed, "other-bms-secret")
+
+	def test_machine_credential_cannot_call_bms_audience(self):
+		make_machine("T-BMS-WRONG-AUDIENCE", source_id="bms-wrong-audience")
+		make_collector(
+			"test-machine-only-collector",
+			MACHINE_EVENTS,
+			"machine-only-secret",
+			["bms-wrong-audience"],
+		)
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post({"point": self.point.name, "value": 23}, "machine-only-secret")
+		self.assertEqual(frappe.db.count("Building Point Reading", {"point": self.point.name}), 0)
+
+
 class TestBuildingManagement(IntegrationTestCase):
 	def __init__(self, *args, **kwargs):
 		super().__init__(*args, **kwargs)
@@ -143,10 +210,8 @@ class TestBuildingManagement(IntegrationTestCase):
 		make_user(user, "FoaMES Operator")
 		frappe.db.delete("User Permission", {"user": user})
 		add_user_permission("Facility Asset", self.asset.name, user)
-		settings = frappe.get_single("Machine Data Settings")
-		settings.webhook_secret = "bms-scope-secret"
-		settings.signature_tolerance_seconds = 300
-		settings.save()
+		frappe.db.set_single_value("Machine Data Settings", "signature_tolerance_seconds", 300)
+		make_collector("bms-scope-collector", BUILDING_POINT_READINGS, "bms-scope-secret", [other.name])
 
 		mine = reading(self.point.name, 7)
 		not_mine = reading(other.name, 8)

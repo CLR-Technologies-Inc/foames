@@ -62,7 +62,7 @@ The same tag may appear in several entries, for example once raw and once as a o
 ## Setting it up
 
 1. **Make the Machines** in FoaMES and set their **Source ID**.
-2. **Set the webhook secret** in Machine Data Settings and give it to the bridge in `FOAMES_WEBHOOK_SECRET`.
+2. **Create Telemetry Collector Settings** for this bridge, choose Machine Events, allow only its Machine source ids, and give its unique secret to the bridge in `FOAMES_WEBHOOK_SECRET`.
 3. **Give the bridge a narrowly scoped read-only historian account.** For REST sources, grant
    query/read access only to the databases, buckets or tags in the map, with no write or
    administrative scope. For SQL sources, grant `SELECT` only on the required history tables or
@@ -75,7 +75,7 @@ The same tag may appear in several entries, for example once raw and once as a o
 
 ```bash
 export FOAMES_HISTORIAN_PASSWORD=...     # or FOAMES_HISTORIAN_TOKEN
-export FOAMES_WEBHOOK_SECRET=...         # from Machine Data Settings
+export FOAMES_WEBHOOK_SECRET=...         # this collector's unique secret
 python -m foames_historian check --config historian.json
 python -m foames_historian read  --config historian.json --tag "\\\\PISRV01\\Press1.Temperature" --start now-2h
 python -m foames_historian sync  --config historian.json --checkpoint state.json --dry-run
