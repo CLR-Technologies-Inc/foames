@@ -342,7 +342,9 @@ class Provider:
 		directory itself, and the opened handle has to be that same file.
 		"""
 		path = self.artifact_path(run, name)
-		expected = _regular_entry(path) if path else None
+		if path is None:
+			return None
+		expected = _regular_entry(path)
 		if expected is None:
 			return None
 		try:
