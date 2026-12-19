@@ -13,6 +13,8 @@ CNC machine tools that offer MTConnect connect through the read-only bridge in [
 
 A logged-in user with the FoaMES Operator role may also post events unsigned, which is how a manual entry or a test harness works.
 
+For signed calls, FoaMES retains a digest of each accepted signature until its timestamp can no longer be valid. An exact retry is rejected before any events are stored or processed; give every event a stable `id` when a client may retry with a newly signed timestamp.
+
 ## OPC UA security
 
 The OPC UA gateway takes its message security from the **OPC UA Security** section of Machine Data Settings.
