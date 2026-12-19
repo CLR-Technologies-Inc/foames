@@ -100,8 +100,8 @@ def request_cancel(work_dir: str) -> None:
 	flag = _cancel_flag(work_dir)
 	if os.path.lexists(flag):
 		return  # already requested; never write through whatever is there
-	with _open_for_write(flag) as f:
-		f.write("cancel")
+	with _open_for_write(flag) as target:
+		target.write("cancel")
 
 
 def _work_size(work_dir: str) -> int:
@@ -141,8 +141,8 @@ def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 		if count:
 			text = new_text
 			applied.append(f"{field}={float(value):g}")
-	with _open_for_write(control) as f:
-		f.write(text)
+	with _open_for_write(control) as target:
+		target.write(text)
 	return applied
 
 

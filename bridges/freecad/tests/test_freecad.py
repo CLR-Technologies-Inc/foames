@@ -276,9 +276,11 @@ class InspectTests(unittest.TestCase):
 				f.write(b"outside-document")
 			os.unlink(self.doc)
 			self._symlink_or_skip(outside_doc, self.doc)
-			with self.assertRaises(InspectError) as ctx:
-				with inspect_mod._snapshot_document(resolved, self.config):
-					self.fail("a swapped document must not be copied")
+			with (
+				self.assertRaises(InspectError) as ctx,
+				inspect_mod._snapshot_document(resolved, self.config),
+			):
+				self.fail("a swapped document must not be copied")
 			self.assertIn(ctx.exception.code, ("path_rejected", "document_unreadable"))
 
 	def test_verified_open_refuses_links_and_unconfirmed_handles(self):
