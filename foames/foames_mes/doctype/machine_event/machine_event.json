@@ -17,6 +17,11 @@
   "measurement_name",
   "value",
   "text",
+  "sb_unit",
+  "unit_type",
+  "cb_unit",
+  "unit_id",
+  "unit_key",
   "sb_proc",
   "processed",
   "processing_note",
@@ -112,6 +117,38 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "sb_unit",
+   "fieldtype": "Section Break",
+   "label": "Unit",
+   "collapsible": 1,
+   "depends_on": "eval:doc.unit_key"
+  },
+  {
+   "fieldname": "unit_type",
+   "fieldtype": "Select",
+   "label": "Unit Type",
+   "options": "\nSerial\nBatch\nLot\nContainer\nWork Order"
+  },
+  {
+   "fieldname": "cb_unit",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "unit_id",
+   "fieldtype": "Data",
+   "label": "Unit ID",
+   "length": 140
+  },
+  {
+   "fieldname": "unit_key",
+   "fieldtype": "Data",
+   "label": "Unit Key",
+   "read_only": 1,
+   "search_index": 1,
+   "length": 160,
+   "description": "The produced unit the sender named (type:id). Readings without one belong to the units on the machine at the time; see Unit Visit."
+  },
+  {
    "fieldname": "sb_proc",
    "fieldtype": "Section Break",
    "label": "Processing"
@@ -149,7 +186,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-10-31 12:00:00.000000",
+ "modified": "2026-12-04 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "FoaMES MES",
  "name": "Machine Event",
