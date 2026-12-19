@@ -19,6 +19,8 @@
 
 import base64
 import unittest
+import urllib.error
+from types import SimpleNamespace
 
 from foames.foames_adapters.mes import rest
 from foames.foames_adapters.mes.fake import FakeMES, mes_error, ok, token
@@ -46,11 +48,48 @@ def client(fake=None, **overrides):
 
 
 class TestUrls(unittest.TestCase):
-	def test_relative_and_absolute_paths(self):
+	def test_relative_paths_stay_on_the_base(self):
 		c = client()
 		self.assertEqual(c.url("orders"), BASE + "/orders")
 		self.assertEqual(c.url("/orders/"), BASE + "/orders/")
-		self.assertEqual(c.url("https://other.example/x"), "https://other.example/x")
+		self.assertEqual(c.url("orders/../work"), BASE + "/work")
+
+	def test_absolute_and_url_reference_paths_are_rejected(self):
+		for path in (
+			"http://other.example/x",
+			"https://other.example/x",
+			BASE + "/orders",
+			"https:other.example/x",
+			"//other.example/x",
+			"///other.example/x",
+			r"\\other.example\x",
+			" orders",
+			"orders#fragment",
+		):
+			with self.subTest(path=path), self.assertRaises(ValueError):
+				client().url(path)
+
+	def test_https_is_required_except_for_loopback(self):
+		with self.assertRaises(ValueError):
+			client(base_url="http://mes.example/api")
+		self.assertEqual(
+			client(base_url="http://localhost:8000/api").url("orders"),
+			"http://localhost:8000/api/orders",
+		)
+		self.assertEqual(
+			client(base_url="http://[::1]:8000/api").url("orders"),
+			"http://[::1]:8000/api/orders",
+		)
+		self.assertEqual(
+			client(base_url="https://mes.example:8443/api").url("orders"),
+			"https://mes.example:8443/api/orders",
+		)
+
+	def test_transport_refuses_redirects(self):
+		with self.assertRaises(urllib.error.HTTPError):
+			rest._NoRedirect().redirect_request(
+				SimpleNamespace(full_url=BASE), None, 302, "Found", {}, "https://other.example/x"
+			)
 
 	def test_site_is_filled_in_paths_queries_and_headers(self):
 		c = client(headers={"X-Customer": "{site}"}, site="a b")
@@ -168,6 +207,25 @@ class TestReads(unittest.TestCase):
 
 
 class TestWrites(unittest.TestCase):
+	def test_invalid_path_is_rejected_before_oauth(self):
+		fake = FakeMES()
+		c = client(
+			fake,
+			auth=AUTH_OAUTH,
+			token_url="https://auth.example/oauth/token",
+			client_id="id",
+			client_secret="secret",
+		)
+		with self.assertRaises(ValueError):
+			c.write("POST", "https://other.example/collect", {"a": 1})
+		self.assertEqual(fake.requests, [])
+
+	def test_redirect_response_is_rejected(self):
+		fake = FakeMES().on("POST", "/orders", Response(302, {"Location": "https://other.example"}))
+		with self.assertRaises(MESError) as raised:
+			client(fake).write("POST", "orders", {})
+		self.assertEqual(raised.exception.status, 302)
+
 	def test_post_json(self):
 		fake = FakeMES().on("POST", "/orders", ok({"id": "o1"}, 201))
 		self.assertEqual(client(fake).write("POST", "orders", {"a": 1})["id"], "o1")

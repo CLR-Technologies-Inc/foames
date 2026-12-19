@@ -84,6 +84,19 @@ class TestPrepare(unittest.TestCase):
 			with self.assertRaises(ValueError, msg=bad):
 				outbox.prepare(GENERIC_OPERATION, bad, "k")
 
+	def test_generic_request_paths_must_be_relative(self):
+		for field in ("path", "lookup_path"):
+			for value in ("https://other.example/collect", "//other.example/collect"):
+				request = {**REFERENCED_REQUEST, field: value}
+				with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+					outbox.prepare(GENERIC_OPERATION, request, "k")
+		with self.assertRaises(ValueError):
+			outbox.prepare(
+				GENERIC_OPERATION,
+				{**MANUAL_REQUEST, "lookup_path": "https://other.example/collect"},
+				"k",
+			)
+
 	def test_generic_reference_goes_into_the_body(self):
 		prepared = outbox.prepare(GENERIC_OPERATION, REFERENCED_REQUEST, "k")
 		self.assertEqual(prepared["body"]["externalRef"], outbox.marker("k"))
