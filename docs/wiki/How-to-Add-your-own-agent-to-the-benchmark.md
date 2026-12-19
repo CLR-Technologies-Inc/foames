@@ -45,7 +45,6 @@ The Docker image has the integrity-locked Codex CLI. For another npm tool, prepa
 cp /path/to/reviewed-package.json sandbox/npm-my-agents.json
 cp /path/to/reviewed-package-lock.json sandbox/npm-my-agents-lock.json
 docker build -t foames-bench-agent \
-  --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> \
   --build-arg NPM_AGENT_PACKAGE_JSON=npm-my-agents.json \
   --build-arg NPM_AGENT_PACKAGE_LOCK=npm-my-agents-lock.json sandbox
 # Generate and review a lock for your Python/platform, with every transitive dependency
@@ -53,7 +52,6 @@ docker build -t foames-bench-agent \
 # Place that lock in the Docker build context, then select it:
 cp /path/to/reviewed-requirements.lock sandbox/requirements-my-agent.txt
 docker build -t foames-bench-agent \
-  --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> \
   --build-arg PIP_AGENT_REQUIREMENTS="requirements-my-agent.txt" sandbox
 ```
 

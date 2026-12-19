@@ -46,6 +46,7 @@ permissions:
   contents: read
 
 env:
+  # Optional override of the reviewed base digest pinned in benchmarks/sandbox/Dockerfile.
   BENCHMARK_PYTHON_DIGEST: ${{ vars.BENCHMARK_PYTHON_DIGEST }}
 
 concurrency:
@@ -74,7 +75,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Build the keyless isolation-test image
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.10'
-        run: docker build --build-arg "PYTHON_DIGEST=${BENCHMARK_PYTHON_DIGEST:?set the BENCHMARK_PYTHON_DIGEST repository variable}" -t foames-bench-agent sandbox
+        run: docker build ${BENCHMARK_PYTHON_DIGEST:+--build-arg PYTHON_DIGEST=$BENCHMARK_PYTHON_DIGEST} -t foames-bench-agent sandbox
       - name: Harness regression tests
         run: python -m unittest discover -s tests -v
       - name: Reference and no-op controls
@@ -114,7 +115,7 @@ jobs:
           python-version: '3.12'
       - name: Build the pinned Codex image without credentials
         timeout-minutes: 15
-        run: docker build --build-arg "PYTHON_DIGEST=${BENCHMARK_PYTHON_DIGEST:?set the BENCHMARK_PYTHON_DIGEST repository variable}" -t "foames-bench-codex-compat:${CODEX_CLI_VERSION}" sandbox
+        run: docker build ${BENCHMARK_PYTHON_DIGEST:+--build-arg PYTHON_DIGEST=$BENCHMARK_PYTHON_DIGEST} -t "foames-bench-codex-compat:${CODEX_CLI_VERSION}" sandbox
       - name: Record actual container version and help without network access
         timeout-minutes: 2
         run: |

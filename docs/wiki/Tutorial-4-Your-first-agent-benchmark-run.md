@@ -28,7 +28,7 @@ foames-bench validate
 ## 3. Build the sandbox
 
 ```bash
-docker build --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> -t foames-bench-agent sandbox
+docker build -t foames-bench-agent sandbox
 ```
 
 The image includes the exact, integrity-locked Codex CLI. The required digest pins the reviewed `python:3.12-slim` manifest. An agent in the container sees only its workspace, at `/workspace`, and none of the hidden tests.

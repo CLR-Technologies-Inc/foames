@@ -204,7 +204,7 @@ class DockerSandbox(NoSandbox):
 			return (
 				False,
 				f"image {self.image} is not available ({reason}); build it with: docker build "
-				f"--build-arg PYTHON_DIGEST=sha256:<reviewed-digest> -t {self.image} benchmarks/sandbox",
+				f"-t {self.image} benchmarks/sandbox",
 			)
 		return True, f"image {self.image}"
 
@@ -278,7 +278,6 @@ def make(kind: str, repo: Path, agent=None, image: str | None = None, network: s
 		reasons.append(f"{box.name}: {why}")
 	raise SandboxUnavailable(
 		"no sandbox is available (" + "; ".join(reasons) + "). Build the Docker image "
-		"(docker build --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> "
-		"-t foames-bench-agent benchmarks/sandbox), or pass --sandbox none to run "
+		"(docker build -t foames-bench-agent benchmarks/sandbox), or pass --sandbox none to run "
 		"agents without isolation (results are then marked unsandboxed)."
 	)

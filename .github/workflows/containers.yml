@@ -168,7 +168,7 @@ jobs:
           context: ${{ matrix.context }}
           build-args: |
             ${{ matrix.build-args }}
-            ${{ matrix.context == 'benchmarks/sandbox' && format('PYTHON_DIGEST={0}', vars.BENCHMARK_PYTHON_DIGEST) || '' }}
+            ${{ matrix.context == 'benchmarks/sandbox' && vars.BENCHMARK_PYTHON_DIGEST && format('PYTHON_DIGEST={0}', vars.BENCHMARK_PYTHON_DIGEST) || '' }}
           platforms: ${{ steps.rel.outputs.push == 'true' && 'linux/amd64,linux/arm64' || 'linux/amd64' }}
           push: ${{ steps.rel.outputs.push == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}

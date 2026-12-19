@@ -48,6 +48,7 @@ permissions:
   contents: read
 
 env:
+  # Optional override of the reviewed base digest pinned in benchmarks/sandbox/Dockerfile.
   BENCHMARK_PYTHON_DIGEST: ${{ vars.BENCHMARK_PYTHON_DIGEST }}
 
 jobs:
@@ -149,7 +150,7 @@ jobs:
           PY
           pip-compile --generate-hashes --pip-args='--only-binary=:all:' --output-file benchmarks/sandbox/requirements-aider.txt benchmarks/sandbox/requirements-aider.in
           docker build -t foames-bench-agent \
-            --build-arg "PYTHON_DIGEST=${BENCHMARK_PYTHON_DIGEST:?set the BENCHMARK_PYTHON_DIGEST repository variable}" \
+            ${BENCHMARK_PYTHON_DIGEST:+--build-arg PYTHON_DIGEST=$BENCHMARK_PYTHON_DIGEST} \
             --build-arg PIP_AGENT_REQUIREMENTS="requirements-aider.txt" \
             benchmarks/sandbox
           mkdir -p notes

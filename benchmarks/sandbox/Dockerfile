@@ -17,16 +17,15 @@
 # The container the benchmark runs agents in: it sees only the task workspace, mounted at
 # /workspace, never the hidden tests or the reference solutions.
 #
-#   docker build --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> \
-#     -t foames-bench-agent benchmarks/sandbox
-#   docker build --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> \
-#     --build-arg NPM_AGENT_PACKAGE_JSON=my-agents.json \
+#   docker build -t foames-bench-agent benchmarks/sandbox
+#   docker build --build-arg NPM_AGENT_PACKAGE_JSON=my-agents.json \
 #     --build-arg NPM_AGENT_PACKAGE_LOCK=my-agents-lock.json \
 #     -t foames-bench-agent benchmarks/sandbox
 #
-# The base has no tag-only fallback: callers must supply the reviewed manifest digest. npm agents
-# come only from a lockfile committed in the build context; the bundled lock installs Codex CLI.
-ARG PYTHON_DIGEST
+# The base is pinned to a reviewed manifest digest of python:3.12-slim; there is no tag-only
+# fallback. Override PYTHON_DIGEST with another reviewed digest to move the base. npm agents come
+# only from a lockfile committed in the build context; the bundled lock installs Codex CLI.
+ARG PYTHON_DIGEST=sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
 FROM python:3.12-slim@${PYTHON_DIGEST}
 
 ARG NPM_AGENTS=""

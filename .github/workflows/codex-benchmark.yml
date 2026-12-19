@@ -49,6 +49,7 @@ permissions:
   contents: read
 
 env:
+  # Optional override of the reviewed base digest pinned in benchmarks/sandbox/Dockerfile.
   BENCHMARK_PYTHON_DIGEST: ${{ vars.BENCHMARK_PYTHON_DIGEST }}
 
 jobs:
@@ -85,7 +86,7 @@ jobs:
           OUT: ${{ steps.plan.outputs.out }}
         run: |
           IMAGE="foames-bench-codex:${CODEX_VERSION}"
-          docker build --build-arg "PYTHON_DIGEST=${BENCHMARK_PYTHON_DIGEST:?set the BENCHMARK_PYTHON_DIGEST repository variable}" -t "$IMAGE" benchmarks/sandbox
+          docker build ${BENCHMARK_PYTHON_DIGEST:+--build-arg PYTHON_DIGEST=$BENCHMARK_PYTHON_DIGEST} -t "$IMAGE" benchmarks/sandbox
           docker image inspect "$IMAGE" > "$OUT/image.json"
           docker run --rm "$IMAGE" codex --version > "$OUT/codex-version.txt"
           docker run --rm "$IMAGE" codex exec --help > "$OUT/codex-exec-help.txt"

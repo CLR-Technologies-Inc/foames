@@ -49,6 +49,7 @@ permissions:
   contents: read
 
 env:
+  # Optional override of the reviewed base digest pinned in benchmarks/sandbox/Dockerfile.
   BENCHMARK_PYTHON_DIGEST: ${{ vars.BENCHMARK_PYTHON_DIGEST }}
 
 jobs:
@@ -113,7 +114,7 @@ jobs:
 
       - name: docker build the digest-pinned benchmark sandbox
         working-directory: benchmarks
-        run: docker build --build-arg "PYTHON_DIGEST=${BENCHMARK_PYTHON_DIGEST:?set the BENCHMARK_PYTHON_DIGEST repository variable}" -t foames-bench-agent sandbox
+        run: docker build ${BENCHMARK_PYTHON_DIGEST:+--build-arg PYTHON_DIGEST=$BENCHMARK_PYTHON_DIGEST} -t foames-bench-agent sandbox
 
       - name: The image has the integrity-locked Codex CLI
         run: docker run --rm --entrypoint sh foames-bench-agent -c "command -v codex"
@@ -187,6 +188,6 @@ jobs:
           printf '%s\n' 'aider-chat==0.86.2' > sandbox/requirements-aider.in
           pip-compile --generate-hashes --pip-args='--only-binary=:all:' --output-file sandbox/requirements-aider.txt sandbox/requirements-aider.in
           docker build -t foames-bench-agent-pip \
-            --build-arg "PYTHON_DIGEST=${BENCHMARK_PYTHON_DIGEST:?set the BENCHMARK_PYTHON_DIGEST repository variable}" \
+            ${BENCHMARK_PYTHON_DIGEST:+--build-arg PYTHON_DIGEST=$BENCHMARK_PYTHON_DIGEST} \
             --build-arg PIP_AGENT_REQUIREMENTS="requirements-aider.txt" sandbox
           docker run --rm --entrypoint sh foames-bench-agent-pip -c "command -v aider"

@@ -39,7 +39,7 @@ The workflow preserves every result, patch, prompt, stdout/stderr, runtime recor
 For a local Docker host, first build and inspect the same pinned image:
 
 ```bash
-docker build --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> -t foames-bench-codex:0.172.0 benchmarks/sandbox
+docker build -t foames-bench-codex:0.172.0 benchmarks/sandbox
 docker run --rm foames-bench-codex:0.172.0 codex --version > codex-version.txt
 docker run --rm foames-bench-codex:0.172.0 codex exec --help > codex-exec-help.txt
 ```
