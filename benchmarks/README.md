@@ -26,10 +26,10 @@ The editable install matters: the tasks live next to the package, not inside it.
 ```bash
 foames-bench list                       # the tasks
 foames-bench validate                   # reference solutions pass, a no-op fails: the grader works
-docker build -t foames-bench-agent sandbox   # the agent sandbox image (from benchmarks/)
+docker build --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> -t foames-bench-agent sandbox
 foames-bench agents                     # which agent CLIs and sandboxes are available here
 foames-bench estimate --agents 4 --tasks 6 --reps 2 --per-run 1.00
-foames-bench run --agents claude-code-baseline opencode-local --reps 2 --cap-usd 25
+foames-bench run --agents codex-frontier --reps 2 --cap-usd 25
 foames-bench report runs/<run id>
 foames-bench recommend --trl 5 --complexity medium --results runs/<run id>
 foames-bench recommend --trl 5 --complexity medium --ecl 3   # raise the tier to the machine's ECL
@@ -58,12 +58,14 @@ foames-bench grade --task oee-unknown-time --workspace /tmp/ws --seconds 412 --c
 
 | `--sandbox` | What the agent sees | Needs |
 | --- | --- | --- |
-| `docker` | Only its workspace, at `/workspace`, in a container built from [sandbox/Dockerfile](sandbox/Dockerfile). Runs as your user. Network `bridge` by default (`--sandbox-network none` for local models on a socket you mount, or a custom network). | Docker on Linux, macOS or Windows, and the image: `docker build -t foames-bench-agent sandbox` |
+| `docker` | Only its workspace, at `/workspace`, in a container built from [sandbox/Dockerfile](sandbox/Dockerfile). Runs as your user. Network `bridge` by default (`--sandbox-network none` for local models on a socket you mount, or a custom network). | Docker on Linux, macOS or Windows, and the image built with a reviewed `PYTHON_DIGEST` as shown above. |
 | `unshare` | Your machine, except that the whole `benchmarks/` folder is replaced by an empty one, the FoaMES checkout is read-only, and the agent has its own process namespace. Your home directory and network stay, so CLI logins work. | Linux with unprivileged user namespaces and util-linux `unshare` |
 | `auto` (default) | `docker` when the daemon answers and the image exists, else `unshare`, else the run stops and says what to do. It never falls back to no sandbox. | |
 | `none` | Everything. Only for trying an agent out: the run is recorded as `none` and the report says not to publish it. | |
 
-Docker is the one to use for results you publish. In the container an agent has only the environment variables it needs: the API keys and proxy settings in `DEFAULT_PASSTHROUGH` ([sandbox.py](foames_bench/sandbox.py)) when they are set, plus any an agent lists. An agent CLI must be in the image (`foames-bench agents` and `run` check). The image installs Claude Code, Codex CLI, Gemini CLI and OpenCode from npm; choose others, or pin versions, with `--build-arg NPM_AGENTS=...` and `--build-arg PIP_AGENT_REQUIREMENTS="requirements-aider.txt"`, and record the image digest with your results. Python requirements must pin every direct and transitive dependency using `==` and include its wheel hashes; the image enforces `--require-hashes` and `--only-binary :all:`. Put the lockfile in the sandbox build context and select it with `PIP_AGENT_REQUIREMENTS`. The legacy `PIP_AGENTS` override is rejected. Per-agent options go in `agents.json`:
+Docker is the one to use for results you publish. The build has no mutable base fallback: set `PYTHON_DIGEST` to a reviewed `sha256:...` manifest digest for `python:3.12-slim`. In the container an agent receives proxy and local-model settings from `DEFAULT_PASSTHROUGH` ([sandbox.py](foames_bench/sandbox.py)); provider credentials are passed only when that agent lists the variable. An agent CLI must be in the image (`foames-bench agents` and `run` check).
+
+The bundled npm manifest and lock install Codex CLI 0.172.0. Both the direct package and its platform packages have exact versions, HTTPS archive URLs and committed SHA-512 integrity values. To choose other npm agents, put a reviewed npm v3 `package.json` and `package-lock.json` in the sandbox build context, pin every direct dependency to an exact version, and select them with `NPM_AGENT_PACKAGE_JSON` and `NPM_AGENT_PACKAGE_LOCK`. The image validates every locked package before `npm ci`; the legacy `NPM_AGENTS` override is rejected. Python requirements must likewise pin every direct and transitive dependency using `==` and include its wheel hashes; the image enforces `--require-hashes` and `--only-binary :all:`. Put that lockfile in the sandbox build context and select it with `PIP_AGENT_REQUIREMENTS`. The legacy `PIP_AGENTS` override is rejected. Record the resulting image digest with published results. Per-agent options go in `agents.json`:
 
 ```json
 "sandbox": {"env": ["MY_PROVIDER_KEY"], "mounts": ["~/.config/opencode:/tmp/.config/opencode:rw"], "network": "host"}
