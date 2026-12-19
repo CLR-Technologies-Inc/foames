@@ -14,6 +14,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import hashlib
 import json
 import os
 import tempfile
@@ -176,6 +177,34 @@ class PathTests(unittest.TestCase):
 		with self.assertRaises(InspectError):
 			check_path(link, self.config())
 
+	def test_final_symlink_outside_root_rejected(self):
+		with tempfile.TemporaryDirectory() as outside:
+			target = os.path.join(outside, "secret.FCStd")
+			with open(target, "wb") as f:
+				f.write(b"outside")
+			link = os.path.join(self.dir, "linked.FCStd")
+			try:
+				os.symlink(target, link)
+			except OSError as e:
+				self.skipTest(f"symlinks unavailable: {e}")
+			with self.assertRaises(InspectError) as ctx:
+				check_path(link, self.config())
+			self.assertEqual(ctx.exception.code, "path_rejected")
+
+	def test_intermediate_symlink_outside_root_rejected(self):
+		with tempfile.TemporaryDirectory() as outside:
+			target = os.path.join(outside, "secret.FCStd")
+			with open(target, "wb") as f:
+				f.write(b"outside")
+			link = os.path.join(self.dir, "linked")
+			try:
+				os.symlink(outside, link)
+			except OSError as e:
+				self.skipTest(f"symlinks unavailable: {e}")
+			with self.assertRaises(InspectError) as ctx:
+				check_path(os.path.join(link, "secret.FCStd"), self.config())
+			self.assertEqual(ctx.exception.code, "path_rejected")
+
 
 class InspectTests(unittest.TestCase):
 	def setUp(self):
@@ -202,6 +231,33 @@ class InspectTests(unittest.TestCase):
 		self.assertEqual(len(data["objects"]), 2)
 		self.assertEqual(data["objects"][0]["bbox"]["xmax"], 10.0)
 		self.assertTrue(data["sha256"])
+
+	def test_probe_uses_stable_private_snapshot(self):
+		with tempfile.TemporaryDirectory() as outside:
+			outside_doc = os.path.join(outside, "outside.FCStd")
+			with open(outside_doc, "wb") as f:
+				f.write(b"outside-document")
+			probe_link = os.path.join(self.tmp.name, "symlink-check")
+			try:
+				os.symlink(outside_doc, probe_link)
+			except OSError as e:
+				self.skipTest(f"symlinks unavailable: {e}")
+			else:
+				os.unlink(probe_link)
+
+			def run(path, timeout):
+				self.assertNotEqual(path, self.doc)
+				self.assertEqual(os.path.basename(path), os.path.basename(self.doc))
+				os.unlink(self.doc)
+				os.symlink(outside_doc, self.doc)
+				with open(path, "rb") as f:
+					self.assertEqual(f.read(), b"PK\x03\x04fake-document")
+				return json.dumps(worker_payload()), "", 0
+
+			manifest = inspect_document(self.doc, self.config, runner=run)
+			self.assertEqual(manifest.path, os.path.abspath(self.doc))
+			self.assertEqual(manifest.byte_size, len(b"PK\x03\x04fake-document"))
+			self.assertEqual(manifest.sha256, hashlib.sha256(b"PK\x03\x04fake-document").hexdigest())
 
 	def test_probe_failure_maps_to_error(self):
 		with self.assertRaises(InspectError) as ctx:
