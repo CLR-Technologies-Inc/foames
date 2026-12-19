@@ -36,9 +36,11 @@ from foames_openfoam.lifecycle import (
 from foames_openfoam.manifest import ManifestError, config_hash, validate_manifest
 from foames_openfoam.runner import Cancelled, _run_command, request_cancel, residual_summary, stop_all
 from foames_openfoam.service import (
+	CancelError,
 	CapacityError,
 	Provider,
 	bearer_token_matches,
+	make_handler,
 	validate_server_security,
 )
 
@@ -237,6 +239,52 @@ class ProviderWorkDirTests(unittest.TestCase):
 				provider.work_dir(run)
 			self.assertEqual(provider.artifact_names(run), [])
 			self.assertIsNone(provider.artifact_path(run, "00-blockMesh.log"))
+
+	def _running(self, provider: Provider) -> Run:
+		run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k", work_dir="")
+		run.set_status("running")
+		provider.store.save(run)
+		return run
+
+	def test_cancel_that_cannot_be_recorded_is_reported(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run = self._running(provider)
+			with mock.patch(
+				"foames_openfoam.service.request_cancel", side_effect=PermissionError("read-only")
+			):
+				with self.assertRaises(CancelError):
+					provider.cancel(run.run_id)
+			self.assertEqual(provider.store.load(run.run_id).status, "running")
+			provider.cancel(run.run_id)
+			self.assertTrue(os.path.lexists(os.path.join(provider.work_dir(run), "CANCEL")))
+
+	def test_http_cancel_failure_returns_an_error(self):
+		import http.client
+		from http.server import ThreadingHTTPServer
+
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			provider._allow_unauthenticated = True
+			run = self._running(provider)
+			server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(provider))
+			thread = threading.Thread(target=server.serve_forever, daemon=True)
+			thread.start()
+			try:
+				with mock.patch(
+					"foames_openfoam.service.request_cancel", side_effect=PermissionError("read-only")
+				):
+					connection = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)
+					connection.request("POST", f"/runs/{run.run_id}/cancel")
+					response = connection.getresponse()
+					body = json.loads(response.read())
+					connection.close()
+			finally:
+				server.shutdown()
+				server.server_close()
+			self.assertEqual(response.status, 500)
+			self.assertFalse(body["ok"])
+			self.assertNotIn(root, body["error"])
 
 	@unittest.skipIf(os.name == "nt", "POSIX symlinks")
 	def test_pruning_removes_a_planted_link_and_keeps_its_target(self):

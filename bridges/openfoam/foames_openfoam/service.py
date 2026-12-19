@@ -64,6 +64,10 @@ class CapacityError(Exception):
 	"""The provider cannot accept another run within its configured budgets."""
 
 
+class CancelError(Exception):
+	"""The provider could not record a cancellation request, so the run keeps going."""
+
+
 class Provider:
 	"""Run registry + executor. One instance per service process."""
 
@@ -227,8 +231,8 @@ class Provider:
 			elif run.status == "running":
 				try:
 					request_cancel(self.work_dir(run))
-				except (RunnerError, OSError):
-					return run  # the runner refuses the same directory and fails the run itself
+				except (RunnerError, OSError) as e:
+					raise CancelError("the cancellation request could not be recorded") from e
 			else:
 				return run
 			self.store.save(run)
@@ -446,7 +450,10 @@ def make_handler(provider: Provider):
 				)
 			parts = [p for p in path.split("/") if p]
 			if len(parts) == 3 and parts[0] == "runs" and parts[2] == "cancel":
-				run = provider.cancel(unquote(parts[1]))
+				try:
+					run = provider.cancel(unquote(parts[1]))
+				except CancelError as e:
+					return self._send(500, {"ok": False, "error": str(e)})
 				return (
 					self._send(200, {"ok": True, "run": run.to_dict()})
 					if run
