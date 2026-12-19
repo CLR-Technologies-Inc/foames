@@ -23,6 +23,7 @@ the environment (see `config.py`) and are never logged or put in a URL.
 from __future__ import annotations
 
 import base64
+import ipaddress
 import json
 import ssl
 import urllib.error
@@ -36,33 +37,89 @@ def basic_auth(username: str, password: str) -> str:
 	return "Basic " + base64.b64encode(f"{username}:{password}".encode()).decode()
 
 
+def check_url(url: str) -> str:
+	"""The historian URL, if it uses authenticated transport or explicit loopback development."""
+	url = (url or "").strip().rstrip("/")
+	try:
+		parts = urllib.parse.urlsplit(url)
+		parts.port  # Reject malformed ports while validating the URL.
+	except ValueError:
+		parts = None
+	if (
+		parts
+		and parts.hostname
+		and parts.username is None
+		and parts.password is None
+		and not parts.fragment
+		and not any(ord(char) <= 32 for char in url)
+		and (parts.scheme == "https" or (parts.scheme == "http" and _is_local(parts.hostname)))
+	):
+		return url
+	raise HistorianError(
+		f"the historian URL must be an https:// address (http:// only to this computer), not {url!r}"
+	)
+
+
+def _is_local(host: str | None) -> bool:
+	if (host or "").lower() == "localhost":
+		return True
+	try:
+		return ipaddress.ip_address(host or "").is_loopback
+	except ValueError:
+		return False
+
+
+def _origin(url: str) -> tuple[str, str | None, int | None]:
+	parts = urllib.parse.urlsplit(url)
+	port = parts.port or {"http": 80, "https": 443}.get(parts.scheme)
+	return parts.scheme, parts.hostname, port
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+	"""Follow no redirect: credentials and historian queries stay on the configured origin."""
+
+	def redirect_request(self, req, fp, code, msg, headers, newurl):
+		raise urllib.error.HTTPError(
+			req.full_url, code, f"redirected to {newurl}; give the final address instead", headers, fp
+		)
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+# http:// is allowed only to this computer, so that request must not go through a proxy either.
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+
+
+def _default_open(url: str, context=None):
+	if urllib.parse.urlsplit(url).scheme == "http":
+		return _LOCAL_OPENER.open
+	if context is None:
+		return _OPENER.open
+	return urllib.request.build_opener(urllib.request.HTTPSHandler(context=context), _NoRedirect).open
+
+
 class HttpClient:
 	def __init__(
 		self, base_url: str, *, headers=None, timeout: float = 30, verify=True, ca_file=None, opener=None
 	):
-		if not base_url:
-			raise HistorianError("the historian URL is empty")
-		self.base_url = base_url.rstrip("/")
+		self.base_url = check_url(base_url)
+		if verify is not True:
+			raise HistorianError("historian TLS certificate and hostname verification cannot be disabled")
 		self.headers = {"Accept": "application/json", **(headers or {})}
 		self.timeout = timeout
 		self._context = None
-		if base_url.startswith("https") and (ca_file or verify is False):
+		if ca_file and urllib.parse.urlsplit(self.base_url).scheme == "https":
 			self._context = ssl.create_default_context(cafile=ca_file)
-			if verify is False:
-				self._context.check_hostname = False
-				self._context.verify_mode = ssl.CERT_NONE  # skipcq: PTC-W6001 -- verify=False is an explicit operator opt-out for self-signed historian endpoints
-		self._open = opener or self._urlopen
-
-	def _urlopen(self, request, timeout):
-		return urllib.request.urlopen(
-			request, timeout=timeout, context=self._context
-		)  # skipcq: BAN-B310 -- the historian URL is operator configuration
+		self._open = opener or _default_open(self.base_url, self._context)
 
 	def url(self, path: str, params=None) -> str:
 		if not path:
 			url = self.base_url
-		elif path.startswith(("http://", "https://")):
-			url = path
+		elif urllib.parse.urlsplit(path).scheme:
+			url = check_url(path)
+			if _origin(url) != _origin(self.base_url):
+				raise HistorianError(f"the historian response changed origin to {_safe(url)}")
+		elif path.startswith("//"):
+			raise HistorianError("the historian response contained a network-path URL")
 		else:
 			url = f"{self.base_url}/{path.lstrip('/')}"
 		if params:
@@ -92,6 +149,8 @@ def _safe(url: str) -> str:
 
 
 def _reason(error) -> str:
+	if 300 <= getattr(error, "code", 0) < 400:
+		return str(error.msg)
 	try:
 		return error.read().decode("utf-8", errors="replace")[:300]
 	except Exception:
