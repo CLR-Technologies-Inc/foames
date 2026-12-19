@@ -37,8 +37,17 @@ class TestWorkspace(unittest.TestCase):
 		self.root = Path(self.tmp.name).resolve()
 		self.repo = self.root / "source"
 		self.repo.mkdir()
+		workspace._git(self.repo, "init", "-q", "-b", "main")
 		(self.repo / "ordinary.txt").write_text("source", encoding="utf-8")
+		(self.repo / ".gitignore").write_text(
+			".env\nsite_config.json\n*.key\n.netrc\n*.secret\nsecrets/\n", encoding="utf-8"
+		)
+		self._commit_source("Source start")
 		self.task = SimpleNamespace(module=lambda _name: None)
+
+	def _commit_source(self, message="Source update"):
+		workspace._git(self.repo, "add", "-A")
+		workspace._git(self.repo, "commit", "-q", "-m", message)
 
 	def test_sibling_worktrees_and_benchmark_answers_are_not_copied(self):
 		for name in (".git", ".worktrees", "worktrees", "benchmarks"):
@@ -52,6 +61,87 @@ class TestWorkspace(unittest.TestCase):
 		self.assertFalse((ws / ".git/sibling/hidden-answer.txt").exists())
 		self.assertTrue((ws / ".foames-bench/stubs/frappe/__init__.py").is_file())
 		self.assertEqual(workspace._git(ws, "tag").strip(), "task-start")
+
+	def test_only_committed_head_enters_the_workspace(self):
+		(self.repo / "ordinary.txt").write_text("dirty tracked value", encoding="utf-8")
+		paths = (
+			".env",
+			"site_config.json",
+			"host-private.key",
+			".netrc",
+			"account.secret",
+			"secrets/provider-token",
+			"untracked-notes.txt",
+		)
+		for name in paths:
+			path = self.repo / name
+			path.parent.mkdir(parents=True, exist_ok=True)
+			path.write_text("must stay outside", encoding="utf-8")
+
+		ws = workspace.create(self.repo, self.root / "workspace", self.task)
+
+		self.assertEqual((ws / "ordinary.txt").read_text(encoding="utf-8"), "source")
+		for name in paths:
+			self.assertFalse((ws / name).exists(), name)
+
+	def test_sensitive_file_committed_to_head_is_rejected(self):
+		secret = self.repo / "committed.secret"
+		secret.write_text("credential", encoding="utf-8")
+		workspace._git(self.repo, "add", "-f", "--", secret.name)
+		workspace._git(self.repo, "commit", "-q", "-m", "Add unsafe fixture")
+
+		with self.assertRaisesRegex(SystemExit, "Refusing to expose sensitive material"):
+			workspace.create(self.repo, self.root / "workspace", self.task)
+
+	def test_private_key_content_with_an_ordinary_name_is_rejected(self):
+		key = self.repo / "fixture.txt"
+		key.write_text(
+			"-----BEGIN PRIVATE KEY-----\nnot-a-real-key\n-----END PRIVATE KEY-----\n",
+			encoding="utf-8",
+		)
+		self._commit_source("Add unsafe key fixture")
+
+		with self.assertRaisesRegex(SystemExit, "Refusing to expose sensitive material"):
+			workspace.create(self.repo, self.root / "workspace", self.task)
+
+	def test_sensitive_task_setup_output_is_rejected(self):
+		setup = SimpleNamespace(
+			setup=lambda target: (target / ".env").write_text("TOKEN=secret\n", encoding="utf-8")
+		)
+		task = SimpleNamespace(module=lambda name: setup if name == "setup" else None)
+
+		with self.assertRaisesRegex(SystemExit, "Refusing to expose sensitive material"):
+			workspace.create(self.repo, self.root / "workspace", task)
+
+	def test_stubs_also_come_from_their_committed_tree(self):
+		stubs = self.repo / "benchmarks/foames_bench/stubs"
+		(stubs / "frappe").mkdir(parents=True)
+		(stubs / "frappe/__init__.py").write_text("# committed stub\n", encoding="utf-8")
+		self._commit_source("Add benchmark stub")
+		(stubs / "provider.secret").write_text("must stay outside", encoding="utf-8")
+
+		with patch.object(workspace, "STUBS_DIR", stubs):
+			ws = workspace.create(self.repo, self.root / "workspace", self.task)
+
+		self.assertTrue((ws / ".foames-bench/stubs/frappe/__init__.py").is_file())
+		self.assertFalse((ws / ".foames-bench/stubs/provider.secret").exists())
+
+	def test_public_environment_example_and_task_setup_are_preserved(self):
+		(self.repo / ".env.example").write_text("PUBLIC_SETTING=example\n", encoding="utf-8")
+		self._commit_source("Add public environment example")
+
+		def module(name):
+			if name != "setup":
+				return None
+			return SimpleNamespace(
+				setup=lambda target: (target / "task-fixture.txt").write_text("planted", encoding="utf-8")
+			)
+
+		ws = workspace.create(
+			self.repo, self.root / "workspace", SimpleNamespace(module=module)
+		)
+		self.assertEqual((ws / ".env.example").read_text(encoding="utf-8"), "PUBLIC_SETTING=example\n")
+		self.assertEqual((ws / "task-fixture.txt").read_text(encoding="utf-8"), "planted")
 
 	def test_workspace_below_worktree_roots_does_not_copy_itself(self):
 		for name in (".worktrees", "worktrees"):
@@ -74,6 +164,7 @@ class TestWorkspace(unittest.TestCase):
 		original = self.repo / relative
 		original.parent.mkdir(parents=True)
 		original.write_text("baseline", encoding="utf-8")
+		self._commit_source("Add long path")
 		ws = workspace.create(self.repo, self.root / "workspace", self.task)
 		self.assertEqual(workspace._git(ws, "config", "--get", "core.longpaths").strip(), "true")
 		(ws / relative).write_text("changed", encoding="utf-8")
@@ -130,7 +221,7 @@ class TestWorkspace(unittest.TestCase):
 	def test_prepare_that_fails_while_copying_can_be_retried(self):
 		destination = self.root / "interrupted"
 		with (
-			patch.object(workspace.shutil, "copytree", side_effect=OSError("disk full")),
+			patch.object(workspace, "_copy_frozen_inputs", side_effect=OSError("disk full")),
 			self.assertRaises(OSError),
 		):
 			workspace.create(self.repo, destination, self.task)

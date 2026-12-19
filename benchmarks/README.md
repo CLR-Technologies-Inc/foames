@@ -50,7 +50,9 @@ foames-bench prepare --task oee-unknown-time --dest /tmp/ws    # writes /tmp/oee
 foames-bench grade --task oee-unknown-time --workspace /tmp/ws --seconds 412 --cost-usd 0.38
 ```
 
-`prepare` and `run` clear and refill a destination only when it is new, empty, or a workspace foames-bench prepared before (marked by `.foames-bench/workspace-owner`). Any other directory with files in it is left untouched and the command stops, so pointing `--dest` at the wrong folder costs nothing. The marker is written before any copy starts, so an interrupted `prepare` can simply be run again.
+`prepare` and `run` build each workspace from committed `HEAD`; ignored, untracked and dirty tracked files in the checkout are not agent inputs. Preparation also stops if the committed tree or task setup produces a secret-like path or private-key file. Commit the intended source changes before benchmarking them.
+
+The commands clear and refill a destination only when it is new, empty, or a workspace foames-bench prepared before (marked by `.foames-bench/workspace-owner`). Any other directory with files in it is left untouched and the command stops, so pointing `--dest` at the wrong folder costs nothing. The marker is written before any copy starts, so an interrupted `prepare` can simply be run again.
 
 ## Sandbox
 
@@ -58,8 +60,8 @@ foames-bench grade --task oee-unknown-time --workspace /tmp/ws --seconds 412 --c
 
 | `--sandbox` | What the agent sees | Needs |
 | --- | --- | --- |
-| `docker` | Only its workspace, at `/workspace`, in a container built from [sandbox/Dockerfile](sandbox/Dockerfile). Runs as your user. Network `bridge` by default (`--sandbox-network none` for local models on a socket you mount, or a custom network). | Docker on Linux, macOS or Windows, and the image built with a reviewed `PYTHON_DIGEST` as shown above. |
-| `unshare` | Your machine, except that the whole `benchmarks/` folder is replaced by an empty one, the FoaMES checkout is read-only, and the agent has its own process namespace. Your home directory and network stay, so CLI logins work. | Linux with unprivileged user namespaces and util-linux `unshare` |
+| `docker` | Only its workspace, at `/workspace`, in a container built from [sandbox/Dockerfile](sandbox/Dockerfile). Runs as your user. Network `bridge` by default (`--sandbox-network none` for local models on a socket you mount, or a custom network). | Docker on Linux, macOS or Windows, and the image: `docker build -t foames-bench-agent sandbox` (pinned to a reviewed `PYTHON_DIGEST`) |
+| `unshare` | Your machine, except that the FoaMES checkout is replaced by an empty filesystem with only the prepared workspace mounted back, and the agent has its own process namespace. Your home directory and network stay, so CLI logins work. | Linux with unprivileged user namespaces and util-linux `unshare` |
 | `auto` (default) | `docker` when the daemon answers and the image exists, else `unshare`, else the run stops and says what to do. It never falls back to no sandbox. | |
 | `none` | Everything. Only for trying an agent out: the run is recorded as `none` and the report says not to publish it. | |
 

@@ -296,7 +296,8 @@ def writable(path):
 	except OSError:
 		return False
 pathlib.Path("probe.json").write_text(json.dumps({
-	"hidden": readable(hidden), "config": readable(config), "repo_write": writable(repo_file),
+	"hidden": readable(hidden), "config": readable(config), "repo_read": readable(repo_file),
+	"repo_write": writable(repo_file),
 }))
 """
 
@@ -327,13 +328,15 @@ class TestSandbox(unittest.TestCase):
 		self.assertEqual(repo_file.read_bytes(), before)
 		return row, seen
 
-	def test_unshare_hides_the_benchmark(self):
+	def test_unshare_hides_the_checkout_and_benchmark(self):
 		box = sandbox.UnshareSandbox(repo_root())
 		ok, why = box.available()
 		if not ok:
 			self.skipTest(why)
 		row, seen = self.probe(box)
-		self.assertEqual(seen, {"hidden": False, "config": False, "repo_write": False})
+		self.assertEqual(
+			seen, {"hidden": False, "config": False, "repo_read": False, "repo_write": False}
+		)
 		self.assertEqual(row["sandbox"], "unshare")
 		# The hidden tests still ran, inside the sandbox, against the agent's fix.
 		self.assertTrue(row["scores"]["success"], row["scores"])
@@ -349,7 +352,9 @@ class TestSandbox(unittest.TestCase):
 		if not ok:
 			self.skipTest(why)
 		row, seen = self.probe(box)
-		self.assertEqual(seen, {"hidden": False, "config": False, "repo_write": False})
+		self.assertEqual(
+			seen, {"hidden": False, "config": False, "repo_read": False, "repo_write": False}
+		)
 		self.assertEqual(row["sandbox"], "docker")
 		self.assertTrue(row["scores"]["success"], row["scores"])
 
