@@ -45,15 +45,9 @@ _DOCKER = shutil.which("docker") or "docker"
 _UNSHARE = shutil.which("unshare") or "unshare"
 
 DEFAULT_IMAGE = "foames-bench-agent"
-# API keys an agent CLI commonly reads; passed into a container only when they are set.
+# Non-secret connection settings commonly needed by local agents. Provider credentials are never
+# global passthroughs: an agent must name its one provider variable in its sandbox configuration.
 DEFAULT_PASSTHROUGH = (
-	"ANTHROPIC_API_KEY",
-	"ANTHROPIC_BASE_URL",
-	"OPENAI_API_KEY",
-	"OPENAI_BASE_URL",
-	"GEMINI_API_KEY",
-	"GOOGLE_API_KEY",
-	"OPENROUTER_API_KEY",
 	"OLLAMA_HOST",
 	"HTTPS_PROXY",
 	"HTTP_PROXY",
@@ -209,7 +203,8 @@ class DockerSandbox(NoSandbox):
 			reason = info.stderr.strip().splitlines()[-1] if info.stderr.strip() else "unknown error"
 			return (
 				False,
-				f"image {self.image} is not available ({reason}); build it with: docker build -t {self.image} benchmarks/sandbox",
+				f"image {self.image} is not available ({reason}); build it with: docker build "
+				f"--build-arg PYTHON_DIGEST=sha256:<reviewed-digest> -t {self.image} benchmarks/sandbox",
 			)
 		return True, f"image {self.image}"
 
@@ -283,6 +278,7 @@ def make(kind: str, repo: Path, agent=None, image: str | None = None, network: s
 		reasons.append(f"{box.name}: {why}")
 	raise SandboxUnavailable(
 		"no sandbox is available (" + "; ".join(reasons) + "). Build the Docker image "
-		"(docker build -t foames-bench-agent benchmarks/sandbox), or pass --sandbox none to run "
+		"(docker build --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> "
+		"-t foames-bench-agent benchmarks/sandbox), or pass --sandbox none to run "
 		"agents without isolation (results are then marked unsandboxed)."
 	)

@@ -4,7 +4,7 @@
 
 **You need:** the benchmark set up ([Tutorial 4](Tutorial-4-Your-first-agent-benchmark-run)), and an agent that can run **unattended** from a command line in a working directory or sandbox: no questions, no permission prompts.
 
-The shipped `agents.json` has a Gemini CLI entry (`gemini-frontier`) but no Google Antigravity entry yet, and the sandbox image installs Gemini CLI, not `agy`. To benchmark the Antigravity CLI, add it here like any other agent: check its non-interactive mode and flags in [Google's docs](https://antigravity.google/docs/cli/gcli-migration/) first, and install it in the image.
+The shipped `agents.json` has a Gemini CLI entry (`gemini-frontier`) but no Google Antigravity entry yet, while the default sandbox installs only the locked Codex CLI. To benchmark either Google CLI, add its reviewed exact package and lock like any other agent after checking the non-interactive mode and flags in [Google's docs](https://antigravity.google/docs/cli/gcli-migration/).
 
 ## 1. Run it by hand once
 
@@ -38,19 +38,26 @@ Copy `agents.json` if you want to keep your entries separate, and pass it with `
 
 ## 3. Make it run in the sandbox
 
-The Docker image has Claude Code, Codex CLI, Gemini CLI and OpenCode. For anything else, rebuild it with your tool:
+The Docker image has the integrity-locked Codex CLI. For another npm tool, prepare a separate manifest and v3 lock with exact direct versions, review every resolved HTTPS archive and SHA-512 integrity, then rebuild:
 
 ```bash
-# NPM_AGENTS replaces the default list, so keep the ones you still want
-docker build -t foames-bench-agent --build-arg NPM_AGENTS="@anthropic-ai/claude-code @openai/codex @google/gemini-cli opencode-ai my-agent-cli@1.2.3" sandbox
+# Put these reviewed files in the sandbox build context.
+cp /path/to/reviewed-package.json sandbox/npm-my-agents.json
+cp /path/to/reviewed-package-lock.json sandbox/npm-my-agents-lock.json
+docker build -t foames-bench-agent \
+  --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> \
+  --build-arg NPM_AGENT_PACKAGE_JSON=npm-my-agents.json \
+  --build-arg NPM_AGENT_PACKAGE_LOCK=npm-my-agents-lock.json sandbox
 # Generate and review a lock for your Python/platform, with every transitive dependency
 # pinned using == and wheel SHA-256 hashes (for example with pip-compile --generate-hashes).
 # Place that lock in the Docker build context, then select it:
 cp /path/to/reviewed-requirements.lock sandbox/requirements-my-agent.txt
-docker build -t foames-bench-agent --build-arg PIP_AGENT_REQUIREMENTS="requirements-my-agent.txt" sandbox
+docker build -t foames-bench-agent \
+  --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> \
+  --build-arg PIP_AGENT_REQUIREMENTS="requirements-my-agent.txt" sandbox
 ```
 
-Or give your entry its own image with `"sandbox": {"image": "my-image"}`. Variables beyond the default keys go in `sandbox.env`; a login folder goes in `sandbox.mounts` as `"~/.config/my-agent:/tmp/.config/my-agent:rw"`. A model served by Ollama on the host is at `http://host.docker.internal:11434` on macOS and Windows; on Linux use `"network": "host"`.
+Or give your entry its own image with `"sandbox": {"image": "my-image"}`. Put only the provider variable that agent needs in `sandbox.env`; a login folder goes in `sandbox.mounts` as `"~/.config/my-agent:/tmp/.config/my-agent:rw"`. A model served by Ollama on the host is at `http://host.docker.internal:11434` on macOS and Windows; on Linux use `"network": "host"`.
 
 ## 4. Check and run
 

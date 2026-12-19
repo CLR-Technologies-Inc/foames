@@ -381,6 +381,19 @@ class TestSandbox(unittest.TestCase):
 		self.assertEqual(argv[-3:], ["img", "agent", "/workspace/a/p.md"])
 		box._name = None
 
+	def test_provider_credentials_require_explicit_agent_passthrough(self):
+		self.assertFalse(any(name.endswith("API_KEY") for name in sandbox.DEFAULT_PASSTHROUGH))
+		box = sandbox.DockerSandbox(image="img", passthrough=["ONE_PROVIDER_API_KEY"])
+		argv, _ = box.wrap(
+			["agent"],
+			Path("/tmp/ws"),
+			{"ONE_PROVIDER_API_KEY": "selected", "OTHER_PROVIDER_API_KEY": "unrelated"},
+		)
+		self.assertIn("ONE_PROVIDER_API_KEY", argv)
+		self.assertNotIn("selected", " ".join(argv))
+		self.assertNotIn("OTHER_PROVIDER_API_KEY", argv)
+		box._name = None
+
 	def test_auto_refuses_to_fall_back_to_no_sandbox(self):
 		original = (sandbox.DockerSandbox.available, sandbox.UnshareSandbox.available)
 		sandbox.DockerSandbox.available = sandbox.UnshareSandbox.available = lambda self: (False, "off")

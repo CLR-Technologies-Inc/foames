@@ -23,12 +23,12 @@ Run as `foames-bench <command>` after `pip install -e .` in `benchmarks/`, or `p
 
 | `--sandbox` | The agent sees | Needs |
 | --- | --- | --- |
-| `docker` | Only its workspace at `/workspace`, in the `foames-bench-agent` image, as your user | Docker and `docker build -t foames-bench-agent sandbox` |
+| `docker` | Only its workspace at `/workspace`, in the `foames-bench-agent` image, as your user | Docker and `docker build --build-arg PYTHON_DIGEST=sha256:<reviewed-digest> -t foames-bench-agent sandbox` |
 | `unshare` | Your machine with `benchmarks/` emptied, the checkout read-only, its own process namespace; home and network stay | Linux with unprivileged user namespaces |
 | `auto` (default) | Docker if available, else unshare, else the run stops. Never falls back to none | |
 | `none` | Everything. Recorded and flagged as not publishable | |
 
-Passed into the container when set: `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `OPENROUTER_API_KEY`, `OLLAMA_HOST`, `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`, plus any an agent lists. Image build arguments: `NPM_AGENTS` (default `@anthropic-ai/claude-code @openai/codex @google/gemini-cli opencode-ai`; replaces the list) and `PIP_AGENT_REQUIREMENTS` (default `requirements-agents.txt`, empty). Python locks must pin every dependency and include wheel SHA-256 hashes; the image enforces `--require-hashes` and `--only-binary=:all:`. The legacy `PIP_AGENTS` argument is refused.
+Passed into the container when set: `OLLAMA_HOST`, `HTTPS_PROXY`, `HTTP_PROXY`, `NO_PROXY`, plus the variables that one agent lists in `sandbox.env`. Provider credentials are never global passthroughs. Image builds require `PYTHON_DIGEST`; the `@${PYTHON_DIGEST}` base reference rejects tag-only builds. The default `NPM_AGENT_PACKAGE_JSON` and `NPM_AGENT_PACKAGE_LOCK` install the exact Codex CLI graph. Alternate npm inputs must use exact direct versions and SHA-512 integrity for every locked HTTPS archive. Python locks must pin every dependency and include wheel SHA-256 hashes; the image enforces `--require-hashes` and `--only-binary=:all:`. The legacy `NPM_AGENTS` and `PIP_AGENTS` arguments are refused.
 
 The runner also hashes the task folder, the harness and the pristine regression tests before and after each run, and fails a run that changed them.
 
