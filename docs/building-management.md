@@ -22,6 +22,8 @@ Assets and points carry a **Brick class** and **Project Haystack tags**, filled 
 
 POST JSON to `/api/method/foames.foames_bms.api.ingest_point_readings`, signed exactly like the machine-event webhook: the hex HMAC-SHA256 of `<timestamp>.<body>` with the webhook secret from **Machine Data Settings**, in `X-FoaMES-Signature`, and the Unix timestamp in `X-FoaMES-Timestamp` (see [machine-data.md](machine-data.md) and `foames/foames_mes/signing.py`). A logged-in user with FoaMES Operator, Engineer or System Manager can post unsigned.
 
+FoaMES retains a digest of each accepted signature until its timestamp expires and rejects an exact retry before recording readings or changing alarms. Reading IDs still make a newly signed retry idempotent.
+
 ```json
 {"readings": [
   {"point": "AHU-1.SAT", "value": 13.2, "timestamp": "2026-11-16T08:00:00Z", "quality": "Good", "id": "AHU-1.SAT@2026-11-16T08:00:00Z"},
