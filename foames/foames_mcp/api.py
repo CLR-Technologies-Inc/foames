@@ -99,7 +99,7 @@ def execute_tool(tool: Tool, arguments: dict):
 	except ReadOnlyModeError as e:
 		# The refusal was logged; keep the audit entry.
 		raise ToolError(_message(e)) from e
-	except REPORTABLE as e:
+	except REPORTABLE as e:  # skipcq: PYL-E0712 -- REPORTABLE is a tuple of frappe exception classes
 		frappe.db.rollback(save_point="foames_mcp_tool")
 		raise ToolError(_message(e)) from e
 	except Exception:
@@ -110,7 +110,9 @@ def execute_tool(tool: Tool, arguments: dict):
 		frappe.clear_messages()
 
 
-def log_tool_error(tool: Tool, error: BaseException):
+def log_tool_error(
+	tool: Tool, error: BaseException
+):  # skipcq: PYL-W0613 — server on_error callback signature
 	frappe.log_error(title=f"FoaMES MCP tool {tool.name}", message=frappe.get_traceback())
 
 

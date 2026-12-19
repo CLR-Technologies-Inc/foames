@@ -106,7 +106,7 @@ def findings(plans: list[dict]) -> list[dict]:
 		status = p.get("status")
 		if status not in SEVERITY:
 			continue
-		unit = UNITS.get(p.get("trigger"), "")
+		unit = UNITS.get(p.get("trigger"), "")  # skipcq: TYP-050
 		used, interval = p.get("used") or 0, p.get("interval") or 0
 		title = p.get("title") or p["name"]
 		when = f" It is projected due on {p['due_on']}." if p.get("due_on") and status == "Due Soon" else ""

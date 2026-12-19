@@ -68,7 +68,7 @@ def build_query(tag, start, end, *, function=None, interval=None, retention_poli
 	selected = f"{function}({quote_ident(field)})" if function else quote_ident(field)
 	where = [f"time >= {quote_string(iso(start))}", f"time < {quote_string(iso(end))}"]
 	where += [f"{quote_ident(k)} = {quote_string(v)}" for k, v in sorted(filters.items())]
-	query = f"SELECT {selected} FROM {source} WHERE {' AND '.join(where)}"
+	query = f"SELECT {selected} FROM {source} WHERE {' AND '.join(where)}"  # skipcq: BAN-B608 -- identifiers go through quote_ident and literals through quote_string
 	if function:
 		query += f" GROUP BY time({int(interval.total_seconds() * 1000)}ms) fill(none)"
 	return query + " ORDER BY time ASC"

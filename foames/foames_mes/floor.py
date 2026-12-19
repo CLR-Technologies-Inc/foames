@@ -61,6 +61,9 @@ SUGGESTION_FIELDS = ["name", "title", "category", "severity", "agent", "referenc
 
 # Largest page of machines one snapshot read returns; agents page with offset/limit beyond it.
 MAX_PAGE_MACHINES = 1000
+# The page the API returns when the caller names no limit. System reads (the scheduler's rules)
+# call floor_snapshot() directly and still see the whole floor.
+DEFAULT_PAGE_MACHINES = 200
 
 
 def _reader(for_user: bool):
@@ -80,7 +83,9 @@ def floor_snapshot(days: int = 1, for_user: bool = False, offset: int = 0, limit
 	scopes it to what the session user may read.
 
 	`offset` and `limit` page through the machines (ordered by name, at most MAX_PAGE_MACHINES per
-	page); `total_machines` always reports the whole in-scope floor. The alert sections
+	page; no limit returns the whole floor, which only system reads use); `total_machines` always
+	reports the whole in-scope floor and `next_offset` the offset of the next page, or None after the
+	last one. The alert sections
 	(andon_calls, work_instruction_runs, recognitions, open_suggestions, external_references) stay
 	floor-wide, and `downtime_by_machine` covers the page's machines. The per-machine work — counts,
 	latest OEE, downtime — runs as a fixed number of batched queries however many machines there are.
@@ -102,9 +107,12 @@ def floor_snapshot(days: int = 1, for_user: bool = False, offset: int = 0, limit
 	machines = _enrich_machines(machines, jobs, _by_machine(andon), _by_machine(runs), counts, oee, now)
 	downtime = _downtime_by_machine(machines, since, now, may_read, for_user)
 	sections = _alert_sections(list_of, may_read, allowed, now)
+	end = offset + len(machines)
 	snapshot = {
 		"as_of": now,
 		"total_machines": len(floor),
+		"offset": offset,
+		"next_offset": end if end < len(floor) else None,
 		"scope": {
 			"user": frappe.session.user if for_user else None,
 			"machines": sorted(allowed) if allowed is not None else None,

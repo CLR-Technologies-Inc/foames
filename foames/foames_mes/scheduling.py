@@ -123,7 +123,7 @@ def merge(intervals) -> list[tuple[datetime, datetime]]:
 			out[-1][1] = max(out[-1][1], b)
 		else:
 			out.append([a, b])
-	return [(a, b) for a, b in out]
+	return [tuple(row) for row in out]
 
 
 def subtract(windows, blocks) -> list[tuple[datetime, datetime]]:
@@ -206,7 +206,7 @@ def rule_key(rule: str, op: Operation, start: datetime, remaining_work: float):
 	if rule == "SPT":
 		key = (_fastest(op), _due(op))
 	elif rule == "FIFO":
-		key = ()
+		key = ()  # skipcq: TYP-060
 	elif rule == "Priority":
 		key = (-op.priority, _due(op))
 	elif rule == "CR":
@@ -214,9 +214,9 @@ def rule_key(rule: str, op: Operation, start: datetime, remaining_work: float):
 			ratio = float("inf")
 		else:
 			ratio = minutes(start, op.due) / max(remaining_work, 1e-6)
-		key = (ratio,)
+		key = (ratio,)  # skipcq: TYP-060
 	else:  # EDD
-		key = (_due(op), -op.priority)
+		key = (_due(op), -op.priority)  # skipcq: TYP-060
 	return (pinned, *key, op.order, op.key)
 
 
@@ -258,7 +258,7 @@ def schedule(
 		total, cur = 0.0, op
 		while cur:
 			total += _fastest(cur) if cur.machines else 0
-			cur = successor[cur.key]
+			cur = successor[cur.key]  # skipcq: TYP-060
 		return total
 
 	finished: dict[str, datetime] = {}

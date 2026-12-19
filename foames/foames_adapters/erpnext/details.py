@@ -154,7 +154,7 @@ def get_details(
 	for key, (child_doctype, child_fields) in CHILD_TABLES.get(reference_type, {}).items():
 		if not frappe.db.table_exists(child_doctype):
 			continue
-		child_fields = [f for f in child_fields if _has_column(child_doctype, f)]
+		child_fields = [f for f in child_fields if _has_column(child_doctype, f)]  # skipcq: TYP-060
 		data[key] = frappe.get_all(
 			child_doctype,
 			filters={"parent": name, "parenttype": doctype},
@@ -218,7 +218,7 @@ def open_job_cards(workstations: list[str] | str | None = None, limit: int = 200
 	if workstations is not None:
 		if not workstations:
 			return []
-		filters["workstation"] = ("in", workstations)
+		filters["workstation"] = ("in", workstations)  # skipcq: TYP-060
 	return frappe.get_all(
 		"Job Card",
 		filters=filters,

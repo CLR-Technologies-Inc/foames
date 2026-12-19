@@ -87,7 +87,7 @@ def page(rows: list) -> str:
 	]
 	for i, (a, _day, s, ecl) in enumerate(rows, 1):
 		lo, hi = s.get("success_ci95") or (None, None)
-		rng = f" ({round(100 * lo)}% to {round(100 * hi)}%)" if lo is not None else ""
+		rng = f" ({round(100 * lo)}% to {round(100 * hi)}%)" if lo is not None else ""  # skipcq: TYP-052
 		lines.append(
 			f"| {i} | `{s.get('model') or a.get('model', '')}` | {HOW_RUN.get(provider(a), provider(a))} | {use(a)} | "
 			f"{s['runs']} | {round(100 * s['success_rate'])}%{rng} | {('ECL ' + str(ecl)) if ecl else 'none'} | "

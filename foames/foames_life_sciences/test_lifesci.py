@@ -20,7 +20,7 @@ transfer approval, comparability review, PD studies end to end, and the read API
 import json
 
 import frappe
-from frappe.utils import add_days, getdate, nowdate
+from frappe.utils import add_days, nowdate
 
 from foames.foames_life_sciences import api
 from foames.foames_life_sciences.tasks import check_npi_gates
@@ -266,6 +266,10 @@ def make_board(quorum=3):
 
 
 class TestPhaseReview(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.board = None
+
 	def setUp(self):
 		super().setUp()
 		make_user(ENGINEER, "FoaMES Engineer")

@@ -103,6 +103,12 @@ def fake_asyncua():
 
 
 class TestOPCUASecurity(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.cert = None
+		self.key = None
+		self.server = None
+
 	def setUp(self):
 		super().setUp()
 		self.cert = attach("gw-cert.der", private=False)
@@ -172,7 +178,9 @@ class TestOPCUASecurity(IntegrationTestCase):
 					),
 				)
 			)
-		[(name, args, kwargs, validator), user, password] = client.calls
+		[(name, args, kwargs, validator), user, password] = (
+			client.calls
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(name, "set_security")
 		self.assertIsNone(validator)  # no trusted bundle: the server certificate is taken as presented
 		policies = modules["asyncua.crypto.security_policies"]
@@ -224,11 +232,13 @@ class TestOPCUASecurity(IntegrationTestCase):
 		bundle = attach("trusted-old.pem", private=False, content=pem(ca).decode())
 		client = FakeClient()
 		del client.certificate_validator  # asyncua before 1.1 has no such attribute
-		with mock.patch.dict(sys.modules, fake_asyncua()):
-			with self.assertRaisesRegex(frappe.ValidationError, "asyncua 1.1"):
-				asyncio.run(
-					opcua.apply_security(client, self.secured(opcua_trusted_certificates=bundle.file_url))
-				)
+		with (
+			mock.patch.dict(sys.modules, fake_asyncua()),
+			self.assertRaisesRegex(frappe.ValidationError, "asyncua 1.1"),
+		):
+			asyncio.run(
+				opcua.apply_security(client, self.secured(opcua_trusted_certificates=bundle.file_url))
+			)
 
 	@unittest.skipUnless(Encoding, "cryptography is not installed")
 	def test_site_cbom_reads_the_attached_certificates(self):

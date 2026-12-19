@@ -67,7 +67,7 @@ def main(out: str, files: list[str]) -> int:
 		path = Path(file)
 		try:
 			spec = importlib.util.spec_from_file_location(f"bench_{i}_{path.stem}", path)
-			module = importlib.util.module_from_spec(spec)
+			module = importlib.util.module_from_spec(spec)  # skipcq: TYP-050
 			sys.modules[spec.name] = module
 			spec.loader.exec_module(module)
 			unittest.defaultTestLoader.loadTestsFromModule(module).run(result)

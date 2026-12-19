@@ -39,7 +39,9 @@ def _raise(findings: list[dict]) -> list[str]:
 	return raise_suggestions(findings, agent=AGENT)
 
 
-def on_state_changed(machine, previous_state, state, at) -> list[str]:
+def on_state_changed(
+	machine, previous_state, state, at
+) -> list[str]:  # skipcq: PYL-W0613 — foames_machine_state_changed contract arg
 	"""Registered under `foames_machine_state_changed`. A failure here is logged and never stops the
 	machine event from being recorded."""
 	if state != "Running":

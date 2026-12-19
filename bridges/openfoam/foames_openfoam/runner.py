@@ -27,7 +27,6 @@ this module imports nothing outside the standard library.
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import shutil
@@ -57,7 +56,9 @@ def _cancel_flag(work_dir: str) -> str:
 def request_cancel(work_dir: str) -> None:
 	"""Ask a running job to stop at the next command boundary."""
 	os.makedirs(work_dir, exist_ok=True)
-	with open(_cancel_flag(work_dir), "w") as f:  # nosemgrep
+	with open(  # nosemgrep  # skipcq: PTC-W6004 -- work_dir is derived from the validated run id
+		_cancel_flag(work_dir), "w"
+	) as f:
 		f.write("cancel")
 
 
@@ -68,7 +69,7 @@ def _check_cancel(work_dir: str) -> None:
 
 def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 	"""Write declared numeric params into the copied controlDict; returns what changed."""
-	applied = []
+	applied = []  # skipcq: TYP-068
 	control = os.path.join(case_dir, CONTROL_DICT)
 	if not params or not os.path.isfile(control):
 		return applied
@@ -91,8 +92,11 @@ def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 def _run_command(cmd: list, cwd: str, log_path: str, timeout: float, work_dir: str) -> tuple:
 	"""One allowlisted command; logs to file; returns (returncode, seconds)."""
 	_check_cancel(work_dir)
+	cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
 	start = time.monotonic()
-	with open(log_path, "w", encoding="utf-8", errors="replace") as log:  # nosemgrep
+	with open(  # nosemgrep  # NOSONAR  # skipcq: PTC-W6004 -- log_path is derived inside the per-run work dir
+		log_path, "w", encoding="utf-8", errors="replace"
+	) as log:
 		try:
 			proc = subprocess.run(
 				cmd,
@@ -144,7 +148,6 @@ def run_case(
 	tutorials_root: str,
 	command_timeout: float = 3600.0,
 	run_timeout: float = 14400.0,
-	cancel_check=None,
 ) -> dict:
 	"""Execute the case pipeline; returns result metadata. Raises RunnerError/Cancelled.
 
@@ -162,7 +165,7 @@ def run_case(
 	applied = _apply_params(case_dir, spec, params)
 
 	steps = ["blockMesh", "checkMesh", spec.solver, *spec.pipeline]
-	logs, artifacts = [], []
+	logs, artifacts = [], []  # skipcq: TYP-068
 	deadline = time.monotonic() + run_timeout
 	mesh_ok = None
 	for index, step in enumerate(steps):

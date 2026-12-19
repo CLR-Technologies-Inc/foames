@@ -88,7 +88,7 @@ def state(
 			out["superficial_velocity_m_s"] = vs
 			if kla:
 				a, alpha, beta = kla
-				out["kla_per_h"] = a * out["p_per_v_w_m3"] ** alpha * vs**beta * 3600.0
+				out["kla_per_h"] = a * out["p_per_v_w_m3"] ** alpha * vs**beta * 3600.0  # skipcq: TYP-052
 	return out
 
 

@@ -23,14 +23,14 @@ frappe.ui.form.on("PID Drawing", {
 		if (frm.doc.source_format === "DEXPI" && frm.doc.source_file && frm.perm[0].write) {
 			frm.add_custom_button(__("Import DEXPI"), () => {
 				frm.call({ method: "import_dexpi", doc: frm.doc, freeze: true }).then((r) => {
-					const s = r.message || {};
+					const result = r.message || {};
 					frappe.msgprint({
 						title: __("DEXPI imported"),
 						indicator: "green",
 						message: __("{0} created, {1} updated. {2} warnings.", [
-							(s.created || []).length,
-							(s.updated || []).length,
-							(s.warnings || []).length,
+							(result.created || []).length,
+							(result.updated || []).length,
+							(result.warnings || []).length,
 						]),
 					});
 					frm.reload_doc();
@@ -56,17 +56,19 @@ frappe.ui.form.on("PID Drawing", {
 });
 
 function pid_export_register(drawing) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frappe.call("foames.foames_pid.api.export_tag_register", { drawing }).then((r) => {
 		const blob = new Blob([r.message || ""], { type: "text/csv" });
-		const a = document.createElement("a");
-		a.href = URL.createObjectURL(blob);
-		a.download = `${drawing || "tag-register"}.csv`;
-		a.click();
-		URL.revokeObjectURL(a.href);
+		const anchor = document.createElement("a");
+		anchor.href = URL.createObjectURL(blob);
+		anchor.download = `${drawing || "tag-register"}.csv`;
+		anchor.click();
+		URL.revokeObjectURL(anchor.href);
 	});
 }
 
 function pid_suggest_links(drawing) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	frappe.call("foames.foames_pid.api.suggest_links", { drawing }).then((r) => {
 		const links = r.message || [];
 		if (!links.length) {
@@ -85,14 +87,14 @@ function pid_suggest_links(drawing) {
 				</tr>`
 			)
 			.join("");
-		const d = new frappe.ui.Dialog({
+		const dialog = new frappe.ui.Dialog({
 			title: __("Suggested signal links"),
 			size: "extra-large",
 			fields: [{ fieldtype: "HTML", fieldname: "table" }],
 			primary_action_label: __("Apply selected"),
 			primary_action() {
 				const chosen = [];
-				d.$wrapper.find("input[data-i]:checked").each(function () {
+				dialog.$wrapper.find("input[data-i]:checked").each(function () {
 					chosen.push(links[$(this).data("i")]);
 				});
 				frappe.call("foames.foames_pid.api.apply_links", { links: chosen }).then((res) => {
@@ -100,16 +102,16 @@ function pid_suggest_links(drawing) {
 						message: __("{0} tags linked", [(res.message || []).length]),
 						indicator: "green",
 					});
-					d.hide();
+					dialog.hide();
 				});
 			},
 		});
 		const head = [__("Tag"), __("Machine"), __("Signal"), __("Why")]
 			.map((label) => `<th>${label}</th>`)
 			.join("");
-		d.fields_dict.table.$wrapper.html(
+		dialog.fields_dict.table.$wrapper.html(
 			`<table class="table table-sm"><thead><tr><th></th>${head}</tr></thead><tbody>${rows}</tbody></table>`
 		);
-		d.show();
+		dialog.show();
 	});
 }

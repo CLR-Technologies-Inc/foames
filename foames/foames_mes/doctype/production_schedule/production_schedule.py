@@ -197,7 +197,7 @@ class ProductionSchedule(Document):
 		self.check_permission("write")
 		if self.status != "Draft":
 			frappe.throw(_("Only a draft schedule takes new operations"))
-		found = []
+		found = []  # skipcq: TYP-068
 		for path in frappe.get_hooks("foames_schedule_demand_sources") or []:
 			found.extend(frappe.get_attr(path)(self.schedule_start, self.horizon_end, self.line) or [])
 		if cint(replace):
@@ -263,7 +263,7 @@ def split_machines(value) -> list[str]:
 def scope_machines(line: str | None = None) -> list:
 	filters = {"disabled": 0}
 	if line:
-		filters["line"] = line
+		filters["line"] = line  # skipcq: TYP-060
 	return frappe.get_all("Machine", filters=filters, fields=list(MACHINE_FIELDS), order_by="name")
 
 
@@ -418,7 +418,7 @@ def published_slots(machines: list[str], since, until) -> dict[str, list[dict]]:
 	return out
 
 
-def extend_snapshot(snapshot: dict, since, now):
+def extend_snapshot(snapshot: dict, since, now):  # skipcq: PYL-W0613 — hook contract args
 	"""Registered under `foames_floor_snapshot_extensions`: each machine gets `schedule`, the
 	operation the published schedule has it on now and the next three."""
 	if not frappe.has_permission("Scheduled Operation", "read"):

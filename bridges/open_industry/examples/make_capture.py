@@ -35,6 +35,7 @@ The twelve minutes it covers, in simulated time from 14:00:00 UTC on 2026-11-30:
 from __future__ import annotations
 
 import json
+import math
 import random
 import sys
 from datetime import datetime, timedelta, timezone
@@ -62,7 +63,7 @@ def main(out=sys.stdout, seed: int = 61131) -> None:
 	while t <= 720.0:
 		jammed = 362.0 <= t < 420.0
 		stopped = t < 5.0 or 660.0 <= t < 680.0
-		if t == 680.0:  # Play again: the scene and the program start from zero
+		if math.isclose(t, 680.0):  # Play again: the scene and the program start from zero
 			for key in ("Main.GoodOut", "Main.RejectOut", "Main.Strokes.CV", "Main.GapSeq"):
 				values[key] = 0
 			values["Main.LastGap"] = 0.0

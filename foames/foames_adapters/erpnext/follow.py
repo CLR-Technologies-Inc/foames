@@ -50,7 +50,7 @@ def follow_enabled() -> bool:
 	return bool(frappe.get_cached_doc("ERPNext Adapter Settings").follow_job_cards_started_in_erpnext)
 
 
-def on_job_card_change(doc, method=None):
+def on_job_card_change(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler signature
 	"""Registered on the Job Card's `on_change`: after every save, submit and cancel, and after
 	ERPNext sets the card's status with `db_set` (a discard, or Start Job on v16)."""
 	if doc.doctype != "Job Card" or not follow_enabled():
@@ -71,7 +71,7 @@ def on_job_card_change(doc, method=None):
 	start_on_idle_machines(doc)
 
 
-def on_job_card_trash(doc, method=None):
+def on_job_card_trash(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler signature
 	"""A deleted Job Card ends on the machines working on it, without queuing anything for it: a
 	posting for a card that is about to be gone could only fail. Its reference stays, Missing."""
 	if doc.doctype != "Job Card" or not follow_enabled():

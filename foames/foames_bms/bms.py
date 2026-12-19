@@ -211,7 +211,7 @@ def default_equipment_tags(system: str) -> str:
 
 
 def default_point_class(point_type: str, quantity: str | None) -> str | None:
-	return BRICK_POINT.get((point_type, quantity))
+	return BRICK_POINT.get((point_type, quantity))  # skipcq: TYP-050
 
 
 def default_point_tags(point_type: str, quantity: str | None, utility: str | None = None) -> str:

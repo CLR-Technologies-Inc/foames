@@ -82,7 +82,9 @@ class TestSystemOQ(IntegrationTestCase):
 		with as_user(REVIEWER), self.assertRaises(frappe.ValidationError):
 			review.submit()  # the reviewer's own account has no decision but is flagged
 		review.reload()
-		own = next(e for e in review.entries if e.user == REVIEWER)
+		own = next(
+			e for e in review.entries if e.user == REVIEWER
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		own.decision, own.reason = "Keep", "Reviewed by a second reviewer"
 		review.save()
 		with as_user(OTHER):

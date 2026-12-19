@@ -36,16 +36,16 @@ frappe.ui.form.on("Pending Write", {
 					pending_write: frm.doc.name,
 				})
 				.then((r) => {
-					const v = r.message || {};
+					const verification = r.message || {};
 					const sig =
-						v.signature_ok === null
+						verification.signature_ok === null
 							? __("not signed")
-							: v.signature_ok
+							: verification.signature_ok
 							? __("intact")
 							: __("DOES NOT MATCH");
 					frappe.msgprint(
 						__("Payload: {0}. Signature: {1}.", [
-							v.payload_ok ? __("intact") : __("DOES NOT MATCH"),
+							verification.payload_ok ? __("intact") : __("DOES NOT MATCH"),
 							sig,
 						])
 					);
@@ -58,6 +58,7 @@ frappe.ui.form.on("Pending Write", {
 });
 
 function sign(frm) {
+	// skipcq: JS-0067 -- Frappe client-script helper, file-scoped by convention
 	const dialog = new frappe.ui.Dialog({
 		title: __("Electronic signature"),
 		fields: [

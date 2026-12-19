@@ -51,7 +51,7 @@ class EntitySpec:
 		return self.service.strip("/") + "/" + self.resource.strip("/")
 
 	def keys_for(self, external_id: str) -> dict:
-		parts = [part for part in (external_id or "").split(KEY_SEPARATOR)]
+		parts = list((external_id or "").split(KEY_SEPARATOR))
 		if len(parts) != len(self.key_fields) or not all(part.strip() for part in parts):
 			raise ValueError(
 				f"{external_id!r} does not match the key {KEY_SEPARATOR.join(self.key_fields)} of {self.resource}"

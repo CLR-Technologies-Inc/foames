@@ -48,4 +48,4 @@ How-to guides are recipes for people who already run FoaMES and need to get one 
 | --- | --- |
 | [Contribute](How-to-Contribute) | Set up for development, sign the CLA and open a pull request |
 
-Looking for read-only mode or the risk register? They are still in review; see [Upcoming features](Upcoming-features).
+Features still in review are listed on [Upcoming features](Upcoming-features).

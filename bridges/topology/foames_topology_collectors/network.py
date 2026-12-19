@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 from datetime import datetime, timezone
 
@@ -54,7 +55,12 @@ def read_status(path: str | None = None) -> dict:
 		# The operator names the file on the command line.
 		with open(path, encoding="utf-8") as f:  # nosemgrep
 			return json.load(f)
-	out = subprocess.run(["tailscale", "status", "--json"], check=True, capture_output=True, text=True)
+	out = subprocess.run(
+		[shutil.which("tailscale") or "tailscale", "status", "--json"],
+		check=True,
+		capture_output=True,
+		text=True,
+	)
 	return json.loads(out.stdout)
 
 
@@ -80,7 +86,7 @@ def report_from_status(
 			"kind": "Network Device",
 			"status": "OK",
 			"last_seen": stamp,
-			"parent_asset": f"site:{slug(site)}" if site else None,
+			"parent_asset": f"site:{slug(site)}" if site else None,  # skipcq: TYP-050
 		}
 	)
 	links = []
@@ -103,8 +109,8 @@ def report_from_status(
 				"kind": "Host",
 				"status": "OK" if online else "Down",
 				"last_seen": stamp if online else _time(node.get("LastSeen"), None),
-				"parent_asset": f"site:{slug(site)}" if site else None,
-				"attributes": {
+				"parent_asset": f"site:{slug(site)}" if site else None,  # skipcq: TYP-050
+				"attributes": {  # skipcq: TYP-050
 					"os": node.get("OS"),
 					"dns_name": node.get("DNSName"),
 					"addresses": node.get("TailscaleIPs") or [],

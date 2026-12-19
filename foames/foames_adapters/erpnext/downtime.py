@@ -50,7 +50,7 @@ def posting_enabled() -> bool:
 	return bool(settings.enable_postings and settings.post_downtime_to_erpnext)
 
 
-def on_update(doc, method=None) -> str | None:
+def on_update(doc, method=None) -> str | None:  # skipcq: PYL-W0613 — doc_events handler signature
 	"""Registered under `doc_events` for Downtime Record. Returns the outbox record queued, if any."""
 	if doc.status != "Closed" or not doc.end_time or not posting_enabled():
 		return None

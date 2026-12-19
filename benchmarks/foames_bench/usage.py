@@ -178,29 +178,36 @@ PARSERS = {
 }
 
 
-def price(usage: Usage, prices: dict | None) -> Usage:
-	"""Estimate from an explicit tariff; missing, invalid and all-zero placeholders stay unknown."""
-	if usage.cost_usd is not None or not prices:
-		return usage
-	if not (usage.input_tokens or usage.output_tokens or usage.cached_input_tokens):
-		return usage
-	counts = (usage.input_tokens, usage.cached_input_tokens, usage.output_tokens)
+def _tariff(prices: dict, counts: tuple) -> tuple[float, ...] | None:
+	"""Per-million-token rates for (input, cached input, output), or None when the tariff cannot
+	price these counts: a needed rate missing, a rate not a finite nonnegative number, or all zero."""
 	rates = (
 		prices.get("input_per_mtok"),
 		prices.get("cached_input_per_mtok", prices.get("input_per_mtok")),
 		prices.get("output_per_mtok"),
 	)
 	if any(count and rate is None for count, rate in zip(counts, rates, strict=True)):
-		return usage
+		return None
 	try:
-		numeric_rates: tuple[float, ...] = tuple(float(rate or 0) for rate in rates)
+		numeric = tuple(float(rate or 0) for rate in rates)
 	except (TypeError, ValueError, OverflowError):
+		return None
+	if any(not math.isfinite(rate) or rate < 0 for rate in numeric) or not any(rate > 0 for rate in numeric):
+		return None
+	return numeric
+
+
+def price(usage: Usage, prices: dict | None) -> Usage:
+	"""Estimate from an explicit tariff; missing, invalid and all-zero placeholders stay unknown."""
+	if usage.cost_usd is not None or not prices:
 		return usage
-	if any(not math.isfinite(rate) or rate < 0 for rate in numeric_rates) or not any(
-		rate > 0 for rate in numeric_rates
-	):
+	counts = (usage.input_tokens, usage.cached_input_tokens, usage.output_tokens)
+	if not any(counts):
 		return usage
-	cost = sum(count * rate for count, rate in zip(counts, numeric_rates, strict=True)) / 1_000_000
+	rates = _tariff(prices, counts)
+	if rates is None:
+		return usage
+	cost = sum(count * rate for count, rate in zip(counts, rates, strict=True)) / 1_000_000
 	usage.cost_usd, usage.cost_source = round(cost, 6), "estimated"
 	return usage
 

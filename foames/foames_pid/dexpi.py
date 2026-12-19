@@ -43,8 +43,9 @@ entity expansion; DEXPI files never need one.
 from __future__ import annotations
 
 import re
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
+
+from defusedxml import ElementTree as ET
 
 from foames.foames_pid.isa51 import compose_tag
 
@@ -233,7 +234,7 @@ def _position(element: ET.Element) -> tuple[float | None, float | None]:
 			for location in child:
 				if _local(location.tag) == "Location":
 					try:
-						return float(location.get("X")), float(location.get("Y"))
+						return float(location.get("X")), float(location.get("Y"))  # skipcq: TYP-050
 					except (TypeError, ValueError):
 						return None, None
 	return None, None
@@ -246,7 +247,9 @@ def _polyline(element: ET.Element) -> list[tuple[float, float]]:
 			for coordinate in child:
 				if _local(coordinate.tag) == "Coordinate":
 					try:
-						points.append((float(coordinate.get("X")), float(coordinate.get("Y"))))
+						points.append(
+							(float(coordinate.get("X")), float(coordinate.get("Y")))
+						)  # skipcq: TYP-050
 					except (TypeError, ValueError):
 						continue
 	return points
@@ -395,10 +398,10 @@ class _Reader:
 				hi = next((c for c in extent if _local(c.tag) == "Max"), None)
 				try:
 					self.diagram.extent = (
-						float(lo.get("X")),
-						float(lo.get("Y")),
-						float(hi.get("X")),
-						float(hi.get("Y")),
+						float(lo.get("X")),  # skipcq: TYP-050
+						float(lo.get("Y")),  # skipcq: TYP-050
+						float(hi.get("X")),  # skipcq: TYP-050
+						float(hi.get("Y")),  # skipcq: TYP-050
 					)
 				except (AttributeError, TypeError, ValueError):
 					self.diagram.warnings.append("The drawing extent could not be read; A3 is assumed")
@@ -758,7 +761,7 @@ def _scalar(value: ET.Element):
 		return (value.get("data") or "").rsplit(".", 1)[-1]
 	if name in ("Double", "Integer"):
 		try:
-			return float(value.text) if name == "Double" else int(value.text)
+			return float(value.text) if name == "Double" else int(value.text)  # skipcq: TYP-050
 		except (TypeError, ValueError):
 			return None
 	if name == "Boolean":
@@ -907,7 +910,7 @@ class _ModelReader(_Reader):
 			if name in ("PipingNodePosition", "InstrumentationNodePosition") and element.get("id"):
 				point = _point(_data(element).get("Position"))
 				if point:
-					self.node_positions[element.get("id")] = point
+					self.node_positions[str(element.get("id"))] = point
 		for element in self.root.iter():
 			if _local(element.tag) != "Object" or _type_name(element)[1] != "RepresentationGroup":
 				continue

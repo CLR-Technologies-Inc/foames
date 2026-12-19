@@ -140,6 +140,8 @@ def _run(args, poller, env, sender, out, sleep, passes) -> int:
 	if not args.dry_run:
 		sender = sender or WebhookSender(args.site, env.get("FOAMES_WEBHOOK_SECRET", ""))
 	log = logging.getLogger("foames_mtconnect")
+	if not args.dry_run:
+		_deliver_outbox(args, poller, sender, sleep, log)
 	done = 0
 	failures = 0
 	result = poller.start()
@@ -149,14 +151,8 @@ def _run(args, poller, env, sender, out, sleep, passes) -> int:
 				if args.dry_run:
 					_print(result.events, out)
 				else:
-					poller.stage_counts()
-					answer = sender.send(result.events)
-					rejected = [r for r in answer["rejected"] if r.get("reason") != "duplicate event id"]
-					for r in rejected[:20]:
-						log.warning("FoaMES rejected an event: %s", r.get("reason"))
-					if len(rejected) > 20:
-						log.warning("FoaMES rejected %d more events in this batch", len(rejected) - 20)
-					log.info("posted %d events, %d accepted", len(result.events), len(answer["accepted"]))
+					poller.stage(result.events)
+					_post(sender, result.events, log)
 		except SendError as e:
 			# Keep the events in memory and try them again before reading anything new.
 			failures += 1
@@ -179,6 +175,39 @@ def _run(args, poller, env, sender, out, sleep, passes) -> int:
 			# The agent is unreachable for a moment (a restart, the network): wait and read again.
 			log.warning("%s; reading again", e)
 			result = type(result)()
+
+
+def _post(sender, events, log) -> None:
+	answer = sender.send(events)
+	rejected = [r for r in answer["rejected"] if r.get("reason") != "duplicate event id"]
+	for r in rejected[:20]:
+		log.warning("FoaMES rejected an event: %s", r.get("reason"))
+	if len(rejected) > 20:
+		log.warning("FoaMES rejected %d more events in this batch", len(rejected) - 20)
+	log.info("posted %d events, %d accepted", len(events), len(answer["accepted"]))
+
+
+def _deliver_outbox(args, poller, sender, sleep, log) -> None:
+	"""Post the batch an earlier run staged but never saw FoaMES confirm, before reading anything
+	new. Its event ids are the ones first sent, so FoaMES rejects any it already holds."""
+	pending = poller.checkpoint.pending
+	if not pending:
+		return
+	log.warning(
+		"sending %d events from a post that was not confirmed before the bridge stopped", len(pending)
+	)
+	failures = 0
+	while True:
+		try:
+			_post(sender, pending, log)
+			break
+		except SendError as e:
+			failures += 1
+			if args.once or failures > 10:
+				raise
+			log.warning("%s; trying again", e)
+			sleep(min(args.interval * 2**failures, 300))
+	poller.checkpoint.clear_pending()
 
 
 if __name__ == "__main__":

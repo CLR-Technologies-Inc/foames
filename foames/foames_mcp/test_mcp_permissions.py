@@ -28,6 +28,16 @@ from foames.tests_helpers import as_user, enforcing_roles, make_machine, make_us
 
 
 class TestMCPWirePermissions(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.previous_user = None
+		self.users = None
+		self.machines = None
+		self.prefix = None
+		self.server = None
+		self.dispatch = None
+		self.request_id = None
+
 	def setUp(self):
 		super().setUp()
 		self.previous_user = frappe.session.user

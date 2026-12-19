@@ -22,7 +22,7 @@ from frappe import _
 from foames.foames_validation.system_oq_api import run_security_checks
 
 
-def execute(filters=None):
+def execute(filters=None):  # skipcq: PYL-W0613 — Frappe report signature
 	rows = run_security_checks()
 	order = {"Fail": 0, "Warning": 1, "Not Checked": 2, "Pass": 3}
 	rows.sort(key=lambda r: order.get(r["result"], 4))

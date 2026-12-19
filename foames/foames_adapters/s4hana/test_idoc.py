@@ -50,11 +50,15 @@ BATMAS = b"""<BATMAS03>
 
 class TestParse(unittest.TestCase):
 	def test_str_input(self):
-		[parsed] = idoc.parse(LOIPRO.decode())
+		[parsed] = idoc.parse(
+			LOIPRO.decode()
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(parsed.message_type, "LOIPRO")
 
 	def test_control_record_is_filtered_and_stripped(self):
-		[parsed] = idoc.parse(MATMAS)
+		[parsed] = idoc.parse(
+			MATMAS
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(parsed.control["DOCNUM"], "0000000000000777")
 		self.assertEqual(parsed.control["CREDAT"], "20261030")
 		self.assertNotIn("ZZCUSTOM", parsed.control)
@@ -67,7 +71,9 @@ class TestParse(unittest.TestCase):
 		self.assertEqual(idoc.parse(xml)[0].number, "0")
 
 	def test_segments_nest_and_repeat(self):
-		[parsed] = idoc.parse(MATMAS)
+		[parsed] = idoc.parse(
+			MATMAS
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		material = parsed.segments["E1MARAM"][0]
 		self.assertEqual(material["MATNR"], "FG-1")
 		self.assertEqual([t["MAKTX"] for t in material["E1MAKTM"]], ["Schaum", "Foam"])
@@ -80,19 +86,25 @@ class TestParse(unittest.TestCase):
 	def test_idoc_as_root_element(self):
 		inner = LOIPRO.split(b"\n", 1)[1]  # drop the XML declaration
 		inner = inner.replace(b"<LOIPRO01>", b"").replace(b"</LOIPRO01>", b"")
-		[parsed] = idoc.parse(inner)
+		[parsed] = idoc.parse(
+			inner
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(parsed.message_type, "LOIPRO")
 
 	def test_namespaced_tags(self):
 		xml = b"""<ns:LOIPRO01 xmlns:ns="urn:sap"><ns:IDOC><ns:EDI_DC40><ns:DOCNUM>1</ns:DOCNUM><ns:MESTYP>LOIPRO</ns:MESTYP></ns:EDI_DC40>
 		<ns:E1AFKOL><ns:AUFNR>000001</ns:AUFNR></ns:E1AFKOL></ns:IDOC></ns:LOIPRO01>"""
-		[parsed] = idoc.parse(xml)
+		[parsed] = idoc.parse(
+			xml
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(parsed.message_type, "LOIPRO")
 		self.assertEqual(idoc.summarize(parsed)["external_id"], "1")
 
 	def test_empty_elements_and_whitespace(self):
 		xml = b"<X><IDOC><EDI_DC40><DOCNUM> 5 </DOCNUM><MESTYP>ZZ</MESTYP><SNDPRN/></EDI_DC40><E1X><F></F></E1X></IDOC></X>"
-		[parsed] = idoc.parse(xml)
+		[parsed] = idoc.parse(
+			xml
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual((parsed.number, parsed.sender), ("5", ""))
 		self.assertEqual(parsed.segments, {"E1X": [{"F": ""}]})
 

@@ -41,6 +41,9 @@ from pathlib import Path
 
 from foames_bench.paths import BENCH_ROOT
 
+_DOCKER = shutil.which("docker") or "docker"
+_UNSHARE = shutil.which("unshare") or "unshare"
+
 DEFAULT_IMAGE = "foames-bench-agent"
 # API keys an agent CLI commonly reads; passed into a container only when they are set.
 DEFAULT_PASSTHROUGH = (
@@ -85,24 +88,20 @@ class NoSandbox:
 	name = "none"
 	python = sys.executable
 
-	@staticmethod
-	def available() -> tuple[bool, str]:
+	def available(self) -> tuple[bool, str]:
 		return True, "no isolation"
 
-	@staticmethod
-	def inside(workspace: Path, path: Path) -> str:
+	def inside(self, workspace: Path, path: Path) -> str:
 		"""A host path as the sandboxed process sees it."""
 		return str(path)
 
-	@staticmethod
-	def wrap(argv: list[str], workspace: Path, env: dict, forward=()) -> tuple[list[str], dict]:
+	def wrap(self, argv: list[str], workspace: Path, env: dict, forward=()) -> tuple[list[str], dict]:
 		"""The command line to run, and the environment to run it with. `forward` names the
 		variables of `env` that the sandboxed process must see (the host environment is inherited
 		where the backend allows it)."""
 		return argv, env
 
-	@staticmethod
-	def cleanup():
+	def cleanup(self):
 		# nothing to tear down: there is no isolation
 		pass
 
@@ -119,11 +118,12 @@ class UnshareSandbox(NoSandbox):
 		if any(exe.is_relative_to(p) for p in self.hide):
 			self.python = shutil.which("python3", path="/usr/local/bin:/usr/bin:/bin") or "python3"
 
-	def _base(self) -> list[str]:
+	@staticmethod
+	def _base() -> list[str]:
 		# --kill-child: when the harness kills unshare on a timeout, the agent and everything it
 		# started go with it.
 		return [
-			"unshare",
+			_UNSHARE,
 			"--mount",
 			"--map-root-user",
 			"--fork",
@@ -147,6 +147,7 @@ class UnshareSandbox(NoSandbox):
 				capture_output=True,
 				text=True,
 				timeout=20,
+				check=False,
 			)
 		except (OSError, subprocess.TimeoutExpired) as e:
 			return False, str(e)
@@ -196,7 +197,11 @@ class DockerSandbox(NoSandbox):
 			return False, "docker is not installed"
 		try:
 			info = subprocess.run(
-				["docker", "image", "inspect", self.image], capture_output=True, text=True, timeout=30
+				[_DOCKER, "image", "inspect", self.image],
+				capture_output=True,
+				text=True,
+				timeout=30,
+				check=False,
 			)
 		except (OSError, subprocess.TimeoutExpired) as e:
 			return False, str(e)
@@ -211,10 +216,11 @@ class DockerSandbox(NoSandbox):
 	def has_command(self, exe: str) -> tuple[bool, str]:
 		"""Whether the image has an agent's CLI: it runs in the container, not on the host."""
 		probe = subprocess.run(
-			["docker", "run", "--rm", "--entrypoint", "sh", self.image, "-c", f'command -v "{exe}"'],
+			[_DOCKER, "run", "--rm", "--entrypoint", "sh", self.image, "-c", f'command -v "{exe}"'],
 			capture_output=True,
 			text=True,
 			timeout=120,
+			check=False,
 		)
 		if probe.returncode == 0:
 			return True, f"{probe.stdout.strip()} in image {self.image}"
@@ -227,7 +233,7 @@ class DockerSandbox(NoSandbox):
 	def wrap(self, argv, workspace, env, forward=()):
 		self.cleanup()
 		self._name = f"foames-bench-{uuid.uuid4().hex[:12]}"
-		cmd = ["docker", "run", "--rm", "-i", "--name", self._name, "--network", self.network]
+		cmd = [_DOCKER, "run", "--rm", "-i", "--name", self._name, "--network", self.network]
 		cmd += ["-v", f"{workspace.resolve()}:/workspace", "-w", "/workspace"]
 		if hasattr(os, "getuid"):
 			cmd += ["--user", f"{os.getuid()}:{os.getgid()}", "-e", "HOME=/tmp"]
@@ -245,7 +251,7 @@ class DockerSandbox(NoSandbox):
 
 	def cleanup(self):
 		if self._name:
-			subprocess.run(["docker", "kill", self._name], capture_output=True)
+			subprocess.run([_DOCKER, "kill", self._name], capture_output=True, check=False)
 			self._name = None
 
 

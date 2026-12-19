@@ -132,11 +132,11 @@ def site_facts(today=None) -> dict:
 	enabled_users = {a["user"] for a in accounts if a["enabled"]}
 	sign_off_roles = {_single("FoaMES Settings", "sign_off_role") or "FoaMES Supervisor"}
 	if frappe.db.table_exists("Connector Write Policy"):
-		sign_off_roles |= set(
+		sign_off_roles |= {
 			r
 			for r in frappe.get_all("Connector Write Policy", pluck="sign_off_role", limit_page_length=0)
 			if r
-		)
+		}
 	writable = (
 		frappe.get_all("Connector Write Policy", filters={"read_only": 0}, pluck="name", limit_page_length=0)
 		if frappe.db.table_exists("Connector Write Policy")

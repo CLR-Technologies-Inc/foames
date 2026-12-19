@@ -18,8 +18,11 @@
 
 A fresh start reads `probe`, then `current`, and sends that snapshot (the machines' state now,
 their part counts and any active faults). It then reads `sample` from the snapshot's
-`nextSequence` onwards. Each pass posts its events and, only once FoaMES has answered, writes the
-agent's instance id, the next sequence and the part-count totals to the checkpoint file.
+`nextSequence` onwards. Before each post the checkpoint file records, in one atomic write, the
+agent's instance id, the next sequence after the batch, the part-count totals and the batch itself
+as the pending outbox. Once FoaMES has answered, the outbox is cleared. A restart that finds a
+pending outbox posts it again before reading anything new; event ids are deterministic, so FoaMES
+stores what it missed and rejects what it already holds as duplicates.
 
 A restart with a checkpoint from the same agent instance primes the mappers with `current?at=`
 the last sequence posted, sends nothing for it, and carries on with `sample` from the checkpoint,
@@ -56,15 +59,17 @@ def _parse_counts(counts: dict) -> dict[str, dict]:
 
 
 class Checkpoint:
-	"""{"instance_id", "next_sequence", "counts"} in a JSON file, written atomically; None keeps it
-	in memory. "counts" holds each machine's counter totals and per-item values, so a restart or a
-	fresh start after a gap carries the totals on instead of starting them again."""
+	"""{"instance_id", "next_sequence", "counts", "pending"} in a JSON file, written atomically;
+	None keeps it in memory. "counts" holds each machine's counter totals and per-item values, so a
+	restart or a fresh start after a gap carries the totals on instead of starting them again.
+	"pending" is the outbox: the events of a post FoaMES has not yet confirmed."""
 
 	def __init__(self, path: str | None):
 		self.path = path
 		self.instance_id: str | None = None
 		self.next_sequence: int | None = None
 		self.counts: dict[str, dict] = {}
+		self.pending: list[dict] = []
 		if path and os.path.exists(path):
 			try:
 				with open(path, encoding="utf-8") as f:  # nosemgrep
@@ -73,14 +78,31 @@ class Checkpoint:
 				sequence = data.get("next_sequence")
 				self.next_sequence = int(sequence) if sequence is not None else None
 				self.counts = _parse_counts(data.get("counts") or {})
+				pending = data.get("pending") or []
+				if not isinstance(pending, list) or not all(isinstance(e, dict) for e in pending):
+					raise TypeError("pending must be a list of events")
+				self.pending = pending
 			except (AttributeError, TypeError, ValueError) as e:
 				raise ValueError(f"checkpoint {path} is not valid: {e}") from e
 
-	def save(self, instance_id: str, next_sequence: int, counts: dict[str, dict] | None = None) -> None:
+	def save(
+		self,
+		instance_id: str,
+		next_sequence: int,
+		counts: dict[str, dict] | None = None,
+		pending: list[dict] | None = None,
+	) -> None:
 		self.instance_id, self.next_sequence = instance_id, next_sequence
 		if counts is not None:
 			self.counts = counts
+		self.pending = list(pending or [])
 		self._write()
+
+	def clear_pending(self) -> None:
+		"""FoaMES has answered for the outbox: nothing is waiting any more."""
+		if self.pending:
+			self.pending = []
+			self._write()
 
 	def _write(self) -> None:
 		if not self.path:
@@ -90,9 +112,17 @@ class Checkpoint:
 		fd, tmp = tempfile.mkstemp(dir=folder, prefix=".mtconnect-checkpoint-")
 		with os.fdopen(fd, "w", encoding="utf-8") as f:
 			json.dump(
-				{"instance_id": self.instance_id, "next_sequence": self.next_sequence, "counts": self.counts},
+				{
+					"instance_id": self.instance_id,
+					"next_sequence": self.next_sequence,
+					"counts": self.counts,
+					"pending": self.pending,
+				},
 				f,
+				default=str,
 			)
+			f.flush()
+			os.fsync(f.fileno())
 		os.replace(tmp, self.path)
 
 
@@ -235,16 +265,16 @@ class Poller:
 		)
 		return PassResult(events=events, more=more)
 
-	def stage_counts(self) -> None:
-		"""Record the place and the counter totals a batch reaches, before posting it. The two are
-		written together, so a restart resumes after the batch with totals that match it: if the
-		process stops after FoaMES takes the batch, nothing is replayed onto totals that already
-		hold it. A post that never arrived is not replayed either; its part counts reach FoaMES
-		with the next total sent, unless that post held the counter's first reading (FoaMES
-		counts a first reading as zero). Nothing is counted twice."""
-		self.commit()
+	def stage(self, events: list[dict]) -> None:
+		"""Record the place and the counter totals a batch reaches, and the batch itself as the
+		pending outbox, before posting it. All three are written together, so a restart resumes
+		after the batch with totals that match it and posts the outbox again first: a batch that
+		FoaMES took is rejected as duplicates, and a batch that never arrived is delivered. Nothing
+		is lost and nothing is counted twice."""
+		if self.instance_id and self.next_sequence is not None:
+			self.checkpoint.save(self.instance_id, self.next_sequence, self.count_state(), events)
 
 	def commit(self) -> None:
-		"""Record the place reached, after FoaMES has taken the events up to it."""
+		"""Record the place reached, after FoaMES has taken the events up to it; clears the outbox."""
 		if self.instance_id and self.next_sequence is not None:
 			self.checkpoint.save(self.instance_id, self.next_sequence, self.count_state())

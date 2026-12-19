@@ -59,7 +59,7 @@
 			"bom-ref": "crypto:algorithm:hmac-sha256",
 			"type": "cryptographic-asset",
 			"name": "HMAC-SHA256",
-			"description": "Signs and verifies machine events posted to the webhook: hex HMAC-SHA256 over '<timestamp>.<body>' with the shared secret from Machine Data Settings, checked with a constant-time compare and a replay window. Also the symmetric signature of every OPC UA message under the three security policies the OPC UA gateway offers, with a 256-bit key derived for each secure channel.",
+			"description": "Signs and verifies machine events posted to the webhook: hex HMAC-SHA256 over '<timestamp>.<body>' with the shared secret from Machine Data Settings, checked with a constant-time compare and a replay window. The bridges (historian, BMS, MTConnect, Open Industry Project, Bluesky) and the native WAFT sender sign their posts the same way. Also signs each Onshape API request (base64 HMAC-SHA256 over the method, nonce, date, content type, path and query, keyed with the Onshape secret key), and is the symmetric signature of every OPC UA message under the three security policies the OPC UA gateway offers, with a 256-bit key derived for each secure channel.",
 			"cryptoProperties": {
 				"assetType": "algorithm",
 				"oid": "1.2.840.113549.2.9",
@@ -85,12 +85,48 @@
 					"value": "foames/foames_mes/gateway/opcua.py"
 				},
 				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/historian/foames_historian/sender.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/bms/foames_bms_gateway/sender.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/mtconnect/foames_mtconnect/sender.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/open_industry/foames_open_industry/sender.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/bluesky/foames_bluesky/sender.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "native/foames-waft/src/sign.rs"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/onshape/auth.py"
+				},
+				{
 					"name": "foames:crypto:implementation",
 					"value": "Python standard library hmac and hashlib (webhook)"
 				},
 				{
 					"name": "foames:crypto:implementation",
 					"value": "asyncua security_policies on the cryptography package (OpenSSL of the host); FoaMES selects the policy and supplies the certificate, key and mode (OPC UA)"
+				},
+				{
+					"name": "foames:crypto:implementation",
+					"value": "RustCrypto hmac and sha2 crates (WAFT native sender)"
+				},
+				{
+					"name": "foames:crypto:implementation",
+					"value": "Python standard library hmac and hashlib, nonce from secrets (Onshape request signature)"
 				}
 			]
 		},
@@ -98,7 +134,7 @@
 			"bom-ref": "crypto:algorithm:sha-256",
 			"type": "cryptographic-asset",
 			"name": "SHA-256",
-			"description": "Derives identifiers, not secrets: External Reference keys, native WireGuard topology observation ids, and the document markers that make ERPNext, S/4HANA, Insights Hub and other MES postings idempotent. Also the hash inside HMAC-SHA256.",
+			"description": "Integrity and identifiers, not secrets: the hash chain of the Write Audit Log and the payload and signature hashes that bind each electronic sign-off in read-only mode to exactly what was signed; External Reference keys; native WireGuard topology observation ids; the document markers that make ERPNext, S/4HANA, Insights Hub and other MES postings idempotent; event keys in the BMS, historian, MTConnect and Open Industry Project mappings; the fingerprints of qualification evidence and of simulation and CAD manifests; and the SHA-256 fingerprint of each certificate in the site CBOM. Also the hash inside HMAC-SHA256.",
 			"cryptoProperties": {
 				"assetType": "algorithm",
 				"oid": "2.16.840.1.101.3.4.2.1",
@@ -137,6 +173,62 @@
 				{
 					"name": "foames:crypto:sourceLocation",
 					"value": "bridges/topology/foames_topology_collectors/wireguard.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_kernel/write_policy.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_kernel/write_gate.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/erpnext/maintenance.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/erpnext/downtime.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/erpnext/quality.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_bms/bms.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_validation/implicit.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_mes/cbom.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/historian/foames_historian/mapping.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/mtconnect/foames_mtconnect/mapping.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/open_industry/foames_open_industry/mapping.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/openfoam/foames_openfoam/manifest.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/openfoam/foames_openfoam/lifecycle.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/freecad/foames_freecad/manifest.py"
 				},
 				{
 					"name": "foames:crypto:implementation",
@@ -362,7 +454,7 @@
 			"bom-ref": "crypto:protocol:tls",
 			"type": "cryptographic-asset",
 			"name": "TLS",
-			"description": "Transport security for S/4HANA OData and IDoc calls for Insights Hub REST calls and for the other MES adapters' REST calls (Python ssl default context, optional custom CA file) and for MQTT and Sparkplug B when MQTT TLS is switched on in Machine Data Settings. The version and cipher suites are whatever the host's OpenSSL negotiates; FoaMES does not pin them.",
+			"description": "Transport security for S/4HANA OData and IDoc calls, Insights Hub REST calls, the other MES adapters' REST calls, the historian bridge's HTTPS reads, MTConnect agent reads over HTTPS and the MCP bridge (Python ssl default context, optional custom CA file); for MQTT and Sparkplug B when MQTT TLS is switched on in Machine Data Settings; and for the native WAFT sender's HTTPS posts (rustls). The version and cipher suites are whatever the host's OpenSSL or rustls negotiates; FoaMES does not pin them.",
 			"cryptoProperties": {
 				"assetType": "protocol",
 				"protocolProperties": {
@@ -391,8 +483,28 @@
 					"value": "foames/foames_mes/gateway/sparkplug.py"
 				},
 				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/historian/foames_historian/http.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "bridges/mtconnect/foames_mtconnect/agent.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_mcp/bridge.py"
+				},
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "native/foames-waft/src/sender.rs"
+				},
+				{
 					"name": "foames:crypto:implementation",
 					"value": "Python ssl (OpenSSL of the host)"
+				},
+				{
+					"name": "foames:crypto:implementation",
+					"value": "rustls through reqwest (WAFT native sender)"
 				}
 			]
 		},
@@ -590,8 +702,8 @@
 		{
 			"bom-ref": "crypto:material:erp-credentials",
 			"type": "cryptographic-asset",
-			"name": "ERP and broker credentials",
-			"description": "S/4HANA Basic credentials or OAuth 2.0 client ID and secret, the Insights Hub client ID and secret, each MES Connection's password, bearer token, API key or client secret, the MQTT broker password and the OPC UA user password. Stored in Password fields of S4HANA Settings, Insights Hub Settings, MES Connection and Machine Data Settings; never in code, hooks or site config.",
+			"name": "ERP, broker and integration credentials",
+			"description": "S/4HANA Basic credentials or OAuth 2.0 client ID and secret, the Insights Hub client ID and secret, each MES Connection's password, bearer token, API key or client secret, the Onshape secret key, the MQTT broker password and the OPC UA user password. Stored in Password fields of S4HANA Settings, Insights Hub Settings, Onshape Settings, MES Connection and Machine Data Settings; never in code, hooks or site config.",
 			"cryptoProperties": {
 				"assetType": "related-crypto-material",
 				"relatedCryptoMaterialProperties": {

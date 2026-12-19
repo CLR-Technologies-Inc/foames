@@ -99,8 +99,10 @@ def documents(exit_status="success", page=False):
 		{"lspr_nm": 782.0, "ratio": 4.0, "frames": 10, "label": "b", "shutter": True},
 		{"lspr_nm": 784.0, "ratio": float("nan"), "frames": 10, "label": "c", "shutter": False},
 	]
-	docs = [("start", start), ("descriptor", baseline), ("descriptor", descriptor)]
-	docs.append(
+	docs = [
+		("start", start),
+		("descriptor", baseline),
+		("descriptor", descriptor),
 		(
 			"event",
 			{
@@ -111,8 +113,8 @@ def documents(exit_status="success", page=False):
 				"data": {"temp_c": 24.5},
 				"timestamps": {"temp_c": T0 + 0.2},
 			},
-		)
-	)
+		),
+	]
 	events = [
 		{
 			"uid": f"ev-{i + 1}",

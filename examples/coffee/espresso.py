@@ -80,7 +80,9 @@ class PIDController:
 			derivative = -(temperature - self.previous_temperature) / dt
 		candidate = _clamp(self.integral + self.ki * error * dt)
 		raw = self.kp * error + candidate + self.kd * derivative
-		if 0 <= raw <= 1 or (raw > 1 and error < 0) or (raw < 0 and error > 0):
+		if (
+			0 <= raw <= 1 or (raw > 1 and error < 0) or (raw < 0 and error > 0)
+		):  # skipcq: PYL-R1716 — anti-windup guard, not a simple chain
 			self.integral = candidate
 		output = _clamp(self.kp * error + self.integral + self.kd * derivative)
 		self.previous_temperature = temperature

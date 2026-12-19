@@ -26,6 +26,7 @@
  "allowed_paths": [
   "foames/foames_adapters/s4hana/outbox.py",
   "foames/foames_adapters/s4hana/odata.py",
+  "foames/foames_adapters/s4hana/outcome.py",
   "foames/foames_adapters/s4hana/test_*.py",
   "foames/foames_adapters/doctype/s4hana_outbox/s4hana_outbox.py"
  ],

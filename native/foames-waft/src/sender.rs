@@ -24,6 +24,14 @@ pub enum SendError {
     Exhausted,
 }
 
+impl SendError {
+    /// A 4xx answer is a permanent rejection (signature, payload or auth): sending the same
+    /// batch again cannot succeed. Transport failures and exhausted retries can.
+    pub fn is_retryable(&self) -> bool {
+        !matches!(self, SendError::Http(status, _) if (400..500).contains(status))
+    }
+}
+
 /// One POST: returns (status, body_text).
 pub trait Transport {
     fn post(&self, url: &str, headers: &[(String, String)], body: &[u8], timeout: Duration)
@@ -141,6 +149,15 @@ impl<'a, T: Transport> Sender<'a, T> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_client_rejections_are_permanent() {
+        assert!(!SendError::Http(400, String::new()).is_retryable());
+        assert!(!SendError::Http(401, String::new()).is_retryable());
+        assert!(SendError::Http(503, String::new()).is_retryable());
+        assert!(SendError::Exhausted.is_retryable());
+        assert!(SendError::Transport("reset".into()).is_retryable());
+    }
     use crate::event::EventKind;
     use std::cell::RefCell;
     use std::collections::VecDeque;

@@ -143,7 +143,8 @@ class PIWebAPISource(Source):
 				out.append(sample)
 		return out
 
-	def _sample(self, tag, item, extra=None):
+	@staticmethod
+	def _sample(tag, item, extra=None):
 		if not isinstance(item, dict) or not item.get("Timestamp"):
 			return None
 		raw = item.get("Value")

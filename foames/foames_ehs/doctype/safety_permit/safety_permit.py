@@ -113,7 +113,7 @@ def active_permits(machines: list[str] | None = None) -> list[dict]:
 	if machines is not None:
 		if not machines:
 			return []
-		filters["machine"] = ("in", machines)
+		filters["machine"] = ("in", machines)  # skipcq: TYP-060
 	return [
 		frappe.get_doc("Safety Permit", name).as_rule_dict()
 		for name in frappe.get_all("Safety Permit", filters=filters, pluck="name", order_by="name")

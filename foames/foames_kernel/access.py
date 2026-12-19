@@ -76,7 +76,9 @@ def restricted_machines(user: str | None = None, doctype: str = "Agent Suggestio
 	return {row.get("doc") for row in rows if row.get("doc")}
 
 
-def machine_reference_has_permission(doc, ptype=None, user=None, debug=False):
+def machine_reference_has_permission(
+	doc, ptype=None, user=None, debug=False
+):  # skipcq: PYL-W0613 — has_permission hook signature
 	allowed = restricted_machines(user, doc.doctype)
 	if allowed is None or doc.get("reference_doctype") != "Machine":
 		return True

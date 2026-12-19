@@ -64,7 +64,8 @@ class Agent:
 		exe = self.command[0] if self.command else ""
 		if not exe:
 			return False, "no command"
-		return (True, shutil.which(exe)) if shutil.which(exe) else (False, f"{exe} not on PATH")
+		path = shutil.which(exe)
+		return (True, path) if path else (False, f"{exe} not on PATH")
 
 
 @dataclass
@@ -119,6 +120,42 @@ def _record_result(run_dir: Path, result: RunResult) -> RunResult:
 	return result
 
 
+def _run_builtin(agent: Agent, task, workspace: Path, start: float) -> RunResult | None:
+	"""The no-op and reference agents run in process; any other kind returns None."""
+	if agent.kind == "noop":
+		return RunResult(0, 0.0, False, "", "")
+	if agent.kind == "reference":
+		reference = task.module("reference")
+		if reference is None:
+			raise SystemExit(f"task {task.id} has no reference.py")
+		reference.apply(workspace)
+		return RunResult(0, time.monotonic() - start, False, "", "")
+	return None
+
+
+def _execute(command: list, workspace: Path, prompt: str, stdin: bool, env: dict, timeout: float) -> tuple:
+	"""Run the agent command; returns (exit code or None on timeout, timed out, stdout, stderr)."""
+	try:
+		proc = subprocess.run(
+			command,
+			cwd=workspace,
+			input=prompt if stdin else None,
+			stdin=None if stdin else subprocess.DEVNULL,
+			capture_output=True,
+			text=True,
+			env=env,
+			timeout=timeout,
+			check=False,
+		)
+		return proc.returncode, False, proc.stdout, proc.stderr
+	except subprocess.TimeoutExpired as e:
+		out = e.stdout.decode() if isinstance(e.stdout, bytes) else (e.stdout or "")
+		err = e.stderr.decode() if isinstance(e.stderr, bytes) else (e.stderr or "")
+		return None, True, out, err
+	except FileNotFoundError as e:
+		return 127, False, "", str(e)
+
+
 def run(agent: Agent, task, workspace: Path, run_dir: Path, sandbox=None) -> RunResult:
 	"""Run the agent once in the workspace, inside `sandbox` (see sandbox.py; None runs it
 	directly). Output goes to run_dir/agent.stdout and .stderr."""
@@ -130,14 +167,9 @@ def run(agent: Agent, task, workspace: Path, run_dir: Path, sandbox=None) -> Run
 	prompt_file.parent.mkdir(exist_ok=True)
 	prompt_file.write_text(prompt, encoding="utf-8")
 	start = time.monotonic()
-	if agent.kind == "noop":
-		return RunResult(0, 0.0, False, "", "")
-	if agent.kind == "reference":
-		reference = task.module("reference")
-		if reference is None:
-			raise SystemExit(f"task {task.id} has no reference.py")
-		reference.apply(workspace)
-		return RunResult(0, time.monotonic() - start, False, "", "")
+	builtin = _run_builtin(agent, task, workspace, start)
+	if builtin is not None:
+		return builtin
 
 	values = {
 		"prompt": prompt,
@@ -147,6 +179,9 @@ def run(agent: Agent, task, workspace: Path, run_dir: Path, sandbox=None) -> Run
 		"reasoning_effort": agent.reasoning_effort,
 	}
 	command = [_expand(a, values) for a in agent.command]
+	# Resolve on the host only: a container sees its own filesystem, not the host's PATH lookup.
+	if command and box.name != "docker":
+		command[0] = shutil.which(command[0]) or command[0]
 	env = {**os.environ, **{k: _expand(str(v), values) for k, v in agent.env.items()}}
 	runtime: dict = {
 		"command": command,
@@ -155,41 +190,22 @@ def run(agent: Agent, task, workspace: Path, run_dir: Path, sandbox=None) -> Run
 	}
 	if agent.version_command:
 		version_command = [_expand(a, values) for a in agent.version_command]
-		runtime["version_probe"] = _probe_version(version_command, workspace, box, env, tuple(agent.env))
-		if not runtime["version_probe"]["version"]:
-			probe = runtime["version_probe"]
-			return _record_result(
-				run_dir,
-				RunResult(
-					probe["exit_code"] or 1,
-					time.monotonic() - start,
-					probe["timed_out"],
-					"",
-					"Agent version probe failed; see runtime.json",
-					runtime,
-				),
+		probe = _probe_version(version_command, workspace, box, env, tuple(agent.env))
+		runtime["version_probe"] = probe
+		if not probe["version"]:
+			failed = RunResult(
+				probe["exit_code"] or 1,
+				time.monotonic() - start,
+				probe["timed_out"],
+				"",
+				"Agent version probe failed; see runtime.json",
+				runtime,
 			)
+			return _record_result(run_dir, failed)
 	command, env = box.wrap(command, workspace, env, forward=tuple(agent.env))
 	timeout = task.budget_seconds * agent.timeout_factor
-	timed_out = False
 	try:
-		proc = subprocess.run(
-			command,
-			cwd=workspace,
-			input=prompt if agent.stdin else None,
-			stdin=None if agent.stdin else subprocess.DEVNULL,
-			capture_output=True,
-			text=True,
-			env=env,
-			timeout=timeout,
-		)
-		code, out, err = proc.returncode, proc.stdout, proc.stderr
-	except subprocess.TimeoutExpired as e:
-		timed_out, code = True, None
-		out = e.stdout.decode() if isinstance(e.stdout, bytes) else (e.stdout or "")
-		err = e.stderr.decode() if isinstance(e.stderr, bytes) else (e.stderr or "")
-	except FileNotFoundError as e:
-		code, out, err = 127, "", str(e)
+		code, timed_out, out, err = _execute(command, workspace, prompt, agent.stdin, env, timeout)
 	finally:
 		box.cleanup()
 	seconds = time.monotonic() - start

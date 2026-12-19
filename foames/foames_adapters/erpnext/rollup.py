@@ -129,7 +129,9 @@ def roll_up(machine, job_card: str | None = None, until=None, since=None) -> str
 	payload = production_payload(job_card, start, end, totals, intervals, machine.name)
 	if payload is None:
 		return None
-	from foames.foames_adapters.doctype.erpnext_outbox.erpnext_outbox import enqueue
+	from foames.foames_adapters.doctype.erpnext_outbox.erpnext_outbox import (
+		enqueue,  # skipcq: PYL-R0401 — lazy import breaks the DocType/service cycle
+	)
 
 	return enqueue(
 		OPERATION,
@@ -177,7 +179,7 @@ def on_job_changed(machine, previous_reference: str | None, at):
 	roll_up(machine, job_card=job_card, until=at, since=since)
 
 
-def mark_current_job_cards(snapshot: dict, since, now):
+def mark_current_job_cards(snapshot: dict, since, now):  # skipcq: PYL-W0613 — hook contract args
 	"""Registered under `foames_floor_snapshot_extensions`: say which of a machine's open Job Cards
 	it is working on, and whether that card is still open in ERPNext."""
 	if not erpnext_installed():

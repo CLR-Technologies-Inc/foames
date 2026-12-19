@@ -136,7 +136,7 @@ def solve(matrix: list[list[float]], rhs: list[float]) -> list[float]:
 	n = len(matrix)
 	a = [[*row, rhs[i]] for i, row in enumerate(matrix)]
 	for col in range(n):
-		pivot = max(range(col, n), key=lambda r: abs(a[r][col]))
+		pivot = max(range(col, n), key=lambda r, c=col: abs(a[r][c]))
 		scale = max(abs(v) for v in a[pivot][:n]) or 1.0
 		if abs(a[pivot][col]) < 1e-10 * scale:
 			raise ValueError("singular matrix")

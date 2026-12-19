@@ -119,7 +119,7 @@ def report_from_events(
 			latest[key] = (latest[key][0], {**event, **latest[key][1]})
 
 	assets, links, bindings = {}, {}, []
-	agents_seen = {}
+	agents_seen = {}  # skipcq: TYP-068
 
 	def agent(name, at, status=None, host=None):
 		asset_id = _id("agent", name)

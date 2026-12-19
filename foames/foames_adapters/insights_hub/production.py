@@ -118,7 +118,7 @@ def window_end(payload: dict, tz: tzinfo | None = None) -> datetime | None:
 	"""Where a roll-up's window ended, read back from its record's `_time`, in the site's timezone
 	as a naive datetime (the form Machine Events use)."""
 	times = [parse_time(record.get("_time")) for record in payload.get("data") or []]
-	times = [t for t in times if t is not None]
+	times = [t for t in times if isinstance(t, datetime)]
 	if not times:
 		return None
 	end = max(times)

@@ -81,5 +81,6 @@ class TestReproducible(unittest.TestCase):
 			cwd=WORKSPACE,
 			capture_output=True,
 			text=True,
+			check=False,
 		)
 		self.assertEqual(result.stdout.strip(), "")

@@ -86,14 +86,21 @@ bench in the runner and keeps the result JSON as an artifact. The bench, and the
 deleted at the end, so a PQ on a real site repeats the run on its own staging site.
 
 The runner needs only the Python standard library and the `foames` source tree (it imports
-`foames.foames_mes.signing` and `foames.foames_validation.pq_load`, neither of which needs Frappe).
+`foames.foames_mes.signing`, `foames.foames_validation.pq_load` and `foames.foames_validation.implicit`, none of which needs Frappe).
 
 ## The result
 
 `--out` (default `pq-stress-result.json`; a `.json` file name, written in the working directory) holds the profile, the overall summary (offered and
 accepted events, p50/p95/p99 and maximum latency, errors, backlog, visibility lag), `first_breach`,
-every window, the definition and the dataset. With `--post-run` it also holds the Implicit
-Validation Run's name and outcome, and the runner exits 1 unless the outcome is Pass.
+every window, the definition and the dataset. The runner evaluates the dataset against the definition
+locally on every run and records `local_outcome` and `local_checks` (each check's outcome). With
+`--post-run` the file also holds the Implicit Validation Run's name, and `outcome` is the one the site
+stored; without it, `outcome` is the local one. The runner exits 0 only when `outcome` is Pass, and 1
+for Fail, Indeterminate or a run the site did not store, so scripts and CI see a missed limit. A run
+without `--ingest` states only the read, error-rate and backlog checks, so it is judged on what it
+measured. A stress
+run steps past the expected peak on purpose and usually exits 1; read `first_breach` for where the
+limits were crossed.
 
 ## Citing it in a PQ
 

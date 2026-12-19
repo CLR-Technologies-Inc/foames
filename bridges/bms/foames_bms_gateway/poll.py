@@ -41,7 +41,7 @@ class Readers:
 		self._bacnet_factory = bacnet_factory or bacnet.Client
 		self._modbus_factory = modbus_factory or _modbus_client
 		self._bacnet = None
-		self._modbus = {}
+		self._modbus = {}  # skipcq: TYP-068
 
 	def bacnet(self):
 		if self._bacnet is None:
@@ -112,18 +112,18 @@ def poll_once(readers: Readers, clock=time.time) -> tuple[list[dict], list[dict]
 		try:
 			value, quality = read_point(readers, point)
 		except (bacnet.BACnetError, modbus.ModbusError, ValueError, OSError) as e:
-			errors.append({"point": point.point, "error": str(e)})
-			log.warning("cannot read %s: %s", point.point, e)
+			errors.append({"point": point.name, "error": str(e)})
+			log.warning("cannot read %s: %s", point.name, e)
 			continue
 		at = datetime.fromtimestamp(clock(), tz=timezone.utc)
 		stamp = iso(at)
 		readings.append(
 			{
-				"point": point.point,
+				"point": point.name,
 				"value": value,
 				"timestamp": stamp,
 				"quality": quality,
-				"id": f"{point.point}@{stamp}",
+				"id": f"{point.name}@{stamp}",
 			}
 		)
 	return readings, errors

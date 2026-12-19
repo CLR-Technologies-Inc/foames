@@ -177,40 +177,38 @@ def run_rules(points, cl: float, ucl: float, lcl: float, rules="Nelson") -> list
 			lambda a, b: all(p > cl for p in points[a:b]) or all(p < cl for p in points[a:b]),
 		)
 
+	def zone_rule(k, m, beyond):
+		return _k_of_m(z, k, m, beyond) if z is not None else []
+
+	def zone_run(length, bound):
+		return _runs(n, length, lambda a, b: all(abs(v) < bound for v in z[a:b])) if z is not None else []
+
+	finders = {
+		"N1": lambda: [i for i, p in enumerate(points) if p > ucl or p < lcl],
+		"WE1": lambda: [i for i, p in enumerate(points) if p > ucl or p < lcl],
+		"N2": lambda: side_run(9),
+		"WE4": lambda: side_run(8),
+		"N3": lambda: [
+			i
+			for i in range(5, n)
+			if all(d > 0 for d in diffs[i - 5 : i]) or all(d < 0 for d in diffs[i - 5 : i])
+		],
+		# six points means five consecutive differences of one sign
+		"N4": lambda: [
+			i
+			for i in range(13, n)
+			if all(d != 0 for d in diffs[i - 13 : i])
+			and all((diffs[k] > 0) != (diffs[k + 1] > 0) for k in range(i - 13, i - 1))
+		],
+		"N5": lambda: zone_rule(2, 3, 2.0),
+		"WE2": lambda: zone_rule(2, 3, 2.0),
+		"N6": lambda: zone_rule(4, 5, 1.0),
+		"WE3": lambda: zone_rule(4, 5, 1.0),
+		"N7": lambda: zone_run(15, 1.0),
+		"N8": lambda: (_runs(n, 8, lambda a, b: all(abs(v) > 1.0 for v in z[a:b])) if z is not None else []),
+	}
 	for rule in ids:
-		if rule in ("N1", "WE1"):
-			found = [i for i, p in enumerate(points) if p > ucl or p < lcl]
-		elif rule == "N2":
-			found = side_run(9)
-		elif rule == "WE4":
-			found = side_run(8)
-		elif rule == "N3":
-			# six points means five consecutive differences of one sign
-			found = [
-				i
-				for i in range(5, n)
-				if all(d > 0 for d in diffs[i - 5 : i]) or all(d < 0 for d in diffs[i - 5 : i])
-			]
-		elif rule == "N4":
-			found = [
-				i
-				for i in range(13, n)
-				if all(d != 0 for d in diffs[i - 13 : i])
-				and all((diffs[k] > 0) != (diffs[k + 1] > 0) for k in range(i - 13, i - 1))
-			]
-		elif z is None:
-			found = []  # no spread, so no zones
-		elif rule in ("N5", "WE2"):
-			found = _k_of_m(z, 2, 3, 2.0)
-		elif rule in ("N6", "WE3"):
-			found = _k_of_m(z, 4, 5, 1.0)
-		elif rule == "N7":
-			found = _runs(n, 15, lambda a, b: all(abs(v) < 1.0 for v in z[a:b]))
-		elif rule == "N8":
-			found = _runs(n, 8, lambda a, b: all(abs(v) > 1.0 for v in z[a:b]))
-		else:  # pragma: no cover - _rule_ids rejects anything else
-			found = []
-		hits.extend((i, rule) for i in found)
+		hits.extend((i, rule) for i in finders[rule]())
 
 	return [
 		{"index": i, "rule": rule, "name": RULES[rule][0], "description": RULES[rule][1]}

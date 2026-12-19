@@ -159,7 +159,7 @@ def build_design(
 		random.Random(seed).shuffle(order)
 	for run_no, i in enumerate(order, start=1):
 		runs[i]["run_no"] = run_no
-	runs.sort(key=lambda r: r["run_no"])
+	runs.sort(key=lambda r: int(r["run_no"]))  # skipcq: TYP-050
 	return {"design": design, "factors": k, "runs": runs, "resolution": resolution, "alpha": alpha}
 
 
@@ -321,7 +321,7 @@ def what_if(
 	results = []
 	for r in modelled:
 		ys = samples[r["name"]]
-		m, s = stats.mean(ys), stats.stdev(ys)
+		m, s = stats.mean(ys), stats.stdev(ys)  # skipcq: TYP-060
 		results.append(
 			{
 				"response": r["name"],
@@ -331,7 +331,7 @@ def what_if(
 				"p50": stats.percentile(ys, 50),
 				"p95": stats.percentile(ys, 95),
 				"probability_in_limits": sum(_limits_ok(y, r) for y in ys) / len(ys),
-				"predicted_ppk": _ppk(m, s, r),
+				"predicted_ppk": _ppk(m, s, r),  # skipcq: TYP-050
 			}
 		)
 	return {

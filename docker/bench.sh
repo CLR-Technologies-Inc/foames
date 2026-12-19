@@ -17,7 +17,7 @@
 
 # Host-side entry point for the FoaMES Docker dev bench.
 #
-#   ./bench.sh up            build the image, start MariaDB/Redis/bench, create the bench and site
+#   ./bench.sh up            build (or pull BENCH_IMAGE) the image, start MariaDB/Redis/bench, create the bench and site
 #   ./bench.sh test [args]   run the tests (args go to `bench run-tests`, see scripts/run-tests.sh)
 #   ./bench.sh bench <cmd>   run any bench command on the site, e.g. ./bench.sh bench migrate
 #   ./bench.sh shell         open a shell in the bench directory
@@ -38,32 +38,39 @@ export MSYS_NO_PATHCONV=1
 if [[ -z "${COMPOSE_PROJECT_NAME:-}" ]] && ! grep -qE '^COMPOSE_PROJECT_NAME=.+' .env 2>/dev/null; then
 	checkout="$(cd .. && pwd -P)"
 	suffix="$(printf '%s' "$checkout" | cksum | cut -d' ' -f1)"
-	export COMPOSE_PROJECT_NAME="foames-dev-$(basename "$checkout" | tr -c 'a-z0-9\n' '-' | tr 'A-Z' 'a-z')-$suffix"
+	export COMPOSE_PROJECT_NAME="foames-dev-$(basename "$checkout" | tr -c '[:lower:][:digit:]\n' '-' | tr '[:upper:]' '[:lower:]')-$suffix"
 fi
 
 # SITE_NAME and BENCH_DIR are set in the container's environment by docker-compose.yml.
 in_bench() { docker compose exec bench "$@"; }
-in_bench_dir() { in_bench bash -lc 'cd "$BENCH_DIR" && exec "$@"' bench "$@"; }
+in_bench_dir() { in_bench bash -lc 'cd "$BENCH_DIR" && exec "$@"' bench "$@"; }  # skipcq: SH-2016 -- single quotes defer expansion to the inner bash inside the container
 
 cmd="${1:-help}"
 shift || true
 
 case "$cmd" in
 	up)
-		docker compose up -d --build
+		# BENCH_IMAGE (environment or .env) names a published image, e.g.
+		# ghcr.io/clr-technologies-inc/foames-dev-bench:0.3.0-frappe-v16: pull it instead of building.
+		if [[ -n "${BENCH_IMAGE:-}" ]] || grep -qE '^BENCH_IMAGE=.+' .env 2>/dev/null; then
+			docker compose pull bench
+			docker compose up -d --no-build
+		else
+			docker compose up -d --build
+		fi
 		in_bench /usr/local/share/foames-bench/setup-bench.sh
 		;;
 	test)
 		in_bench /usr/local/share/foames-bench/run-tests.sh "$@"
 		;;
 	bench)
-		in_bench bash -lc 'cd "$BENCH_DIR" && exec bench --site "$SITE_NAME" "$@"' bench "$@"
+		in_bench bash -lc 'cd "$BENCH_DIR" && exec bench --site "$SITE_NAME" "$@"' bench "$@"  # skipcq: SH-2016 -- single quotes defer expansion to the inner bash inside the container
 		;;
 	shell)
 		in_bench_dir bash
 		;;
 	serve)
-		in_bench bash -lc 'cd "$BENCH_DIR" && exec bench --site "$SITE_NAME" serve --port 8000'
+		in_bench bash -lc 'cd "$BENCH_DIR" && exec bench --site "$SITE_NAME" serve --port 8000'  # skipcq: SH-2016 -- single quotes defer expansion to the inner bash inside the container
 		;;
 	logs)
 		docker compose logs -f "$@"

@@ -59,15 +59,15 @@ class TestAdapterRegistry(IntegrationTestCase):
 		settings = frappe.get_single("S4HANA Settings")
 		settings.enabled = 0
 		settings.save()
-		self.assertFalse(dict((r["key"], r["available"]) for r in get_available_erp_systems())["S4HANA"])
+		self.assertFalse({r["key"]: r["available"] for r in get_available_erp_systems()}["S4HANA"])
 		settings.enabled = 1
 		settings.base_url = "https://s4.example.com"
 		settings.save()
-		self.assertTrue(dict((r["key"], r["available"]) for r in get_available_erp_systems())["S4HANA"])
+		self.assertTrue({r["key"]: r["available"] for r in get_available_erp_systems()}["S4HANA"])
 		settings.enabled = 1
 		settings.base_url = None
 		settings.save()
-		self.assertFalse(dict((r["key"], r["available"]) for r in get_available_erp_systems())["S4HANA"])
+		self.assertFalse({r["key"]: r["available"] for r in get_available_erp_systems()}["S4HANA"])
 
 
 class TestExternalReferences(IntegrationTestCase):

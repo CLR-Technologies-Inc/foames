@@ -1,5 +1,7 @@
 **[[Home|Home]]**
 
+**[[Editions|Editions]]**: Cafe, Roastery, Industrial Workbench
+
 **[[Tutorials|Tutorials]]** (learn)
 - [[1. Install FoaMES|Tutorial-1-Install-FoaMES]]
 - [[2. Your first machine and OEE|Tutorial-2-Your-first-machine-and-OEE]]
@@ -49,13 +51,15 @@
 
 **[[Explanation|Explanation]]** (understand)
 - [[ERP-agnostic core and adapters|Explanation-ERP-agnostic-core-and-adapters]]
+- [[Finance and ERP integration|Explanation-Finance-and-ERP-integration]]
 - [[How OEE is counted|Explanation-How-OEE-is-counted]]
 - [[Agents suggest, people act|Explanation-Agents-suggest-people-act]]
 - [[The outbox and safe writes|Explanation-The-outbox-and-safe-writes]]
 - [[How the benchmark scores agents|Explanation-How-the-benchmark-scores-agents]]
 - [[Equipment complexity levels|Explanation-Equipment-complexity-levels]]
 - [[Building systems beside the process|Explanation-Building-systems-beside-the-process]]
-- [[Material processing complexity (upcoming)|Explanation-Material-processing-complexity]]
+- [[Material processing complexity|Explanation-Material-processing-complexity]]
+- [[Data creep in AI context|Explanation-Data-creep-in-AI-context]]
 - [[Why Apache-2.0|Explanation-Why-Apache-2.0]]
 
 **[[Upcoming features|Upcoming-features]]**

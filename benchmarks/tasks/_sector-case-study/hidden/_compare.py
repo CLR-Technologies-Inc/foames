@@ -29,7 +29,6 @@ if str(HERE) not in sys.path:
 
 import _fixture
 import _mv_reference
-from _writeup import noncitation_organisation_mentions as noncitation_organisation_mentions
 
 WORKSPACE = Path(os.environ["FOAMES_BENCH_WORKSPACE"])
 SECTOR = _fixture.load_sector(HERE / "sector.json")
@@ -56,7 +55,8 @@ WINDOW_FIELDS = (
 LEDGER_FIELDS = WINDOW_FIELDS[1:7]
 
 
-def expected(sector=SECTOR) -> dict:
+def expected(sector=None) -> dict:
+	sector = SECTOR if sector is None else sector
 	rows = _fixture.parse_rows(_fixture.to_csv(_fixture.events(sector)))
 	return _mv_reference.analyse(_fixture.case_json(sector), rows)
 

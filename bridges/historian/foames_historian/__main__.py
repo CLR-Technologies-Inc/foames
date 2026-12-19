@@ -133,7 +133,7 @@ def _check(args, source, mappings, out) -> int:
 		end=now,
 		dry_run=True,
 	)
-	by_tag = {}
+	by_tag = {}  # skipcq: TYP-068
 	for event in events:
 		by_tag[event["provenance"]["tag"]] = by_tag.get(event["provenance"]["tag"], 0) + 1
 	for m in mappings:

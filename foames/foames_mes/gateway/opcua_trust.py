@@ -162,12 +162,11 @@ def validate_server_certificate(
 			)
 
 	uris = certificate_uris(cert)
-	if application_uri:
-		if application_uri not in uris:
-			raise ServerCertificateRejected(
-				f"the server's application URI {application_uri} is not in the certificate's "
-				f"subjectAltName ({', '.join(uris) or 'no URI entry'})"
-			)
+	if application_uri and application_uri not in uris:
+		raise ServerCertificateRejected(
+			f"the server's application URI {application_uri} is not in the certificate's "
+			f"subjectAltName ({', '.join(uris) or 'no URI entry'})"
+		)
 	return {
 		"subject": cert.subject.rfc4514_string(),
 		"issuer": cert.issuer.rfc4514_string(),

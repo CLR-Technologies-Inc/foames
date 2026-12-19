@@ -148,7 +148,9 @@ class TestPFMEA(IntegrationTestCase):
 	def test_scrap_counter_gives_the_observed_occurrence(self):
 		self.produce()
 		doc = make_pfmea(row(scrap_counter="reject_unseated"), row(failure_mode="No observation"))
-		(observed, quiet) = observe(doc.name)
+		(observed, quiet) = observe(
+			doc.name
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertAlmostEqual(observed["observed_units"], 1000)
 		self.assertAlmostEqual(observed["observed_incidents"], 5)
 		self.assertAlmostEqual(observed["observed_per_thousand"], 5.0)
@@ -176,7 +178,9 @@ class TestPFMEA(IntegrationTestCase):
 				}
 			).insert()
 		doc = make_pfmea(row(downtime_reason=reason.name))
-		(observed,) = observe(doc.name)
+		(observed,) = observe(
+			doc.name
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(observed["observed_incidents"], 2)
 		self.assertEqual(observed["observed_occurrence"], 6)  # 2 per thousand
 
@@ -200,7 +204,9 @@ class TestPFMEA(IntegrationTestCase):
 				}
 			).insert(ignore_permissions=True)
 		doc = make_pfmea(row(measurement_name="press_force"))
-		(observed,) = observe(doc.name)
+		(observed,) = observe(
+			doc.name
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(observed["spc_signals"], 2)
 		self.assertTrue(observed["latest_signal_at"].startswith(str(latest)[:16]))
 		line_wide = make_pfmea(row(machine=None, measurement_name="press_force"))
@@ -244,9 +250,8 @@ class TestPFMEA(IntegrationTestCase):
 	def test_observe_now_needs_write_permission(self):
 		doc = make_pfmea()
 		make_user("t-fmea-operator@example.com", "FoaMES Operator")
-		with as_user("t-fmea-operator@example.com"):
-			with self.assertRaises(frappe.PermissionError):
-				observe_now(doc.name)
+		with as_user("t-fmea-operator@example.com"), self.assertRaises(frappe.PermissionError):
+			observe_now(doc.name)
 		self.assertEqual(observe_now(doc.name)["rows"], 1)
 
 	# Reports

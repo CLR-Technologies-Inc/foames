@@ -223,7 +223,7 @@ def get_pd_study(study: str) -> dict:
 
 
 @frappe.whitelist()
-def scale_up(
+def scale_up(  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	small_volume_l: float,
 	large_volume_l: float,
 	impeller_diameter_m: float,

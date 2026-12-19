@@ -26,6 +26,7 @@ import base64
 import hashlib
 import ipaddress
 import json
+import shutil
 import subprocess
 from datetime import datetime, timezone
 
@@ -113,7 +114,13 @@ def clean_status(status: dict) -> dict:
 
 def _show(*args: str) -> str:
 	try:
-		result = subprocess.run(["wg", "show", *args], check=True, capture_output=True, text=True, timeout=10)
+		result = subprocess.run(
+			[shutil.which("wg") or "wg", "show", *args],
+			check=True,
+			capture_output=True,
+			text=True,
+			timeout=10,
+		)
 	except (OSError, subprocess.SubprocessError):
 		raise StatusError(
 			"Cannot read WireGuard status; check wg installation and read permissions"
@@ -130,7 +137,7 @@ def read_status(path: str | None = None) -> dict:
 			# The operator names the snapshot file on the command line.
 			with open(path, encoding="utf-8") as stream:  # nosemgrep
 				return clean_status(json.load(stream))
-		except (OSError, ValueError, UnicodeError):
+		except (OSError, ValueError):
 			raise StatusError("Cannot read a valid WireGuard status snapshot; no report was sent") from None
 
 	interfaces = _show("interfaces").split()
@@ -215,7 +222,7 @@ def report_from_status(
 				"status": "Unknown",
 				"last_seen": _stamp(observed) if observed <= now else None,
 				"parent_asset": site_id,
-				"attributes": {
+				"attributes": {  # skipcq: TYP-050
 					"backend": "wireguard",
 					"host": host,
 					"interface": name,
@@ -229,16 +236,18 @@ def report_from_status(
 			age = now.timestamp() - latest if latest else None
 			if not latest:
 				health = "never"
-			elif latest > observed.timestamp() or age < 0:
+			elif latest > observed.timestamp() or age < 0:  # skipcq: TYP-052
 				health = "clock-skew"
 			elif not fresh:
 				health = "stale-observation"
-			elif age > handshake_max_age:
+			elif age > handshake_max_age:  # skipcq: TYP-052
 				health = "stale"
 			else:
 				health = "recent"
 			peer_status = "OK" if health == "recent" else "Unknown"
-			last_seen = _stamp(datetime.fromtimestamp(latest, timezone.utc)) if latest and age >= 0 else None
+			last_seen = (
+				_stamp(datetime.fromtimestamp(latest, timezone.utc)) if latest and age >= 0 else None
+			)  # skipcq: TYP-052
 			assets.append(
 				{
 					"asset_id": peer_id,
@@ -247,7 +256,7 @@ def report_from_status(
 					"status": peer_status,
 					"last_seen": last_seen,
 					"parent_asset": site_id,
-					"attributes": {
+					"attributes": {  # skipcq: TYP-050
 						**peer,
 						"backend": "wireguard",
 						"host": host,

@@ -14,6 +14,10 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+function oee_colour(oee) {
+	return oee >= 85 ? "green" : oee >= 60 ? "orange" : "red";
+}
+
 frappe.query_reports["OEE Trend"] = {
 	filters: [
 		{
@@ -51,7 +55,7 @@ frappe.query_reports["OEE Trend"] = {
 	formatter(value, row, column, data, default_formatter) {
 		value = default_formatter(value, row, column, data);
 		if (column.fieldname === "oee" && data && data.oee !== undefined) {
-			const colour = data.oee >= 85 ? "green" : data.oee >= 60 ? "orange" : "red";
+			const colour = oee_colour(data.oee);
 			value = `<span style="color:var(--${colour}-600, ${colour})">${value}</span>`;
 		}
 		return value;

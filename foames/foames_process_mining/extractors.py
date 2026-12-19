@@ -53,7 +53,7 @@ def build_event_log(
 		events.extend(downtime_events(since, until))
 	filters = {"enabled": 1}
 	if sources:
-		filters["name"] = ("in", list(sources))
+		filters["name"] = ("in", list(sources))  # skipcq: TYP-060
 	for source in frappe.get_all("Event Log Source", filters, pluck="name"):
 		events.extend(frappe.get_doc("Event Log Source", source).extract(since, until))
 	for extractor in frappe.get_hooks("foames_process_event_extractors") or []:
@@ -156,7 +156,7 @@ def extract_from_mapping(mapping: dict, since: datetime | None, until: datetime 
 		filters = [[doctype, key, "=", value] for key, value in filters.items()]
 	else:
 		filters = list(filters)
-	or_filters = []
+	or_filters = []  # skipcq: TYP-068
 	if mapping.get("end_timestamp_field"):
 		window, or_filters = _overlap_filters(
 			mapping["timestamp_field"], mapping["end_timestamp_field"], since, until

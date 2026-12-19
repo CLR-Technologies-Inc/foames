@@ -107,6 +107,19 @@ class TestAnalysis(unittest.TestCase):
 		self.assertEqual(by_key["visibility-lag"], iv.INDETERMINATE)  # not sampled; a warning only
 		self.assertEqual(bundle["outcome"], iv.PASS)
 
+	def test_read_only_run_is_judged_on_reads(self):
+		p = pl.profile("load", 2, duration=250, ramp=50)
+		reads = [x for x in synthetic(p) if x.get("kind") != "ingest"]
+		wins = pl.windows(reads, p["duration"], p["window"])
+		definition = iv.validate_definition(pl.definition(p, ingest=False))
+		keys = {c["key"] for c in definition["checks"]}
+		self.assertNotIn("ingest-latency", keys)
+		self.assertNotIn("ingest-throughput", keys)
+		bundle = iv.evaluate(
+			definition, pl.dataset("run-ro", START, p, wins), None, START + timedelta(hours=1)
+		)
+		self.assertEqual(bundle["outcome"], iv.PASS)
+
 	def test_slow_ingest_fails(self):
 		p = pl.profile("load", 2, duration=250, ramp=50)
 		wins = pl.windows(synthetic(p, latency=lambda t: 50 if t < 200 else 1500), p["duration"], p["window"])
@@ -144,7 +157,7 @@ class FakeSite(BaseHTTPRequestHandler):
 	events: ClassVar[list] = []
 
 	def log_message(self, *args):
-		pass
+		pass  # silence request logging in tests
 
 	def reply(self, payload, status=200):
 		body = json.dumps(payload).encode()
@@ -230,6 +243,37 @@ class TestRunner(unittest.TestCase):
 		self.assertEqual(result["implicit_validation_run"], "IVR-0001")
 		self.assertIn(result["outcome"], (iv.PASS, iv.INDETERMINATE, iv.FAIL))
 		self.assertEqual(code, 0 if result["outcome"] == iv.PASS else 1)
+
+	def test_exit_status_follows_the_outcome(self):
+		self.assertEqual(pq_stress.exit_status({"outcome": iv.PASS}), 0)
+		for outcome in (iv.FAIL, iv.INDETERMINATE, None):
+			self.assertEqual(pq_stress.exit_status({"outcome": outcome}), 1)
+
+	def test_run_without_posting_exits_1_when_limits_fail(self):
+		server = ThreadingHTTPServer(("127.0.0.1", 0), FakeSite)
+		threading.Thread(target=server.serve_forever, daemon=True).start()
+		self.addCleanup(server.server_close)
+		self.addCleanup(server.shutdown)
+		port = server.server_address[1]
+		work = tempfile.mkdtemp()
+		self.addCleanup(os.chdir, os.getcwd())
+		os.chdir(work)
+		env = {"FOAMES_API_KEY": "k", "FOAMES_API_SECRET": "s"}
+		with mock.patch.dict(os.environ, env):
+			code = pq_stress.main(
+				[
+					"--site", f"http://127.0.0.1:{port}", "--confirm-host", "127.0.0.1",
+					"--profile", "smoke", "--duration", "3", "--ramp", "1", "--base-rate", "10",
+					"--users", "2", "--think", "0.1", "--observe-every", "1",
+					"--limits", json.dumps({"read_p95_ms": 0.000001}), "--out", "r.json",
+				]
+			)  # fmt: skip
+		with open(os.path.join(work, "r.json")) as fh:
+			result = json.load(fh)
+		self.assertEqual(result["local_outcome"], iv.FAIL)
+		self.assertEqual(result["local_checks"]["read-latency"], iv.FAIL)
+		self.assertNotIn("implicit_validation_run", result)
+		self.assertEqual(code, 1)
 
 
 if __name__ == "__main__":

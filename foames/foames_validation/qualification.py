@@ -173,46 +173,19 @@ def evaluate(criterion: dict, observation: dict) -> dict:
 	if lower is not None and upper is not None and upper < lower:
 		raise ValueError("the upper limit must not be below the lower limit")
 	values = [float(v) for v in (observation.get("values") or []) if v is not None]
-	out = {"result": PENDING, "observed_value": None, "points": len(values), "summary": "", "evidence": {}}
+	out = {
+		"result": PENDING,
+		"observed_value": None,
+		"points": len(values),
+		"summary": "",
+		"evidence": {},
+	}  # skipcq: TYP-068
 
 	if check == "Pass/Fail":
-		passed = observation.get("passed")
-		if passed is None:
-			out["summary"] = "Not yet checked"
-		else:
-			out["result"] = PASS if passed else FAIL
-			out["summary"] = "Checked and met" if passed else "Checked and not met"
-		return out
+		return _evaluate_pass_fail(observation, out)
 
 	if check == "Numeric Range":
-		if lower is None and upper is None:
-			raise ValueError("a Numeric Range criterion needs a lower or an upper limit")
-		single = _num(observation.get("value"))
-		if single is not None and not values:
-			values = [single]
-		out["points"] = len(values)
-		if not values:
-			out["summary"] = "No value recorded"
-			return out
-		outside = [v for v in values if not _within(v, lower, upper)]
-		worst = max(values, key=lambda v: _distance_outside(v, lower, upper)) if outside else None
-		out["observed_value"] = values[0] if len(values) == 1 else (worst if outside else values[-1])
-		out["result"] = FAIL if outside else PASS
-		if len(values) == 1:
-			out["summary"] = f"{_fmt(values[0])} against {_limits_text(lower, upper)}"
-		else:
-			out["summary"] = (
-				f"{len(values) - len(outside)} of {len(values)} readings within "
-				f"{_limits_text(lower, upper)} (range {_fmt(min(values))} to {_fmt(max(values))})"
-			)
-		out["evidence"] = {
-			"lower_limit": lower,
-			"upper_limit": upper,
-			"minimum": min(values),
-			"maximum": max(values),
-			"outside": len(outside),
-		}
-		return out
+		return _evaluate_numeric_range(observation, lower, upper, out)
 
 	min_points = max(int(criterion.get("min_points") or DEFAULT_MIN_POINTS), 2)
 	if len(values) < min_points:
@@ -220,36 +193,88 @@ def evaluate(criterion: dict, observation: dict) -> dict:
 		return out
 
 	if check == "Capability":
-		if lower is None and upper is None:
-			raise ValueError("a Capability criterion needs a lower or an upper specification limit")
-		index = criterion.get("capability_index") or "Cpk"
-		if index not in ("Cpk", "Ppk"):
-			raise ValueError("capability_index must be Cpk or Ppk")
-		minimum = _num(criterion.get("min_index"))
-		minimum = DEFAULT_MIN_INDEX if minimum is None else minimum
-		cap = spc.capability(values, lsl=lower, usl=upper)
-		achieved = cap[index.lower()]
-		if achieved is None:
-			# no spread at all: capable only when every reading is inside the limits
-			met = cap["out_of_spec"] == 0
-		else:
-			met = achieved >= minimum and cap["out_of_spec"] == 0
-		out["result"] = PASS if met else FAIL
-		out["observed_value"] = achieved
-		out["summary"] = (
-			f"{index} {_fmt(achieved)} (needs {_fmt(minimum)}) from {cap['n']} readings, mean "
-			f"{_fmt(cap['mean'])}, specification {_limits_text(lower, upper)}, "
-			f"{cap['out_of_spec']} out of specification"
-		)
-		out["evidence"] = {"index": index, "min_index": minimum, **cap}
-		return out
+		return _evaluate_capability(criterion, values, lower, upper, out)
 
 	# Statistical Control: every reading judged against limits from all of them (a Phase I study)
+	return _evaluate_statistical_control(criterion, values, out)
+
+
+def _evaluate_pass_fail(observation: dict, out: dict) -> dict:
+	passed = observation.get("passed")
+	if passed is None:
+		out["summary"] = "Not yet checked"
+	else:
+		out["result"] = PASS if passed else FAIL
+		out["summary"] = "Checked and met" if passed else "Checked and not met"
+	return out
+
+
+def _evaluate_numeric_range(observation: dict, lower, upper, out: dict) -> dict:
+	if lower is None and upper is None:
+		raise ValueError("a Numeric Range criterion needs a lower or an upper limit")
+	values = [float(v) for v in (observation.get("values") or []) if v is not None]
+	single = _num(observation.get("value"))
+	if single is not None and not values:
+		values = [single]
+	out["points"] = len(values)
+	if not values:
+		out["summary"] = "No value recorded"
+		return out
+	outside = [v for v in values if not _within(v, lower, upper)]
+	worst = max(values, key=lambda v: _distance_outside(v, lower, upper)) if outside else None
+	out["observed_value"] = (
+		values[0] if len(values) == 1 else (worst if outside else values[-1])
+	)  # skipcq: TYP-060
+	out["result"] = FAIL if outside else PASS
+	if len(values) == 1:
+		out["summary"] = f"{_fmt(values[0])} against {_limits_text(lower, upper)}"
+	else:
+		out["summary"] = (
+			f"{len(values) - len(outside)} of {len(values)} readings within "
+			f"{_limits_text(lower, upper)} (range {_fmt(min(values))} to {_fmt(max(values))})"
+		)
+	out["evidence"] = {
+		"lower_limit": lower,
+		"upper_limit": upper,
+		"minimum": min(values),
+		"maximum": max(values),
+		"outside": len(outside),
+	}
+	return out
+
+
+def _evaluate_capability(criterion: dict, values: list, lower, upper, out: dict) -> dict:
+	if lower is None and upper is None:
+		raise ValueError("a Capability criterion needs a lower or an upper specification limit")
+	index = criterion.get("capability_index") or "Cpk"
+	if index not in ("Cpk", "Ppk"):
+		raise ValueError("capability_index must be Cpk or Ppk")
+	minimum = _num(criterion.get("min_index"))
+	minimum = DEFAULT_MIN_INDEX if minimum is None else minimum
+	cap = spc.capability(values, lsl=lower, usl=upper)
+	achieved = cap[index.lower()]
+	if achieved is None:
+		# no spread at all: capable only when every reading is inside the limits
+		met = cap["out_of_spec"] == 0
+	else:
+		met = achieved >= minimum and cap["out_of_spec"] == 0
+	out["result"] = PASS if met else FAIL
+	out["observed_value"] = achieved
+	out["summary"] = (
+		f"{index} {_fmt(achieved)} (needs {_fmt(minimum)}) from {cap['n']} readings, mean "
+		f"{_fmt(cap['mean'])}, specification {_limits_text(lower, upper)}, "
+		f"{cap['out_of_spec']} out of specification"
+	)
+	out["evidence"] = {"index": index, "min_index": minimum, **cap}
+	return out
+
+
+def _evaluate_statistical_control(criterion: dict, values: list, out: dict) -> dict:
 	rules = criterion.get("rule_set") or "Nelson"
 	chart = spc.imr_chart(values, rules=rules)
 	signals = chart["individuals"]["signals"] + chart["moving_range"]["signals"]
 	out["result"] = FAIL if signals else PASS
-	out["observed_value"] = float(len(signals))
+	out["observed_value"] = float(len(signals))  # skipcq: TYP-060
 	out["summary"] = (
 		f"{len(signals)} run-rule signals ({rules}) over {len(values)} readings"
 		if signals
@@ -375,20 +400,20 @@ def qualification_status(
 			break
 		runs += 1
 	out["runs_passed"] = runs
-	if runs < out["runs_required"]:
+	if runs < out["runs_required"]:  # skipcq: TYP-052
 		out["status"] = RUNS_PENDING
 		return out
 	until = latest.get("qualified_until")
 	if isinstance(until, datetime):
 		until = until.date()
-	out["qualified_until"] = until
+	out["qualified_until"] = until  # skipcq: TYP-060
 	if until is None:
 		out["status"] = QUALIFIED
 		return out
 	out["days_left"] = (until - today).days
 	if until < today:
 		out["status"] = EXPIRED
-	elif out["days_left"] <= due_soon_days:
+	elif out["days_left"] <= due_soon_days:  # skipcq: TYP-052
 		out["status"] = DUE_SOON
 	else:
 		out["status"] = QUALIFIED

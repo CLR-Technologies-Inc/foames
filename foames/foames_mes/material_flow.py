@@ -184,7 +184,7 @@ def open_entries(queue: str) -> list[dict]:
 	)
 
 
-def queue_row(queue: str, now) -> dict:
+def queue_row(queue: str) -> dict:
 	q = frappe.db.get_value(
 		"Material Queue",
 		queue,
@@ -200,7 +200,7 @@ def queue_row(queue: str, now) -> dict:
 def refresh_queue(queue: str, now=None) -> dict:
 	"""Store each open entry's readiness and the queue's counts. Returns the row queue_findings expects."""
 	now = get_datetime(now) if now else now_datetime()
-	q = queue_row(queue, now)
+	q = queue_row(queue)
 	for e in q["entries"]:
 		r = m.readiness(e, now, q.qtime_warn_percent)
 		frappe.db.set_value(
@@ -228,7 +228,7 @@ def refresh_queue(queue: str, now=None) -> dict:
 def dispatch_list(queue: str, now=None) -> list[dict]:
 	"""Entries that may start now, in the order the queue's dispatch rule picks them."""
 	now = get_datetime(now) if now else now_datetime()
-	q = queue_row(queue, now)
+	q = queue_row(queue)
 	waiting = [e for e in q["entries"] if e.status == "Waiting"]
 	ordered = m.dispatch_order(waiting, q.discipline or "FIFO", now, q.qtime_warn_percent)
 	return [
@@ -297,7 +297,7 @@ QUEUE_FIELDS = (
 )
 
 
-def extend_snapshot(snapshot: dict, since, now) -> None:
+def extend_snapshot(snapshot: dict, since, now) -> None:  # skipcq: PYL-W0613 — hook contract args
 	"""Floor snapshot extension: lineside bins and queues as last checked, and a per-machine summary."""
 	if not (
 		frappe.has_permission("Lineside Bin", "read") and frappe.has_permission("Material Queue", "read")

@@ -128,14 +128,14 @@ def observe_item(item, since, until) -> dict:
 		rate = logic.per_thousand(incidents, units)
 		out.update(
 			{
-				"observed_units": units,
-				"observed_incidents": incidents,
-				"observed_per_thousand": rate,
+				"observed_units": units,  # skipcq: TYP-050
+				"observed_incidents": incidents,  # skipcq: TYP-050
+				"observed_per_thousand": rate,  # skipcq: TYP-050
 				"observed_occurrence": logic.occurrence_from_rate(rate),
 			}
 		)
 	if item.get("measurement_name"):
-		out["spc_signals"], out["latest_signal_at"] = spc_signals(
+		out["spc_signals"], out["latest_signal_at"] = spc_signals(  # skipcq: TYP-060
 			item.get("machine"), item["measurement_name"], since, until
 		)
 	return out

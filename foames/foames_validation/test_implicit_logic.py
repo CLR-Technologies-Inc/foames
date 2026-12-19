@@ -26,6 +26,10 @@ from typing import ClassVar
 
 from foames.foames_validation import implicit as iv
 
+# Sentinel for "use the class CONFIG": config=None is a meaningful argument (it must evaluate
+# to INDETERMINATE), so the defaults cannot be None.
+_UNSET = object()
+
 AS_OF = datetime(2026, 11, 16, 12, 0, 0)
 START = AS_OF - timedelta(hours=2)
 INSTRUMENT = {
@@ -109,7 +113,8 @@ class TestDefinition(unittest.TestCase):
 class TestRequirements(unittest.TestCase):
 	CONFIG: ClassVar[dict] = {"gateway": {"security_mode": "SignAndEncrypt", "retry": 5, "hosts": ["a"]}}
 
-	def judge(self, op, path, value=None, config=CONFIG):
+	def judge(self, op, path, value=None, config=_UNSET):
+		config = self.CONFIG if config is _UNSET else config
 		check = iv.validate_definition(
 			definition(
 				{"key": "r", "kind": "requirement", "assert": {"path": path, "op": op, "value": value}}
@@ -294,7 +299,8 @@ class TestStatistics(unittest.TestCase):
 class TestRun(unittest.TestCase):
 	CONFIG: ClassVar[dict] = {"spindle": {"max_rpm": 8000}}
 
-	def run_it(self, *checks, data=None, config=CONFIG, revision="rev-1", environment="Sandbox"):
+	def run_it(self, *checks, data=None, config=_UNSET, revision="rev-1", environment="Sandbox"):
+		config = self.CONFIG if config is _UNSET else config
 		return iv.evaluate(definition(*checks), data or dataset(), config, AS_OF, revision, environment)
 
 	def test_fails_closed_on_a_blocking_indeterminate_check(self):

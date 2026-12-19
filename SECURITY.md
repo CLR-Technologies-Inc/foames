@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report vulnerabilities privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability**. Do not open a public issue, pull request or discussion for a suspected vulnerability.
+Please report vulnerabilities privately through GitHub at <https://github.com/CLR-Technologies-Inc/foames/security/advisories/new> (the repository's **Security** tab, **Report a vulnerability**). Do not open a public issue, pull request or discussion for a suspected vulnerability.
 
 Include what you found, the affected version or commit, and the steps to reproduce it. We aim to acknowledge a report within five working days and to agree a disclosure date with you once a fix is ready.
 

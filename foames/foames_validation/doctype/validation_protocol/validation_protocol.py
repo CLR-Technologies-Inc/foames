@@ -111,7 +111,7 @@ def get_iq_templates() -> list[dict]:
 
 
 @frappe.whitelist()
-def get_iq_template(name: str) -> list[dict]:
+def get_iq_template(name: str) -> list[dict]:  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	"""The acceptance criteria of one infrastructure IQ template, to add to a draft protocol."""
 	from foames.foames_validation import templates
 

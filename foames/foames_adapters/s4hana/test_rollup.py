@@ -34,6 +34,10 @@ ORDER, OPERATION = "1000123", "0010"
 
 
 class TestConfirmationRollUp(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.machine = None
+
 	def setUp(self):
 		super().setUp()
 		from foames.foames_mes.doctype.oee_period.test_oee_period import make_machine

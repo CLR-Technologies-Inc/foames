@@ -29,6 +29,7 @@ This module has no Frappe imports.
 from dataclasses import dataclass
 
 from foames.foames_adapters.s4hana.odata import ODataClient, ODataError, error_from_response, literal
+from foames.foames_adapters.s4hana.outcome import Outcome
 from foames.foames_adapters.s4hana.values import date_string
 
 
@@ -163,8 +164,6 @@ def find_existing(client: ODataClient, action: Action, parameters: dict) -> dict
 
 def send(client: ODataClient, action: Action, parameters: dict, verify_first: bool):
 	"""Run once. With `verify_first`, check whether an earlier attempt already went through."""
-	from foames.foames_adapters.s4hana.outbox import Outcome
-
 	try:
 		if verify_first:
 			existing = find_existing(client, action, parameters)

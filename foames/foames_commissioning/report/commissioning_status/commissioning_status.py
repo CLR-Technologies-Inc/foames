@@ -29,7 +29,9 @@ SHOW = {
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	rows = status_rows(filters, getdate(nowdate()))
 	return (
 		get_columns(),

@@ -17,7 +17,7 @@
 frappe.ui.form.on("Production Schedule", {
 	refresh(frm) {
 		if (frm.is_new()) return;
-		const can_write = frm.perm[0] && frm.perm[0].write;
+		const can_write = frm.perm[0]?.write;
 		if (frm.doc.status === "Draft" && can_write) {
 			frm.add_custom_button(
 				__("Get Operations"),

@@ -219,7 +219,7 @@ class RestClient:
 		(a token fetch, a read, an upsert) whose loss cannot have left a half-done change."""
 		try:
 			return self.transport(method, url, headers, body, self.connection.timeout)
-		except (OSError, TimeoutError) as e:
+		except OSError as e:
 			raise MESError(
 				f"Could not reach the system: {e}",
 				transient=True,

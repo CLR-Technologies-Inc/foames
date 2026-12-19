@@ -20,7 +20,7 @@ from datetime import timedelta
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_to_date, get_datetime, now_datetime
+from frappe.utils import add_to_date, now_datetime
 
 from foames.foames_adapters.s4hana import outbox
 from foames.foames_adapters.s4hana.adapter import ADAPTER_KEY

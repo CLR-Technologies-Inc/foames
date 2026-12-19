@@ -44,6 +44,7 @@ import datetime as dt
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import uuid
@@ -84,7 +85,7 @@ def git_commit(repo_root: Path = REPO_ROOT) -> str | None:
 		return sha
 	try:
 		return subprocess.run(
-			["git", "-C", str(repo_root), "rev-parse", "HEAD"],
+			[shutil.which("git") or "git", "-C", str(repo_root), "rev-parse", "HEAD"],
 			capture_output=True,
 			text=True,
 			check=True,

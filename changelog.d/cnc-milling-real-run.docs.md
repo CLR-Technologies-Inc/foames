@@ -1,0 +1,1 @@
+The CNC equipment study records its first full run on the real milling fleet data (1,649 recordings from three mills, 132 charts, all graded checks passing), with the original Bosch release as a download route that needs no Kaggle account.

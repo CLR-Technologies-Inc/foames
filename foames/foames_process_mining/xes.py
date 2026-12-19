@@ -25,8 +25,13 @@ that use different attribute keys for the case id.
 from __future__ import annotations
 
 import json
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # nosec B405 # skipcq: BAN-B405 -- builders below; from_xes prefers defusedxml
 from datetime import datetime, timezone
+
+try:  # defusedxml, when installed, guards the from_xes parse
+	from defusedxml import ElementTree as SafeET
+except ImportError:  # benchmark sandboxes run without the app's dependencies
+	SafeET = ET
 
 from foames.foames_process_mining.eventlog import COMPLETE, Event, EventLog, parse_timestamp
 
@@ -79,7 +84,7 @@ def to_xes(log: EventLog) -> str:
 
 
 def from_xes(text: str | bytes, name: str = "") -> EventLog:
-	root = ET.fromstring(text)
+	root = SafeET.fromstring(text)
 	ns = _namespace(root)
 	events: list[Event] = []
 	for trace in root.iter(f"{ns}trace"):

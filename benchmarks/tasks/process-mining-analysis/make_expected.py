@@ -27,7 +27,7 @@ from foames.foames_process_mining.eventlog import Event, EventLog
 
 HERE = Path(__file__).parent
 _spec = importlib.util.spec_from_file_location("pm_fixture", HERE / "fixture.py")
-fixture = importlib.util.module_from_spec(_spec)
+fixture = importlib.util.module_from_spec(_spec)  # skipcq: TYP-050
 _spec.loader.exec_module(fixture)
 
 

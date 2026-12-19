@@ -576,7 +576,7 @@ class SQLTests(unittest.TestCase):
 				return [(T0, 71.75), (at(1), None)]
 
 			def close(self):
-				pass
+				pass  # the fake cursor holds no resources
 
 		class Connection:
 			def cursor(self):
@@ -764,7 +764,7 @@ class FakeSource:
 		return samples
 
 	def close(self):
-		pass
+		pass  # the fake source holds no resources
 
 
 class FakeSender:
@@ -814,7 +814,17 @@ class SyncTests(unittest.TestCase):
 		self.assertEqual(window_for(agg, at(3), now=at(29), **opts), (at(0), at(25), True))
 		self.assertIsNone(window_for(agg, at(25), now=at(29), **opts))
 		short = dict(opts, max_window=timedelta(minutes=12))
-		self.assertEqual(window_for(agg, at(0), now=at(62), **short), (at(0), at(10), False))
+		self.assertEqual(
+			window_for(
+				agg,
+				at(0),
+				now=at(62),
+				lag=short["lag"],
+				initial=short["initial"],
+				max_window=short["max_window"],
+			),
+			(at(0), at(10), False),
+		)
 
 	def test_incremental_passes_post_each_value_once_in_order(self):
 		source, send = FakeSource(self.history), FakeSender()

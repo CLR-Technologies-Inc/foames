@@ -14,6 +14,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+function priority_pill(value, data, column) {
+	if (!["action_priority", "new_action_priority"].includes(column.fieldname)) return value;
+	const colour = { H: "red", M: "orange", L: "green" }[data[column.fieldname]];
+	return colour ? `<span class="indicator-pill ${colour}">${value}</span>` : value;
+}
+
 frappe.query_reports["PFMEA Risk Register"] = {
 	filters: [
 		{ fieldname: "pfmea", label: __("PFMEA"), fieldtype: "Link", options: "PFMEA" },
@@ -29,19 +35,14 @@ frappe.query_reports["PFMEA Risk Register"] = {
 	],
 	formatter(value, row, column, data, default_formatter) {
 		value = default_formatter(value, row, column, data);
-		if (
-			data &&
-			(column.fieldname === "action_priority" || column.fieldname === "new_action_priority")
-		) {
-			const colour = { H: "red", M: "orange", L: "green" }[data[column.fieldname]];
-			if (colour) value = `<span class="indicator-pill ${colour}">${value}</span>`;
-		}
-		if (
-			data &&
-			column.fieldname === "observed_occurrence" &&
-			data.observed_occurrence > (data.occurrence || 10)
-		) {
-			value = `<span class="indicator-pill red">${value}</span>`;
+		if (data) {
+			value = priority_pill(value, data, column);
+			if (
+				column.fieldname === "observed_occurrence" &&
+				data.observed_occurrence > (data.occurrence || 10)
+			) {
+				value = `<span class="indicator-pill red">${value}</span>`;
+			}
 		}
 		return value;
 	},

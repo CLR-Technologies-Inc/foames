@@ -38,7 +38,7 @@ def _qualification_by_machine() -> dict:
 		return {}
 	if not frappe.has_permission("Validation Execution", "read"):
 		return {}
-	out = {}
+	out = {}  # skipcq: TYP-068
 	for row in qualification_rows(for_user=True):
 		if row["subject_type"] == "Machine":
 			out.setdefault(row["subject"], []).append(f"{row['protocol_type']} {row['status']}")
@@ -139,7 +139,9 @@ def collect(kinds=None) -> list[dict]:
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	rows = collect([filters.kind] if filters.get("kind") else None)
 	for row in rows:
 		row["missing"] = ", ".join(row["missing"])

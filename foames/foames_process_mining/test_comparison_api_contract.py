@@ -53,6 +53,15 @@ class InvalidComparison(ValueError):
 
 
 class TestComparisonAPIContract(unittest.TestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.checked = None
+		self.docs = None
+		self.args = None
+		self.permissions = None
+		self.get_doc = None
+		self.throw = None
+
 	def setUp(self):
 		self.checked = []
 		self.docs = {}

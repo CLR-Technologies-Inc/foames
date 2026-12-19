@@ -63,9 +63,8 @@ class CommissioningPackage(Document):
 		for row in self.items:
 			row.equipment_tag = row.equipment_tag.strip()
 		before = self.get_doc_before_save()
-		if before and before.status == "Handed Over":
-			if self.cancelled:
-				frappe.throw(_("A package that was handed over cannot be cancelled"))
+		if before and before.status == "Handed Over" and self.cancelled:
+			frappe.throw(_("A package that was handed over cannot be cancelled"))
 		# A new acceptor has not accepted yet.
 		for acceptor, accepted_on in ACCEPTANCE_SIDES.values():
 			if before and before.get(acceptor) != self.get(acceptor):

@@ -57,6 +57,10 @@ def set_settings(**values):
 
 
 class TestSpcMonitor(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.spike = None
+
 	def setUp(self):
 		super().setUp()
 		make_machine(MACHINE)
@@ -165,6 +169,10 @@ class TestSpcMonitor(IntegrationTestCase):
 
 
 class TestSpcReport(IntegrationTestCase):
+	def __init__(self, *args, **kwargs):
+		super().__init__(*args, **kwargs)
+		self.filters = None
+
 	def setUp(self):
 		super().setUp()
 		make_machine(MACHINE)

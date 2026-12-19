@@ -32,7 +32,9 @@ SHOW = {
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	rows = punch_rows(filters, getdate(nowdate()))
 	open_rows = [r for r in rows if r["status"] in PUNCH_OPEN]
 	by_category = {c: sum(1 for r in open_rows if r["category"] == c) for c in PUNCH_CATEGORIES}

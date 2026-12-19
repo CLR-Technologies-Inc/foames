@@ -88,7 +88,7 @@ class Device:
 
 @dataclass
 class Point:
-	point: str
+	name: str
 	device: str
 	spec: dict = field(default_factory=dict)
 	scale: float = 1.0
@@ -104,7 +104,9 @@ class Config:
 def load(path: str) -> Config:
 	try:
 		# The path is one the operator named on the command line of a local tool, not request input.
-		with open(path, encoding="utf-8") as f:  # nosemgrep
+		with open(  # nosemgrep  # skipcq: PTC-W6004 -- the path is one the operator named on the command line
+			path, encoding="utf-8"
+		) as f:
 			raw = json.load(f)
 	except (OSError, ValueError) as e:
 		raise ConfigError(f"cannot read the configuration {path}: {e}") from e
@@ -168,7 +170,7 @@ def _modbus_point(spec: dict) -> dict:
 			function, address = modbus.from_reference(spec["reference"])
 			table = {v: k for k, v in modbus.TABLES.items()}[function]
 		else:
-			table = spec.get("table")
+			table = spec.get("table")  # skipcq: TYP-060
 			if table not in modbus.TABLES:
 				raise ConfigError(f"table must be one of {', '.join(modbus.TABLES)}")
 			address = int(spec["address"])

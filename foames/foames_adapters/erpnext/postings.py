@@ -272,21 +272,10 @@ def prepare(operation: Operation, payload: dict) -> dict:
 		prepared["batch_no"] = str(prepared["batch_no"] or "").strip()
 		if not prepared["batch_no"]:
 			del prepared["batch_no"]
-	if operation.label == "Job Card Time Log" and not (
-		prepared.get("start_time") or prepared.get("complete_time")
-	):
-		raise ValueError("Job Card Time Log needs start_time, complete_time or both")
+	if operation.label == "Job Card Time Log":
+		_prepare_job_card_time_log(prepared)
 	if operation.label == "Job Card Production Log":
-		if str(prepared["from_time"]) >= str(prepared["to_time"]):
-			raise ValueError("Job Card Production Log needs from_time before to_time")
-		intervals = prepared.get("run_intervals")
-		if intervals not in (None, ""):
-			if not isinstance(intervals, list) or any(
-				not isinstance(pair, (list, tuple)) or len(pair) != 2 or str(pair[0]) >= str(pair[1])
-				for pair in intervals
-			):
-				raise ValueError("run_intervals must be a list of [from, to] pairs with from before to")
-			prepared["run_intervals"] = [[str(a), str(b)] for a, b in intervals]
+		_prepare_job_card_production_log(prepared)
 	if operation.label == "Work Order Status" and prepared["status"] not in WORK_ORDER_STATUSES:
 		raise ValueError(f"Work Order Status must be one of {', '.join(WORK_ORDER_STATUSES)}")
 	if operation.label == "Workstation Status" and prepared["status"] not in WORKSTATION_STATUSES:
@@ -294,48 +283,72 @@ def prepare(operation: Operation, payload: dict) -> dict:
 	if operation.label == "Downtime Entry" and str(prepared["from_time"]) >= str(prepared["to_time"]):
 		raise ValueError("Downtime Entry needs from_time before to_time")
 	if operation.label == "Asset Repair":
-		status = prepared.get("repair_status") or "Pending"
-		if status not in REPAIR_STATUSES:
-			raise ValueError(f"Asset Repair repair_status must be one of {', '.join(REPAIR_STATUSES)}")
-		prepared["repair_status"] = status
-		completion = prepared.get("completion_date")
-		if status == "Completed" and completion in (None, ""):
-			raise ValueError("Asset Repair needs completion_date when repair_status is Completed")
-		if completion not in (None, "") and str(completion) < str(prepared["failure_date"]):
-			raise ValueError("Asset Repair needs failure_date before completion_date")
-		if prepared.get("submit") and status != "Completed":
-			raise ValueError("Asset Repair can only be submitted when repair_status is Completed")
+		_prepare_asset_repair(prepared)
 	if operation.label == "Quality Inspection":
-		if prepared["reference_type"] not in INSPECTION_REFERENCE_TYPES:
-			raise ValueError(
-				f"Quality Inspection reference_type must be one of {', '.join(INSPECTION_REFERENCE_TYPES)}"
-			)
-		inspection_type = (
-			prepared.get("inspection_type") or INSPECTION_TYPE_BY_REFERENCE[prepared["reference_type"]]
-		)
-		if inspection_type not in INSPECTION_TYPES:
-			raise ValueError(f"inspection_type must be one of {', '.join(INSPECTION_TYPES)}")
-		prepared["inspection_type"] = inspection_type
-		if bool(prepared.get("readings")) == bool(prepared.get("measurements")):
-			raise ValueError(
-				"Quality Inspection needs readings, or measurements to read them from (not both)"
-			)
-		if prepared.get("measurements"):
-			prepared["measurements"] = inspection_measurements(prepared["measurements"])
-			prepared.pop("readings", None)
-		else:
-			prepared["readings"] = inspection_readings(prepared["readings"])
-			prepared.pop("measurements", None)
-		if prepared.get("sample_size") not in (None, ""):
-			try:
-				prepared["sample_size"] = float(prepared["sample_size"])
-			except (TypeError, ValueError):
-				raise ValueError("sample_size must be a number")
-			if prepared["sample_size"] <= 0:
-				raise ValueError("sample_size must be greater than zero")
-		elif "sample_size" in prepared:
-			del prepared["sample_size"]
+		_prepare_quality_inspection(prepared)
 	return prepared
+
+
+def _prepare_job_card_time_log(prepared: dict) -> None:
+	if not (prepared.get("start_time") or prepared.get("complete_time")):
+		raise ValueError("Job Card Time Log needs start_time, complete_time or both")
+
+
+def _prepare_job_card_production_log(prepared: dict) -> None:
+	if str(prepared["from_time"]) >= str(prepared["to_time"]):
+		raise ValueError("Job Card Production Log needs from_time before to_time")
+	intervals = prepared.get("run_intervals")
+	if intervals not in (None, ""):
+		if not isinstance(intervals, list) or any(
+			not isinstance(pair, (list, tuple)) or len(pair) != 2 or str(pair[0]) >= str(pair[1])
+			for pair in intervals
+		):
+			raise ValueError("run_intervals must be a list of [from, to] pairs with from before to")
+		prepared["run_intervals"] = [[str(a), str(b)] for a, b in intervals]
+
+
+def _prepare_asset_repair(prepared: dict) -> None:
+	status = prepared.get("repair_status") or "Pending"
+	if status not in REPAIR_STATUSES:
+		raise ValueError(f"Asset Repair repair_status must be one of {', '.join(REPAIR_STATUSES)}")
+	prepared["repair_status"] = status
+	completion = prepared.get("completion_date")
+	if status == "Completed" and completion in (None, ""):
+		raise ValueError("Asset Repair needs completion_date when repair_status is Completed")
+	if completion not in (None, "") and str(completion) < str(prepared["failure_date"]):
+		raise ValueError("Asset Repair needs failure_date before completion_date")
+	if prepared.get("submit") and status != "Completed":
+		raise ValueError("Asset Repair can only be submitted when repair_status is Completed")
+
+
+def _prepare_quality_inspection(prepared: dict) -> None:
+	if prepared["reference_type"] not in INSPECTION_REFERENCE_TYPES:
+		raise ValueError(
+			f"Quality Inspection reference_type must be one of {', '.join(INSPECTION_REFERENCE_TYPES)}"
+		)
+	inspection_type = (
+		prepared.get("inspection_type") or INSPECTION_TYPE_BY_REFERENCE[prepared["reference_type"]]
+	)
+	if inspection_type not in INSPECTION_TYPES:
+		raise ValueError(f"inspection_type must be one of {', '.join(INSPECTION_TYPES)}")
+	prepared["inspection_type"] = inspection_type
+	if bool(prepared.get("readings")) == bool(prepared.get("measurements")):
+		raise ValueError("Quality Inspection needs readings, or measurements to read them from (not both)")
+	if prepared.get("measurements"):
+		prepared["measurements"] = inspection_measurements(prepared["measurements"])
+		prepared.pop("readings", None)
+	else:
+		prepared["readings"] = inspection_readings(prepared["readings"])
+		prepared.pop("measurements", None)
+	if prepared.get("sample_size") not in (None, ""):
+		try:
+			prepared["sample_size"] = float(prepared["sample_size"])
+		except (TypeError, ValueError):
+			raise ValueError("sample_size must be a number")
+		if prepared["sample_size"] <= 0:
+			raise ValueError("sample_size must be greater than zero")
+	elif "sample_size" in prepared:
+		del prepared["sample_size"]
 
 
 def inspection_measurements(value) -> dict:
@@ -495,13 +508,13 @@ REJECTION_ERRORS = frozenset(
 )
 
 
-def classify(error_types: tuple[str, ...]) -> str:
+def classify(type_names: tuple[str, ...]) -> str:
 	"""Retry or Failed, from the names of an exception's class and its bases.
 
 	Transient names win over rejection names, because Frappe derives some of its lock errors from
 	ValidationError. Anything unknown is retried, with the attempt cap as the backstop.
 	"""
-	names = set(error_types)
+	names = set(type_names)
 	if names & TRANSIENT_ERRORS:
 		return "Retry"
 	if names & REJECTION_ERRORS:

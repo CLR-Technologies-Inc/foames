@@ -84,7 +84,7 @@ class Task:
 		if file is None:
 			return None
 		spec = importlib.util.spec_from_file_location(f"foames_bench_task_{self.id}_{name}", file)
-		mod = importlib.util.module_from_spec(spec)
+		mod = importlib.util.module_from_spec(spec)  # skipcq: TYP-050
 		mod.TASK_DIR = self.path
 		spec.loader.exec_module(mod)
 		return mod

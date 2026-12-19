@@ -214,7 +214,8 @@ def verify_chain(entries: list[dict]) -> list[str]:
 		if entry.get("previous_hash", "") != previous or entry.get("entry_hash") != entry_hash(
 			previous, entry.get("content") or {}
 		):
-			broken.append(entry.get("name"))
+			if (name := entry.get("name")) is not None:
+				broken.append(name)
 		previous = entry.get("entry_hash") or ""
 	return broken
 

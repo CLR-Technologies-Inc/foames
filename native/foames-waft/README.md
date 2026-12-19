@@ -23,7 +23,7 @@ foames-waft run --config waft.json --once
 foames-waft bench --config waft.json --duration 30
 ```
 
-`run` samples the built-in simulation machine (`sample_rate_hz` Count events/sec for counter `good`, plus periodic State events) and POSTs batches to the endpoint. `bench` reports throughput, p50/p95/p99 send latency, sent/failed/dropped counts — the harness for the performance budgets in [BENCHMARKS.md](BENCHMARKS.md).
+`run` samples the built-in simulation machine (`sample_rate_hz` Count events/sec for counter `good`, plus periodic State events) and POSTs batches to the endpoint. A batch that fails to send goes back to the head of the buffer, so the next send keeps event order. `run --once` flushes the buffer and exits 0 only when every event was delivered; a failed final send, events left in the buffer or events dropped from a full buffer exit 1, so cron jobs and scripts see the failure. `bench` reports throughput, p50/p95/p99 send latency, sent/failed/dropped counts — the harness for the performance budgets in [BENCHMARKS.md](BENCHMARKS.md).
 
 ## Configuration (`waft.json`)
 
@@ -43,7 +43,7 @@ Each POST body is `{"events": [...]}`; each event is `{"machine", "type", "times
 ## Behaviour under stress
 
 - **Disconnect:** batches retry with exponential backoff (200 ms → 2 s cap); the bounded buffer holds up to `max_buffer` events, then drops *incoming* events and counts them (`dropped` is reported by `bench`/logs).
-- **4xx (bad signature/payload):** never retried — fix config, not the network.
+- **4xx (bad signature/payload):** never retried; the batch is counted as failed and set aside so newer telemetry keeps flowing, and `run --once` exits 1. Fix config, not the network.
 - **5xx/timeout:** retried up to 4 attempts, then the batch is requeued in order at the front of the next flush.
 - **Backpressure:** producers are never blocked; `Batcher::push` returns immediately.
 

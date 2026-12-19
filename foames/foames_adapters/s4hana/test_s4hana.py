@@ -303,7 +303,9 @@ LOIPRO = b"""<?xml version="1.0" encoding="UTF-8"?>
 
 class TestIDoc(unittest.TestCase):
 	def test_parses_order_download(self):
-		[parsed] = idoc.parse(LOIPRO)
+		[parsed] = idoc.parse(
+			LOIPRO
+		)  # skipcq: PYL-W0632 -- test asserts exactly one result; ValueError is the intended failure
 		self.assertEqual(
 			(parsed.number, parsed.message_type, parsed.sender), ("123456", "LOIPRO", "S4HCLNT100")
 		)

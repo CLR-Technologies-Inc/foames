@@ -45,14 +45,14 @@ def demand_rows(
 	):
 		planned = float(card.get("for_quantity") or 0)
 		remaining = planned - float(card.get("total_completed_qty") or 0)
-		if planned > 0 and remaining <= 0:
+		if planned > 0 and remaining <= 0:  # skipcq: PYL-R1716 — different operands, no chain form
 			continue
-		wo = work_orders.get(card.get("work_order")) or {}
+		wo = work_orders.get(card.get("work_order")) or {}  # skipcq: TYP-050
 		required = float(card.get("time_required") or 0)
 		run_minutes = None
 		if required > 0:
 			run_minutes = required * (remaining / planned if planned > 0 else 1.0)
-		machines = machines_by_workstation.get(card.get("workstation")) or []
+		machines = machines_by_workstation.get(card.get("workstation")) or []  # skipcq: TYP-050
 		item = card.get("production_item") or wo.get("production_item")
 		rows.append(
 			{
@@ -75,5 +75,6 @@ def demand_rows(
 def unmapped_workstations(cards: list[dict], machines_by_workstation: dict[str, list[str]]) -> list[str]:
 	"""Workstations of `cards` that no FoaMES Machine is mapped to."""
 	return sorted(
-		{c.get("workstation") for c in cards if c.get("workstation")} - set(machines_by_workstation)
+		{c.get("workstation") for c in cards if c.get("workstation")}
+		- set(machines_by_workstation)  # skipcq: TYP-050
 	)

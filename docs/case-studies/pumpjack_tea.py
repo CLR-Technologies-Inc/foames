@@ -187,7 +187,7 @@ def evaluate(s: Scenario, w: Well, e: Economics) -> Result:
 	)
 
 
-def payback_years(base: Result, alt: Result, e: Economics) -> float | None:
+def payback_years(base: Result, alt: Result) -> float | None:
 	"""Simple payback: extra capex over year-one operating saving."""
 	saving = base.opex_year1 - alt.opex_year1
 	extra = alt.capex - base.capex
@@ -244,7 +244,7 @@ def main(argv: list[str]) -> int:
 				{
 					"hydraulic_kw": hydraulic_kw(w),
 					"average_load_kw": average_load_kw(w),
-					"results": [r.__dict__ | {"payback_years": payback_years(base, r, e)} for r in results],
+					"results": [r.__dict__ | {"payback_years": payback_years(base, r)} for r in results],
 					"sensitivity": sens,
 				},
 				indent=2,
@@ -257,7 +257,7 @@ def main(argv: list[str]) -> int:
 	print(hdr)
 	print("|" + " --- |" * 11)
 	for r in results:
-		pb = payback_years(base, r, e)
+		pb = payback_years(base, r)
 		print(
 			f"| {r.name} | {r.capex:,.0f} | {r.pv_kwh:,.0f} | {r.grid_kwh:,.0f} | {r.exported_kwh:,.0f} | "
 			f"{r.solar_fraction:.0%} | {r.opex_year1:,.0f} | {r.npv_cost:,.0f} | {r.lcoe:.3f} | "

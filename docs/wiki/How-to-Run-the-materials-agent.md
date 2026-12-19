@@ -2,7 +2,7 @@
 
 **You need:** an agent connected over MCP as a user with the FoaMES Operator, Quality or Engineer role (see [Connect an agent CLI or harness](How-to-Connect-an-agent-CLI-or-harness)). Background: [Material processing complexity](Explanation-Material-processing-complexity) and [Equipment complexity levels](Explanation-Equipment-complexity-levels).
 
-> **Two modes.** Lineside inventory, material queues, dry-line alerts and MPC are in review in [pull request #72](https://github.com/CLR-Technologies-Inc/foames/pull/72) (see [Upcoming features](Upcoming-features)). On a site that has them, the agent runs in **full mode**. On one that does not, it runs in **reduced mode**: it reports downtime recorded for missing material and says that it can see nothing more. It checks which mode applies itself, from the tools the site offers.
+> **Two modes.** Lineside inventory, material queues, dry-line alerts and MPC are on `main`. On a site that has them, the agent runs in **full mode**. On one that does not, it runs in **reduced mode**: it reports downtime recorded for missing material and says that it can see nothing more. It checks which mode applies itself, from the tools the site offers.
 
 ## 1. Give the agent the skill
 

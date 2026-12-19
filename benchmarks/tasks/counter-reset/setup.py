@@ -30,5 +30,6 @@ DEFECT = """	# The counter restarted from zero: count what it has made since.
 def setup(workspace: Path):
 	path = workspace / "foames" / "foames_mes" / "counters.py"
 	text = path.read_text(encoding="utf-8")
-	assert ORIGINAL in text, "counters.py changed upstream; update the task setup"
+	if ORIGINAL not in text:
+		raise AssertionError("counters.py changed upstream; update the task setup")
 	path.write_text(text.replace(ORIGINAL, DEFECT), encoding="utf-8")

@@ -30,6 +30,8 @@ from pathlib import Path
 from foames_bench.paths import STUBS_DIR
 from foames_bench.sandbox import NoSandbox
 
+_GIT = shutil.which("git") or "git"
+
 RUNNER = Path(__file__).resolve().parent / "_unit_runner.py"
 FIXTURE_DIRS = {"test_data", "fixtures", "data"}
 FORWARD = ("PYTHONPATH", "PYTHONDONTWRITEBYTECODE", "FOAMES_BENCH_WORKSPACE", "FOAMES_BENCH_STUBS")
@@ -50,7 +52,7 @@ def _is_fixture(item: Path) -> bool:
 def _stage(files: list[Path], workspace: Path, dest: Path) -> list[Path]:
 	"""Copy test files from outside the workspace (hidden tests, pristine regression tests), with
 	the fixtures they read, into dest inside it: a sandbox shows the tests nothing else."""
-	staged, done = [], {}
+	staged, done = [], {}  # skipcq: TYP-068
 	for file in files:
 		file = Path(file).resolve()
 		if file.is_relative_to(workspace):
@@ -99,7 +101,9 @@ def run_tests(files: list[Path], workspace: Path, timeout: int = TEST_TIMEOUT, s
 		argv = [box.python, inside(grade_dir / "_unit_runner.py"), inside(out), *[inside(f) for f in staged]]
 		argv, env = box.wrap(argv, workspace, env, forward=FORWARD)
 		try:
-			subprocess.run(argv, cwd=grade_dir, env=env, capture_output=True, text=True, timeout=timeout)
+			subprocess.run(
+				argv, cwd=grade_dir, env=env, capture_output=True, text=True, timeout=timeout, check=False
+			)
 		except subprocess.TimeoutExpired:
 			return [{"test": "timeout", "outcome": "error", "detail": f"tests ran over {timeout} s"}]
 		finally:
@@ -210,7 +214,7 @@ def grade(task, workspace: Path, repo: Path, change: dict, sandbox=None) -> dict
 
 	def start_text(path):
 		result = subprocess.run(
-			["git", "show", f"task-start:{path}"], cwd=workspace, capture_output=True, text=True
+			[_GIT, "show", f"task-start:{path}"], cwd=workspace, capture_output=True, text=True, check=False
 		)
 		return result.stdout if result.returncode == 0 else None
 

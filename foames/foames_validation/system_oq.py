@@ -229,7 +229,7 @@ def test_account_problem(account: dict, today) -> str | None:
 	expires = _day(account.get("expires_on"))
 	if expires is None:
 		return f"Test account {account.get('user')} is enabled and has no expiry date"
-	if expires < _day(today):
+	if expires < _day(today):  # skipcq: TYP-052
 		return f"Test account {account.get('user')} expired on {expires} and is still enabled"
 	return None
 
@@ -257,121 +257,10 @@ def security_checks(site: dict) -> list[dict]:
 		return site.get(key) is not None
 
 	out = []
-	if has("password_policy"):
-		score = site.get("minimum_password_score")
-		ok = site["password_policy"] and (score or 0) >= 2
-		out.append(
-			_check(
-				"password-policy",
-				"Password strength policy enforced",
-				"IEC 62443-3-3 SR 1.7; Part 11.300",
-				PASS if ok else FAIL,
-				f"policy {'on' if site['password_policy'] else 'off'}, minimum score {score}",
-			)
-		)
-	if has("two_factor"):
-		out.append(
-			_check(
-				"two-factor",
-				"Two-factor authentication available for users",
-				"IEC 62443-3-3 SR 1.1 RE 2 (multifactor for untrusted networks)",
-				PASS if site["two_factor"] else WARN,
-				"enabled" if site["two_factor"] else "off; needed for access from untrusted networks",
-			)
-		)
-	if has("session_expiry"):
-		text = str(site["session_expiry"] or "")
-		try:
-			hours = int(text.split(":")[0])
-		except ValueError:
-			hours = None
-		out.append(
-			_check(
-				"session-expiry",
-				"Idle sessions end",
-				"IEC 62443-3-3 SR 2.6",
-				NA if hours is None else (PASS if hours <= 12 else WARN),
-				f"session expiry {text or 'not set'} (hours:minutes)",
-			)
-		)
-	if has("login_attempts"):
-		attempts = site.get("login_attempts") or 0
-		lock = site.get("lockout_seconds") or 0
-		out.append(
-			_check(
-				"login-attempts",
-				"Unsuccessful login attempts are limited",
-				"IEC 62443-3-3 SR 1.11",
-				PASS if 0 < attempts <= 10 and lock > 0 else FAIL,
-				f"{attempts} attempts allowed, then locked for {lock} seconds",
-			)
-		)
-	if has("https"):
-		out.append(
-			_check(
-				"https",
-				"The site is served over HTTPS",
-				"IEC 62443-3-3 SR 3.1, SR 4.1",
-				PASS if site["https"] else FAIL,
-				"host name uses https" if site["https"] else "host name is not https",
-			)
-		)
-	if has("webhook_secret_set"):
-		out.append(
-			_check(
-				"webhook-secret",
-				"Machine-data webhook is signed",
-				"IEC 62443-3-3 SR 3.1",
-				PASS if site["webhook_secret_set"] else WARN,
-				"secret set"
-				if site["webhook_secret_set"]
-				else "no webhook secret: only logged-in users can post events",
-			)
-		)
-	if has("read_only_mode"):
-		writable = site.get("writable_connectors") or []
-		out.append(
-			_check(
-				"read-only",
-				"Writes to other systems wait for sign-off",
-				"IEC 62443-3-3 SR 5.2; FoaMES read-only mode",
-				PASS if site["read_only_mode"] or not writable else WARN,
-				"site-wide read-only mode on"
-				if site["read_only_mode"]
-				else f"connectors that write without sign-off: {', '.join(writable) or 'none'}",
-			)
-		)
-	if has("signer_must_differ"):
-		out.append(
-			_check(
-				"second-person",
-				"A write's requester cannot sign it off",
-				"Part 11.10(g); Annex 11 section 12",
-				PASS if site["signer_must_differ"] else FAIL,
-				"enforced" if site["signer_must_differ"] else "the requester may sign their own write",
-			)
-		)
-	if has("system_managers"):
-		count = site["system_managers"]
-		out.append(
-			_check(
-				"admins",
-				"Few full administrators",
-				"IEC 62443-3-3 SR 2.1 (least privilege)",
-				PASS if count <= 3 else WARN,
-				f"{count} enabled users have System Manager",
-			)
-		)
-	if has("administrator_enabled"):
-		out.append(
-			_check(
-				"administrator",
-				"The built-in Administrator account is not used day to day",
-				"IEC 62443-3-3 SR 1.1 (unique identification)",
-				WARN if site["administrator_enabled"] and site.get("administrator_last_login") else PASS,
-				f"last login {site.get('administrator_last_login') or 'never'}",
-			)
-		)
+	for site_key, key, title, reference, probe in _SECURITY_PROBES:
+		if has(site_key):
+			result, detail = probe(site)
+			out.append(_check(key, title, reference, result, detail))
 	for key, title, reference, values, result in (
 		(
 			"dormant",
@@ -414,6 +303,151 @@ def security_checks(site: dict) -> list[dict]:
 			)
 		)
 	return out
+
+
+def _password_policy(site: dict):
+	score = site.get("minimum_password_score")
+	ok = site["password_policy"] and (score or 0) >= 2
+	return (
+		PASS if ok else FAIL,
+		f"policy {'on' if site['password_policy'] else 'off'}, minimum score {score}",
+	)
+
+
+def _two_factor(site: dict):
+	return (
+		PASS if site["two_factor"] else WARN,
+		"enabled" if site["two_factor"] else "off; needed for access from untrusted networks",
+	)
+
+
+def _session_expiry(site: dict):
+	text = str(site["session_expiry"] or "")
+	try:
+		hours = int(text.split(":")[0])
+	except ValueError:
+		hours = None
+	return (
+		NA if hours is None else (PASS if hours <= 12 else WARN),
+		f"session expiry {text or 'not set'} (hours:minutes)",
+	)
+
+
+def _login_attempts(site: dict):
+	attempts = site.get("login_attempts") or 0
+	lock = site.get("lockout_seconds") or 0
+	return (
+		PASS if 0 < attempts <= 10 and lock > 0 else FAIL,
+		f"{attempts} attempts allowed, then locked for {lock} seconds",
+	)
+
+
+def _https(site: dict):
+	return (
+		PASS if site["https"] else FAIL,
+		"host name uses https" if site["https"] else "host name is not https",
+	)
+
+
+def _webhook_secret(site: dict):
+	return (
+		PASS if site["webhook_secret_set"] else WARN,
+		"secret set"
+		if site["webhook_secret_set"]
+		else "no webhook secret: only logged-in users can post events",
+	)
+
+
+def _read_only(site: dict):
+	writable = site.get("writable_connectors") or []
+	return (
+		PASS if site["read_only_mode"] or not writable else WARN,
+		"site-wide read-only mode on"
+		if site["read_only_mode"]
+		else f"connectors that write without sign-off: {', '.join(writable) or 'none'}",
+	)
+
+
+def _second_person(site: dict):
+	return (
+		PASS if site["signer_must_differ"] else FAIL,
+		"enforced" if site["signer_must_differ"] else "the requester may sign their own write",
+	)
+
+
+def _admins(site: dict):
+	count = site["system_managers"]
+	return (PASS if count <= 3 else WARN, f"{count} enabled users have System Manager")
+
+
+def _administrator(site: dict):
+	return (
+		WARN if site["administrator_enabled"] and site.get("administrator_last_login") else PASS,
+		f"last login {site.get('administrator_last_login') or 'never'}",
+	)
+
+
+# key the site dict must hold -> (check key, title, reference, probe returning (result, detail))
+_SECURITY_PROBES = (
+	(
+		"password_policy",
+		"password-policy",
+		"Password strength policy enforced",
+		"IEC 62443-3-3 SR 1.7; Part 11.300",
+		_password_policy,
+	),
+	(
+		"two_factor",
+		"two-factor",
+		"Two-factor authentication available for users",
+		"IEC 62443-3-3 SR 1.1 RE 2 (multifactor for untrusted networks)",
+		_two_factor,
+	),
+	("session_expiry", "session-expiry", "Idle sessions end", "IEC 62443-3-3 SR 2.6", _session_expiry),
+	(
+		"login_attempts",
+		"login-attempts",
+		"Unsuccessful login attempts are limited",
+		"IEC 62443-3-3 SR 1.11",
+		_login_attempts,
+	),
+	("https", "https", "The site is served over HTTPS", "IEC 62443-3-3 SR 3.1, SR 4.1", _https),
+	(
+		"webhook_secret_set",
+		"webhook-secret",
+		"Machine-data webhook is signed",
+		"IEC 62443-3-3 SR 3.1",
+		_webhook_secret,
+	),
+	(
+		"read_only_mode",
+		"read-only",
+		"Writes to other systems wait for sign-off",
+		"IEC 62443-3-3 SR 5.2; FoaMES read-only mode",
+		_read_only,
+	),
+	(
+		"signer_must_differ",
+		"second-person",
+		"A write's requester cannot sign it off",
+		"Part 11.10(g); Annex 11 section 12",
+		_second_person,
+	),
+	(
+		"system_managers",
+		"admins",
+		"Few full administrators",
+		"IEC 62443-3-3 SR 2.1 (least privilege)",
+		_admins,
+	),
+	(
+		"administrator_enabled",
+		"administrator",
+		"The built-in Administrator account is not used day to day",
+		"IEC 62443-3-3 SR 1.1 (unique identification)",
+		_administrator,
+	),
+)
 
 
 # ------------------------------------------------------------------------ findings
@@ -538,6 +572,12 @@ SECURITY_OQ_CRITERIA = [
 def security_oq_criteria() -> list[dict]:
 	"""Pass/Fail acceptance criteria for an OQ of the system's security, to copy into a protocol."""
 	return [
-		{"check_type": "Pass/Fail", "source": "Manual", "critical": 0, "evidence_required": 0, **row}
+		{
+			"check_type": "Pass/Fail",
+			"source": "Manual",
+			"critical": 0,
+			"evidence_required": 0,
+			**row,
+		}  # skipcq: TYP-050
 		for row in SECURITY_OQ_CRITERIA
 	]

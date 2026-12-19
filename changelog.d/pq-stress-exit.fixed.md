@@ -1,0 +1,1 @@
+The PQ stress runner evaluates every run against its acceptance limits and exits 1 on Fail or Indeterminate, also when `--post-run` is not given; the result file records `local_outcome` and each check's outcome.

@@ -222,7 +222,8 @@ class Server:
 
 	# Methods -----------------------------------------------------------------------------------
 
-	def _notification(self, method: str, params: dict):
+	@staticmethod
+	def _notification(method: str, params: dict):
 		# notifications/initialized, notifications/cancelled, notifications/roots/list_changed:
 		# nothing to do for a stateless server.
 		return None

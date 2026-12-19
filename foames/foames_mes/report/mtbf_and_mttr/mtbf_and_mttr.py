@@ -34,7 +34,9 @@ from foames.foames_mes.report.utils import chart_of, date_window, machines_in_sc
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	start, end = date_window(filters)
 	machines = machines_in_scope(filters)
 	windows = {name: operating_windows(machines[name], start, end) for name in machines}

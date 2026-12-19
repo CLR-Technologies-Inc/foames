@@ -106,7 +106,9 @@ class TestSend(unittest.TestCase):
 		self.assertEqual(
 			(outcome.status, outcome.document), ("Posted", "a1/FoaMESProduction@2026-11-04T10:00:00.000Z")
 		)
-		put = next(r for r in fake.requests if r["method"] == "PUT")
+		put = next(
+			r for r in fake.requests if r["method"] == "PUT"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(put["path"], "/api/iottimeseries/v3/timeseries/a1/FoaMESProduction")
 		self.assertEqual(put["body"], [RECORD])
 
@@ -137,7 +139,9 @@ class TestSend(unittest.TestCase):
 		prepared = outbox.prepare(outbox.operation(outbox.EVENT), EVENT, "k")
 		outcome = outbox.send(client(fake), outbox.operation(outbox.EVENT), prepared, verify_first=False)
 		self.assertEqual((outcome.status, outcome.document, outcome.response["id"]), ("Posted", "e1", "e1"))
-		post = next(r for r in fake.requests if r["method"] == "POST" and "events" in r["path"])
+		post = next(
+			r for r in fake.requests if r["method"] == "POST" and "events" in r["path"]
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(post["path"], "/api/eventmanagement/v3/events")
 		self.assertEqual(post["body"]["correlationId"], outbox.marker("k"))
 
@@ -162,7 +166,9 @@ class TestSend(unittest.TestCase):
 		outcome = outbox.send(client(fake), outbox.operation(outbox.EVENT), prepared, verify_first=True)
 		self.assertEqual((outcome.status, outcome.document), ("Posted", "e7"))
 		self.assertFalse([r for r in fake.requests if r["method"] == "POST" and "events" in r["path"]])
-		search = next(r for r in fake.requests if r["method"] == "GET")
+		search = next(
+			r for r in fake.requests if r["method"] == "GET"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(search["query"]["filter"]["entityId"], "a1")
 		self.assertEqual(search["query"]["filter"]["typeId"], outbox.STANDARD_EVENT_TYPE)
 		self.assertEqual(

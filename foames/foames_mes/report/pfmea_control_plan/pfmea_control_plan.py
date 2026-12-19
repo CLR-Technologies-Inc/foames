@@ -26,7 +26,9 @@ from foames.foames_mes.report.pfmea_risk_register.pfmea_risk_register import pfm
 
 
 def execute(filters=None):
-	filters = frappe._dict(filters or {})
+	filters = frappe._dict(
+		filters or {}
+	)  # skipcq: PYL-W0212 -- frappe._dict is Frappe's attribute-access dict; the underscore is historical
 	rows = [
 		r for r in pfmea_rows(filters) if not filters.get("special_only") or r.get("special_characteristic")
 	]

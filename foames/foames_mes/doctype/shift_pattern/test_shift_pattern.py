@@ -30,7 +30,8 @@ WEEKDAYS = {"monday": 1, "tuesday": 1, "wednesday": 1, "thursday": 1, "friday": 
 EVERY_DAY = dict.fromkeys(WEEKDAYS, 1)
 
 
-def shift(name, start, minutes=480, days=WEEKDAYS):
+def shift(name, start, minutes=480, days=None):
+	days = WEEKDAYS if days is None else days
 	return {"shift_name": name, "start_time": start, "duration_minutes": minutes, **days}
 
 

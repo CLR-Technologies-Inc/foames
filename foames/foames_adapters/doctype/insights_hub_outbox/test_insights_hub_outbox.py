@@ -87,9 +87,13 @@ class TestInsightsHubOutbox(IntegrationTestCase):
 			(doc.status, doc.hub_document, doc.attempts),
 			("Posted", "a1/FoaMESProduction@2026-11-04T10:00:00.000Z", 1),
 		)
-		put = next(r for r in fake.requests if r["method"] == "PUT")
+		put = next(
+			r for r in fake.requests if r["method"] == "PUT"
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(put["body"], [RECORD])
-		token = next(r for r in fake.requests if "oauth/token" in r["path"])
+		token = next(
+			r for r in fake.requests if "oauth/token" in r["path"]
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(token["body"]["appName"], "foames")
 
 	def test_event_carries_the_marker(self):
@@ -98,7 +102,9 @@ class TestInsightsHubOutbox(IntegrationTestCase):
 		process_outbox(transport=fake)
 		doc = frappe.get_doc("Insights Hub Outbox", name)
 		self.assertEqual((doc.status, doc.hub_document), ("Posted", "e1"))
-		post = next(r for r in fake.requests if r["method"] == "POST" and "events" in r["path"])
+		post = next(
+			r for r in fake.requests if r["method"] == "POST" and "events" in r["path"]
+		)  # skipcq: PTC-W0063 -- lookup: StopIteration is the intended failure signal
 		self.assertEqual(post["body"]["correlationId"], outbox.marker("press-1:state:Down:1"))
 		self.assertEqual(json.loads(doc.sent_payload)["typeId"], outbox.STANDARD_EVENT_TYPE)
 

@@ -276,14 +276,16 @@ TOOLS: list[Tool] = [
 	Tool(
 		name="foames_get_floor_snapshot",
 		title="Floor snapshot",
-		description="The floor as one object: every enabled machine with its state, counts over the window, minutes since its last count and latest OEE; downtime per machine with the top reason; ERP references that resolved as Missing; open suggestions; and any section another app adds. Needs read on Machine. Page through machines with offset/limit (limit 0 = the whole in-scope floor unpaged; a positive limit returns a page of at most 1000); total_machines reports the whole in-scope floor.",
+		description="The floor as one object: the enabled machines with their state, counts over the window, minutes since its last count and latest OEE; downtime per machine with the top reason; ERP references that resolved as Missing; open suggestions; and any section another app adds. Needs read on Machine. Always paged: offset/limit choose the machines in name order (limit 0 or none = the default page of 200; at most 1000 per page); total_machines reports the whole in-scope floor and next_offset the offset of the next page, null after the last.",
 		method=f"{MES_API}.get_floor_snapshot",
 		input_schema=_schema(
 			{
 				"days": _i("Window in days (default 1)", minimum=1, maximum=90),
 				"offset": _i("Machines to skip, in name order (default 0)", minimum=0),
 				"limit": _i(
-					"Machines per page, 0 for the whole floor unpaged (default 0)", minimum=0, maximum=1000
+					"Machines per page, at most 1000; 0 for the default page of 200 (default 0)",
+					minimum=0,
+					maximum=1000,
 				),
 			}
 		),
