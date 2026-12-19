@@ -240,7 +240,8 @@ class ProviderWorkDirTests(unittest.TestCase):
 			self.assertEqual(provider.artifact_names(run), [])
 			self.assertIsNone(provider.artifact_path(run, "00-blockMesh.log"))
 
-	def _running(self, provider: Provider) -> Run:
+	@staticmethod
+	def _running(provider: Provider) -> Run:
 		run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k", work_dir="")
 		run.set_status("running")
 		provider.store.save(run)
@@ -250,11 +251,13 @@ class ProviderWorkDirTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as root:
 			provider = Provider(root, root)
 			run = self._running(provider)
-			with mock.patch(
-				"foames_openfoam.service.request_cancel", side_effect=PermissionError("read-only")
+			with (
+				mock.patch(
+					"foames_openfoam.service.request_cancel", side_effect=PermissionError("read-only")
+				),
+				self.assertRaises(CancelError),
 			):
-				with self.assertRaises(CancelError):
-					provider.cancel(run.run_id)
+				provider.cancel(run.run_id)
 			self.assertEqual(provider.store.load(run.run_id).status, "running")
 			provider.cancel(run.run_id)
 			self.assertTrue(os.path.lexists(os.path.join(provider.work_dir(run), "CANCEL")))
@@ -277,7 +280,7 @@ class ProviderWorkDirTests(unittest.TestCase):
 					connection = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)
 					connection.request("POST", f"/runs/{run.run_id}/cancel")
 					response = connection.getresponse()
-					body = json.loads(response.read())
+					body = json.load(response)
 					connection.close()
 			finally:
 				server.shutdown()
