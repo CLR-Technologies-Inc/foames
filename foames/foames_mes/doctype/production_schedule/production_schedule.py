@@ -36,6 +36,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_days, add_to_date, cint, flt, get_datetime, now_datetime
 
+from foames.foames_kernel.access import require_read
 from foames.foames_mes.doctype.oee_period.oee_period import operating_windows
 from foames.foames_mes.scheduling import (
 	Operation,
@@ -443,7 +444,11 @@ def get_machine_schedule(machine: str | None = None, days: int = 1) -> list[dict
 	"""The published operations from now for `days` days, for one machine or all of them."""
 	frappe.has_permission("Scheduled Operation", "read", throw=True)
 	now = now_datetime()
-	names = [machine] if machine else frappe.get_all("Machine", filters={"disabled": 0}, pluck="name")
+	if machine:
+		require_read("Machine", machine)
+		names = [machine]
+	else:
+		names = frappe.get_list("Machine", filters={"disabled": 0}, pluck="name", limit_page_length=0)
 	slots = published_slots(names, now, add_days(now, max(cint(days), 1)))
 	out = [dict(s, machine=m) for m, rows in slots.items() for s in rows]
 	return sorted(out, key=lambda s: (s["start"], s["machine"]))

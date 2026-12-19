@@ -17,8 +17,8 @@
 """Post events to the FoaMES machine-event webhook, signed. Standard library only.
 
 The signature is the one in foames.foames_mes.signing: hex HMAC-SHA256 of `<timestamp>.<body>`
-with the webhook secret from Machine Data Settings, sent in `X-FoaMES-Signature`, with the Unix
-timestamp in `X-FoaMES-Timestamp`. Events carry ids derived from the source, the tag and the sample
+with this collector's unique secret, sent in `X-FoaMES-Signature`, with the Unix timestamp in
+`X-FoaMES-Timestamp`. Events carry ids derived from the source, the tag and the sample
 time, so a retry after an unclear answer or a replayed window cannot store a reading twice; FoaMES
 reports the repeat as a rejected duplicate. (Same code as the Bluesky bridge's sender; each bridge
 is a standalone package, so it is copied rather than shared.)
@@ -28,11 +28,13 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 INGEST_PATH = "/api/method/foames.foames_mes.api.ingest_machine_events"
 SIGNATURE_HEADER = "X-FoaMES-Signature"
@@ -49,10 +51,74 @@ def sign(secret: str, timestamp: int | str, body: bytes) -> str:
 	return hmac.new(secret.encode(), f"{timestamp}.".encode() + body, hashlib.sha256).hexdigest()
 
 
+def check_site(site: str) -> str:
+	"""The site URL, if it is HTTPS, or HTTP to this computer for explicit development."""
+	site = (site or "").strip().rstrip("/")
+	try:
+		parts = urlsplit(site)
+		parts.port
+	except ValueError:
+		parts = None
+	if (
+		parts
+		and parts.hostname
+		and parts.username is None
+		and parts.password is None
+		and not parts.query
+		and not parts.fragment
+		and not any(ord(char) <= 32 for char in site)
+		and (parts.scheme == "https" or (parts.scheme == "http" and _is_local(parts.hostname)))
+	):
+		return site
+	raise SendError(
+		f"the FoaMES site must be an https:// address (http:// only to this computer), not {site!r}"
+	)
+
+
+def _is_local(host: str | None) -> bool:
+	if (host or "").lower() == "localhost":
+		return True
+	try:
+		return ipaddress.ip_address(host or "").is_loopback
+	except ValueError:
+		return False
+
+
 def ingest_url(site: str) -> str:
 	"""The webhook URL for a site URL (or the full webhook URL, unchanged)."""
-	site = site.rstrip("/")
+	site = check_site(site)
 	return site if site.endswith(INGEST_PATH) else site + INGEST_PATH
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+	"""Follow no redirect: a signed POST goes only to the configured FoaMES site."""
+
+	def redirect_request(self, req, fp, code, msg, headers, newurl):
+		raise urllib.error.HTTPError(
+			req.full_url, code, f"redirected to {newurl}; give the final address instead", headers, fp
+		)
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+# http:// is allowed only to this computer, so that request must not go through a proxy either.
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedirect)
+
+
+def _default_open(url: str):
+	return (_LOCAL_OPENER if urlsplit(url).scheme == "http" else _OPENER).open
+
+
+def _answer(response, url: str) -> dict:
+	"""The `message` of a Frappe JSON answer, which must be an object."""
+	raw = response.read()
+	try:
+		payload = json.loads(raw)
+	except ValueError:
+		raise SendError(f"FoaMES at {url} did not answer with JSON: {raw[:200]!r}") from None
+	message = payload.get("message", payload) if isinstance(payload, dict) else None
+	if not isinstance(message, dict):
+		raise SendError(f"FoaMES at {url} gave an answer of an unexpected shape: {raw[:200]!r}")
+	return message
 
 
 class WebhookSender:
@@ -82,14 +148,16 @@ class WebhookSender:
 		self.timeout = timeout
 		self.retries = max(int(retries), 0)
 		self.backoff = backoff
-		self._open = opener or urllib.request.urlopen
+		self._open = opener or _default_open(self.url)
 		self._clock = clock
 		self._sleep = sleep
 
 	def send(self, events: list[dict]) -> dict:
-		result = {"accepted": [], "rejected": []}  # skipcq: TYP-068
+		result: dict[str, list] = {"accepted": [], "rejected": []}
 		for start in range(0, len(events), self.batch_size):
-			answer = self._post(events[start : start + self.batch_size])
+			batch = events[start : start + self.batch_size]
+			answer = self._post(batch)
+			_check_disposition(answer, len(batch), self.url)
 			result["accepted"].extend(answer.get("accepted") or [])
 			result["rejected"].extend(answer.get("rejected") or [])
 		return result
@@ -111,8 +179,7 @@ class WebhookSender:
 			)
 			try:
 				with self._open(request, timeout=self.timeout) as response:
-					payload = json.loads(response.read() or b"{}")
-				return payload.get("message", payload) if isinstance(payload, dict) else {}
+					return _answer(response, self.url)
 			except urllib.error.HTTPError as e:
 				if e.code < 500 or attempt >= self.retries:
 					raise SendError(f"FoaMES answered {e.code}: {_reason(e)}") from e
@@ -125,7 +192,30 @@ class WebhookSender:
 			attempt += 1
 
 
+def _check_disposition(answer: dict, posted: int, url: str) -> None:
+	"""FoaMES puts every posted event in `accepted` or in `rejected` with its reason."""
+	accepted, rejected = answer.get("accepted"), answer.get("rejected")
+	if not isinstance(accepted, list) or not isinstance(rejected, list):
+		raise SendError(f"FoaMES at {url} answered without accepted and rejected lists: {answer}")
+	if not all(isinstance(name, str) and name for name in accepted):
+		raise SendError(f"FoaMES at {url} answered with a malformed acceptance: {accepted}")
+	if not all(
+		isinstance(row, dict)
+		and isinstance(row.get("reason"), str)
+		and bool(row["reason"])
+		and isinstance(row.get("event"), dict)
+		for row in rejected
+	):
+		raise SendError(f"FoaMES at {url} answered with a malformed rejection: {rejected}")
+	if len(accepted) + len(rejected) != posted:
+		raise SendError(
+			f"FoaMES at {url} accounted for {len(accepted) + len(rejected)} of {posted} events posted"
+		)
+
+
 def _reason(error) -> str:
+	if 300 <= getattr(error, "code", 0) < 400:
+		return str(error.msg)
 	try:
 		return error.read().decode("utf-8", errors="replace")[:500]
 	except Exception:

@@ -75,6 +75,40 @@ class BACnetError(RuntimeError):
 	pass
 
 
+class _Reader:
+	"""A checked cursor over one BACnet datagram."""
+
+	def __init__(self, data: bytes):
+		self.data = data
+		self.at = 0
+
+	@property
+	def remaining(self) -> int:
+		return len(self.data) - self.at
+
+	def take(self, length: int, field: str) -> bytes:
+		if length < 0 or length > self.remaining:
+			raise BACnetError(f"truncated {field}")
+		start = self.at
+		self.at += length
+		return self.data[start : self.at]
+
+	def byte(self, field: str) -> int:
+		return self.take(1, field)[0]
+
+	def unsigned(self, length: int, field: str) -> int:
+		return int.from_bytes(self.take(length, field), "big")
+
+
+@dataclass(frozen=True)
+class _Tag:
+	number: int
+	context: bool
+	length: int
+	opening: bool = False
+	closing: bool = False
+
+
 def object_type_number(value) -> int:
 	if isinstance(value, int):
 		return value
@@ -163,94 +197,92 @@ def read_property_request(
 # Decoding
 
 
-def _tag(data: bytes, at: int) -> tuple[int, bool, int, int]:
-	"""(tag number, is context, length-value-type, offset after the tag header)."""
-	if at >= len(data):
-		raise BACnetError("truncated tag")
-	first = data[at]
-	at += 1
+def _tag(reader: _Reader) -> _Tag:
+	"""Read one complete tag header, including extended tag numbers and lengths."""
+	first = reader.byte("tag")
 	number = first >> 4
 	if number == 0x0F:
-		number = data[at]
-		at += 1
+		number = reader.byte("extended tag number")
 	context = bool(first & 0x08)
 	lvt = first & 0x07
+	if context and lvt in (6, 7):
+		return _Tag(number, context, 0, opening=lvt == 6, closing=lvt == 7)
 	if lvt == 5:  # extended length
-		length = data[at]
-		at += 1
+		length = reader.byte("extended tag length")
 		if length == 254:
-			length = struct.unpack(">H", data[at : at + 2])[0]
-			at += 2
+			length = reader.unsigned(2, "two-octet tag length")
 		elif length == 255:
-			length = struct.unpack(">I", data[at : at + 4])[0]
-			at += 4
+			length = reader.unsigned(4, "four-octet tag length")
 		lvt = length
-	return number, context, lvt, at
+	return _Tag(number, context, lvt)
 
 
-def _is_opening(data: bytes, at: int) -> bool:
-	return at < len(data) and data[at] & 0x0F == 0x0E
-
-
-def _is_closing(data: bytes, at: int) -> bool:
-	return at < len(data) and data[at] & 0x0F == 0x0F
-
-
-def decode_application(data: bytes, at: int):
-	"""One application-tagged value at `at`. Returns (value, offset after it)."""
-	first = data[at]
-	number, context, lvt, at = _tag(data, at)
-	if context:
+def decode_application(reader: _Reader):
+	"""Read one application-tagged value from the datagram cursor."""
+	tag = _tag(reader)
+	if tag.context:
 		raise BACnetError("expected an application tag")
-	if number == 1:  # Boolean: the value is in the tag itself
-		return bool(first & 0x07), at
-	body = data[at : at + lvt]
-	if len(body) < lvt:
-		raise BACnetError("truncated value")
-	end = at + lvt
-	if number == 0:
-		return None, end
-	if number in (2, 9):  # Unsigned, Enumerated
-		return int.from_bytes(body, "big"), end
-	if number == 3:  # Signed
-		return int.from_bytes(body, "big", signed=True), end
-	if number == 4:
-		return struct.unpack(">f", body)[0], end
-	if number == 5:
-		return struct.unpack(">d", body)[0], end
-	if number == 6:
-		return body.hex(), end
-	if number == 7:  # CharacterString; 0 is UTF-8 (ANSI X3.4 compatible)
+	if tag.number == 1:  # Boolean: the value is in the tag itself
+		if tag.length not in (0, 1):
+			raise BACnetError("malformed Boolean value")
+		return bool(tag.length)
+	body = reader.take(tag.length, "application value")
+	if tag.number == 0:
+		if body:
+			raise BACnetError("malformed Null value")
+		return None
+	if tag.number in (2, 9):  # Unsigned, Enumerated
+		return int.from_bytes(body, "big")
+	if tag.number == 3:  # Signed
+		return int.from_bytes(body, "big", signed=True)
+	if tag.number == 4:
+		if len(body) != 4:
+			raise BACnetError("malformed Real value")
+		return struct.unpack(">f", body)[0]
+	if tag.number == 5:
+		if len(body) != 8:
+			raise BACnetError("malformed Double value")
+		return struct.unpack(">d", body)[0]
+	if tag.number == 6:
+		return body.hex()
+	if tag.number == 7:  # CharacterString; 0 is UTF-8 (ANSI X3.4 compatible)
 		charset = body[0] if body else 0
 		text = body[1:]
-		return (text.decode("utf-8", "replace") if charset == 0 else text.decode("latin-1")), end
-	if number == 8:  # BitString: first octet is the unused bit count
-		unused = body[0] if body else 0
+		return text.decode("utf-8", "replace") if charset == 0 else text.decode("latin-1")
+	if tag.number == 8:  # BitString: first octet is the unused bit count
+		if not body:
+			raise BACnetError("malformed BitString value")
+		unused = body[0]
+		if unused > 7 or unused > (len(body) - 1) * 8:
+			raise BACnetError("malformed BitString unused-bit count")
 		bits = []  # skipcq: TYP-068
 		for octet in body[1:]:
 			bits.extend(bool(octet & (0x80 >> i)) for i in range(8))
-		return bits[: len(bits) - unused] if unused else bits, end
-	if number == 12:
+		return bits[: len(bits) - unused] if unused else bits
+	if tag.number == 12:
+		if len(body) != 4:
+			raise BACnetError("malformed object identifier")
 		raw = int.from_bytes(body, "big")
-		return {"type": raw >> 22, "instance": raw & 0x3FFFFF}, end
-	return body.hex(), end
+		return {"type": raw >> 22, "instance": raw & 0x3FFFFF}
+	return body.hex()
 
 
-def _skip_npdu(data: bytes, at: int) -> tuple[int, bool]:
-	"""Offset of the APDU and whether the NPDU carries a network-layer message instead."""
-	if data[at] != NPDU_VERSION:
+def _skip_npdu(reader: _Reader) -> bool:
+	"""Consume the NPDU header and report whether it carries a network-layer message."""
+	if reader.byte("NPDU version") != NPDU_VERSION:
 		raise BACnetError("not a BACnet NPDU")
-	control = data[at + 1]
-	at += 2
+	control = reader.byte("NPDU control")
 	if control & 0x20:  # destination specifier
-		dlen = data[at + 2]
-		at += 3 + dlen
+		reader.take(2, "NPDU destination network")
+		dlen = reader.byte("NPDU destination length")
+		reader.take(dlen, "NPDU destination address")
 	if control & 0x08:  # source specifier
-		slen = data[at + 2]
-		at += 3 + slen
+		reader.take(2, "NPDU source network")
+		slen = reader.byte("NPDU source length")
+		reader.take(slen, "NPDU source address")
 	if control & 0x20:
-		at += 1  # hop count
-	return at, bool(control & 0x80)
+		reader.byte("NPDU hop count")
+	return bool(control & 0x80)
 
 
 @dataclass
@@ -263,51 +295,79 @@ class Answer:
 
 def parse_response(data: bytes) -> Answer | None:
 	"""Read one BVLC datagram. Returns None for anything that is not an answer to a request."""
-	if len(data) < 6 or data[0] != BVLC_TYPE:
+	if not data or data[0] != BVLC_TYPE:
 		return None
-	function = data[1]
-	at = 4
+	reader = _Reader(data)
+	reader.byte("BVLC type")
+	function = reader.byte("BVLC function")
+	declared_length = reader.unsigned(2, "BVLC length")
+	if declared_length != len(data):
+		raise BACnetError("BVLC length does not match datagram")
 	if function == FORWARDED_NPDU:
-		at += 6  # original source address and port
+		reader.take(6, "forwarded NPDU source address and port")
 	elif function != ORIGINAL_UNICAST:
 		return None
-	at, network_message = _skip_npdu(data, at)
-	if network_message or at >= len(data):
+	network_message = _skip_npdu(reader)
+	if network_message:
 		return None
-	pdu_type = data[at] >> 4
+	first = reader.byte("APDU header")
+	pdu_type = first >> 4
 	if pdu_type == COMPLEX_ACK:
-		invoke_id, service = data[at + 1], data[at + 2]
-		if data[at] & 0x08:
+		invoke_id = reader.byte("Complex-ACK invoke ID")
+		if first & 0x08:
 			raise BACnetError("segmented answers are not supported; read a smaller property")
+		service = reader.byte("Complex-ACK service")
 		if service != READ_PROPERTY:
 			return Answer(invoke_id, "other")
-		return Answer(invoke_id, "ack", _read_property_ack(data, at + 3))
+		return Answer(invoke_id, "ack", _read_property_ack(reader))
 	if pdu_type == ERROR_PDU:
-		invoke_id = data[at + 1]
-		klass, after = decode_application(data, at + 3)
-		code, _after = decode_application(data, after)
+		invoke_id = reader.byte("Error invoke ID")
+		reader.byte("Error service")
+		klass = decode_application(reader)
+		code = decode_application(reader)
+		if reader.remaining:
+			raise BACnetError("trailing data in Error APDU")
 		return Answer(invoke_id, "error", detail=f"error class {klass}, code {code}")
 	if pdu_type == REJECT_PDU:
-		return Answer(data[at + 1], "reject", detail=f"reject reason {data[at + 2]}")
+		invoke_id = reader.byte("Reject invoke ID")
+		reason = reader.byte("Reject reason")
+		if reader.remaining:
+			raise BACnetError("trailing data in Reject APDU")
+		return Answer(invoke_id, "reject", detail=f"reject reason {reason}")
 	if pdu_type == ABORT_PDU:
-		return Answer(data[at + 1], "abort", detail=f"abort reason {data[at + 2]}")
+		invoke_id = reader.byte("Abort invoke ID")
+		reason = reader.byte("Abort reason")
+		if reader.remaining:
+			raise BACnetError("trailing data in Abort APDU")
+		return Answer(invoke_id, "abort", detail=f"abort reason {reason}")
 	return None
 
 
-def _read_property_ack(data: bytes, at: int):
+def _read_property_ack(reader: _Reader):
 	# [0] object identifier, [1] property identifier, optional [2] array index, then [3] { value }
-	while at < len(data) and not _is_opening(data, at):
-		_number, context, lvt, at = _tag(data, at)
-		if not context:
+	while True:
+		if not reader.remaining:
+			raise BACnetError("ReadProperty answer carries no value")
+		tag = _tag(reader)
+		if tag.opening:
+			if tag.number != 3:
+				raise BACnetError("malformed ReadProperty value opening tag")
+			break
+		if tag.closing or not tag.context:
 			raise BACnetError("malformed ReadProperty answer")
-		at += lvt
-	if not _is_opening(data, at):
-		raise BACnetError("ReadProperty answer carries no value")
-	at += 1
+		reader.take(tag.length, "ReadProperty context value")
 	values = []
-	while at < len(data) and not _is_closing(data, at):
-		value, at = decode_application(data, at)
-		values.append(value)
+	while True:
+		if not reader.remaining:
+			raise BACnetError("ReadProperty answer has no closing tag")
+		if reader.data[reader.at] & 0x0F == 0x0F:
+			closing = _tag(reader)
+			if not closing.closing or closing.number != 3:
+				raise BACnetError("malformed ReadProperty value closing tag")
+			break
+		values.append(decode_application(reader))
+	if reader.remaining:
+		raise BACnetError("trailing data in ReadProperty answer")
 	return values[0] if len(values) == 1 else values
 
 
@@ -322,6 +382,27 @@ def _any_interface(ip: str) -> bool:
 		return ipaddress.ip_address(ip).is_unspecified
 	except ValueError:
 		return False
+
+
+def _expected_peers(host: str, port: int) -> frozenset[tuple[str, int]]:
+	"""Resolve the configured IPv4 endpoint once for source validation of its replies."""
+	try:
+		answers = socket.getaddrinfo(host, port, socket.AF_INET, socket.SOCK_DGRAM)
+	except OSError as e:
+		raise BACnetError(f"cannot resolve BACnet device {host}:{port}") from e
+	peers = frozenset((str(ipaddress.ip_address(answer[4][0])), int(answer[4][1])) for answer in answers)
+	if not peers:
+		raise BACnetError(f"cannot resolve BACnet device {host}:{port}")
+	return peers
+
+
+def _received_peer(addr) -> tuple[str, int] | None:
+	if not isinstance(addr, tuple) or len(addr) < 2:
+		return None
+	try:
+		return str(ipaddress.ip_address(addr[0])), int(addr[1])
+	except (TypeError, ValueError):
+		return None
 
 
 class Client:
@@ -364,6 +445,8 @@ class Client:
 		dnet=None,
 		dadr=None,
 	):
+		port = int(port)
+		expected_peers = _expected_peers(host, port)
 		invoke_id = next(self._ids)  # skipcq: PTC-W0063 -- itertools.cycle is unbounded
 		request = read_property_request(
 			invoke_id,
@@ -375,9 +458,9 @@ class Client:
 			dadr,
 		)
 		for attempt in range(self.retries + 1):
-			self.transport.sendto(request, (host, int(port)))
+			self.transport.sendto(request, (host, port))
 			try:
-				answer = self._await(invoke_id)
+				answer = self._await(invoke_id, expected_peers)
 			except TimeoutError:
 				if attempt >= self.retries:
 					raise BACnetError(f"no answer from {host}:{port}")
@@ -387,12 +470,14 @@ class Client:
 			raise BACnetError(f"{host}:{port} answered {answer.kind}: {answer.detail}")
 		raise BACnetError(f"no answer from {host}:{port}")
 
-	def _await(self, invoke_id: int) -> Answer:
+	def _await(self, invoke_id: int, expected_peers: frozenset[tuple[str, int]]) -> Answer:
 		while True:
 			try:
-				data, _addr = self.transport.recvfrom(1500)
+				data, addr = self.transport.recvfrom(1500)
 			except TimeoutError as e:
 				raise TimeoutError from e
+			if _received_peer(addr) not in expected_peers:
+				continue
 			answer = parse_response(data)
 			if answer is not None and answer.invoke_id == invoke_id:
 				return answer

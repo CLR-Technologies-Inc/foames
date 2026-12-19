@@ -20,29 +20,10 @@ and agents see facility problems next to the machines they may affect."""
 
 import frappe
 
-from foames.foames_bms import bms
-
 
 def extend_snapshot(snapshot: dict, since, now):  # skipcq: PYL-W0613 — hook contract args
 	if not frappe.has_permission("Facility Asset", "read"):
 		return
-	from foames.foames_bms.api import facility_summary
+	from foames.foames_bms.api import facility_floor_snapshot
 
-	summary = facility_summary()
-	summary["alarms"] = frappe.get_all(
-		"Building Alarm",
-		filters={"status": ("in", bms.OPEN_ALARM_STATUSES)},
-		fields=[
-			"name",
-			"facility_asset",
-			"system",
-			"zone",
-			"priority",
-			"alarm_condition",
-			"status",
-			"raised_at",
-		],
-		order_by="raised_at desc",
-		limit_page_length=50,
-	)
-	snapshot["facility"] = summary
+	snapshot["facility"] = facility_floor_snapshot()

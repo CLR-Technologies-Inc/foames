@@ -7,7 +7,7 @@ FoaMES publishes its container images to the GitHub Container Registry (`ghcr.io
 | Image | Tags | What it is |
 | --- | --- | --- |
 | `ghcr.io/clr-technologies-inc/foames-dev-bench` | `<version>-frappe-v16`, `<version>-frappe-v15` | The [Docker dev bench](dev-bench.md) image: Python, Node, Yarn, a MariaDB client and `frappe-bench`. The `-frappe-v16` image has Python 3.14 and Node 24; the `-frappe-v15` image has Python 3.11 and Node 20, matching CI. |
-| `ghcr.io/clr-technologies-inc/foames-bench-agent` | `<version>` | The [agent benchmark](../benchmarks/README.md) sandbox with Codex CLI, Gemini CLI and OpenCode. |
+| `ghcr.io/clr-technologies-inc/foames-bench-agent` | `<version>` | The [agent benchmark](../benchmarks/README.md) sandbox with the integrity-locked Codex CLI. |
 
 `<version>` is the release tag without its `v`: `0.3.0-rc.1` for the release candidate, `0.3.0` for the final release. A final release also moves `0.3` and `latest` (with the same suffix); pre-releases get only their exact version, so `latest` always points at a final release.
 
@@ -34,7 +34,7 @@ docker pull ghcr.io/clr-technologies-inc/foames-bench-agent:0.3.0
 foames-bench run --sandbox docker --sandbox-image ghcr.io/clr-technologies-inc/foames-bench-agent:0.3.0 ...
 ```
 
-The published sandbox holds the agent CLIs whose licenses allow redistribution (Apache-2.0 and MIT). To benchmark an agent distributed under its vendor's own terms, such as Claude Code, build the image locally with that agent in `NPM_AGENTS`, as [benchmarks/sandbox/Dockerfile](../benchmarks/sandbox/Dockerfile) shows; you accept the vendor's terms when you install it.
+The published sandbox holds the exact Codex CLI graph recorded in the repository's npm lock. To benchmark another agent, build locally with a reviewed package manifest and lock as [benchmarks/sandbox/Dockerfile](../benchmarks/sandbox/Dockerfile) shows; you accept that agent's terms when you install it.
 
 ## Verifying an image
 

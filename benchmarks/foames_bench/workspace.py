@@ -14,21 +14,24 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-"""A clean copy of FoaMES for one run. The copy leaves out benchmarks/ (so the hidden tests and the
-reference solutions stay out of the agent's reach) and the original git history (so the task's
-setup cannot be read back from a diff). It gets a one-commit git repository of its own, so the
-agent can use git and the grader can take the patch."""
+"""A clean copy of FoaMES for one run. The copy comes from the committed Git tree and leaves out
+benchmarks/ (so the hidden tests and reference solutions stay out of the agent's reach) and the
+original git history (so the task's setup cannot be read back from a diff). It gets a one-commit
+git repository of its own, so the agent can use git and the grader can take the patch."""
 
+import io
 import os
 import shutil
 import stat
 import subprocess
-from pathlib import Path
+import tarfile
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from foames_bench.paths import STUBS_DIR
 
 EXCLUDE = {
 	".git",
+	".foames-bench",
 	".worktrees",
 	"worktrees",
 	"benchmarks",
@@ -38,6 +41,20 @@ EXCLUDE = {
 	"runs",
 	".pytest_cache",
 }
+SENSITIVE_NAMES = {
+	".env",
+	".netrc",
+	".pypirc",
+	"common_site_config.json",
+	"mcp_config.local.json",
+	"site_config.json",
+}
+SENSITIVE_DIRECTORIES = {"credentials", "secrets", "sites"}
+SENSITIVE_SUFFIXES = {".crt", ".jks", ".key", ".p12", ".pfx", ".pem", ".secret"}
+# PEM headers of private keys. Built from parts so secret scanners do not read this list as a key.
+PRIVATE_KEY_HEADERS = tuple(
+	b"-----BEGIN " + kind + b"PRIVATE KEY-----" for kind in (b"", b"ENCRYPTED ", b"RSA ", b"EC ", b"OPENSSH ")
+)
 # Written by create(); a non-empty directory without it is never cleared.
 OWNER_MARKER = Path(".foames-bench") / "workspace-owner"
 OWNER_TEXT = "foames-bench workspace; create() may clear this directory\n"
@@ -54,13 +71,168 @@ GIT = [
 ]
 
 
-def _ignore(_directory, names):
-	return [n for n in names if n in EXCLUDE or n.endswith(".pyc")]
-
-
 def _git(workspace: Path, *args: str, check: bool = True) -> str:
 	result = subprocess.run([*GIT, *args], cwd=workspace, capture_output=True, text=True, check=check)
 	return result.stdout
+
+
+def _git_root(path: Path) -> Path:
+	result = subprocess.run(
+		[*GIT, "rev-parse", "--show-toplevel"],
+		cwd=path,
+		capture_output=True,
+		text=True,
+		check=False,
+	)
+	if result.returncode != 0:
+		detail = result.stderr.strip() or "not a Git checkout"
+		raise SystemExit(f"Cannot identify the committed benchmark tree for {path}: {detail}")
+	return Path(result.stdout.strip()).resolve()
+
+
+def _archive(repo: Path, path: PurePosixPath | None = None) -> tarfile.TarFile:
+	args = [*GIT, "archive", "--format=tar", "HEAD"]
+	if path is not None:
+		args.extend(["--", path.as_posix()])
+	result = subprocess.run(args, cwd=repo, capture_output=True, check=False)
+	if result.returncode != 0:
+		detail = result.stderr.decode("utf-8", errors="replace").strip() or "git archive failed"
+		raise SystemExit(f"Cannot prepare a workspace from committed HEAD in {repo}: {detail}")
+	try:
+		return tarfile.open(fileobj=io.BytesIO(result.stdout), mode="r:")
+	except tarfile.TarError as error:
+		raise SystemExit(f"Git produced an invalid archive for committed HEAD in {repo}: {error}") from error
+
+
+def _archive_member_path(name: str) -> PurePosixPath:
+	path = PurePosixPath(name)
+	if (
+		name in ("", ".")
+		or "\\" in name
+		or path.is_absolute()
+		or PureWindowsPath(name).drive
+		or any(part in ("", ".", "..") for part in path.parts)
+	):
+		raise SystemExit(f"Committed HEAD contains an unsafe archive path: {name!r}")
+	return path
+
+
+def _safe_link_target(root: Path, target: Path, linkname: str) -> None:
+	link = PurePosixPath(linkname)
+	windows_link = PureWindowsPath(linkname)
+	if linkname in ("", ".") or "\\" in linkname or link.is_absolute() or windows_link.drive:
+		raise SystemExit(f"Committed HEAD contains an unsafe link target: {linkname!r}")
+	depth = len(target.parent.relative_to(root).parts)
+	for part in link.parts:
+		if part in ("", "."):
+			continue
+		if part == "..":
+			depth -= 1
+			if depth < 0:
+				raise SystemExit(f"Committed HEAD contains a link outside the workspace: {linkname!r}")
+		else:
+			depth += 1
+
+
+def _extract_archive(
+	archive: tarfile.TarFile,
+	destination: Path,
+	*,
+	prefix: PurePosixPath | None = None,
+	exclude_workspace_paths: bool = False,
+) -> None:
+	for member in archive:
+		relative = _archive_member_path(member.name)
+		if prefix is not None:
+			try:
+				relative = relative.relative_to(prefix)
+			except ValueError:
+				continue
+		if exclude_workspace_paths and (
+			any(part in EXCLUDE for part in relative.parts) or relative.name.endswith(".pyc")
+		):
+			continue
+		if relative.name.endswith(".pyc") or any(part == "__pycache__" for part in relative.parts):
+			continue
+		target = destination.joinpath(*relative.parts)
+		if member.isdir():
+			target.mkdir(parents=True, exist_ok=True)
+		elif member.isfile():
+			target.parent.mkdir(parents=True, exist_ok=True)
+			source = archive.extractfile(member)
+			if source is None:
+				raise SystemExit(f"Cannot read {member.name!r} from the committed Git archive")
+			with source, target.open("wb") as output:
+				shutil.copyfileobj(source, output)
+			os.chmod(target, member.mode & 0o777)
+		elif member.issym():
+			target.parent.mkdir(parents=True, exist_ok=True)
+			_safe_link_target(destination, target, member.linkname)
+			target.symlink_to(member.linkname)
+		else:
+			raise SystemExit(f"Committed HEAD contains an unsupported archive entry: {member.name!r}")
+
+
+def copy_frozen_stubs(destination: Path) -> None:
+	"""Export the Frappe stubs from the benchmark's committed tree."""
+	destination = _destination_without_links(destination)
+	benchmark_repo = _git_root(STUBS_DIR)
+	try:
+		stubs = PurePosixPath(STUBS_DIR.relative_to(benchmark_repo).as_posix())
+	except ValueError as error:
+		raise SystemExit(f"The benchmark stubs are outside their Git checkout: {STUBS_DIR}") from error
+	with _archive(benchmark_repo, stubs) as archive:
+		_extract_archive(archive, destination, prefix=stubs)
+
+
+def _copy_frozen_inputs(repo: Path, workspace: Path) -> None:
+	"""Materialise only committed files from the target and benchmark checkouts."""
+	with _archive(repo) as archive:
+		_extract_archive(archive, workspace, exclude_workspace_paths=True)
+	copy_frozen_stubs(workspace / ".foames-bench" / "stubs")
+
+
+def _sensitive_path(path: Path) -> bool:
+	parts = tuple(part.lower() for part in path.parts)
+	name = parts[-1]
+	if any(part in SENSITIVE_DIRECTORIES for part in parts):
+		return True
+	if name in SENSITIVE_NAMES or name.startswith(("id_rsa", "id_ed25519")):
+		return True
+	if name.startswith(".env.") and name != ".env.example":
+		return True
+	return Path(name).suffix in SENSITIVE_SUFFIXES
+
+
+def _starts_with_private_key(path: Path) -> bool:
+	with path.open("rb") as source:
+		start = source.read(4096).lstrip(b"\xef\xbb\xbf \t\r\n")
+	return start.startswith(PRIVATE_KEY_HEADERS)
+
+
+def _reject_sensitive_material(workspace: Path) -> None:
+	"""Fail before the workspace is committed or handed to an agent if secret-like material remains."""
+	hits = []
+	for root, directories, files in os.walk(workspace, followlinks=False):
+		root_path = Path(root)
+		for name in tuple(directories):
+			relative = (root_path / name).relative_to(workspace)
+			if _sensitive_path(relative):
+				hits.append(relative.as_posix())
+				directories.remove(name)
+		for name in files:
+			path = root_path / name
+			relative = path.relative_to(workspace)
+			if _sensitive_path(relative):
+				hits.append(relative.as_posix())
+			elif not _is_link(path) and _starts_with_private_key(path):
+				hits.append(relative.as_posix())
+	if hits:
+		listed = ", ".join(sorted(set(hits))[:20])
+		raise SystemExit(
+			"Refusing to expose sensitive material to a benchmark agent; remove it from committed "
+			f"HEAD or the task setup: {listed}"
+		)
 
 
 def _remove_readonly(function, path, exc_info):
@@ -196,7 +368,7 @@ def _destination_without_links(destination: Path) -> Path:
 
 
 def create(repo: Path, workspace: Path, task) -> Path:
-	"""Copy the repository, apply the task's setup, and commit the starting point."""
+	"""Copy committed HEAD, apply the task's setup, and commit the starting point."""
 	repo, workspace = repo.resolve(), _destination_without_links(workspace)
 	if workspace == repo or repo.is_relative_to(workspace):
 		raise SystemExit("The workspace cannot be the source checkout or an ancestor of it")
@@ -220,12 +392,11 @@ def create(repo: Path, workspace: Path, task) -> Path:
 	except OSError as error:
 		raise SystemExit(f"Cannot mark {workspace} as a foames-bench workspace: {error}") from error
 	_clear(workspace, keep=workspace / OWNER_MARKER)
-	shutil.copytree(repo, workspace, ignore=_ignore, dirs_exist_ok=True)
-	# The Frappe stub lets the agent run pure tests the same way the grader does.
-	shutil.copytree(STUBS_DIR, workspace / ".foames-bench" / "stubs", ignore=_ignore)
+	_copy_frozen_inputs(repo, workspace)
 	setup = task.module("setup")
 	if setup:
 		setup.setup(workspace)
+	_reject_sensitive_material(workspace)
 	_git(workspace, "init", "-q", "-b", "main")
 	_git(workspace, "config", "core.longpaths", "true")
 	_git(workspace, "add", "-A")

@@ -19,8 +19,8 @@ name: Docker smoke test
 # Runs the Docker steps the wiki documents, as written, so the pages can say they are tested:
 # the dev bench (docs/dev-bench.md, How-to-Contribute) and the benchmark sandbox (Tutorial 4,
 # How-to-Run-the-agent-benchmark, How-to-Add-your-own-agent-to-the-benchmark). No API keys are
-# used: the sandboxed runs use the built-in reference agent, and the agent CLIs are only checked
-# to be installed in the image.
+# used: the sandboxed runs use the built-in reference agent, and the locked Codex CLI is only
+# checked to be installed in the image.
 
 on:
   push:
@@ -47,6 +47,10 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  # Optional override of the reviewed base digest pinned in benchmarks/sandbox/Dockerfile.
+  BENCHMARK_PYTHON_DIGEST: ${{ vars.BENCHMARK_PYTHON_DIGEST }}
 
 jobs:
   dev-bench:
@@ -108,15 +112,12 @@ jobs:
         working-directory: benchmarks
         run: foames-bench validate --out runs/validate
 
-      - name: docker build -t foames-bench-agent sandbox
+      - name: docker build the digest-pinned benchmark sandbox
         working-directory: benchmarks
-        run: docker build -t foames-bench-agent sandbox
+        run: docker build ${BENCHMARK_PYTHON_DIGEST:+--build-arg PYTHON_DIGEST=$BENCHMARK_PYTHON_DIGEST} -t foames-bench-agent sandbox
 
-      - name: The image has Claude Code, Codex CLI, Gemini CLI and OpenCode
-        run: |
-          for exe in claude codex gemini opencode; do
-            docker run --rm --entrypoint sh foames-bench-agent -c "command -v $exe"
-          done
+      - name: The image has the integrity-locked Codex CLI
+        run: docker run --rm --entrypoint sh foames-bench-agent -c "command -v codex"
 
       - name: foames-bench agents
         working-directory: benchmarks
@@ -186,5 +187,7 @@ jobs:
           python -m pip install --only-binary :all: --require-hashes -r ../.github/requirements/benchmark-lock-tools.txt
           printf '%s\n' 'aider-chat==0.86.2' > sandbox/requirements-aider.in
           pip-compile --generate-hashes --pip-args='--only-binary=:all:' --output-file sandbox/requirements-aider.txt sandbox/requirements-aider.in
-          docker build -t foames-bench-agent-pip --build-arg PIP_AGENT_REQUIREMENTS="requirements-aider.txt" sandbox
+          docker build -t foames-bench-agent-pip \
+            ${BENCHMARK_PYTHON_DIGEST:+--build-arg PYTHON_DIGEST=$BENCHMARK_PYTHON_DIGEST} \
+            --build-arg PIP_AGENT_REQUIREMENTS="requirements-aider.txt" sandbox
           docker run --rm --entrypoint sh foames-bench-agent-pip -c "command -v aider"

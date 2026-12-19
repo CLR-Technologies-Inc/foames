@@ -22,6 +22,9 @@
   "client_id",
   "client_secret",
   "scope",
+  "inbound_idoc_section",
+  "inbound_idoc_api_user",
+  "inbound_idoc_sender",
   "mapping_section",
   "entity_mappings",
   "outbox_section",
@@ -137,6 +140,25 @@
    "fieldtype": "Data",
    "label": "Scope",
    "depends_on": "eval:doc.auth_method==\"OAuth 2.0 Client Credentials\""
+  },
+  {
+   "fieldname": "inbound_idoc_section",
+   "fieldtype": "Section Break",
+   "label": "Inbound IDocs",
+   "description": "Connector-specific identity for IDocs that S/4HANA posts to FoaMES. Both fields are required before the receiver accepts a request."
+  },
+  {
+   "fieldname": "inbound_idoc_api_user",
+   "fieldtype": "Link",
+   "label": "Inbound IDoc API User",
+   "options": "User",
+   "description": "The dedicated Frappe user whose API key S/4HANA uses. The user must have the FoaMES Integration role."
+  },
+  {
+   "fieldname": "inbound_idoc_sender",
+   "fieldtype": "Data",
+   "label": "Sender Partner (SNDPRN)",
+   "description": "The exact EDI_DC40 SNDPRN value accepted from the configured API user."
   },
   {
    "fieldname": "mapping_section",

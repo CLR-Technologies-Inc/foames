@@ -375,7 +375,14 @@ class TestWireGuardCli(unittest.TestCase):
 					),
 					redirect_stdout(io.StringIO()),
 				):
-					code = cli.main([*self.args, "--url", f"http://127.0.0.1:{server.server_port}"])
+					code = cli.main(
+						[
+							*self.args,
+							"--url",
+							f"http://127.0.0.1:{server.server_port}",
+							"--allow-loopback-http",
+						]
+					)
 			finally:
 				server.shutdown()
 				thread.join(timeout=5)

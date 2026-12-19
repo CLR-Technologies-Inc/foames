@@ -65,7 +65,10 @@ from foames_historian import (
 )
 from foames_historian.__main__ import main
 from foames_historian.http import HttpClient
+from foames_historian.http import _default_open as historian_open
 from foames_historian.model import epoch_ms, floor_time, iso, opc_quality
+from foames_historian.sender import SendError, WebhookSender
+from foames_historian.sender import _default_open as sender_open
 from foames_historian.sources.influx import build_query, parse_tag
 from foames_historian.sources.sql import Placeholders, ident
 from foames_historian.sync import window_for
@@ -109,6 +112,35 @@ class FakeHTTP:
 def http(answer, base="https://hist.example.com/api"):
 	fake = FakeHTTP(answer)
 	return HttpClient(base, opener=fake), fake
+
+
+# HTTP transport
+
+
+class HTTPTransportTests(unittest.TestCase):
+	def test_remote_urls_require_https_and_verification(self):
+		for url in ("http://hist.example.com", "ftp://hist.example.com", "hist.example.com", ""):
+			with self.subTest(url=url), self.assertRaises(HistorianError):
+				HttpClient(url)
+		for url in ("http://localhost:8086", "http://127.0.0.1:8086", "http://[::1]:8086"):
+			with self.subTest(url=url):
+				HttpClient(url)
+		with self.assertRaises(HistorianError):
+			HttpClient("https://hist.example.com", verify=False)
+
+	def test_absolute_urls_stay_on_configured_origin(self):
+		client = HttpClient("https://hist.example.com/api", opener=FakeHTTP(lambda p, q: {}))
+		self.assertEqual(client.url("https://hist.example.com:443/page"), "https://hist.example.com:443/page")
+		for url in ("https://other.example.com/page", "http://127.0.0.1/page", "//other.example.com/page"):
+			with self.subTest(url=url), self.assertRaises(HistorianError):
+				client.url(url)
+
+	def test_default_openers_refuse_redirects_and_local_proxies(self):
+		remote = historian_open("https://hist.example.com")
+		local = historian_open("http://127.0.0.1:8086")
+		self.assertIn("_NoRedirect", [type(handler).__name__ for handler in remote.__self__.handlers])
+		self.assertIn("_NoRedirect", [type(handler).__name__ for handler in local.__self__.handlers])
+		self.assertNotIn("ProxyHandler", [type(handler).__name__ for handler in local.__self__.handlers])
 
 
 # model
@@ -346,7 +378,7 @@ class InfluxTests(unittest.TestCase):
 				]
 			}
 
-		client, fake = http(answer, "http://influx:8086")
+		client, fake = http(answer, "https://influx:8086")
 		samples = InfluxQLSource("influx", client, database="plant").read("m/f", at(0), at(1))
 		self.assertEqual([(s.timestamp, s.value) for s in samples], [(at(0), 1.5), (at(0, 2), 1.0)])
 		self.assertEqual(fake.requests[0].get_method(), "GET")
@@ -859,8 +891,6 @@ class SyncTests(unittest.TestCase):
 		self.assertEqual((result.read, result.events, len(send.batches)), (0, 0, 1))
 
 	def test_send_failure_keeps_the_checkpoint(self):
-		from foames_historian.sender import SendError
-
 		with self.assertRaises(SendError):
 			sync_once(
 				FakeSource(self.history),
@@ -939,6 +969,70 @@ class SyncTests(unittest.TestCase):
 		self.assertEqual(Checkpoint(self.path).get(self.mappings[0]), at(22))
 
 
+# sender
+
+
+class SenderTests(unittest.TestCase):
+	def test_site_requires_https_except_loopback(self):
+		for site in ("http://foames.example.com", "ftp://foames.example.com", "foames.example.com", ""):
+			with self.subTest(site=site), self.assertRaises(SendError):
+				WebhookSender(site, "secret")
+		for site in ("https://foames.example.com", "http://localhost:8000", "http://127.0.0.1:8000"):
+			with self.subTest(site=site):
+				WebhookSender(site, "secret")
+
+	def test_default_sender_openers_refuse_redirects_and_local_proxies(self):
+		remote = sender_open("https://foames.example.com")
+		local = sender_open("http://127.0.0.1:8000")
+		self.assertIn("_NoRedirect", [type(handler).__name__ for handler in remote.__self__.handlers])
+		self.assertIn("_NoRedirect", [type(handler).__name__ for handler in local.__self__.handlers])
+		self.assertNotIn("ProxyHandler", [type(handler).__name__ for handler in local.__self__.handlers])
+
+	def test_valid_disposition_preserves_posting(self):
+		def opener(request, timeout=30):
+			events = json.loads(request.data)["events"]
+			answer = {
+				"message": {
+					"accepted": ["ME-0"],
+					"rejected": [{"event": events[1], "reason": "duplicate event id"}],
+				}
+			}
+			return FakeResponse(json.dumps(answer).encode())
+
+		answer = WebhookSender("https://foames.example.com", "secret", opener=opener).send(
+			[{"id": "a"}, {"id": "b"}]
+		)
+		self.assertEqual(answer["accepted"], ["ME-0"])
+		self.assertEqual(answer["rejected"][0]["reason"], "duplicate event id")
+
+	def test_invalid_disposition_cannot_advance_checkpoint(self):
+		for message in (
+			{},
+			{"accepted": [], "rejected": []},
+			{"accepted": ["ME-1"], "rejected": "none"},
+			{"accepted": [], "rejected": [{"reason": "unknown machine"}]},
+		):
+			body = json.dumps({"message": message}).encode()
+			sender = WebhookSender(
+				"https://foames.example.com",
+				"secret",
+				opener=lambda request, timeout=30, answer=body: FakeResponse(answer),
+			)
+			with self.subTest(message=message), tempfile.TemporaryDirectory() as folder:
+				path = os.path.join(folder, "checkpoint.json")
+				with self.assertRaises(SendError):
+					sync_once(
+						FakeSource({"temp": [Sample("temp", at(0), 70.0)]}),
+						load_tag_map([{"tag": "temp", "machine": "press-1", "name": "temperature"}]),
+						sender.send,
+						Checkpoint(path),
+						now=at(2),
+						lag=timedelta(0),
+						initial=timedelta(minutes=2),
+					)
+				self.assertFalse(os.path.exists(path))
+
+
 # configuration and command line
 
 
@@ -977,7 +1071,7 @@ class ConfigTests(unittest.TestCase):
 		spec = {
 			"type": "influxdb",
 			"name": "influx",
-			"url": "http://influx:8086",
+			"url": "http://127.0.0.1:8086",
 			"database": "plant",
 			"auth": "token",
 		}
@@ -986,6 +1080,14 @@ class ConfigTests(unittest.TestCase):
 		)
 		self.assertEqual(source.http.headers["Authorization"], "Token tok")
 		self.assertIsInstance(source, InfluxQLSource)
+
+	def test_http_sources_need_authenticated_transport(self):
+		for source in (
+			{"type": "pi", "url": "http://pi.example.com/piwebapi"},
+			{"type": "pi", "url": "https://pi.example.com/piwebapi", "verify": False},
+		):
+			with self.subTest(source=source), self.assertRaises(HistorianError):
+				from_dict({"source": source, "tags": [{"tag": "t", "machine": "m"}]}, env={})
 
 	def test_rejects_unknown_types_and_keys(self):
 		for spec in (

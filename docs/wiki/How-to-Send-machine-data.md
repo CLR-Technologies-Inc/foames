@@ -15,7 +15,7 @@ All four end in the same Machine Event records, so you can mix them.
 
 ## Signed webhook
 
-1. In **Machine Data Settings**, set the **Webhook Secret**.
+1. Create **Telemetry Collector Settings**, choose **Machine Events**, list only this gateway's Machine source ids under **Allowed Targets**, and generate a unique **Webhook Secret**.
 2. From your gateway, POST to `/api/method/foames.foames_mes.api.ingest_machine_events` with body `{"events": [...]}` and two headers:
    - `X-FoaMES-Timestamp`: the current Unix time in seconds;
    - `X-FoaMES-Signature`: the hex HMAC-SHA256 of `<timestamp>.<body>` with the webhook secret.

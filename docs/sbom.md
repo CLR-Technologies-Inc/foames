@@ -54,7 +54,7 @@ The CBOM uses the 1.7 `algorithmFamily` names, so tools can group and audit them
 | P_SHA256 key derivation (family `HMAC`) | Deriving each secure channel's signing key, encryption key and IV from the exchanged nonces | `gateway/opcua.py` |
 | OPC UA gateway certificate, pinned server certificate, trusted certificates bundle (certificates) | The X.509 certificate the gateway presents, the optional server certificate that pins the server, and the optional bundle the server's certificate must chain to. All are files attached to Machine Data Settings; subject, issuer and validity belong to the plant that issued them, and the [site CBOM](#the-site-cbom-with-the-deployed-certificates) fills them in | `gateway/opcua.py`, `gateway/opcua_trust.py`, `cbom.py` |
 | OPC UA gateway private key (private key), its passphrase (password) | The RSA key of the gateway certificate, accepted only as a private Frappe File, and its passphrase in a Password field | `gateway/opcua.py` |
-| Webhook secret (secret key) | The shared HMAC key, in a Password field of Machine Data Settings | |
+| Webhook secret (secret key) | One HMAC key per collector, in a Password field of its Telemetry Collector Settings record | |
 | ERP, broker and integration credentials | S/4HANA Basic or OAuth 2.0 client credentials, the Insights Hub and MES Connection secrets, the Onshape secret key, MQTT and OPC UA passwords, in Password fields | |
 | S/4HANA OAuth bearer token (token) | The access token from the OAuth 2.0 token endpoint, held in memory only | `s4hana/odata.py` |
 

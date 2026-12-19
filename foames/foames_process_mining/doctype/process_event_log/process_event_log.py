@@ -18,24 +18,30 @@
 the same log can be analysed, compared and exported again. Extraction runs on demand from the
 form or the API; a scheduled extraction is one `frappe.enqueue` call away."""
 
-import json
-
 import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 from foames.foames_process_mining import conformance, discovery
+from foames.foames_process_mining.access import get_readable_process_event_log
 from foames.foames_process_mining.eventlog import EventLog
-from foames.foames_process_mining.extractors import build_event_log
+from foames.foames_process_mining.extractors import (
+	MAX_EVENTS,
+	bounded_window,
+	build_event_log,
+	ensure_export_size,
+	event_log_for_user,
+	event_log_from_json,
+	event_log_json,
+)
 from foames.foames_process_mining.ocel import to_ocel_json
 from foames.foames_process_mining.xes import to_xes
 
 
 class ProcessEventLog(Document):
 	def validate(self):
-		if self.from_time and self.to_time and self.to_time <= self.from_time:
-			frappe.throw(_("To must be after From"))
+		bounded_window(self.from_time, self.to_time)
 
 	@frappe.whitelist()
 	def extract(self) -> dict:
@@ -48,6 +54,7 @@ class ProcessEventLog(Document):
 				[row.source for row in self.sources] or None,
 				name=self.title,
 				built_in=bool(self.include_built_in),
+				for_user=True,
 			)
 		except Exception:
 			# Not re-raised: an exception would roll the request back and lose the Failed state.
@@ -56,7 +63,7 @@ class ProcessEventLog(Document):
 			frappe.msgprint(_("Extraction failed; see the note and the Error Log"), indicator="red")
 			return {"status": "Failed", "error": frappe.get_traceback().strip().splitlines()[-1]}
 		summary = log.summary()
-		self.events_json = json.dumps(log.to_dicts(), default=str)
+		self.events_json = event_log_json(log)
 		self.event_count = summary["events"]
 		self.case_count = summary["cases"]
 		self.variant_count = summary["variants"]
@@ -68,15 +75,14 @@ class ProcessEventLog(Document):
 		return summary
 
 	def load(self) -> EventLog:
-		rows = self.events_json
-		if isinstance(rows, str):
-			rows = json.loads(rows or "[]")
-		return EventLog.from_dicts(rows or [], name=self.title)
+		if int(self.event_count or 0) > MAX_EVENTS:
+			frappe.throw(_("Saved Process Event Log exceeds the analysis event limit"))
+		return event_log_from_json(self.events_json, name=self.title)
 
 	@frappe.whitelist()
 	def discover(self, min_edge_count: int = 1) -> dict:
 		frappe.has_permission(self.doctype, "read", self, throw=True)
-		log = self.load()
+		log = event_log_for_user(self.load())
 		dfg = discovery.discover_dfg(log).filter(min_edge_count=int(min_edge_count))
 		return {
 			"dfg": dfg.to_dict(),
@@ -91,20 +97,23 @@ class ProcessEventLog(Document):
 	def check_against(self, reference: str) -> dict:
 		"""Conformance of this log against the graph discovered from another Process Event Log."""
 		frappe.has_permission(self.doctype, "read", self, throw=True)
-		model = discovery.discover_dfg(frappe.get_doc(self.doctype, reference).load())
-		return conformance.check_conformance(self.load(), model).to_dict()
+		reference_log = get_readable_process_event_log(reference).load()
+		model = discovery.discover_dfg(event_log_for_user(reference_log))
+		return conformance.check_conformance(event_log_for_user(self.load()), model).to_dict()
 
 	@frappe.whitelist()
 	def export_file(self, fmt: str = "xes") -> str:
 		"""Write the log as an XES or OCEL file attached to this record; returns the file URL."""
 		frappe.has_permission(self.doctype, "write", self, throw=True)
+		log = event_log_for_user(self.load())
 		fmt = (fmt or "xes").lower()
 		if fmt == "xes":
-			content, extension = to_xes(self.load()), "xes"
+			content, extension = to_xes(log), "xes"
 		elif fmt in ("ocel", "ocel2", "json"):
-			content, extension = to_ocel_json(self.load()), "jsonocel"
+			content, extension = to_ocel_json(log), "jsonocel"
 		else:
 			frappe.throw(_("Unknown format {0}; use xes or ocel").format(fmt))
+		ensure_export_size(content)
 		file = frappe.get_doc(
 			{
 				"doctype": "File",

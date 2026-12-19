@@ -18,8 +18,8 @@
 
 S/4HANA sends IDocs to `receive_idoc` through an XML HTTP port (WE21) whose RFC destination (SM59)
 points at /api/method/foames.foames_adapters.s4hana.api.receive_idoc and logs in with the API key and
-secret of a FoaMES user that has the FoaMES Integration role (HTTP Basic, key as user, secret as
-password).
+secret of the FoaMES Integration user configured in S4HANA Settings (HTTP Basic, key as user, secret
+as password). The configured sender partner must also match every IDoc's SNDPRN.
 """
 
 import frappe
@@ -28,9 +28,22 @@ from frappe import _
 from foames.foames_adapters.s4hana import idoc as idoc_parser
 
 
+def _authenticated_idoc_sender() -> str:
+	configured_user = (frappe.db.get_single_value("S4HANA Settings", "inbound_idoc_api_user") or "").strip()
+	configured_sender = (frappe.db.get_single_value("S4HANA Settings", "inbound_idoc_sender") or "").strip()
+	if (
+		not configured_user
+		or not configured_sender
+		or frappe.session.user != configured_user
+		or "FoaMES Integration" not in frappe.get_roles()
+	):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	return configured_sender
+
+
 @frappe.whitelist(methods=["POST"])
 def receive_idoc():
-	frappe.has_permission("S4HANA Inbound IDoc", "create", throw=True)
+	configured_sender = _authenticated_idoc_sender()
 	if not frappe.db.get_single_value("S4HANA Settings", "enabled"):
 		frappe.throw(_("The S/4HANA adapter is not enabled"), frappe.ValidationError)
 
@@ -40,6 +53,8 @@ def receive_idoc():
 		idocs = idoc_parser.parse(frappe.request.get_data())
 	except idoc_parser.IDocError as e:
 		frappe.throw(str(e), frappe.ValidationError)
+	if any(idoc.sender != configured_sender for idoc in idocs):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 	received, duplicates = [], []
 	for idoc in idocs:

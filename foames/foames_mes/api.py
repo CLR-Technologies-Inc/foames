@@ -29,12 +29,11 @@ import json
 import frappe
 from frappe import _
 from frappe.utils import cint
-from frappe.utils.password import get_decrypted_password
 
 from foames.foames_kernel.access import readable, require_read
 from foames.foames_mes.doctype.machine.machine import get_machine_by_source
 from foames.foames_mes.gateway.mapping import EventError, normalise_event
-from foames.foames_mes.signing import SIGNATURE_HEADER, TIMESTAMP_HEADER, verify
+from foames.foames_mes.telemetry import MACHINE_EVENTS, authorise_telemetry, machine_event_targets
 
 # The gateway sources a signed webhook caller may claim; the Machine Event select holds the same values.
 INGEST_SOURCES = ("MQTT", "OPC UA", "WAFT")
@@ -43,7 +42,8 @@ INGEST_SOURCES = ("MQTT", "OPC UA", "WAFT")
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
 def ingest_machine_events():
 	body = frappe.request.get_data() if frappe.request else b""
-	if not _authorised(body):
+	authorisation = _authorised(body)
+	if not authorisation:
 		frappe.throw(_("Invalid or missing signature"), frappe.AuthenticationError)
 	try:
 		data = json.loads(body or b"{}")
@@ -57,7 +57,12 @@ def ingest_machine_events():
 		events = [data]
 	if not isinstance(events, list):
 		frappe.throw(_("events must be a list"))
-	source = "Webhook" if frappe.session.user == "Guest" else "Manual"
+	if not authorisation.allows(machine_event_targets(events)):
+		frappe.throw(_("Invalid or missing signature"), frappe.AuthenticationError)
+	guest = frappe.session.user == "Guest"
+	if not guest:
+		_require_event_target_access(events)
+	source = "Webhook" if guest else "Manual"
 	return record_events(events, source=source)
 
 
@@ -68,18 +73,26 @@ def _event_source(raw, default: str) -> str:
 	return claimed if default == "Webhook" and claimed in INGEST_SOURCES else default
 
 
-def _authorised(body: bytes) -> bool:
-	roles = set(frappe.get_roles())
-	if frappe.session.user != "Guest" and roles & {"FoaMES Operator", "FoaMES Engineer", "System Manager"}:
-		return True
-	secret = get_decrypted_password(
-		"Machine Data Settings", "Machine Data Settings", "webhook_secret", raise_exception=False
-	)
-	if not secret:
-		return False
-	headers = frappe.request.headers
-	tolerance = frappe.db.get_single_value("Machine Data Settings", "signature_tolerance_seconds") or 300
-	return verify(secret, headers.get(TIMESTAMP_HEADER), body, headers.get(SIGNATURE_HEADER), tolerance)
+def _authorised(body: bytes):
+	return authorise_telemetry(body, MACHINE_EVENTS)
+
+
+def _require_event_target_access(events: list) -> None:
+	"""Check every valid target before a logged-in batch can create its first event.
+
+	The ingestion role grants use of this API; read permission on the resolved Machine keeps that
+	grant inside the caller's Machine User Permissions. Invalid and unknown events retain the normal
+	per-event rejection behaviour because neither can reach a Machine Event insert.
+	"""
+	tz = site_timezone()
+	for raw in events:
+		try:
+			event = normalise_event(raw, "Manual", tz=tz)
+		except EventError:
+			continue
+		machine = get_machine_by_source(event["source_id"])
+		if machine:
+			require_read("Machine", machine)
 
 
 def record_events(events: list[dict], source: str = "Manual") -> dict:
@@ -183,7 +196,7 @@ def post_suggestion(
 	severity: str = "Warning",
 	reference_doctype: str | None = None,
 	reference_name: str | None = None,
-	evidence=None,
+	evidence: str | dict | list | None = None,
 	rule_key: str | None = None,
 ) -> str:
 	"""An external agent (for example through MCP) posts one suggestion for people to act on."""
@@ -202,12 +215,7 @@ def post_suggestion(
 		"evidence": evidence or {},
 		"rule_key": rule_key or f"{agent}:{frappe.generate_hash(length=12)}",
 	}
-	created = raise_suggestions([finding], agent=agent)
-	return (
-		created[0]
-		if created
-		else frappe.db.get_value("Agent Suggestion", {"rule_key": finding["rule_key"]}, "name")
-	)
+	return raise_suggestions([finding], agent=agent, for_user=True)[0]
 
 
 # Material flow ---------------------------------------------------------------------------------------

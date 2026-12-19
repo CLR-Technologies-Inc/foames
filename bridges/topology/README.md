@@ -33,6 +33,11 @@ that leave the tailnet, native interfaces or peers that disappear, and tasks tha
 missing observations. Use a separate provider for each collector and, for
 native WireGuard, each gateway, so one report cannot retire another gateway's observations.
 
+The collector sends API credentials only to an `https://` URL, verifies the server certificate and
+hostname, and does not follow redirects. For local development only, plain HTTP can be enabled with
+`--allow-loopback-http`; it is accepted only for `localhost` or a loopback IP address and bypasses
+environment proxies. Give the collector the final HTTPS address rather than a redirecting URL.
+
 The provider name is yours to choose; the names `foames-mes`, `foames-pid` and `foames-erp` are
 reserved for the built-in sync. A provider can only change what it reported itself.
 

@@ -17,8 +17,10 @@
 import io
 import json
 import os
+import ssl
 import unittest
 import urllib.error
+import urllib.request
 from contextlib import redirect_stdout
 from datetime import datetime
 
@@ -116,6 +118,44 @@ class TestSender(unittest.TestCase):
 		self.assertEqual(seen["url"], "https://site" + sender.INGEST_PATH)
 		self.assertEqual(seen["auth"], "token k:s")
 		self.assertEqual(seen["body"], {"report": {"provider": "p"}})
+
+	def test_plain_http_needs_explicit_loopback_opt_in(self):
+		for site in ("http://localhost:8000", "http://127.0.0.1:8000", "http://[::1]:8000"):
+			with self.subTest(site=site), self.assertRaisesRegex(sender.SendError, "disabled"):
+				sender.ingest_url(site)
+			self.assertTrue(sender.ingest_url(site, allow_loopback_http=True).endswith(sender.INGEST_PATH))
+
+	def test_non_loopback_http_is_never_allowed(self):
+		opened = []
+		for site in (
+			"http://site.example",
+			"http://localhost.example",
+			"http://127.0.0.1.example",
+			"ftp://site.example",
+		):
+			with self.subTest(site=site), self.assertRaises(sender.SendError):
+				sender.send(
+					{},
+					site,
+					"k",
+					"s",
+					allow_loopback_http=True,
+					opener=lambda request, timeout: opened.append(request),
+				)
+		self.assertEqual(opened, [])
+
+	def test_default_transport_verifies_tls_and_refuses_redirects(self):
+		self.assertTrue(sender._TLS_CONTEXT.check_hostname)
+		self.assertEqual(sender._TLS_CONTEXT.verify_mode, ssl.CERT_REQUIRED)
+		request = urllib.request.Request("https://site.example" + sender.INGEST_PATH)
+		with self.assertRaisesRegex(urllib.error.HTTPError, "redirected"):
+			sender._NoRedirect().redirect_request(
+				request, None, 302, "Found", {}, "http://attacker.example/collect"
+			)
+
+	def test_loopback_http_bypasses_environment_proxies(self):
+		self.assertEqual(sender._default_open("http://127.0.0.1:8000"), sender._LOOPBACK_OPENER.open)
+		self.assertEqual(sender._default_open("https://site.example"), sender._OPENER.open)
 
 	def test_retries_then_gives_up(self):
 		calls = []

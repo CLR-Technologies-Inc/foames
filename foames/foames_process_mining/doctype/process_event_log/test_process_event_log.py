@@ -14,12 +14,23 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+from unittest.mock import patch
+
 import frappe
+from frappe.utils import get_datetime
 
 from foames.foames_mes.api import record_events
 from foames.foames_mes.doctype.oee_period.test_oee_period import make_machine
 from foames.foames_process_mining import api
 from foames.foames_process_mining.discovery import discover_dfg
+from foames.foames_process_mining.extractors import (
+	MAX_EVENT_LOG_BYTES,
+	MAX_EXPORT_BYTES,
+	MAX_QUERY_ROWS,
+	ExtractionBudget,
+	ensure_export_size,
+	machine_state_events,
+)
 from foames.tests_compat import IntegrationTestCase
 
 
@@ -97,6 +108,35 @@ class TestProcessEventLog(IntegrationTestCase):
 		self.assertGreaterEqual(summary["events"], 5)
 		result = api.discover(since="2026-10-21 00:00:00", until="2026-10-22 00:00:00", dot=1)
 		self.assertIn("dot", result)
+
+	def test_live_api_requires_a_bounded_window(self):
+		with self.assertRaises(frappe.ValidationError):
+			api.summary()
+		with self.assertRaises(frappe.ValidationError):
+			api.summary(since="2026-10-01 00:00:00", until="2026-11-02 00:00:00")
+
+	def test_machine_event_query_has_a_row_ceiling(self):
+		budget = ExtractionBudget()
+		with patch.object(frappe, "get_all", return_value=[]) as get_all:
+			events = list(
+				machine_state_events(
+					get_datetime("2026-10-21 00:00:00"),
+					get_datetime("2026-10-22 00:00:00"),
+					budget=budget,
+				)
+			)
+		self.assertEqual(events, [])
+		self.assertEqual(get_all.call_args.kwargs["limit_page_length"], MAX_QUERY_ROWS + 1)
+
+	def test_saved_and_export_payloads_have_byte_ceilings(self):
+		doc = frappe.new_doc("Process Event Log")
+		doc.title = "Oversized"
+		doc.event_count = 1
+		doc.events_json = "x" * (MAX_EVENT_LOG_BYTES + 1)
+		with self.assertRaises(frappe.ValidationError):
+			doc.load()
+		with self.assertRaises(frappe.ValidationError):
+			ensure_export_size("x" * (MAX_EXPORT_BYTES + 1))
 
 	def test_rejects_inverted_window(self):
 		with self.assertRaises(frappe.ValidationError):

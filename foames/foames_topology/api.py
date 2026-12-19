@@ -203,6 +203,7 @@ def apply_report(report, *, writable_tenants):
 			{a["asset_id"] for a in clean["assets"]},
 			{x["link_key"] for x in clean["links"]},
 			{x["binding_key"] for x in clean["bindings"]},
+			tenants=writable_tenants,
 		)
 	counts["rejected"] = clean["rejected"]
 	return counts
