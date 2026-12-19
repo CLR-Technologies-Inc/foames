@@ -27,7 +27,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from foames.foames_process_mining.extractors import extract_from_mapping
+from foames.foames_process_mining.extractors import events_for_user, extract_from_mapping
 
 
 class EventLogSource(Document):
@@ -90,7 +90,7 @@ class EventLogSource(Document):
 		"""The first events this source yields, for checking a mapping from the form."""
 		frappe.has_permission("Event Log Source", "read", throw=True)
 		installed = bool(frappe.db.exists("DocType", self.source_doctype))
-		events = self.extract() if installed else []
+		events = events_for_user(self.extract()) if installed else []
 		return {
 			"installed": installed,
 			"events": [e.__dict__ | {"timestamp": e.timestamp.isoformat()} for e in events[: int(limit)]],

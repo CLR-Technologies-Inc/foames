@@ -27,7 +27,7 @@ from frappe.utils import now_datetime
 
 from foames.foames_process_mining import conformance, discovery
 from foames.foames_process_mining.eventlog import EventLog
-from foames.foames_process_mining.extractors import build_event_log
+from foames.foames_process_mining.extractors import build_event_log, event_log_for_user
 from foames.foames_process_mining.ocel import to_ocel_json
 from foames.foames_process_mining.xes import to_xes
 
@@ -48,6 +48,7 @@ class ProcessEventLog(Document):
 				[row.source for row in self.sources] or None,
 				name=self.title,
 				built_in=bool(self.include_built_in),
+				for_user=True,
 			)
 		except Exception:
 			# Not re-raised: an exception would roll the request back and lose the Failed state.
@@ -76,7 +77,7 @@ class ProcessEventLog(Document):
 	@frappe.whitelist()
 	def discover(self, min_edge_count: int = 1) -> dict:
 		frappe.has_permission(self.doctype, "read", self, throw=True)
-		log = self.load()
+		log = event_log_for_user(self.load())
 		dfg = discovery.discover_dfg(log).filter(min_edge_count=int(min_edge_count))
 		return {
 			"dfg": dfg.to_dict(),
@@ -91,18 +92,21 @@ class ProcessEventLog(Document):
 	def check_against(self, reference: str) -> dict:
 		"""Conformance of this log against the graph discovered from another Process Event Log."""
 		frappe.has_permission(self.doctype, "read", self, throw=True)
-		model = discovery.discover_dfg(frappe.get_doc(self.doctype, reference).load())
-		return conformance.check_conformance(self.load(), model).to_dict()
+		reference_doc = frappe.get_doc(self.doctype, reference)
+		reference_doc.check_permission("read")
+		model = discovery.discover_dfg(event_log_for_user(reference_doc.load()))
+		return conformance.check_conformance(event_log_for_user(self.load()), model).to_dict()
 
 	@frappe.whitelist()
 	def export_file(self, fmt: str = "xes") -> str:
 		"""Write the log as an XES or OCEL file attached to this record; returns the file URL."""
 		frappe.has_permission(self.doctype, "write", self, throw=True)
+		log = event_log_for_user(self.load())
 		fmt = (fmt or "xes").lower()
 		if fmt == "xes":
-			content, extension = to_xes(self.load()), "xes"
+			content, extension = to_xes(log), "xes"
 		elif fmt in ("ocel", "ocel2", "json"):
-			content, extension = to_ocel_json(self.load()), "jsonocel"
+			content, extension = to_ocel_json(log), "jsonocel"
 		else:
 			frappe.throw(_("Unknown format {0}; use xes or ocel").format(fmt))
 		file = frappe.get_doc(
