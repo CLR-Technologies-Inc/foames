@@ -154,7 +154,7 @@ def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 	return applied
 
 
-def _cancel_requested(work_dir: str) -> bool:
+def cancel_requested(work_dir: str) -> bool:
 	"""Any entry named CANCEL counts, a dangling link included; it is never followed."""
 	return os.path.lexists(_cancel_flag(work_dir))
 
@@ -232,7 +232,7 @@ def _run_command(
 	that grows past `max_work_bytes` (returned as "storage_limit"). Raises Cancelled."""
 	poll = POLL_SECONDS if poll is None else poll
 	grace = STOP_GRACE_SECONDS if grace is None else grace
-	if _cancel_requested(work_dir):
+	if cancel_requested(work_dir):
 		raise Cancelled()
 	cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
 	start = time.monotonic()
@@ -255,7 +255,7 @@ def _run_command(
 					break
 				except subprocess.TimeoutExpired:
 					pass
-				if _cancel_requested(work_dir):
+				if cancel_requested(work_dir):
 					_stop(proc, grace)
 					raise Cancelled()
 				if time.monotonic() - start >= timeout:
@@ -336,7 +336,7 @@ def run_case(
 	deadline = time.monotonic() + run_timeout
 	mesh_ok = None
 	for index, step in enumerate(steps):
-		if _cancel_requested(work_dir):
+		if cancel_requested(work_dir):
 			raise Cancelled()
 		remaining = deadline - time.monotonic()
 		if remaining <= 0:

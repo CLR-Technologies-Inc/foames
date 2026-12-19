@@ -46,7 +46,14 @@ from urllib.parse import unquote, urlsplit
 from foames_openfoam.cases import BUILTIN_CASES, get_case
 from foames_openfoam.lifecycle import RUN_ID, Run, RunStore, idempotency_key, new_run_id
 from foames_openfoam.manifest import ManifestError, config_hash, validate_manifest
-from foames_openfoam.runner import Cancelled, RunnerError, request_cancel, run_case, stop_all
+from foames_openfoam.runner import (
+	Cancelled,
+	RunnerError,
+	cancel_requested,
+	request_cancel,
+	run_case,
+	stop_all,
+)
 
 API_VERSION = 1
 MAX_BODY = 1024 * 1024
@@ -230,9 +237,16 @@ class Provider:
 				run.set_status("cancelled")
 			elif run.status == "running":
 				try:
-					request_cancel(self.work_dir(run))
+					directory = self.work_dir(run)
 				except (RunnerError, OSError) as e:
 					raise CancelError("the cancellation request could not be recorded") from e
+				try:
+					request_cancel(directory)
+				except (RunnerError, OSError) as e:
+					# The flag is renamed into place before its handle is written and closed; once it
+					# exists the runner stops the run, so only a missing flag is a failed request.
+					if not cancel_requested(directory):
+						raise CancelError("the cancellation request could not be recorded") from e
 			else:
 				return run
 			self.store.save(run)

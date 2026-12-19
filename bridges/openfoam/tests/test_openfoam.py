@@ -262,6 +262,22 @@ class ProviderWorkDirTests(unittest.TestCase):
 			provider.cancel(run.run_id)
 			self.assertTrue(os.path.lexists(os.path.join(provider.work_dir(run), "CANCEL")))
 
+	def test_cancel_counts_once_the_flag_exists(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run = self._running(provider)
+			directory = provider.work_dir(run)
+
+			def flag_then_fail(work_dir):
+				os.makedirs(work_dir, exist_ok=True)
+				with open(os.path.join(work_dir, "CANCEL"), "w", encoding="utf-8") as target:
+					target.write("cancel")
+				raise OSError("close failed")
+
+			with mock.patch("foames_openfoam.service.request_cancel", side_effect=flag_then_fail):
+				self.assertEqual(provider.cancel(run.run_id).status, "running")
+			self.assertTrue(os.path.lexists(os.path.join(directory, "CANCEL")))
+
 	def test_http_cancel_failure_returns_an_error(self):
 		import http.client
 		from http.server import ThreadingHTTPServer
