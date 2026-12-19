@@ -177,7 +177,13 @@ class Provider:
 				return
 			run.set_status("running")
 			# The run record is a file; the directory comes from the confined id, never the record.
-			work_dir = self.work_dir(run)
+			try:
+				work_dir = self.work_dir(run)
+			except (RunnerError, OSError) as e:
+				run.error = str(e)
+				run.set_status("failed")
+				self.store.save(run)
+				return
 			run.work_dir = work_dir
 			self.store.save(run)
 		manifest = (run.result or {}).get("manifest") or {}
@@ -219,7 +225,10 @@ class Provider:
 			if run.status == "queued":
 				run.set_status("cancelled")
 			elif run.status == "running":
-				request_cancel(self.work_dir(run))
+				try:
+					request_cancel(self.work_dir(run))
+				except (RunnerError, OSError):
+					return run  # the runner refuses the same directory and fails the run itself
 			else:
 				return run
 			self.store.save(run)
@@ -249,8 +258,12 @@ class Provider:
 		remaining = [run for run in terminal if run not in expired]
 		excess = max(0, len(remaining) - self.max_retained_runs)
 		for run in [*expired, *remaining[:excess]]:
+			entry = self._run_entry(run)
 			try:
-				shutil.rmtree(self.work_dir(run))
+				if entry is not None and os.path.islink(entry):
+					os.unlink(entry)  # a planted link: remove the link, never its target
+				elif entry is not None:
+					shutil.rmtree(entry)
 			except FileNotFoundError:
 				pass
 			except OSError:
@@ -263,18 +276,26 @@ class Provider:
 		if not RUN_ID.fullmatch(run.run_id or ""):
 			raise RunnerError(f"not a run id: {run.run_id!r}")
 		root = os.path.realpath(os.path.join(os.path.abspath(self.work_root), "work"))
-		directory = os.path.realpath(os.path.join(root, run.run_id))
-		# realpath follows a link planted at the run id, so a linked run directory lands elsewhere
-		# and fails one of these checks.
-		if (
-			not directory.startswith(root.rstrip(os.sep) + os.sep)
-			or os.path.basename(directory) != run.run_id
-		):
-			raise RunnerError(f"run directory for {run.run_id} is outside the work root")
+		expected = os.path.join(root, run.run_id)
+		directory = os.path.realpath(expected)
+		# realpath follows a link planted at the run id, so a linked run directory resolves
+		# somewhere other than <work root>/work/<run id> and is refused.
+		if directory != expected or not directory.startswith(root.rstrip(os.sep) + os.sep):
+			raise RunnerError(f"run directory for {run.run_id} is not a plain directory under the work root")
 		return directory
 
+	def _run_entry(self, run: Run) -> str | None:
+		"""The run id's entry under the work root, joined without resolving links (for removal)."""
+		if not RUN_ID.fullmatch(run.run_id or ""):
+			return None
+		root = os.path.realpath(os.path.join(os.path.abspath(self.work_root), "work"))
+		return os.path.join(root, run.run_id)
+
 	def artifact_names(self, run: Run) -> list:
-		directory = self.work_dir(run)
+		try:
+			directory = self.work_dir(run)
+		except (RunnerError, OSError):
+			return []
 		return sorted(
 			name
 			for name in (run.result or {}).get("artifacts", [])
@@ -285,7 +306,10 @@ class Provider:
 		"""Confine artifact reads to the run's work directory."""
 		if not name or "/" in name or "\\" in name or name.startswith("."):
 			return None
-		directory = self.work_dir(run)
+		try:
+			directory = self.work_dir(run)
+		except (RunnerError, OSError):
+			return None
 		path = os.path.abspath(os.path.join(directory, name))
 		if os.path.commonpath([directory, path]) != directory or not os.path.isfile(path):
 			return None

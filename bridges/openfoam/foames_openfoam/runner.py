@@ -28,11 +28,13 @@ this module imports nothing outside the standard library.
 from __future__ import annotations
 
 import atexit
+import contextlib
 import os
 import re
 import shutil
 import signal
 import subprocess
+import tempfile
 import threading
 import time
 
@@ -80,13 +82,19 @@ def _inside(work_dir: str, relative: str) -> str:
 
 
 def _open_for_write(path: str):
-	"""Open `path` for text writing without following a link planted at that name."""
-	flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
-	for extra in ("O_NOFOLLOW", "O_CLOEXEC", "O_NOINHERIT"):
-		flags |= getattr(os, extra, 0)
-	if os.path.islink(path):
-		raise RunnerError(f"refusing to write through a symbolic link: {os.path.basename(path)}")
-	return os.fdopen(os.open(path, flags, 0o600), "w", encoding="utf-8", errors="replace")
+	"""Open a fresh file at `path` for text writing. The file is created under a random name
+	with O_EXCL (never an existing file or link) and then renamed over `path`; a rename replaces
+	a link planted at that name instead of following it, on POSIX and on Windows alike."""
+	directory = os.path.dirname(path)
+	fd, temporary = tempfile.mkstemp(dir=directory, prefix=".write-", suffix=".tmp")
+	try:
+		os.replace(temporary, path)
+	except BaseException:
+		os.close(fd)
+		with contextlib.suppress(OSError):
+			os.unlink(temporary)
+		raise
+	return os.fdopen(fd, "w", encoding="utf-8", errors="replace")
 
 
 def _cancel_flag(work_dir: str) -> str:

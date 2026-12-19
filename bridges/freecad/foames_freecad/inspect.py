@@ -149,7 +149,10 @@ def _open_verified(path: str, roots: list[str]) -> int:
 	try:
 		after = os.fstat(fd)
 		actual = _descriptor_path(fd)
-		same_file = (after.st_dev, after.st_ino) == (before.st_dev, before.st_ino)
+		# Windows reports a file id and volume serial for both the path and the handle; where a
+		# filesystem reports none (zero), the final-path check below still applies.
+		known = all((before.st_ino, after.st_ino, before.st_dev, after.st_dev))
+		same_file = not known or (after.st_dev, after.st_ino) == (before.st_dev, before.st_ino)
 		if not same_file or actual is None or not any(_within(actual, root) for root in roots):
 			raise InspectError(protocol.ERR_PATH_REJECTED, f"{path} could not be securely confined")
 	except BaseException:

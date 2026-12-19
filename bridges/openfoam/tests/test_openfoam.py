@@ -224,6 +224,40 @@ class ProviderWorkDirTests(unittest.TestCase):
 				provider.work_dir(run)
 
 	@unittest.skipIf(os.name == "nt", "POSIX symlinks")
+	def test_same_name_redirect_inside_the_work_root_is_refused(self):
+		from foames_openfoam.runner import RunnerError
+
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k", work_dir="")
+			elsewhere = os.path.join(root, "work", "other", run.run_id)
+			os.makedirs(elsewhere)
+			os.symlink(elsewhere, os.path.join(root, "work", run.run_id))
+			with self.assertRaises(RunnerError):
+				provider.work_dir(run)
+			self.assertEqual(provider.artifact_names(run), [])
+			self.assertIsNone(provider.artifact_path(run, "00-blockMesh.log"))
+
+	@unittest.skipIf(os.name == "nt", "POSIX symlinks")
+	def test_pruning_removes_a_planted_link_and_keeps_its_target(self):
+		with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:
+			provider = Provider(root, root)
+			provider.max_retained_runs = 0
+			run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k", work_dir="")
+			run.set_status("cancelled")
+			provider.store.save(run)
+			kept = os.path.join(outside, "keep.txt")
+			with open(kept, "w") as f:
+				f.write("keep")
+			os.makedirs(os.path.join(root, "work"), exist_ok=True)
+			link = os.path.join(root, "work", run.run_id)
+			os.symlink(outside, link)
+			provider._prune_retained()
+			self.assertFalse(os.path.lexists(link))
+			self.assertTrue(os.path.exists(kept))
+			self.assertIsNone(provider.store.load(run.run_id))
+
+	@unittest.skipIf(os.name == "nt", "POSIX symlinks")
 	def test_symlinked_run_directory_is_refused(self):
 		from foames_openfoam.runner import RunnerError
 
@@ -377,14 +411,16 @@ class RunnerPathTests(unittest.TestCase):
 				[sys.executable, "-c", "pass"], self.work, os.path.join(self.work, "a.log"), 5, self.work
 			)
 
-	def test_command_log_never_writes_through_a_planted_link(self):
-		from foames_openfoam.runner import RunnerError
-
+	def test_command_log_replaces_a_planted_link_instead_of_following_it(self):
 		log = os.path.join(self.work, "00-blockMesh.log")
 		os.symlink(self.victim, log)
-		with self.assertRaises(RunnerError):
-			_run_command([sys.executable, "-c", "print('x')"], self.work, log, 5, self.work)
+		code, _ = _run_command([sys.executable, "-c", "print('x')"], self.work, log, 5, self.work)
+		self.assertEqual(code, 0)
 		self.assertEqual(self._victim(), "untouched")
+		self.assertFalse(os.path.islink(log))
+		with open(log) as f:
+			self.assertEqual(f.read().strip(), "x")
+		self.assertEqual([n for n in os.listdir(self.work) if n.startswith(".write-")], [])
 
 	def test_command_log_must_sit_in_the_run_directory(self):
 		from foames_openfoam.runner import RunnerError
