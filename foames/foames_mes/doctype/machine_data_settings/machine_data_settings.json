@@ -6,7 +6,6 @@
  "engine": "InnoDB",
  "field_order": [
   "sb_webhook",
-  "webhook_secret",
   "signature_tolerance_seconds",
   "sb_mqtt",
   "mqtt_enabled",
@@ -53,13 +52,8 @@
   {
    "fieldname": "sb_webhook",
    "fieldtype": "Section Break",
-   "label": "Webhook"
-  },
-  {
-   "fieldname": "webhook_secret",
-   "fieldtype": "Password",
-   "label": "Webhook Secret",
-   "description": "Shared secret for the HMAC-SHA256 signature on POSTs to foames.foames_mes.api.ingest_machine_events"
+   "label": "Webhook Verification",
+   "description": "Create one Telemetry Collector Settings record per bridge, with its own secret, audience and explicit target allowlist."
   },
   {
    "fieldname": "signature_tolerance_seconds",

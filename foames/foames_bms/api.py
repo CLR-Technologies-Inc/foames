@@ -18,7 +18,7 @@
 
 POST JSON to /api/method/foames.foames_bms.api.ingest_point_readings with {"readings": [...]} (or one
 reading, or a list), signed exactly like the machine-event webhook (foames.foames_mes.signing, with
-the webhook secret in Machine Data Settings). Each reading is {"point": "<Building Point id>",
+that bridge's Building Point Readings collector secret). Each reading is {"point": "<Building Point id>",
 "value": 21.4, "timestamp": "...", "quality": "Good", "id": "<optional source id>"}. Unsigned calls
 need a logged-in user with FoaMES Operator, Engineer or System Manager.
 
@@ -40,10 +40,15 @@ MAX_ROWS = 500
 @frappe.whitelist(allow_guest=True, methods=["POST"])  # nosemgrep
 def ingest_point_readings():
 	from foames.foames_bms.engine import record_readings
-	from foames.foames_mes.api import _authorised
+	from foames.foames_mes.telemetry import (
+		BUILDING_POINT_READINGS,
+		authorise_telemetry,
+		building_point_targets,
+	)
 
 	body = frappe.request.get_data() if frappe.request else b""
-	if not _authorised(body):
+	authorisation = authorise_telemetry(body, BUILDING_POINT_READINGS)
+	if not authorisation:
 		frappe.throw(_("Invalid or missing signature"), frappe.AuthenticationError)
 	try:
 		data = json.loads(body or b"{}")
@@ -57,6 +62,8 @@ def ingest_point_readings():
 		readings = [data]
 	if not isinstance(readings, list):
 		frappe.throw(_("readings must be a list"))
+	if not authorisation.allows(building_point_targets(readings)):
+		frappe.throw(_("Invalid or missing signature"), frappe.AuthenticationError)
 	source = "Webhook" if frappe.session.user == "Guest" else "Manual"
 	return record_readings(readings, source=source)
 

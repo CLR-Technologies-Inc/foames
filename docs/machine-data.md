@@ -4,7 +4,7 @@ FoaMES takes machine events four ways. All four end in the same place: a Machine
 
 | Path | How | Needs |
 | --- | --- | --- |
-| Signed webhook | `POST /api/method/foames.foames_mes.api.ingest_machine_events` with `{"events": [...]}`; headers `X-FoaMES-Timestamp` (Unix seconds) and `X-FoaMES-Signature` (hex HMAC-SHA256 of `<timestamp>.<body>` with the secret in Machine Data Settings) | Nothing installed; any PLC gateway or IoT bridge that can POST JSON |
+| Signed webhook | `POST /api/method/foames.foames_mes.api.ingest_machine_events` with `{"events": [...]}`; headers `X-FoaMES-Timestamp` (Unix seconds) and `X-FoaMES-Signature` (hex HMAC-SHA256 of `<timestamp>.<body>` with that collector's secret) | A Telemetry Collector Settings record scoped to the bridge's Machine source ids; nothing installed on the FoaMES site |
 | MQTT | `bench --site <site> execute foames.foames_mes.gateway.mqtt.run`; subscribes to `<prefix>/<machine source id>/<event type>` | `pip install paho-mqtt`, a broker |
 | OPC UA | `bench --site <site> execute foames.foames_mes.gateway.opcua.run`; polls the nodes mapped in Machine Data Settings, with optional Sign or SignAndEncrypt message security (see [OPC UA security](#opc-ua-security)) | `pip install asyncua` |
 | Sparkplug B | `bench --site <site> execute foames.foames_mes.gateway.sparkplug.run`; subscribes to `spBv1.0/<group>/#` on the same broker and decodes the protobuf payloads itself | `pip install paho-mqtt`, a broker; SCADA products that publish Sparkplug B connect this way (vendor guides are under [vendors/](vendors/README.md)) |
@@ -12,6 +12,24 @@ FoaMES takes machine events four ways. All four end in the same place: a Machine
 CNC machine tools that offer MTConnect connect through the read-only bridge in [`bridges/mtconnect`](../bridges/mtconnect/README.md), which follows an MTConnect agent and posts to the signed webhook; see [vendors/mtconnect/](vendors/mtconnect/README.md).
 
 A logged-in user with the FoaMES Operator role may also post events unsigned, which is how a manual entry or a test harness works.
+
+## Webhook collector credentials
+
+Create one **Telemetry Collector Settings** record for every bridge or collector that posts to a
+webhook. Give each record a different random **Webhook Secret**, select **Machine Events**, and list
+only the Machine source ids that collector operates under **Allowed Targets**, one per line. The
+credential is accepted only by the machine-event endpoint, and a batch containing any other source
+id is rejected before an event is stored. Disabling the record revokes both of its secrets.
+
+The signature format remains `HMAC-SHA256(secret, "<timestamp>.<body>")`, so existing bridge
+software does not need a protocol change: replace the old site-wide secret in each bridge's secret
+manager with its own collector secret. To rotate without an outage, move the old value to
+**Previous Webhook Secret**, set a short **Previous Secret Valid Until**, install the new Webhook
+Secret on the bridge, then clear the previous value after the bridge has switched. A secret reused
+by two enabled collector records is ambiguous and no request signed by it is accepted.
+
+**Signature Tolerance** remains in Machine Data Settings and applies to every collector. The
+timestamp freshness check and constant-time HMAC comparison are unchanged.
 
 ## OPC UA security
 

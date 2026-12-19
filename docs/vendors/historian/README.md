@@ -60,7 +60,7 @@ The same tag may appear in several entries, for example once raw and once as a o
 ## Setting it up
 
 1. **Make the Machines** in FoaMES and set their **Source ID**.
-2. **Set the webhook secret** in Machine Data Settings and give it to the bridge in `FOAMES_WEBHOOK_SECRET`.
+2. **Create Telemetry Collector Settings** for this bridge, choose Machine Events, allow only its Machine source ids, and give its unique secret to the bridge in `FOAMES_WEBHOOK_SECRET`.
 3. **Give the bridge a read-only historian account.** Its password goes in `FOAMES_HISTORIAN_PASSWORD`, or a token in `FOAMES_HISTORIAN_TOKEN` (change the variable names per source with `password_env` / `token_env`). A password or token in the configuration file is refused.
 4. **Install** where the historian is reachable: `pip install ./bridges/historian`, with `[postgres]`, `[mysql]` or `[mssql]` for a SQL source. Examples for every source are in [`bridges/historian/examples/`](../../../bridges/historian/examples/).
 5. **Check the tag map.** `check` reads the last hour of every entry and reports how many events each would give and why any were skipped. `read` prints one tag's samples.
@@ -68,7 +68,7 @@ The same tag may appear in several entries, for example once raw and once as a o
 
 ```bash
 export FOAMES_HISTORIAN_PASSWORD=...     # or FOAMES_HISTORIAN_TOKEN
-export FOAMES_WEBHOOK_SECRET=...         # from Machine Data Settings
+export FOAMES_WEBHOOK_SECRET=...         # this collector's unique secret
 python -m foames_historian check --config historian.json
 python -m foames_historian read  --config historian.json --tag "\\\\PISRV01\\Press1.Temperature" --start now-2h
 python -m foames_historian sync  --config historian.json --checkpoint state.json --dry-run

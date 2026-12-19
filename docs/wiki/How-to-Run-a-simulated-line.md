@@ -1,6 +1,6 @@
 **Goal:** feed FoaMES live machine data from a simulated line, without hardware, for a demo, development or agent tests, and without FoaMES writing anything to the simulator.
 
-**You need:** the [Open Industry Project](https://github.com/Open-Industry-Project/Open-Industry-Project) simulator (free, MIT; its desktop app for OPC UA, or a browser tab plus an MQTT broker), a FoaMES site, the webhook secret from **Machine Data Settings**, and Python 3.10 or later where the bridge runs. With no simulator at all, a synthetic capture replays the same line.
+**You need:** the [Open Industry Project](https://github.com/Open-Industry-Project/Open-Industry-Project) simulator (free, MIT; its desktop app for OPC UA, or a browser tab plus an MQTT broker), a FoaMES site, a **Telemetry Collector Settings** credential allowing only the simulated Machines, and Python 3.10 or later where the bridge runs. With no simulator at all, a synthetic capture replays the same line.
 
 ## Steps
 

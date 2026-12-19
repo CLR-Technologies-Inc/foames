@@ -17,7 +17,7 @@ Minimum supported target: any platform `rustc` 1.75+ reaches; the release profil
 ## Run
 
 ```bash
-export FOAMES_WEBHOOK_SECRET=...        # the secret Machine Data Settings holds; never on the command line
+export FOAMES_WEBHOOK_SECRET=...        # this WAFT collector's unique secret; never on the command line
 foames-waft run --config examples/waft.json
 foames-waft run --config waft.json --once
 foames-waft bench --config waft.json --duration 30

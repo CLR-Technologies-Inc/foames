@@ -81,7 +81,7 @@ The **System Security Checks** report reads the site's configuration and judges 
 | Idle sessions end | SR 2.6 | Session expiry above 12 hours (warning) |
 | Failed logins limited | SR 1.11 | No limit, or no lockout time |
 | HTTPS | SR 3.1, SR 4.1 | The site URL is not https |
-| Signed machine-data webhook | SR 3.1 | No webhook secret (warning) |
+| Scoped telemetry webhooks | SR 3.1 | No enabled telemetry collector credential (warning) |
 | Writes wait for sign-off | SR 5.2, read-only mode | Read-only mode is off and some connector writes without sign-off (warning) |
 | Requester cannot sign off | Part 11.10(g), Annex 11 section 12 | Second-person sign-off is off |
 | Few administrators | SR 2.1 | More than three users with System Manager (warning) |

@@ -197,7 +197,7 @@ Whitelisted methods, called as `/api/method/<dotted path>`. Authentication is Fr
 
 | Method | Verb | Permission | Purpose |
 | --- | --- | --- | --- |
-| `foames.foames_mes.api.ingest_machine_events` | POST | HMAC signature with the webhook secret, or a user with FoaMES Operator, Engineer or System Manager | Record machine events; body `{"events": [...]}` or one event |
+| `foames.foames_mes.api.ingest_machine_events` | POST | HMAC signature from a Machine Events collector scoped to every selected Machine, or a user with FoaMES Operator, Engineer or System Manager | Record machine events; body `{"events": [...]}` or one event |
 | `foames.foames_mes.api.get_floor_snapshot` | GET | read on Machine | The floor as one dict, paged: `offset`, `limit` (default page 200, at most 1000) and `next_offset` walk the machines |
 | `foames.foames_mes.api.run_suggestion_rules` | POST | create on Agent Suggestion | Run the rules now; returns the names created |
 | `foames.foames_mes.api.post_suggestion` | POST | create on Agent Suggestion | An external agent posts one suggestion |
@@ -226,7 +226,7 @@ Whitelisted methods, called as `/api/method/<dotted path>`. Authentication is Fr
 | `foames.foames_pid.api.parse_instrument_tag` | GET | logged in | ISA-5.1 reading of a tag |
 | `foames.foames_pid.api.suggest_links` / `apply_links` | GET / POST | read / write on PID Component | Candidate tag-to-signal links; apply the ones a person chose |
 | `foames.foames_pid.api.import_tag_register` / `export_tag_register` | POST / GET | create / read on PID Component | The instrument index and equipment list as CSV |
-| `foames.foames_bms.api.ingest_point_readings` | POST | HMAC signature with the webhook secret, or a user with FoaMES Operator, Engineer or System Manager | Record building point readings; body `{"readings": [...]}` or one reading |
+| `foames.foames_bms.api.ingest_point_readings` | POST | HMAC signature from a Building Point Readings collector scoped to every selected point, or a user with FoaMES Operator, Engineer or System Manager | Record building point readings; body `{"readings": [...]}` or one reading |
 | `foames.foames_bms.api.list_facility_assets`, `get_facility_asset`, `list_building_alarms`, `get_point_history`, `get_utility_consumption`, `get_facility_summary` | GET | read on the DocType concerned | Building management reads |
 | `foames.foames_bms.doctype.building_alarm.building_alarm.acknowledge` | POST | write on Building Alarm | A person acknowledges a building alarm (`alarm`, `note`) |
 | `foames.foames_mcp.reads.*` | GET | read on the DocType listed | Agent-friendly reads: machines, events, downtime, OEE periods, suggestions, ERP systems and references, event logs |
