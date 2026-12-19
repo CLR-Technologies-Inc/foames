@@ -339,7 +339,9 @@ class Provider:
 
 		A case command can plant a link under an artifact's name, and the provider serves
 		logs while the run is still going. The entry has to be a regular file in the run
-		directory itself, and the opened handle has to be that same file.
+		directory itself, and the opened handle has to be that same file: a nonzero
+		identity that matches the checked entry, a single link (a hard link to a file
+		elsewhere has more), and a path that still resolves to itself after the open.
 		"""
 		path = self.artifact_path(run, name)
 		if path is None:
@@ -351,11 +353,12 @@ class Provider:
 			fd = os.open(path, _ARTIFACT_READ_FLAGS)
 		except OSError:
 			return None
-		opened = os.fstat(fd)
-		if not stat.S_ISREG(opened.st_mode) or (opened.st_dev, opened.st_ino) != (
-			expected.st_dev,
-			expected.st_ino,
-		):
+		try:
+			opened = os.fstat(fd)
+			same_file = _same_single_file(expected, opened) and _resolves_to_itself(path)
+		except (OSError, ValueError):
+			same_file = False
+		if not same_file:
 			os.close(fd)
 			return None
 		return os.fdopen(fd, "rb")
@@ -385,9 +388,25 @@ def _regular_entry(path: str) -> os.stat_result | None:
 	"""The entry's own status when it is a regular file; links, folders and devices give None."""
 	try:
 		info = os.lstat(path)
-	except OSError:
+	except (OSError, ValueError):
+		# ValueError covers embedded NUL characters and names the file system cannot encode.
 		return None
 	return info if stat.S_ISREG(info.st_mode) else None
+
+
+def _same_single_file(expected: os.stat_result, opened: os.stat_result) -> bool:
+	"""True when the handle is the checked regular file, identified by a real file id, with one link."""
+	return (
+		stat.S_ISREG(opened.st_mode)
+		and bool(expected.st_ino)
+		and (opened.st_dev, opened.st_ino) == (expected.st_dev, expected.st_ino)
+		and opened.st_nlink == 1
+	)
+
+
+def _resolves_to_itself(path: str) -> bool:
+	"""True when no link sits at the path, checked again after the open for systems without O_NOFOLLOW."""
+	return os.path.normcase(os.path.realpath(path)) == os.path.normcase(path)
 
 
 def bearer_token_matches(token: str, authorization: str) -> bool:

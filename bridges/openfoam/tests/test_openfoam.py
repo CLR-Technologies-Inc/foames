@@ -368,6 +368,38 @@ class ProviderWorkDirTests(unittest.TestCase):
 			with mock.patch.object(service, "_regular_entry", return_value=checked):
 				self.assertIsNone(provider.open_artifact(run, "00-blockMesh.log"))
 
+	def test_artifact_without_a_file_identity_is_refused(self):
+		from foames_openfoam import service
+
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run, directory = self._with_log(provider)
+			real = os.lstat(os.path.join(directory, "00-blockMesh.log"))
+			anonymous = os.stat_result((real.st_mode, 0, 0, 1, 0, 0, real.st_size, 0, 0, 0))
+			with mock.patch.object(service, "_regular_entry", return_value=anonymous):
+				self.assertIsNone(provider.open_artifact(run, "00-blockMesh.log"))
+
+	def test_hard_link_to_a_file_elsewhere_is_not_served(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run, directory = self._with_log(provider)
+			secret = os.path.join(root, "secret.txt")
+			with open(secret, "w") as f:
+				f.write("outside")
+			try:
+				os.link(secret, os.path.join(directory, "01-simpleFoam.log"))
+			except OSError as e:
+				self.skipTest(f"hard links unavailable: {e}")
+			self.assertIsNone(provider.open_artifact(run, "01-simpleFoam.log"))
+
+	def test_malformed_artifact_names_are_not_found(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run, _ = self._with_log(provider)
+			self.assertIsNone(provider.artifact_path(run, "00-blockMesh.log\x00"))
+			self.assertIsNone(provider.open_artifact(run, "00-blockMesh.log\x00"))
+			self.assertIsNone(provider.artifact_path(run, "\udcff.log"))
+
 	@unittest.skipIf(os.name == "nt", "POSIX symlinks")
 	def test_pruning_removes_a_planted_link_and_keeps_its_target(self):
 		with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:
