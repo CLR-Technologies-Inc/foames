@@ -21,6 +21,7 @@ import json
 import time
 
 import frappe
+from frappe.permissions import add_user_permission
 from frappe.utils import get_datetime, now_datetime
 
 from foames.foames_mes.api import ingest_machine_events, record_event, record_events
@@ -137,6 +138,36 @@ class TestWebhook(IntegrationTestCase):
 		self.assertEqual(self.events_of()[0].source, "Manual")
 		with self.assertRaises(frappe.AuthenticationError):
 			self.post(body, user="foames-wh-quality@example.com")
+		signed = json.dumps(body).encode()
+		with self.assertRaises(frappe.AuthenticationError):
+			self.post(signed, signed_headers(signed), user="foames-wh-quality@example.com")
+
+	def test_logged_in_batch_stays_within_machine_user_permissions(self):
+		user = "foames-wh-scoped-operator@example.com"
+		other = make_machine("T-WH-OTHER", source_id="wh-other")
+		make_user(user, "FoaMES Operator")
+		frappe.db.delete("User Permission", {"user": user})
+		add_user_permission("Machine", "T-WH", user)
+
+		mixed = {
+			"events": [
+				{"machine": "wh-press", "type": "State", "state": "Down"},
+				{"source_id": "wh-other", "event_type": "Message", "text": "not mine"},
+			]
+		}
+		with self.assertRaises(frappe.PermissionError):
+			self.post(mixed, user=user)
+		self.assertEqual(self.events_of(), [])
+		self.assertEqual(self.events_of(other.name), [])
+		self.assertEqual(frappe.db.count("Downtime Record", {"machine": "T-WH"}), 0)
+
+		result = self.post(mixed["events"][0], user=user)
+		self.assertEqual(len(result["accepted"]), 1)
+		self.assertEqual(frappe.db.get_value("Machine", "T-WH", "status"), "Down")
+		bridge_body = json.dumps(mixed["events"][1]).encode()
+		result = self.post(bridge_body, signed_headers(bridge_body))
+		self.assertEqual(len(result["accepted"]), 1)
+		self.assertEqual(self.events_of(other.name)[0].source, "Webhook")
 
 	def test_signed_caller_may_claim_a_gateway_source(self):
 		events = [

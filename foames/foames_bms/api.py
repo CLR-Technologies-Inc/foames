@@ -33,6 +33,7 @@ from frappe.utils import add_to_date, get_datetime, now_datetime
 
 from foames.foames_bms import bms
 from foames.foames_bms.zones import zone_and_children
+from foames.foames_kernel.access import require_read
 
 MAX_ROWS = 500
 
@@ -57,8 +58,34 @@ def ingest_point_readings():
 		readings = [data]
 	if not isinstance(readings, list):
 		frappe.throw(_("readings must be a list"))
-	source = "Webhook" if frappe.session.user == "Guest" else "Manual"
+	guest = frappe.session.user == "Guest"
+	if not guest:
+		_require_reading_target_access(readings)
+	source = "Webhook" if guest else "Manual"
 	return record_readings(readings, source=source)
+
+
+def _require_reading_target_access(readings: list) -> None:
+	"""Check every valid point before a logged-in batch can create its first reading.
+
+	The ingestion role grants use of this API; read permission on the Building Point keeps that
+	grant inside the caller's User Permissions. Invalid and unknown readings retain the engine's
+	per-reading rejection behaviour because neither can reach a reading insert.
+	"""
+	from foames.foames_mes.api import site_timezone
+
+	tz = site_timezone()
+	for raw in readings:
+		try:
+			reading = bms.normalise_reading(raw, tz=tz)
+		except bms.ReadingError:
+			continue
+		point = frappe.db.get_value(
+			"Building Point", reading["point"], ["name", "disabled", "facility_asset"], as_dict=True
+		)
+		if point and not point.disabled:
+			require_read("Building Point", point.name)
+			require_read("Facility Asset", point.facility_asset)
 
 
 def _limit(limit, default=100) -> int:  # skipcq: TYP-003 — ends in frappe.throw, which raises
