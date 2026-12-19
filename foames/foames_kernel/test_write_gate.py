@@ -244,6 +244,41 @@ class TestWriteGate(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Pending Write", pending, "status"), policy.AWAITING)
 		self.assertIn(policy.EVENT_SIGNATURE_FAILED, events(pending_write=pending))
 
+	def test_released_posting_with_changed_payload_is_withdrawn(self):
+		name = enqueue("Manufacture", MANUFACTURE, "ro:8:released-changed")
+		pending = frappe.db.get_value("Pending Write", {"reference_name": name}, "name")
+		self.sign(pending)
+		self.assertIsNotNone(claim(name))
+		frappe.db.set_value(
+			"ERPNext Outbox",
+			name,
+			{"status": "Retry", "payload": json.dumps({"work_order": "MFG-WO-RO-1", "qty": 500})},
+		)
+
+		self.assertIsNone(claim(name))
+		self.assertEqual(frappe.db.get_value("ERPNext Outbox", name, "status"), "Retry")
+		self.assertEqual(frappe.db.get_value("Pending Write", pending, "status"), policy.WITHDRAWN)
+		self.assertIn(policy.EVENT_WITHDRAWN, events(pending_write=pending))
+
+		self.assertIsNone(claim(name))
+		replacement = frappe.db.get_value(
+			"Pending Write", {"reference_name": name, "status": policy.AWAITING}, "name"
+		)
+		self.assertTrue(replacement)
+		self.assertNotEqual(replacement, pending)
+
+	def test_released_posting_with_unchanged_payload_can_retry(self):
+		name = enqueue("Manufacture", MANUFACTURE, "ro:8:released-unchanged")
+		pending = frappe.db.get_value("Pending Write", {"reference_name": name}, "name")
+		self.sign(pending)
+		self.assertIsNotNone(claim(name))
+		frappe.db.set_value("ERPNext Outbox", name, "status", "Retry")
+
+		doc = claim(name)
+		self.assertIsNotNone(doc)
+		self.assertEqual(doc.status, "Sending")
+		self.assertEqual(frappe.db.get_value("Pending Write", pending, "status"), policy.RELEASED)
+
 	# Signature rules -----------------------------------------------------------------------------
 
 	def test_wrong_password_is_refused_and_logged(self):
