@@ -138,8 +138,14 @@ def _open_verified(path: str, roots: list[str]) -> int:
 		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"{path} is not a readable file: {e}") from e
 	if not stat.S_ISREG(before.st_mode) or getattr(before, "st_file_attributes", 0) & _REPARSE_POINT:
 		raise InspectError(protocol.ERR_PATH_REJECTED, f"{path} must be a regular file, not a link")
+	canonical = _canonical_path(path)
+	for root in roots:
+		if canonical.startswith(root.rstrip(os.sep) + os.sep):
+			break
+	else:
+		raise InspectError(protocol.ERR_PATH_REJECTED, f"{path} could not be securely confined")
 	flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0)
-	fd = os.open(_canonical_path(path), flags)
+	fd = os.open(canonical, flags)
 	try:
 		after = os.fstat(fd)
 		actual = _descriptor_path(fd)

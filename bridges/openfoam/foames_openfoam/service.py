@@ -261,8 +261,13 @@ class Provider:
 		if not RUN_ID.fullmatch(run.run_id or ""):
 			raise RunnerError(f"not a run id: {run.run_id!r}")
 		root = os.path.realpath(os.path.join(os.path.abspath(self.work_root), "work"))
-		directory = os.path.join(root, run.run_id)
-		if os.path.islink(directory) or os.path.commonpath([root, os.path.realpath(directory)]) != root:
+		directory = os.path.realpath(os.path.join(root, run.run_id))
+		# realpath follows a link planted at the run id, so a linked run directory lands elsewhere
+		# and fails one of these checks.
+		if (
+			not directory.startswith(root.rstrip(os.sep) + os.sep)
+			or os.path.basename(directory) != run.run_id
+		):
 			raise RunnerError(f"run directory for {run.run_id} is outside the work root")
 		return directory
 

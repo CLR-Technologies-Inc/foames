@@ -68,12 +68,14 @@ def _confined_work_dir(work_dir: str) -> str:
 	return os.path.realpath(absolute)
 
 
-def _inside(work_dir: str, name: str) -> str:
-	"""Join a fixed file name onto the canonical run directory and confirm it stays inside."""
+def _inside(work_dir: str, relative: str) -> str:
+	"""Join a fixed relative path onto the canonical run directory and confirm it stays inside.
+	The join is normalised lexically, so a link planted at the final name is left for the caller
+	to refuse (it opens with O_NOFOLLOW or checks with lexists) instead of being followed here."""
 	root = _confined_work_dir(work_dir)
-	path = os.path.join(root, name)
-	if os.path.dirname(path) != root or os.path.commonpath([root, path]) != root:
-		raise RunnerError(f"{name!r} is not a plain file name inside the run directory")
+	path = os.path.normpath(os.path.join(root, relative))
+	if not path.startswith(root.rstrip(os.sep) + os.sep):
+		raise RunnerError(f"{relative!r} is not inside the run directory")
 	return path
 
 
@@ -125,7 +127,7 @@ def _work_size(work_dir: str) -> int:
 def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 	"""Write declared numeric params into the copied controlDict; returns what changed."""
 	applied = []  # skipcq: TYP-068
-	control = os.path.join(case_dir, CONTROL_DICT)
+	control = _inside(case_dir, CONTROL_DICT)
 	if not params or not os.path.isfile(control):
 		return applied
 	with open(control, encoding="utf-8", errors="replace") as f:  # nosemgrep
@@ -227,7 +229,9 @@ def _run_command(
 	cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
 	start = time.monotonic()
 	log_file = _inside(work_dir, os.path.basename(log_path))
-	if os.path.realpath(os.path.dirname(os.path.abspath(log_path))) != os.path.dirname(log_file):
+	if os.path.dirname(log_file) != _confined_work_dir(work_dir) or os.path.realpath(
+		os.path.dirname(os.path.abspath(log_path))
+	) != os.path.dirname(log_file):
 		raise RunnerError("command logs must be written directly inside the run directory")
 	with _open_for_write(log_file) as log:
 		try:
