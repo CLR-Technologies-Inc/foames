@@ -38,7 +38,7 @@ from dataclasses import dataclass
 
 from foames.foames_adapters.mes.entities import value_at
 from foames.foames_adapters.mes.profile import CLIENT_REFERENCE, GENERIC_REQUEST, MANUAL, UPSERT, Operation
-from foames.foames_adapters.mes.rest import MESError, RestClient
+from foames.foames_adapters.mes.rest import MESError, RestClient, validate_relative_path
 
 MARKER_PREFIX = "FOAMES-"
 BASE_DELAY_SECONDS = 60
@@ -91,6 +91,9 @@ def prepare(operation: Operation, payload: dict, idempotency_key: str) -> dict:
 		raise ValueError(f"{operation.label}: {op.method} is not a write method")
 	if not op.path:
 		raise ValueError(f"{operation.label} needs a path")
+	validate_relative_path(op.path)
+	if op.lookup_path:
+		validate_relative_path(op.lookup_path)
 	if op.idempotency == CLIENT_REFERENCE:
 		if operation.label == GENERIC_REQUEST:
 			body = prepared.get("body")
