@@ -24,7 +24,7 @@ The short version; each step is detailed below.
 | 3. Fill in **S4HANA Settings**, press **Test Connection** | FoaMES | "Connected to ..." is shown |
 | 4. Check entity sets and key fields against `$metadata`; add **Entity Mappings** for Unit of Measure, Operation, Location, Serial Number if you use them, or to override a default | FoaMES | An External Reference of each type you need resolves |
 | 5. Tick **Enabled**; set **Default ERP System** to `S4HANA` in FoaMES Settings if S/4HANA is the main ERP | FoaMES | New references resolve against S/4HANA |
-| 6. For inbound IDocs: a FoaMES user with the **FoaMES Integration** role and an API key; RFC destination (SM59), XML HTTP port (WE21), partner profile (WE20) | Both | A test IDoc shows up as an S4HANA Inbound IDoc with status Processed |
+| 6. For inbound IDocs: a dedicated FoaMES user with the **FoaMES Integration** role and an API key; configure that user and its exact SNDPRN in **S4HANA Settings**; RFC destination (SM59), XML HTTP port (WE21), partner profile (WE20) | Both | A test IDoc from that user and sender shows up as an S4HANA Inbound IDoc with status Processed |
 | 7. Make sure the scheduler is enabled on the site | FoaMES | `bench --site <site> scheduler status` says enabled; queued postings move to Posted |
 | 8. Optional: tick **Roll Up Machine Counts to Confirmations**, set the Confirmation Unit, give machines an order operation as Current Job Reference | FoaMES | A running machine's counts show up as queued Production Order Confirmations |
 
@@ -58,7 +58,9 @@ check it before turning on postings.
    `foames/foames_adapters/s4hana/outbox.py`, and override entity sets in **S4HANA Settings**.
 3. For IDocs, create an RFC destination of type G (SM59) pointing at
    `https://<foames-site>/api/method/foames.foames_adapters.s4hana.api.receive_idoc`, with the API
-   key and secret of a FoaMES user that has the **FoaMES Integration** role as user and password.
+   key and secret of a dedicated FoaMES user that has the **FoaMES Integration** role as user and
+   password. Select that user as **Inbound IDoc API User** in S4HANA Settings and set **Sender Partner
+   (SNDPRN)** to the exact `EDI_DC40-SNDPRN` value sent by this S/4HANA logical system.
    Create an XML HTTP port (WE21) on that destination, and add the message types you want to the
    partner profile (WE20).
 
