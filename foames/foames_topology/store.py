@@ -175,15 +175,26 @@ def upsert_keyed(doctype: str, key_field: str, values: dict) -> str:
 	return "inserted"
 
 
-def retire_missing(provider: str, keep_assets: set, keep_links: set, keep_bindings: set) -> int:
+def retire_missing(
+	provider: str,
+	keep_assets: set,
+	keep_links: set,
+	keep_bindings: set,
+	*,
+	tenants: set[str] | None = None,
+) -> int:
 	"""Disable a provider's managed records that its latest full report or sync did not include.
 
 	Retired, not deleted: an asset that left the register keeps its history, and anything still
-	pointing at it shows up as drift."""
+	pointing at it shows up as drift. When tenants is set, only records in those tenants may be
+	retired; None is reserved for unrestricted callers and the built-in sync."""
+	if tenants is not None and not tenants:
+		return 0
+	filters = {"provider": provider, "managed": 1, "disabled": 0}
+	if tenants is not None:
+		filters["tenant"] = ["in", sorted(tenants)]
 	count = 0
-	for name in frappe.get_all(
-		"Topology Asset", {"provider": provider, "managed": 1, "disabled": 0}, pluck="name"
-	):
+	for name in frappe.get_all("Topology Asset", filters, pluck="name"):
 		if name not in keep_assets:
 			frappe.db.set_value("Topology Asset", name, {"disabled": 1, "status": "Retired"})
 			count += 1
@@ -191,9 +202,7 @@ def retire_missing(provider: str, keep_assets: set, keep_links: set, keep_bindin
 		("Topology Link", "link_key", keep_links),
 		("Signal Binding", "binding_key", keep_bindings),
 	):
-		for row in frappe.get_all(
-			doctype, {"provider": provider, "managed": 1, "disabled": 0}, ["name", key_field]
-		):
+		for row in frappe.get_all(doctype, filters, ["name", key_field]):
 			if row[key_field] not in keep:
 				frappe.db.set_value(doctype, row.name, "disabled", 1)
 				count += 1
