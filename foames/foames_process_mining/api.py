@@ -27,6 +27,7 @@ import json
 import frappe
 from frappe import _
 
+from foames.foames_kernel.access import require_read
 from foames.foames_process_mining import comparison, conformance, discovery
 from foames.foames_process_mining.access import get_readable_process_event_log
 from foames.foames_process_mining.eventlog import EventLog, event_to_dict
@@ -48,7 +49,10 @@ def _log(event_log: str | None, since: str | None, until: str | None, sources: s
 
 
 def _saved_log(name: str) -> EventLog:
-	"""Reject legacy oversized snapshots from metadata before fetching their JSON payload."""
+	"""Reject legacy oversized snapshots from metadata before fetching their JSON payload.
+
+	Read access is checked first, so the size check never reveals a log the caller may not read."""
+	require_read("Process Event Log", name)
 	event_count = frappe.db.get_value("Process Event Log", name, "event_count")
 	if event_count is not None and int(event_count or 0) > MAX_EVENTS:
 		frappe.throw(_("Saved Process Event Log exceeds the analysis event limit"))

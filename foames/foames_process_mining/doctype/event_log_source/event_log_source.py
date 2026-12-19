@@ -81,9 +81,9 @@ class EventLogSource(Document):
 			"object_fields": self.object_fields,
 		}
 
-	def extract(self, since=None, until=None, budget=None):
+	def extract(self, since=None, until=None, budget=None, keep=None):
 		"""Events from this source in the window. Empty when the DocType is not installed."""
-		return list(extract_from_mapping(self.mapping(), since, until, budget=budget))
+		return list(extract_from_mapping(self.mapping(), since, until, budget=budget, keep=keep))
 
 	@frappe.whitelist()
 	def preview(self, limit: int = 20) -> dict:

@@ -169,6 +169,20 @@ class TestProcessComparison(IntegrationTestCase):
 			frappe.db.delete("User Permission", {"user": reader})
 			frappe.clear_cache(user=reader)
 
+	def test_unreadable_oversized_log_reports_no_access_before_its_size(self):
+		reader = "foames-process-mining-size-reader@example.com"
+		make_user(reader, "FoaMES Engineer")
+		frappe.db.delete("User Permission", {"user": reader})
+		add_user_permission("Process Event Log", self.before.name, reader)
+		frappe.db.set_value("Process Event Log", self.after.name, "event_count", api.MAX_EVENTS + 1)
+		frappe.clear_cache(user=reader)
+		try:
+			with as_user(reader), self.assertRaises(frappe.PermissionError):
+				api.summary(event_log=self.after.name)
+		finally:
+			frappe.db.delete("User Permission", {"user": reader})
+			frappe.clear_cache(user=reader)
+
 	def test_reference_log_paths_deny_a_restricted_model_before_loading_it(self):
 		reader = "foames-process-model-reader@example.com"
 		make_user(reader, "FoaMES Engineer")

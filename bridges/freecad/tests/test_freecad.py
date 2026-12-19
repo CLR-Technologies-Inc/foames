@@ -233,6 +233,8 @@ class InspectTests(unittest.TestCase):
 		self.assertTrue(data["sha256"])
 
 	def test_probe_uses_stable_private_snapshot(self):
+		# check_path reports the canonical path, resolved before the document is swapped below.
+		expected_path = os.path.realpath(self.doc)
 		with tempfile.TemporaryDirectory() as outside:
 			outside_doc = os.path.join(outside, "outside.FCStd")
 			with open(outside_doc, "wb") as f:
@@ -255,7 +257,7 @@ class InspectTests(unittest.TestCase):
 				return json.dumps(worker_payload()), "", 0
 
 			manifest = inspect_document(self.doc, self.config, runner=run)
-			self.assertEqual(manifest.path, os.path.abspath(self.doc))
+			self.assertEqual(manifest.path, expected_path)
 			self.assertEqual(manifest.byte_size, len(b"PK\x03\x04fake-document"))
 			self.assertEqual(manifest.sha256, hashlib.sha256(b"PK\x03\x04fake-document").hexdigest())
 

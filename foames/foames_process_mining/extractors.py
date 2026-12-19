@@ -30,7 +30,7 @@ Three kinds of source feed a log:
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -140,18 +140,18 @@ def build_event_log(
 	source_count = len(source_names) + len(hook_extractors) + (len(BUILT_IN) if built_in else 0)
 	if source_count > MAX_SOURCES:
 		_limit_exceeded("sources", MAX_SOURCES)
+
+	def in_scope(event: Event) -> bool:
+		return _event_in_machine_scope(event, allowed_machines, require_machine)
+
 	for source in source_names:
-		_extend_machine_scoped(
-			events,
-			frappe.get_doc("Event Log Source", source).extract(since, until, budget=budget),
-			allowed_machines,
-			require_machine,
+		# Out-of-scope events are dropped before they count against the shared budget.
+		events.extend(
+			frappe.get_doc("Event Log Source", source).extract(since, until, budget=budget, keep=in_scope)
 		)
 	for extractor in hook_extractors:
 		events.extend(
-			budget.accept(event)
-			for event in frappe.get_attr(extractor)(since, until)
-			if _event_in_machine_scope(event, allowed_machines, require_machine)
+			budget.accept(event) for event in frappe.get_attr(extractor)(since, until) if in_scope(event)
 		)
 	log = EventLog(events, name=name or "FoaMES event log")
 	if since:
@@ -259,6 +259,7 @@ def extract_from_mapping(
 	until: datetime | None,
 	*,
 	budget: ExtractionBudget | None = None,
+	keep: Callable[[Event], bool] | None = None,
 ) -> Iterator[Event]:
 	"""Events from any DocType described by a field map.
 
@@ -270,6 +271,7 @@ def extract_from_mapping(
 	The query runs with the current user's permissions (frappe.get_list), so a source can only
 	yield records and fields that user may read. With an end field, a record whose activity
 	overlaps the window is kept whole, start and complete, so durations stay measurable.
+	Events that `keep` rejects are dropped before they count against the budget.
 	"""
 	budget = budget or ExtractionBudget()
 	doctype = mapping["source_doctype"]
@@ -331,41 +333,15 @@ def extract_from_mapping(
 		attributes["source_doctype"], attributes["source_name"] = doctype, row.name
 		objects = {t: [str(row.get(f))] for t, f in object_fields if row.get(f)}
 		ended = row.get(mapping["end_timestamp_field"]) if mapping.get("end_timestamp_field") else None
-		if ended:
-			yield budget.accept(
-				Event(
-					str(case_id),
-					str(activity),
-					get_datetime(started),
-					resource,
-					START,
-					attributes,
-					objects,
-				)
-			)
-			yield budget.accept(
-				Event(
-					str(case_id),
-					str(activity),
-					get_datetime(ended),
-					resource,
-					COMPLETE,
-					attributes,
-					objects,
-				)
-			)
-		else:
-			yield budget.accept(
-				Event(
-					str(case_id),
-					str(activity),
-					get_datetime(started),
-					resource,
-					COMPLETE,
-					attributes,
-					objects,
-				)
-			)
+		marks = (
+			((get_datetime(started), START), (get_datetime(ended), COMPLETE))
+			if ended
+			else ((get_datetime(started), COMPLETE),)
+		)
+		for timestamp, lifecycle in marks:
+			event = Event(str(case_id), str(activity), timestamp, resource, lifecycle, attributes, objects)
+			if keep is None or keep(event):
+				yield budget.accept(event)
 
 
 # Helpers ------------------------------------------------------------------------------------
@@ -389,17 +365,6 @@ def events_for_user(extracted: Iterable[Event]) -> list[Event]:
 def event_log_for_user(log: EventLog) -> EventLog:
 	"""A saved event log narrowed to the session user's Machine scope."""
 	return EventLog(events_for_user(log), name=log.name, attributes=log.attributes)
-
-
-def _extend_machine_scoped(
-	target: list[Event],
-	extracted: Iterable[Event],
-	allowed_machines: set[str] | None,
-	require_machine: bool,
-) -> None:
-	target.extend(
-		event for event in extracted if _event_in_machine_scope(event, allowed_machines, require_machine)
-	)
 
 
 def _event_in_machine_scope(event: Event, allowed_machines: set[str] | None, require_machine: bool) -> bool:
