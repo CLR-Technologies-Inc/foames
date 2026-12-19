@@ -478,6 +478,47 @@ class RunnerPathTests(unittest.TestCase):
 				[sys.executable, "-c", "pass"], self.work, os.path.join(self.work, "a.log"), 5, self.work
 			)
 
+	def _leftovers(self):
+		return [n for n in os.listdir(self.work) if n.startswith(".write-")]
+
+	def test_write_on_posix_publishes_before_the_first_write(self):
+		path = os.path.join(self.work, "CANCEL")
+		with mock.patch.object(runner, "_RENAME_WHILE_OPEN", True), runner._open_for_write(path) as target:
+			self.assertTrue(os.path.isfile(path))
+			target.write("cancel")
+		with open(path) as f:
+			self.assertEqual(f.read(), "cancel")
+		self.assertEqual(self._leftovers(), [])
+
+	def test_write_on_windows_publishes_after_the_handle_closes(self):
+		path = os.path.join(self.work, "00-blockMesh.log")
+		os.symlink(self.victim, path)
+		with mock.patch.object(runner, "_RENAME_WHILE_OPEN", False):
+			with runner._open_for_write(path) as target:
+				self.assertTrue(os.path.islink(path))
+				target.write("log")
+			self.assertFalse(os.path.islink(path))
+			with open(path) as f:
+				self.assertEqual(f.read(), "log")
+			with self.assertRaises(RuntimeError), runner._open_for_write(path) as target:
+				target.write("partial")
+				raise RuntimeError("command failed")
+		with open(path) as f:
+			self.assertEqual(f.read(), "partial")
+		self.assertEqual(self._victim(), "untouched")
+		self.assertEqual(self._leftovers(), [])
+
+	def test_cancel_and_command_log_work_when_the_rename_waits_for_close(self):
+		log = os.path.join(self.work, "00-blockMesh.log")
+		with mock.patch.object(runner, "_RENAME_WHILE_OPEN", False):
+			code, _ = _run_command([sys.executable, "-c", "print('x')"], self.work, log, 5, self.work)
+			self.assertEqual(code, 0)
+			request_cancel(self.work)
+		with open(log) as f:
+			self.assertEqual(f.read().strip(), "x")
+		self.assertTrue(os.path.isfile(os.path.join(self.work, "CANCEL")))
+		self.assertEqual(self._leftovers(), [])
+
 	def test_command_log_replaces_a_planted_link_instead_of_following_it(self):
 		log = os.path.join(self.work, "00-blockMesh.log")
 		os.symlink(self.victim, log)

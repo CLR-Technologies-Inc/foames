@@ -81,20 +81,39 @@ def _inside(work_dir: str, relative: str) -> str:
 	return path
 
 
+# POSIX renames a file while it is open, so a command log is readable at its final name while the
+# command runs. Windows renames a file only after every handle to it is closed.
+_RENAME_WHILE_OPEN = os.name != "nt"
+
+
+@contextlib.contextmanager
 def _open_for_write(path: str):
-	"""Open a fresh file at `path` for text writing. The file is created under a random name
-	with O_EXCL (never an existing file or link) and then renamed over `path`; a rename replaces
-	a link planted at that name instead of following it, on POSIX and on Windows alike."""
+	"""Write a fresh file at `path` as text. The file is created under a random name with O_EXCL
+	(never an existing file or link) and renamed over `path`; a rename replaces a link planted at
+	that name instead of following it. POSIX renames before the first write; Windows renames once
+	the handle is closed, also when the body raises, so a failed command still leaves its log."""
 	directory = os.path.dirname(path)
 	fd, temporary = tempfile.mkstemp(dir=directory, prefix=".write-", suffix=".tmp")
+	published = False
 	try:
-		os.replace(temporary, path)
-	except BaseException:
-		os.close(fd)
-		with contextlib.suppress(OSError):
-			os.unlink(temporary)
-		raise
-	return os.fdopen(fd, "w", encoding="utf-8", errors="replace")
+		if _RENAME_WHILE_OPEN:
+			os.replace(temporary, path)
+			published = True
+		target = os.fdopen(fd, "w", encoding="utf-8", errors="replace")
+		fd = -1
+		try:
+			yield target
+		finally:
+			target.close()
+			if not published:
+				os.replace(temporary, path)
+				published = True
+	finally:
+		if fd >= 0:
+			os.close(fd)
+		if not published:
+			with contextlib.suppress(OSError):
+				os.unlink(temporary)
 
 
 def _cancel_flag(work_dir: str) -> str:
