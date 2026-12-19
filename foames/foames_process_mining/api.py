@@ -30,7 +30,7 @@ from frappe import _
 from foames.foames_process_mining import comparison, conformance, discovery
 from foames.foames_process_mining.access import get_readable_process_event_log
 from foames.foames_process_mining.eventlog import EventLog, event_to_dict
-from foames.foames_process_mining.extractors import build_event_log
+from foames.foames_process_mining.extractors import build_event_log, event_log_for_user
 from foames.foames_process_mining.ocel import to_ocel_json
 from foames.foames_process_mining.xes import to_xes
 
@@ -38,8 +38,8 @@ from foames.foames_process_mining.xes import to_xes
 def _log(event_log: str | None, since: str | None, until: str | None, sources: str | list | None) -> EventLog:
 	frappe.has_permission("Process Event Log", "read", throw=True)
 	if event_log:
-		return get_readable_process_event_log(event_log).load()
-	return build_event_log(since, until, _list(sources))
+		return event_log_for_user(get_readable_process_event_log(event_log).load())
+	return build_event_log(since, until, _list(sources), for_user=True)
 
 
 def _list(value: str | list | None) -> list | None:
@@ -137,8 +137,8 @@ def compare_periods(
 					_("Each observation window must be inside its saved event log's extraction window")
 				)
 		result = comparison.compare_periods(
-			documents[0].load(),
-			documents[1].load(),
+			event_log_for_user(documents[0].load()),
+			event_log_for_user(documents[1].load()),
 			baseline_window=windows[0],
 			after_window=windows[1],
 			start_activity=start_activity,
@@ -184,7 +184,7 @@ def _model(
 			model = json.loads(text)
 		else:
 			frappe.has_permission("Process Event Log", "read", throw=True)
-			return discovery.discover_dfg(get_readable_process_event_log(text).load())
+			return discovery.discover_dfg(event_log_for_user(get_readable_process_event_log(text).load()))
 	if isinstance(model, list):
 		return conformance.model_from_sequence([str(step) for step in model])
 	if isinstance(model, dict):

@@ -36,28 +36,52 @@ from datetime import datetime
 import frappe
 from frappe.utils import get_datetime
 
+from foames.foames_kernel.access import readable_machines, restricted_machines
 from foames.foames_process_mining.eventlog import COMPLETE, START, Event, EventLog
 
 BUILT_IN = ("Machine States", "Downtime")
 
 
 def build_event_log(
-	since=None, until=None, sources: Iterable[str] | None = None, name: str = "", built_in: bool = True
+	since=None,
+	until=None,
+	sources: Iterable[str] | None = None,
+	name: str = "",
+	built_in: bool = True,
+	for_user: bool = False,
 ) -> EventLog:
 	"""Every event from the enabled sources in the window. `sources` limits to the named Event Log
-	Source records (plus the built-in extractors when `built_in` is true)."""
+	Source records (plus the built-in extractors when `built_in` is true).
+
+	`for_user` applies the session user's Machine User Permissions. Built-ins query only readable
+	machines; mapped and hook extractors must identify each machine-scoped event through its
+	`objects["machine"]` list. When the user is restricted, an event that cannot express that scope
+	is omitted rather than treated as site-wide. The default is the unrestricted system extraction
+	used by internal callers.
+	"""
 	since, until = _window(since, until)
+	allowed_machines, require_machine = _machine_scope(for_user)
 	events: list[Event] = []
 	if built_in:
-		events.extend(machine_state_events(since, until))
-		events.extend(downtime_events(since, until))
+		events.extend(machine_state_events(since, until, allowed_machines))
+		events.extend(downtime_events(since, until, allowed_machines))
 	filters = {"enabled": 1}
 	if sources:
 		filters["name"] = ("in", list(sources))  # skipcq: TYP-060
 	for source in frappe.get_all("Event Log Source", filters, pluck="name"):
-		events.extend(frappe.get_doc("Event Log Source", source).extract(since, until))
+		_extend_machine_scoped(
+			events,
+			frappe.get_doc("Event Log Source", source).extract(since, until),
+			allowed_machines,
+			require_machine,
+		)
 	for extractor in frappe.get_hooks("foames_process_event_extractors") or []:
-		events.extend(frappe.get_attr(extractor)(since, until))
+		_extend_machine_scoped(
+			events,
+			frappe.get_attr(extractor)(since, until),
+			allowed_machines,
+			require_machine,
+		)
 	log = EventLog(events, name=name or "FoaMES event log")
 	if since:
 		log.attributes["since"] = since.isoformat()
@@ -69,10 +93,16 @@ def build_event_log(
 # Built-in extractors --------------------------------------------------------------------------
 
 
-def machine_state_events(since: datetime | None, until: datetime | None) -> Iterator[Event]:
+def machine_state_events(
+	since: datetime | None, until: datetime | None, allowed_machines: set[str] | None = None
+) -> Iterator[Event]:
 	"""One trace per machine per calendar day; each State event is an activity named by the
 	state it entered. Alarms are their own activity. The machine is an OCEL object."""
+	if allowed_machines is not None and not allowed_machines:
+		return
 	filters = [["event_type", "in", ("State", "Alarm")], ["processed", "=", 1]]
+	if allowed_machines is not None:
+		filters.append(["machine", "in", sorted(allowed_machines)])
 	filters += _window_filters("timestamp", since, until)
 	rows = frappe.get_all(
 		"Machine Event",
@@ -95,11 +125,17 @@ def machine_state_events(since: datetime | None, until: datetime | None) -> Iter
 		)
 
 
-def downtime_events(since: datetime | None, until: datetime | None) -> Iterator[Event]:
+def downtime_events(
+	since: datetime | None, until: datetime | None, allowed_machines: set[str] | None = None
+) -> Iterator[Event]:
 	"""Each Downtime Record is a case: Down (start) and, when closed, Down (complete) with the
 	reason as an attribute. Lets downtime be mined for duration by reason and by machine."""
+	if allowed_machines is not None and not allowed_machines:
+		return
 	# A downtime that overlaps the window is kept whole, so its duration can still be measured.
 	filters, or_filters = _overlap_filters("start_time", "end_time", since, until)
+	if allowed_machines is not None:
+		filters.append(["machine", "in", sorted(allowed_machines)])
 	rows = frappe.get_all(
 		"Downtime Record",
 		filters,
@@ -203,6 +239,55 @@ def extract_from_mapping(mapping: dict, since: datetime | None, until: datetime 
 
 
 # Helpers ------------------------------------------------------------------------------------
+
+
+def _machine_scope(for_user: bool) -> tuple[set[str] | None, bool]:
+	if not for_user:
+		return None, False
+	allowed = readable_machines()
+	all_machines = set(frappe.get_all("Machine", pluck="name", limit_page_length=0))
+	restricted = restricted_machines(doctype="Machine") is not None or allowed != all_machines
+	return allowed, restricted
+
+
+def events_for_user(extracted: Iterable[Event]) -> list[Event]:
+	"""Apply the session user's Machine scope to events produced outside the shared log builder."""
+	allowed_machines, require_machine = _machine_scope(True)
+	return [
+		event
+		for event in extracted
+		if _event_in_machine_scope(event, allowed_machines, require_machine)
+	]
+
+
+def event_log_for_user(log: EventLog) -> EventLog:
+	"""A saved event log narrowed to the session user's Machine scope."""
+	return EventLog(events_for_user(log), name=log.name, attributes=log.attributes)
+
+
+def _extend_machine_scoped(
+	target: list[Event],
+	extracted: Iterable[Event],
+	allowed_machines: set[str] | None,
+	require_machine: bool,
+) -> None:
+	target.extend(
+		event
+		for event in extracted
+		if _event_in_machine_scope(event, allowed_machines, require_machine)
+	)
+
+
+def _event_in_machine_scope(
+	event: Event, allowed_machines: set[str] | None, require_machine: bool
+) -> bool:
+	if allowed_machines is None:
+		return True
+	values = event.objects.get("machine") if isinstance(event.objects, dict) else None
+	if not isinstance(values, list | tuple | set | frozenset) or not values:
+		return not require_machine
+	machines = {str(machine) for machine in values if machine}
+	return bool(machines) and machines <= allowed_machines
 
 
 def _window(since, until) -> tuple[datetime | None, datetime | None]:

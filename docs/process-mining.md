@@ -25,6 +25,14 @@ Everything in the analysis core is plain Python with no Frappe dependency (`foam
 
 An Event Log Source names its DocType as text and resolves it at run time. This is how ERP records are mined without the core linking to them: when the DocType is not installed the source is skipped, so a site without that ERP still installs and runs. A mapping names the fields that become the case, the activity, the timestamps and the resource; the vendor guides under [vendors/](vendors/README.md) give typical mappings for their ERP's records. Use **Preview events** on the form to check a mapping before relying on it.
 
+User-facing extraction applies the session user's Machine User Permissions. The built-in queries
+read only those machines. Mapped sources and hook extractors keep their existing interfaces, but a
+machine-scoped event must list every machine it concerns in `objects["machine"]`. When a user is
+restricted to some machines, an extension event without that scope is omitted; events naming any
+machine outside the allowed set are omitted for that reader. Event Log Source previews use the same
+rule, and saved logs are narrowed before API or document analyses and exports. Internal callers of
+`build_event_log` remain site-wide unless they pass `for_user=True`.
+
 ## Saved logs
 
 A **Process Event Log** is an extraction you keep: a window, the sources to use, and the events as JSON on the record. **Extract** builds it; **Analyse > Discover** shows the directly-follows graph, variants and a Graphviz DOT rendering; **Analyse > Check against another log** replays it on the graph discovered from a reference log (for example a golden week); **Export** attaches the log as an XES or OCEL 2.0 file for ProM, PM4Py, Celonis, Disco or any other tool.

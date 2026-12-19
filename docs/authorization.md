@@ -23,6 +23,7 @@ A User Permission limited to other DocTypes ("Applicable For") does not restrict
 | The MCP read tools (`foames.foames_mcp.reads`) | `frappe.get_list` for every list. A single record is read through `access.require_read`, which raises the same error for a record that does not exist and one the reader may not read, so an error never confirms that a record outside the reader's area exists. |
 | `get_qualification_status`, the Qualification Status report | Only protocols and executions the reader may read, and no row for a machine outside their area. |
 | `get_material_status`, `get_material_readiness`, `get_dispatch_list` | The reader's bins and queues; a named machine or queue outside their area is refused like a missing one. Readiness keeps the machine's verdict: a short bin the reader cannot see still makes `ok` false. |
+| Process-mining APIs, source previews and saved-log actions | Built-in Machine Event and Downtime queries include only the reader's machines. Mapped, hook and saved events are filtered by `objects["machine"]`; a restricted reader receives no event that omits this scope. |
 | Downtime Pareto, MTBF and MTTR, OEE Trend, Suggestion Status reports | `frappe.get_list`: the reader's role and User Permissions apply to the rows and so to every total. |
 | `run_suggestion_rules` | The rules see the whole floor, as the scheduler's do; the caller gets back only the suggestions they may read. |
 
