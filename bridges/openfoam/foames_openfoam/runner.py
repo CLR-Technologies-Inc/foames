@@ -34,6 +34,7 @@ import re
 import shutil
 import signal
 import subprocess
+import tempfile
 import threading
 import time
 
@@ -80,24 +81,23 @@ def _inside(work_dir: str, relative: str) -> str:
 	return path
 
 
+# POSIX guarantees that O_CREAT | O_EXCL never follows a link, a dangling one included, and
+# O_NOFOLLOW exists there. Windows follows a dangling link on create, so it writes under a random
+# name and renames over the target once the handle is closed; a rename replaces a planted link.
+_EXCLUSIVE_CREATE_REFUSES_LINKS = hasattr(os, "O_NOFOLLOW")
 # How many times a write retries when an entry reappears at its name between unlink and create
 _CREATE_ATTEMPTS = 5
 _CREATE_FLAGS = (
-	os.O_WRONLY
-	| os.O_CREAT
-	| os.O_EXCL
-	| getattr(os, "O_NOFOLLOW", 0)
-	| getattr(os, "O_CLOEXEC", 0)
-	| getattr(os, "O_BINARY", 0)
-	| getattr(os, "O_NOINHERIT", 0)
+	os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
 )
+# How long Windows waits for a process the command started to release the file before the rename
+_PUBLISH_ATTEMPTS = 20
+_PUBLISH_DELAY_SECONDS = 0.25
 
 
-def _open_for_write(path: str):
-	"""Open a fresh file at `path` for text writing. Whatever entry holds the name is unlinked
-	(a link itself, never its target), and the file is created with O_EXCL, which refuses any
-	entry that reappears there, a link included, on POSIX and on Windows alike. Command logs
-	stay readable at their name while the command runs, and no rename waits on open handles."""
+def _create_fresh(path: str):
+	"""POSIX: unlink whatever holds the name (a link itself, never its target) and create the file
+	with O_EXCL | O_NOFOLLOW, which refuses any entry that reappears there."""
 	for _ in range(_CREATE_ATTEMPTS):
 		with contextlib.suppress(FileNotFoundError):
 			os.unlink(path)
@@ -107,6 +107,48 @@ def _open_for_write(path: str):
 			continue
 		return os.fdopen(fd, "w", encoding="utf-8", errors="replace")
 	raise RunnerError(f"{os.path.basename(path)!r} keeps reappearing in the run directory")
+
+
+def _publish(temporary: str, path: str) -> None:
+	"""Windows: rename the closed temporary file over `path`, waiting briefly for any process the
+	command started that still holds an inherited handle to it."""
+	for _ in range(_PUBLISH_ATTEMPTS):
+		try:
+			os.replace(temporary, path)
+			return
+		except PermissionError:
+			time.sleep(_PUBLISH_DELAY_SECONDS)
+	raise RunnerError(
+		f"{os.path.basename(path)!r} is still held open by a process the command started; "
+		f"its contents are in {os.path.basename(temporary)!r}"
+	)
+
+
+@contextlib.contextmanager
+def _open_for_write(path: str):
+	"""Write a fresh file at `path` as text, never through a link planted at that name. On POSIX the
+	file is created in place, so a command log is readable at its name while the command runs; on
+	Windows it is written under a random name and published when the handle closes."""
+	if _EXCLUSIVE_CREATE_REFUSES_LINKS:
+		with _create_fresh(path) as target:
+			yield target
+		return
+	fd, temporary = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".write-", suffix=".tmp")
+	try:
+		target = os.fdopen(fd, "w", encoding="utf-8", errors="replace")
+	except BaseException:
+		os.close(fd)
+		with contextlib.suppress(OSError):
+			os.unlink(temporary)
+		raise
+	try:
+		with target:
+			yield target
+	except BaseException:
+		with contextlib.suppress(OSError, RunnerError):
+			_publish(temporary, path)
+		raise
+	_publish(temporary, path)
 
 
 def _cancel_flag(work_dir: str) -> str:

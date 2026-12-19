@@ -495,8 +495,73 @@ class RunnerPathTests(unittest.TestCase):
 			mock.patch.object(runner.os, "open", side_effect=FileExistsError(path)),
 			self.assertRaises(runner.RunnerError),
 		):
-			runner._open_for_write(path)
+			runner._create_fresh(path)
 		self.assertEqual(self._victim(), "untouched")
+
+	def _leftovers(self):
+		return [n for n in os.listdir(self.work) if n.startswith(".write-")]
+
+	def test_windows_write_publishes_after_the_handle_closes(self):
+		path = os.path.join(self.work, "00-blockMesh.log")
+		missing = os.path.join(self.tmp.name, "created-through-link.txt")
+		os.symlink(missing, path)
+		with mock.patch.object(runner, "_EXCLUSIVE_CREATE_REFUSES_LINKS", False):
+			with runner._open_for_write(path) as target:
+				self.assertTrue(os.path.islink(path))
+				target.write("log")
+			with self.assertRaises(RuntimeError), runner._open_for_write(path) as target:
+				target.write("partial")
+				raise RuntimeError("command failed")
+		self.assertFalse(os.path.lexists(missing))
+		self.assertFalse(os.path.islink(path))
+		with open(path) as f:
+			self.assertEqual(f.read(), "partial")
+		self.assertEqual(self._leftovers(), [])
+
+	def test_windows_write_waits_for_inherited_handles_to_close(self):
+		path = os.path.join(self.work, "CANCEL")
+		real_replace = os.replace
+		calls = []
+
+		def held_twice(source, destination):
+			calls.append(source)
+			if len(calls) <= 2:
+				raise PermissionError("in use")
+			real_replace(source, destination)
+
+		with (
+			mock.patch.object(runner, "_EXCLUSIVE_CREATE_REFUSES_LINKS", False),
+			mock.patch.object(runner, "_PUBLISH_DELAY_SECONDS", 0),
+			mock.patch.object(runner.os, "replace", side_effect=held_twice),
+			runner._open_for_write(path) as target,
+		):
+			target.write("cancel")
+		self.assertEqual(len(calls), 3)
+		with open(path) as f:
+			self.assertEqual(f.read(), "cancel")
+
+	def test_windows_write_reports_a_handle_that_stays_open(self):
+		path = os.path.join(self.work, "00-blockMesh.log")
+		with (
+			mock.patch.object(runner, "_EXCLUSIVE_CREATE_REFUSES_LINKS", False),
+			mock.patch.object(runner, "_PUBLISH_DELAY_SECONDS", 0),
+			mock.patch.object(runner.os, "replace", side_effect=PermissionError("in use")),
+			self.assertRaises(runner.RunnerError),
+			runner._open_for_write(path) as target,
+		):
+			target.write("log")
+		self.assertEqual(len(self._leftovers()), 1)
+
+	def test_cancel_and_command_log_work_with_the_windows_writer(self):
+		log = os.path.join(self.work, "00-blockMesh.log")
+		with mock.patch.object(runner, "_EXCLUSIVE_CREATE_REFUSES_LINKS", False):
+			code, _ = _run_command([sys.executable, "-c", "print('x')"], self.work, log, 5, self.work)
+			self.assertEqual(code, 0)
+			request_cancel(self.work)
+		with open(log) as f:
+			self.assertEqual(f.read().strip(), "x")
+		self.assertTrue(os.path.isfile(os.path.join(self.work, "CANCEL")))
+		self.assertEqual(self._leftovers(), [])
 
 	def test_command_log_replaces_a_planted_link_instead_of_following_it(self):
 		log = os.path.join(self.work, "00-blockMesh.log")
