@@ -141,14 +141,19 @@ def _open_for_write(path: str):
 		with contextlib.suppress(OSError):
 			os.unlink(temporary)
 		raise
+	completed = False
 	try:
 		with target:
 			yield target
-	except BaseException:
-		with contextlib.suppress(OSError, RunnerError):
+		completed = True
+	finally:
+		if completed:
 			_publish(temporary, path)
-		raise
-	_publish(temporary, path)
+		else:
+			# The body raised or the generator was closed early: publish what was written, keeping
+			# the original error.
+			with contextlib.suppress(OSError, RunnerError):
+				_publish(temporary, path)
 
 
 def _cancel_flag(work_dir: str) -> str:
