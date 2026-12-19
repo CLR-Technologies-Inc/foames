@@ -27,6 +27,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, cint, flt, get_datetime, now_datetime
 
+from foames.foames_kernel.access import require_read
 from foames.foames_mes import cycle_time
 
 DEFAULT_DAYS = 30
@@ -217,7 +218,6 @@ def get_observed_cycle(
 ) -> dict:
 	"""Observed automatic time and idle time per cycle on a machine, without a standard."""
 	frappe.has_permission("Machine Event", "read", throw=True)
-	if not frappe.db.exists("Machine", machine):
-		frappe.throw(_("Machine {0} not found").format(machine), frappe.DoesNotExistError)
+	require_read("Machine", machine)
 	since, until = window(since, until, days)
 	return observed_for(machine, since, until, flt(parts_per_cycle) or 1.0)
