@@ -37,6 +37,7 @@ def before_install():
 			frappe.get_doc({"doctype": "Role", "role_name": role, "desk_access": 1}).insert(
 				ignore_permissions=True
 			)
+	# Deliberate commit: the roles must exist before the DocTypes that grant them are synced.
 	frappe.db.commit()
 
 

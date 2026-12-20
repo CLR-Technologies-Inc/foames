@@ -18,7 +18,7 @@ app_name = "foames"
 app_title = "FoaMES"
 app_publisher = "CLR Technologies Inc."
 app_description = "Process-engineered, ERP-agnostic MES on the Frappe framework"
-app_email = ""
+app_email = "dev@clrtechnologies.co"
 app_license = "apache-2.0"
 
 # Apps

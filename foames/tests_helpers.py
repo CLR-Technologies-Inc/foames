@@ -68,22 +68,32 @@ def as_user(email):
 		frappe.set_user(previous)  # nosemgrep
 
 
+_ABSENT = object()
+
+
 @contextmanager
 def enforcing_roles():
 	"""Run the block with frappe.only_for() checking roles.
 
 	Frappe skips that check while it runs tests, so a test of a role-guarded method has to switch
-	the test flag off around the call."""
-	flag = frappe.flags.in_test
-	module_flag = getattr(frappe, "in_test", None)
-	frappe.flags.in_test = False
-	if module_flag is not None:
+	the test flag off around the call. Both flags are put back exactly as they were, including a
+	flag that was never set, so every later test still runs with in_test on.
+
+	frappe.flags is a _dict whose attribute reads are dict lookups: patch.object on it would delete
+	the key on exit instead of restoring it, so the key is set and restored by hand."""
+	flag = frappe.flags.get("in_test", _ABSENT)
+	module_flag = getattr(frappe, "in_test", _ABSENT)
+	frappe.flags["in_test"] = False
+	if module_flag is not _ABSENT:
 		frappe.in_test = False
 	try:
 		yield
 	finally:
-		frappe.flags.in_test = flag
-		if module_flag is not None:
+		if flag is _ABSENT:
+			frappe.flags.pop("in_test", None)
+		else:
+			frappe.flags["in_test"] = flag
+		if module_flag is not _ABSENT:
 			frappe.in_test = module_flag
 
 

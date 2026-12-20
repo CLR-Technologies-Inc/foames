@@ -296,11 +296,13 @@ def _process_row(row, held_groups: set | None = None) -> int:
 		# Stock Entry, Job Card and Work Order apply to that user rather than to the scheduler.
 		frappe.set_user(doc.owner or "Administrator")  # nosemgrep
 		doc.attempt()
+		# Deliberate commit: ERPNext's documents and the Posted status land together, per posting.
 		frappe.db.commit()  # nosemgrep
 	except Exception as e:
 		# Roll back whatever ERPNext wrote before it failed, then record the failure on its own.
 		frappe.db.rollback()
 		doc.record_error(e)
+		# Deliberate commit: keeps the recorded failure after rolling back ERPNext's partial writes.
 		frappe.db.commit()  # nosemgrep
 		if held_groups is not None and doc.sequence_group:
 			held_groups.add(doc.sequence_group)
@@ -316,16 +318,19 @@ def claim(name: str):
 	None when the posting is no longer pending or waits on an earlier one in its group."""
 	status = frappe.db.sql("select status from `tabERPNext Outbox` where name=%s for update", (name,))
 	if not status or status[0][0] not in PENDING:
+		# Deliberate commit: releases the FOR UPDATE row lock so other workers are not blocked.
 		frappe.db.commit()  # nosemgrep
 		return None
 	doc = frappe.get_doc("ERPNext Outbox", name)
 	if doc.blocking_posting():
+		# Deliberate commit: releases the FOR UPDATE row lock so other workers are not blocked.
 		frappe.db.commit()  # nosemgrep
 		return None
 	# Read-only mode: a posting a read-only connector would send waits for an operator's sign-off.
 	from foames.foames_kernel.write_gate import outbox_may_send
 
 	if not outbox_may_send(doc):
+		# Deliberate commit: releases the FOR UPDATE row lock so other workers are not blocked.
 		frappe.db.commit()  # nosemgrep
 		return None
 	frappe.db.set_value(
@@ -334,6 +339,7 @@ def claim(name: str):
 		{"status": "Sending", "last_attempt_at": now_datetime()},
 		update_modified=False,
 	)
+	# Deliberate commit: the claim must be visible before the remote call, so a parallel worker skips the row.
 	frappe.db.commit()  # nosemgrep
 	doc.status = "Sending"
 	return doc

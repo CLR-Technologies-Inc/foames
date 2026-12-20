@@ -216,6 +216,7 @@ async def poll_forever(settings):
 					continue
 				try:
 					record_event(node_value_to_raw(row, value), source="OPC UA")
+					# Deliberate commit: the gateway runs outside any request, so each event commits on its own.
 					frappe.db.commit()
 				except EventError as e:
 					# The same value would be rejected again, so remember it and stop retrying it.
