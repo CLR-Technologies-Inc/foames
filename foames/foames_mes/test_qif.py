@@ -51,15 +51,16 @@ class TestParse(unittest.TestCase):
 		self.assertEqual(bore["unit"], "mm")
 		self.assertEqual(bore["status"], "PASS")
 		self.assertEqual(bore["timestamp"], "2026-12-20T09:10:00Z")
-		self.assertEqual(bore["nominal"], 12.0)
-		self.assertEqual((bore["tolerance_max"], bore["tolerance_min"]), (0.05, -0.05))
+		self.assertAlmostEqual(bore["nominal"], 12.0)
+		self.assertAlmostEqual(bore["tolerance_max"], 0.05)
+		self.assertAlmostEqual(bore["tolerance_min"], -0.05)
 		self.assertIsNone(bore["tolerance_is_limit"])
 
 	def test_designator_names_an_unnamed_item_and_value_unit_wins(self):
 		flat = self.by_id["42"]
 		self.assertEqual(flat["characteristic"], "FLT-2")
 		self.assertEqual(flat["unit"], "um")
-		self.assertEqual(flat["tolerance_zone"], 0.02)
+		self.assertAlmostEqual(flat["tolerance_zone"], 0.02)
 		self.assertEqual(flat["status"], "FAIL")
 		# No time of its own: the results block's inspection end.
 		self.assertEqual(flat["timestamp"], "2026-12-20T09:15:00Z")

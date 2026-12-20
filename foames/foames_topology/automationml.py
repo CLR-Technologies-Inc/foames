@@ -51,7 +51,8 @@ from defusedxml import ElementTree as ET
 
 from foames.foames_topology import model
 
-CAEX_NS = "http://www.dke.de/CAEX"
+# The CAEX XML namespace name: an identifier the format fixes, never fetched over the network.
+CAEX_NS = "http://www.dke.de/CAEX"  # NOSONAR
 NAMESPACE = uuid.UUID("5b7f3c0e-6a8e-4d0b-9a35-2f3a0c4e7d11")
 MAX_BYTES = 50 * 1024 * 1024
 MAX_ELEMENTS = 5000
