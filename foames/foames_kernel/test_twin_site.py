@@ -42,6 +42,10 @@ def read(path: str) -> str:
 
 
 class TestDescriptors(IntegrationTestCase):
+	def setUp(self):
+		super().setUp()
+		frappe.set_user("Administrator")
+
 	def test_machine_fields_and_derived_values(self):
 		make_machine("T-TWIN-1", source_id="t-twin-1")
 		frappe.db.set_value("Machine", "T-TWIN-1", "last_seen", now_datetime())
@@ -66,7 +70,8 @@ class TestDescriptors(IntegrationTestCase):
 			msg=f"last_seen={frappe.db.get_value('Machine', 'T-TWIN-3', 'last_seen')!r} "
 			f"descriptors={[d for d in twin.get_ome_descriptors('Machine') if d['name'] == 'T-TWIN-3']} "
 			f"get_list={frappe.get_list('Machine', filters={'name': 'T-TWIN-3'}, fields=['name', 'last_seen'])!r} "
-			f"rows={[r for r in twin._machines() if r['name'] == 'T-TWIN-3']!r}",
+			f"rows={[r for r in twin._machines() if r['name'] == 'T-TWIN-3']!r} "
+			f"user={frappe.session.user} roles={frappe.get_roles()}",
 		)
 		self.assertIn(("T-TWIN-3", "no-cross-system-link"), rules)
 		# Machine fills source_id from its code, so a new machine names a path and waits for data.
