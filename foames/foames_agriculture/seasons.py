@@ -96,6 +96,8 @@ def on_run_update(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler
 		pluck="parent",
 	)
 	for name in set(parents):
+		# Lock the season so two runs that change together update it one after the other.
+		frappe.db.get_value("Crop Season", name, "name", for_update=True)
 		season = frappe.get_doc("Crop Season", name)
 		before = (season.status, [r.status for r in season.tasks])
 		season.sync_runs()
@@ -139,7 +141,7 @@ def open_seasons():
 		season["tasks"] = frappe.get_all(
 			"Crop Season Task",
 			filters={"parenttype": "Crop Season", "parent": season["name"]},
-			fields=["idx", "task_name", "planned_start", "planned_end", "status"],
+			fields=["name", "idx", "task_name", "planned_start", "planned_end", "status"],
 			order_by="idx asc",
 		)
 	return seasons

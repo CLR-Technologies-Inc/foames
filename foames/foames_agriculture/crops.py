@@ -101,7 +101,7 @@ def findings(seasons, today):
 	"""Agent Suggestion findings for open seasons.
 
 	``seasons`` is an iterable of dicts with ``name``, ``title``, ``status``, ``end_date`` and
-	``tasks`` (each with ``idx``, ``task_name``, ``planned_start``, ``planned_end``, ``status``).
+	``tasks`` (each with ``name`` when stored, ``idx``, ``task_name``, ``planned_start``, ``planned_end``, ``status``).
 	A task past its planned end that is not Done raises a Warning (a Stopped task, whose run was
 	aborted, still needs its work); an Active season past its end date with every task Done raises
 	an Info to close it; a Planned season whose first dated task is due raises an Info to start."""
@@ -129,7 +129,8 @@ def _overdue(season, today):
 		if end >= today:
 			continue
 		yield {
-			"rule_key": f"crop-season-overdue:{name}:{task['idx']}",
+			# The task row's own name stays with the task when rows above it are removed.
+			"rule_key": f"crop-season-overdue:{name}:{task.get('name') or task['idx']}",
 			"title": f"{title}: {task['task_name']} is overdue",
 			"category": "Schedule",
 			"severity": "Warning",

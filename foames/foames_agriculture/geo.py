@@ -155,7 +155,21 @@ def area_hectares(boundary, digits=4):
 	return round(area_m2(boundary) / SQUARE_METRES_PER_HECTARE, digits)
 
 
-def _in_ring(lon, lat, ring):
+def _unwrap(ring):
+	"""The ring with each longitude step taken the short way round, so a ring across the
+	antimeridian runs continuously (for example 179.9 to 180.1 in place of 179.9 to -179.9)."""
+	out = [ring[0]]
+	for lon, lat in ring[1:]:
+		step = lon - out[-1][0]
+		if step > 180.0:
+			step -= 360.0
+		elif step < -180.0:
+			step += 360.0
+		out.append((out[-1][0] + step, lat))
+	return out
+
+
+def _ray_cast(lon, lat, ring):
 	inside = False
 	count = len(ring)
 	for i in range(count):
@@ -166,6 +180,12 @@ def _in_ring(lon, lat, ring):
 			if lon < cross:
 				inside = not inside
 	return inside
+
+
+def _in_ring(lon, lat, ring):
+	"""Whether a point lies inside a ring, for rings on either side of or across the antimeridian."""
+	ring = _unwrap(ring)
+	return any(_ray_cast(lon + shift, lat, ring) for shift in (0.0, 360.0, -360.0))
 
 
 def distance_m(lon1, lat1, lon2, lat2):
@@ -198,7 +218,10 @@ def locate(zones, longitude, latitude):
 	for zone in zones:
 		try:
 			if zone.get("boundary") and contains(zone["boundary"], longitude, latitude):
-				found.append({"name": zone["name"], "area_ha": area_hectares(zone["boundary"])})
+				found.append((area_m2(zone["boundary"]), zone["name"]))
 		except BoundaryError:
 			continue
-	return sorted(found, key=lambda z: (z["area_ha"], z["name"]))
+	# Sort on the exact area; two zones can share the rounded hectares shown.
+	return [
+		{"name": name, "area_ha": round(area / SQUARE_METRES_PER_HECTARE, 4)} for area, name in sorted(found)
+	]

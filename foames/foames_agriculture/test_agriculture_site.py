@@ -245,6 +245,23 @@ class TestCropSeason(IntegrationTestCase):
 		season.notes = "Rain delayed scouting."
 		season.save()
 		self.assertEqual(getdate(season.end_date), getdate("2026-06-28"))
+		# A new start date moves the season by the same days and keeps its planned length.
+		season.start_date = "2026-03-11"
+		season.save()
+		self.assertEqual(getdate(season.end_date), getdate("2026-07-08"))
+
+	def test_new_start_date_moves_reordered_pending_tasks(self):
+		season = make_season(self.plan.name)
+		season.tasks.reverse()
+		for idx, row in enumerate(season.tasks, start=1):
+			row.idx = idx
+		season.save()
+		season.start_date = "2026-03-11"
+		season.save()
+		self.assertEqual(
+			sorted((t.task_name, str(t.planned_start)) for t in season.tasks),
+			[("Harvest", "2026-07-03"), ("Plant", "2026-03-11"), ("Scout for pests", "2026-04-09")],
+		)
 
 	def test_reader_without_run_access_cannot_start(self):
 		season = make_season(self.plan.name)
@@ -271,6 +288,7 @@ class TestCropSeason(IntegrationTestCase):
 		names = seasons.check_crop_seasons()
 		keys = set(frappe.get_all("Agent Suggestion", filters={"name": ["in", names]}, pluck="rule_key"))
 		self.assertIn(f"crop-season-start:{season.name}", keys)
-		self.assertIn(f"crop-season-overdue:{season.name}:1", keys)
-		self.assertIn(f"crop-season-overdue:{season.name}:2", keys)
-		self.assertNotIn(f"crop-season-overdue:{season.name}:3", keys)
+		plant, scout, harvest = (row.name for row in season.tasks)
+		self.assertIn(f"crop-season-overdue:{season.name}:{plant}", keys)
+		self.assertIn(f"crop-season-overdue:{season.name}:{scout}", keys)
+		self.assertNotIn(f"crop-season-overdue:{season.name}:{harvest}", keys)

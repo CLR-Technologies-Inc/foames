@@ -105,6 +105,9 @@ class TestBoundaryArea(unittest.TestCase):
 			"coordinates": [[[179.9995, 0], [-179.9995, 0], [-179.9995, 0.001], [179.9995, 0.001]]],
 		}
 		self.assertAlmostEqual(geo.area_m2(across), geo.area_m2(square(0, 0, 0.001)), delta=1.0)
+		self.assertTrue(geo.contains(across, 179.99975, 0.0005))
+		self.assertTrue(geo.contains(across, -179.99975, 0.0005))
+		self.assertFalse(geo.contains(across, 0, 0.0005))
 
 	def test_bad_boundaries_are_refused(self):
 		bad = (
@@ -149,6 +152,16 @@ class TestLocate(unittest.TestCase):
 		found = geo.locate(zones, 0.0005, 0.0005)
 		self.assertEqual([z["name"] for z in found], ["Plot A1", "Field A"])
 		self.assertEqual(geo.locate(zones, 5, 5), [])
+
+	def test_equal_rounded_areas_sort_by_exact_area(self):
+		# About 10.00 m and 10.01 m squares: both round to 0.0100 ha.
+		zones = [
+			{"name": "A field", "boundary": square(0, 0, 0.0000900)},
+			{"name": "Z plot", "boundary": square(0, 0, 0.0000899)},
+		]
+		found = geo.locate(zones, 0.00001, 0.00001)
+		self.assertEqual([z["area_ha"] for z in found], [0.01, 0.01])
+		self.assertEqual([z["name"] for z in found], ["Z plot", "A field"])
 
 	def test_point_out_of_range_is_refused(self):
 		with self.assertRaises(geo.BoundaryError):
@@ -290,6 +303,11 @@ class TestFindings(unittest.TestCase):
 		tasks = [task(1, "Pending", "2026-03-01", "2026-03-02")]
 		for status in ("Completed", "Cancelled"):
 			self.assertEqual(crops.findings([season(status, tasks=tasks)], "2026-12-01"), [])
+
+	def test_overdue_key_follows_the_task_row(self):
+		row = {**task(1, "Pending", "2026-03-01", "2026-03-02"), "name": "row-plant"}
+		out = crops.findings([season(tasks=[row])], "2026-03-08")
+		self.assertEqual(out[0]["rule_key"], "crop-season-overdue:CS-2026-00001:row-plant")
 
 
 if __name__ == "__main__":
