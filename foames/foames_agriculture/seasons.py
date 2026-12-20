@@ -98,41 +98,35 @@ def released_revision(work_instruction: str) -> str:
 def on_run_update(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler signature
 	"""Work Instruction Run hook: set the season tasks this run carries out to the run's status.
 
-	Each season is read with locking reads, which return the rows as the last committed run left
-	them, so runs that change together update a season one after the other. A run sets only its own
-	tasks and leaves the other tasks as the season holds them."""
+	The season and its tasks are read with locking reads, which return the latest committed values,
+	so runs that change together update a season one after the other. Only the status of this run's
+	tasks and the season's status are written; every other field stays as the season holds it."""
 	parents = frappe.get_all(
 		"Crop Season Task",
 		filters={"parenttype": "Crop Season", "work_instruction_run": doc.name},
 		pluck="parent",
 	)
 	status = task_status(doc.status)
-	for name in set(parents):
-		season = frappe.get_doc("Crop Season", name, for_update=True)
-		_refresh_tasks(season)
-		if season.apply_run(doc.name, status):
-			season.flags.ignore_permissions = True
-			season.save()
+	for name in sorted(set(parents)):
+		_apply_run(name, doc.name, status)
 
 
-def _refresh_tasks(season):
-	"""Copy each task's run link and status from a locking read, the latest committed values."""
-	current = {
-		row.name: row
-		for row in frappe.db.get_values(
-			"Crop Season Task",
-			{"parenttype": "Crop Season", "parent": season.name},
-			["name", "status", "work_instruction", "work_instruction_run"],
-			as_dict=True,
-			for_update=True,
-		)
-	}
-	for row in season.tasks:
-		fresh = current.get(row.name)
-		if fresh:
-			row.status = fresh.status
-			row.work_instruction = fresh.work_instruction
-			row.work_instruction_run = fresh.work_instruction_run
+def _apply_run(season, run, status):
+	current = frappe.db.get_value("Crop Season", season, "status", for_update=True)
+	rows = frappe.db.get_values(
+		"Crop Season Task",
+		{"parenttype": "Crop Season", "parent": season},
+		["name", "status", "work_instruction_run"],
+		as_dict=True,
+		for_update=True,
+	)
+	changed = [row.name for row in rows if row.work_instruction_run == run and row.status != status]
+	statuses = [status if row.work_instruction_run == run else row.status for row in rows]
+	new_status = season_status(current, statuses)
+	for row in changed:
+		frappe.db.set_value("Crop Season Task", row, "status", status, update_modified=False)
+	if changed or new_status != current:
+		frappe.db.set_value("Crop Season", season, "status", new_status)
 
 
 def _coordinate(value, label: str, limit: float) -> float:

@@ -40,8 +40,7 @@ class CropSeason(Document):
 		self._set_plots()
 		self._set_tasks(plan)
 		self._keep_started_tasks()
-		if not self.flags.run_applied:
-			self.sync_runs()
+		self.sync_runs()
 
 	def _moved_by(self):
 		"""Days the start date moved since the last save; 0 for a new season or an unmoved one."""
@@ -141,17 +140,6 @@ class CropSeason(Document):
 							_(frappe.get_meta("Crop Season Task").get_label(field)),
 						)
 					)
-
-	def apply_run(self, run, status):
-		"""Set the tasks that a run carries out to ``status`` and the season's status from its tasks.
-		True when anything changed. The save that follows keeps the other tasks as they are."""
-		before = (self.status, [row.status for row in self.tasks])
-		for row in self.tasks:
-			if row.work_instruction_run == run:
-				row.status = status
-		self.status = season_status(self.status, [row.status for row in self.tasks])
-		self.flags.run_applied = True
-		return (self.status, [row.status for row in self.tasks]) != before
 
 	def sync_runs(self):
 		"""Each task's status from its run, and the season's from its tasks."""
