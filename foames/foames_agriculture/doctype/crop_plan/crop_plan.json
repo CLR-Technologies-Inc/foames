@@ -1,0 +1,205 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-20 04:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "plan_name",
+  "crop",
+  "variety",
+  "scientific_name",
+  "cb_head",
+  "cycle_type",
+  "period_days",
+  "row_spacing_m",
+  "plant_spacing_m",
+  "produce",
+  "disabled",
+  "sb_tasks",
+  "tasks",
+  "sb_notes",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "plan_name",
+   "fieldtype": "Data",
+   "label": "Plan Name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "crop",
+   "fieldtype": "Data",
+   "label": "Crop",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "The crop's common name, for example Coffee or Maize"
+  },
+  {
+   "fieldname": "variety",
+   "fieldtype": "Data",
+   "label": "Variety",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "scientific_name",
+   "fieldtype": "Data",
+   "label": "Scientific Name"
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cycle_type",
+   "fieldtype": "Select",
+   "label": "Cycle",
+   "options": "Annual\nBiennial\nPerennial",
+   "default": "Annual"
+  },
+  {
+   "fieldname": "period_days",
+   "fieldtype": "Int",
+   "label": "Season Length (days)",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Days from the season's start date to its last day; task days count from 1"
+  },
+  {
+   "fieldname": "row_spacing_m",
+   "fieldtype": "Float",
+   "label": "Row Spacing (m)"
+  },
+  {
+   "fieldname": "plant_spacing_m",
+   "fieldtype": "Float",
+   "label": "Plant Spacing (m)"
+  },
+  {
+   "fieldname": "produce",
+   "fieldtype": "Link",
+   "label": "Produce",
+   "options": "External Reference",
+   "description": "The ERP item the harvest is received as"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  },
+  {
+   "fieldname": "sb_tasks",
+   "fieldtype": "Section Break",
+   "label": "Tasks"
+  },
+  {
+   "fieldname": "tasks",
+   "fieldtype": "Table",
+   "label": "Tasks",
+   "options": "Crop Plan Task",
+   "description": "Each task runs from its start day to its end day of the season, carried out with its work instruction"
+  },
+  {
+   "fieldname": "sb_notes",
+   "fieldtype": "Section Break",
+   "label": "Notes",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Description"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-20 04:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Agriculture",
+ "name": "Crop Plan",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Maintenance",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Safety",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Integration",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:plan_name",
+ "title_field": "plan_name",
+ "track_changes": 1,
+ "search_fields": "crop,variety",
+ "description": "A crop's season template: its length, spacing, produce and the dated tasks every season of it follows"
+}

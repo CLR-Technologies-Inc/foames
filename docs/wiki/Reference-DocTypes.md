@@ -388,17 +388,19 @@ Building management: facility zones and assets, building points with their alarm
 
 ### Facility Zone
 
-A site, building, floor, room or area that building systems serve, as a tree
+A site, building, floor, room, area, field or plot, as a tree
 
 | Field | Fieldname | Type | Notes |
 | --- | --- | --- | --- |
 | Zone Name | `zone_name` | Data | required; unique |
-| Zone Type | `zone_type` | Select | Site, Building, Floor, Room, Area, Utility Yard, Outdoor; default `Area` |
+| Zone Type | `zone_type` | Select | Site, Building, Floor, Room, Area, Utility Yard, Outdoor, Field, Plot; default `Area` |
 | Parent Zone | `parent_facility_zone` | Link | → Facility Zone |
 | Is Group | `is_group` | Check |  |
 | Production Line | `line` | Data |  |
 | Floor Area (m²) | `floor_area` | Float |  |
 | Disabled | `disabled` | Check |  |
+| Boundary | `boundary` | Geolocation | GeoJSON outline drawn on the map |
+| Boundary Area (ha) | `boundary_area_ha` | Float | read only; calculated from the boundary |
 | Description | `description` | Small Text |  |
 
 ### Facility Asset
@@ -507,6 +509,47 @@ A building point past one of its limits or no longer reporting, from raise to ac
 | Closed At | `closed_at` | Datetime | read only |
 | Hazard Assessment | `hazard_assessment` | Link | → Hazard Assessment; read only |
 | Note | `note` | Small Text |  |
+
+## FoaMES Agriculture
+
+Farm records: crop plans, crop seasons on plots and their dated tasks. See [docs/agriculture.md](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/agriculture.md).
+
+### Crop Plan
+
+A crop's season template: its length, spacing, produce and the dated tasks every season of it follows
+
+| Field | Fieldname | Type | Notes |
+| --- | --- | --- | --- |
+| Plan Name | `plan_name` | Data | required; unique |
+| Crop | `crop` | Data | required |
+| Variety | `variety` | Data |  |
+| Scientific Name | `scientific_name` | Data |  |
+| Cycle | `cycle_type` | Select | Annual, Biennial, Perennial; default `Annual` |
+| Season Length (days) | `period_days` | Int | required |
+| Row Spacing (m) | `row_spacing_m` | Float |  |
+| Plant Spacing (m) | `plant_spacing_m` | Float |  |
+| Produce | `produce` | Link | → External Reference |
+| Disabled | `disabled` | Check |  |
+| Tasks | `tasks` | Table | → Crop Plan Task (task, work instruction, start day, end day, notes) |
+| Description | `description` | Text |  |
+
+### Crop Season
+
+One season of a crop plan on its plots: dated tasks carried out as work-instruction runs, under one season lot
+
+| Field | Fieldname | Type | Notes |
+| --- | --- | --- | --- |
+| Title | `title` | Data |  |
+| Crop Plan | `crop_plan` | Link | → Crop Plan; required |
+| Crop | `crop` | Data | read only; from the plan |
+| Status | `status` | Select | Planned, Active, Completed, Cancelled; default `Planned` |
+| Start Date | `start_date` | Date | required |
+| End Date | `end_date` | Date | read only |
+| Season Lot | `lot_id` | Data | unique; the season's name when empty |
+| Planted Area (ha) | `total_area_ha` | Float | read only |
+| Plots | `plots` | Table | → Crop Season Plot (plot → Facility Zone, area, planted quantity and unit) |
+| Tasks | `tasks` | Table | → Crop Season Task (task, work instruction, planned start and end, status, run → Work Instruction Run) |
+| Notes | `notes` | Text |  |
 
 ## FoaMES Adapters
 

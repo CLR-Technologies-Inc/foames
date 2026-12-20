@@ -1,0 +1,57 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-20 04:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "facility_zone",
+  "area_ha",
+  "planted_quantity",
+  "planted_unit"
+ ],
+ "fields": [
+  {
+   "fieldname": "facility_zone",
+   "fieldtype": "Link",
+   "label": "Plot",
+   "options": "Facility Zone",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "area_ha",
+   "fieldtype": "Float",
+   "label": "Area (ha)",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "From the plot's boundary, or its floor area"
+  },
+  {
+   "fieldname": "planted_quantity",
+   "fieldtype": "Float",
+   "label": "Planted Quantity",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "planted_unit",
+   "fieldtype": "Data",
+   "label": "Planted Unit",
+   "in_list_view": 1,
+   "description": "For example plants, seedlings or kg seed"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-20 04:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Agriculture",
+ "name": "Crop Season Plot",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

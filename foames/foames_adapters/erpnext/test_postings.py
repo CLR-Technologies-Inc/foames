@@ -400,11 +400,17 @@ class TestHooksMatchTheAdapter(unittest.TestCase):
 			set(hooks.doc_events),
 			set(REFERENCE_TYPES_BY_DOCTYPE)
 			| {"Downtime Record", "Maintenance Work Order"}
+			# Crop seasons follow the runs that carry out their tasks.
+			| {"Work Instruction Run"}
 			# The adapter outboxes read-only mode holds.
 			| set(hooks.foames_write_gated_outboxes),
 		)
 		for doctype in REFERENCE_TYPES_BY_DOCTYPE:
 			self.assertEqual(dict(hooks.doc_events[doctype]), DOC_EVENTS[doctype])
+		self.assertEqual(
+			hooks.doc_events["Work Instruction Run"],
+			{"on_update": "foames.foames_agriculture.seasons.on_run_update"},
+		)
 		self.assertEqual(
 			hooks.doc_events["Downtime Record"],
 			{"on_update": "foames.foames_adapters.erpnext.downtime.on_update"},
