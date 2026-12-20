@@ -62,7 +62,8 @@ class TestDescriptors(IntegrationTestCase):
 		rules = {(f["name"], f["rule"]) for f in result["findings"]}
 		self.assertIn(("T-TWIN-3", "stale"), rules)
 		self.assertIn(("T-TWIN-3", "no-cross-system-link"), rules)
-		self.assertIn(("T-TWIN-4", "no-sync-source"), rules)
+		# Machine fills source_id from its code, so a new machine names a path and waits for data.
+		self.assertIn(("T-TWIN-4", "never-synced"), rules)
 		self.assertGreaterEqual(result["summary"]["elements"], 2)
 
 	def test_unknown_doctype_is_refused(self):
@@ -96,6 +97,8 @@ class TestQifImport(IntegrationTestCase):
 
 	def test_machine_without_source_id_is_refused(self):
 		make_machine("T-QIF-2")
+		# Machine fills source_id from its code on save; clear it underneath to reach the guard.
+		frappe.db.set_value("Machine", "T-QIF-2", "source_id", "")
 		with self.assertRaises(frappe.ValidationError):
 			import_qif_results("T-QIF-2", qif=read(QIF_FIXTURE))
 
