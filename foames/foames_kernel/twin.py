@@ -47,6 +47,17 @@ CONFORMANCE_TOOL = (
 )
 
 
+def _visible_rows(doctype: str, *, filters: dict, fields: list[str]) -> list:
+	"""The records of ``doctype`` the session user may read, with ``fields``. ``get_list`` decides
+	which records are visible; ``get_all`` then reads their columns. On Frappe v15, ``get_list``
+	can return a visible record without columns its field-level rules leave out, and the twin
+	timing (``last_seen``, ``last_value_at``) has to be read for every visible record."""
+	names = frappe.get_list(doctype, filters=filters, pluck="name", limit_page_length=0)
+	if not names:
+		return []
+	return frappe.get_all(doctype, filters={"name": ("in", names)}, fields=fields, limit_page_length=0)
+
+
 def _common(row, doctype: str, default_type: str) -> dict:
 	return {
 		"doctype": doctype,
@@ -62,7 +73,7 @@ def _machines() -> list[dict]:
 	if not frappe.has_permission("Machine", "read"):
 		return []
 	minutes = frappe.db.get_single_value("Machine Data Settings", "stale_after_minutes") or 15
-	rows = frappe.get_list(
+	rows = _visible_rows(
 		"Machine",
 		filters={"disabled": 0},
 		fields=[
@@ -76,7 +87,6 @@ def _machines() -> list[dict]:
 			"current_job_reference",
 			*OME_FIELDS,
 		],
-		limit_page_length=0,
 	)
 	return [
 		ome.descriptor(
@@ -100,7 +110,7 @@ def _machines() -> list[dict]:
 def _signal_bindings() -> list[dict]:
 	if not frappe.has_permission("Signal Binding", "read"):
 		return []
-	rows = frappe.get_list(
+	rows = _visible_rows(
 		"Signal Binding",
 		filters={"disabled": 0},
 		fields=[
@@ -112,7 +122,6 @@ def _signal_bindings() -> list[dict]:
 			"stale_after_seconds",
 			*OME_FIELDS,
 		],
-		limit_page_length=0,
 	)
 	default = int(frappe.db.get_single_value("Topology Settings", "stale_after_seconds") or 900)
 	return [
@@ -130,21 +139,19 @@ def _signal_bindings() -> list[dict]:
 def _facility_assets() -> list[dict]:
 	if not frappe.has_permission("Facility Asset", "read"):
 		return []
-	rows = frappe.get_list(
+	rows = _visible_rows(
 		"Facility Asset",
 		filters={"disabled": 0, "out_of_service": 0},
 		fields=["name", "title", *OME_FIELDS],
-		limit_page_length=0,
 	)
 	paths: dict[str, set] = {}
 	latest: dict[str, object] = {}
 	stale: dict[str, int] = {}
 	if rows and frappe.has_permission("Building Point", "read"):
-		points = frappe.get_list(
+		points = _visible_rows(
 			"Building Point",
 			filters={"facility_asset": ("in", [r.name for r in rows]), "disabled": 0},
 			fields=["facility_asset", "protocol", "last_value_at", "stale_after_minutes"],
-			limit_page_length=0,
 		)
 		for p in points:
 			paths.setdefault(p.facility_asset, set()).add(p.protocol or "building point")
