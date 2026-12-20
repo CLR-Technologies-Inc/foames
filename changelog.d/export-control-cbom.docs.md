@@ -1,1 +1,0 @@
-README, docs/licensing.md and the wiki carry an export control statement, and the cryptography bill of materials now lists the HMAC signing in the bridges, WAFT and the Onshape adapter, the Write Audit Log hash chain, and TLS in the historian, MTConnect and MCP bridges and WAFT.
