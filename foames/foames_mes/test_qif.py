@@ -21,6 +21,7 @@ python -m unittest foames.foames_mes.test_qif
 The fixture under test_data/ was written for these tests.
 """
 
+import hashlib
 import os
 import unittest
 
@@ -134,8 +135,7 @@ class TestRefusals(unittest.TestCase):
 
 	def test_document_without_qpid_gets_a_content_hash(self):
 		doc = b"<QIFDocument><Results/></QIFDocument>"
-		self.assertEqual(len(qif.parse(doc).document_id), 32)
-		self.assertEqual(qif.parse(doc).document_id, qif.parse(doc).document_id)
+		self.assertEqual(qif.parse(doc).document_id, hashlib.sha256(doc).hexdigest()[:32])
 
 
 if __name__ == "__main__":
