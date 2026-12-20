@@ -26,6 +26,7 @@ their tenants and shared assets):
 	trace            the lineage of one asset, downstream or upstream
 	overlay          data-layer health per physical asset, for a view that draws the physical layer
 	                 (Floor View, a P&ID); look assets up by id or by their source record
+	get_automationml the graph as an AutomationML (CAEX 3.0) document
 
 Common filters: tenant (one, or a comma-separated list), layers ("Physical", "Data" or both) and
 provider.
@@ -35,6 +36,7 @@ Writes:
 	ingest           a collector report (see ingest.py); FoaMES Integration, FoaMES Engineer or
 	                 System Manager
 	sync_now         run the built-in sync now; FoaMES Engineer or System Manager
+	import_automationml  an AutomationML document, written as a collector report; same roles as ingest
 """
 
 import json
@@ -226,3 +228,71 @@ def sync_now():
 	from foames.foames_topology.sync import sync
 
 	return sync()
+
+
+@frappe.whitelist()
+def get_automationml(
+	tenant: str | None = None,
+	layers: str | list | None = None,
+	provider: str | None = None,
+	download: int | str = 0,
+):
+	"""The graph you can see as an AutomationML (CAEX 3.0) document. With download, the answer is
+	the .aml file itself."""
+	from frappe.utils import now_datetime
+
+	from foames import __version__
+	from foames.foames_topology import automationml
+
+	graph = _graph(tenant, layers, provider)
+	out = topo.graph_dict(graph, with_layout=False, with_findings=False)
+	text = automationml.to_caex(
+		out["nodes"],
+		out["edges"],
+		written_at=now_datetime().strftime("%Y-%m-%dT%H:%M:%S"),
+		origin_version=__version__,
+	)
+	if int(download or 0):
+		frappe.response["filename"] = "foames-topology.aml"
+		frappe.response["filecontent"] = text
+		frappe.response["type"] = "download"
+		return None
+	return text
+
+
+@frappe.whitelist(methods=["POST"])
+def import_automationml(
+	aml: str | None = None,
+	file_url: str | None = None,
+	provider: str = "automationml",
+	tenant: str | None = None,
+	retire_missing: int | str = 0,
+	dry_run: int | str = 0,
+):
+	"""Read an AutomationML (CAEX 2.15 or 3.0) document into the topology as a collector report
+	from ``provider``. With dry_run, return the report without writing it."""
+	if not set(WRITER_ROLES) & set(frappe.get_roles()):
+		frappe.throw(
+			_("Only FoaMES Integration, FoaMES Engineer or System Manager may import topology"),
+			frappe.PermissionError,
+		)
+	from foames.foames_kernel.files import document_bytes
+	from foames.foames_topology import automationml
+
+	try:
+		parsed = automationml.from_caex(document_bytes(aml, file_url, "aml"))
+	except automationml.AutomationMLError as e:
+		frappe.throw(_(str(e)))
+	report = {
+		"provider": provider or "automationml",
+		"tenant": tenant or None,
+		"assets": parsed["assets"],
+		"links": parsed["links"],
+		"bindings": parsed["bindings"],
+		"retire_missing": bool(int(retire_missing or 0)),
+	}
+	if int(dry_run or 0):
+		return {"report": report, "unreadable": parsed["rejected"]}
+	counts = apply_report(report, writable_tenants=_writable_tenants())
+	counts["unreadable"] = parsed["rejected"]
+	return counts
