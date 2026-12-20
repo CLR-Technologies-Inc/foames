@@ -40,6 +40,7 @@ def handle_message(topic: str, payload: bytes, prefix: str) -> str | None:
 	try:
 		raw = mqtt_message_to_raw(topic, payload, prefix)
 		name = record_event(raw, source="MQTT")
+		# Deliberate commit: the gateway runs outside any request, so each event commits on its own.
 		frappe.db.commit()
 		return name
 	except EventError as e:

@@ -237,21 +237,29 @@ def withdraw_recognition(name: str) -> dict:
 
 @frappe.whitelist()
 def get_my_recognition_preferences() -> dict:
+	return _preferences_of(frappe.session.user)
+
+
+def _preferences_of(user: str) -> dict:
 	settings = recognition_settings()
-	user = frappe.session.user
 	return {"show_on_floor": user not in settings.hidden, "milestones": user not in settings.no_automatic}
 
 
 @frappe.whitelist(methods=["POST"])
-def set_my_recognition_preferences(show_on_floor: int = 1, milestones: int = 1) -> dict:
-	"""Anyone can keep their own name off the floor, and turn their own milestones off, without
-	needing access to Recognition Settings."""
-	user = frappe.session.user
-	if user == "Guest":
+def set_my_recognition_preferences(
+	show_on_floor: int = 1, milestones: int = 1, user: str | None = None
+) -> dict:
+	"""Anyone signed in can keep their own name off the floor and turn their own milestones off,
+	whatever their roles. Changing another person's preferences takes write access to
+	Recognition Settings, the same access the settings form itself requires."""
+	me = frappe.session.user
+	if me == "Guest":
 		raise frappe.PermissionError
-	# Opting out only makes sense for someone who can see recognitions; the save below stays
-	# self-scoped to this user's own opt-out row on the Single.
-	frappe.has_permission("Recognition", "read", throw=True)
+	user = user or me
+	if user != me:
+		frappe.has_permission("Recognition Settings", "write", throw=True)
+		if not frappe.db.exists("User", user):
+			frappe.throw(_("User {0} does not exist").format(user), frappe.DoesNotExistError)
 	settings = frappe.get_single("Recognition Settings")
 	settings.set("opt_out", [r for r in settings.opt_out if r.user != user])
 	if not cint(show_on_floor) or not cint(milestones):
@@ -263,9 +271,10 @@ def set_my_recognition_preferences(show_on_floor: int = 1, milestones: int = 1) 
 				"no_automatic": 0 if cint(milestones) else 1,
 			},
 		)
+	# The permission decision is made above: a self opt-out needs no settings access.
 	settings.flags.ignore_permissions = True
 	settings.save()
-	return get_my_recognition_preferences()
+	return _preferences_of(user)
 
 
 def floor_recognitions(now=None) -> list[dict]:
