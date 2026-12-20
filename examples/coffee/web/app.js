@@ -1356,6 +1356,27 @@
 		}
 		if (instructions.children.length)
 			contents.push(sampleSection("Work instructions", instructions));
+		const agriculture = explorer().agriculture;
+		const season = agriculture?.season;
+		if (season?.plots?.some((row) => row.facility_zone === asset.id)) {
+			const crop = element("div");
+			crop.append(
+				element("p", agriculture.note, "sample-note"),
+				bullets(
+					season.tasks.map(
+						(task) =>
+							`${task.task_name}: ${task.planned_start} to ${task.planned_end} (${task.status})`
+					)
+				),
+				definitionDetails(
+					"Crop Plan",
+					agriculture.plan,
+					agriculture.source_definitions.plan
+				),
+				definitionDetails("Crop Season", season, agriculture.source_definitions.season)
+			);
+			contents.push(sampleSection(`Crop season ${season.title}`, crop));
+		}
 		contents.push(
 			definitionDetails(
 				asset.doctype,

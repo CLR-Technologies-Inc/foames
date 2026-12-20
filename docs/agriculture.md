@@ -3,9 +3,29 @@
 
 # Agricultural records and Frappe Agriculture
 
-FoaMES records the land side of a process with the same records it uses on a plant floor: a plot is a Facility Zone, a crop season is a set of lots and work-instruction runs, a lab result is a measurement, and a weather station is a building point. The [coffee example](../examples/coffee/README.md) follows one fictional lot from land to cup this way.
+FoaMES records the land side of a process with the same records it uses on a plant floor. A plot is a Facility Zone with its boundary drawn on a map. A crop season is a **Crop Season** on those plots, whose dated tasks run as work instructions. A lab result is a measurement against the season lot, and a weather station is a building point. The [coffee example](../examples/coffee/README.md) follows one fictional lot from land to cup this way.
 
-Frappe's own [Agriculture](https://github.com/frappe/agriculture) app is the earlier Frappe design for farm records. This page credits it, records where it came from, and maps each of its record types to the FoaMES record that carries the same evidence, so a site that has Agriculture data can bring it forward and a reader can follow the lineage of the ideas.
+Everything here lives in the **FoaMES Agriculture** module (`foames/foames_agriculture`), with the pure rules in `geo.py` (boundaries, areas, which plot holds a point) and `crops.py` (the schedule, task status and findings).
+
+## Plots and boundaries
+
+Give each farm a Facility Zone tree: a **Site** for the farm, **Field** zones under it and **Plot** zones under those. Draw a zone's **Boundary** on its map; FoaMES stores it as GeoJSON and calculates **Boundary Area (ha)** on save. Polygons with holes, several polygons and drawn circles all count. A zone without a boundary takes its area from **Floor Area (m²)**.
+
+`foames.foames_agriculture.seasons.locate_plot` takes a longitude and latitude and returns the zones whose boundary holds that point, smallest first, so the first answer is the plot a soil sample, scouting note or sensor reading belongs to.
+
+## Crop plans
+
+A **Crop Plan** is the template for a crop: common name, variety, cycle (annual, biennial, perennial), **Season Length (days)**, row and plant spacing, and the ERP item the harvest is received as (an External Reference). Its **Tasks** each run from a start day to an end day of the season, where day 1 is the season's start date, and each can name the [Work Instruction](work-instructions.md) that carries it out: soil preparation, planting, scouting, fertilizing, harvest. FoaMES refuses a plan whose tasks start before day 1, end before they start or run past the season's length.
+
+## Crop seasons
+
+A **Crop Season** applies a plan from a **Start Date** to one or more plots:
+
+- **Dates.** The end date is the start date plus the season length. On save the season lists the plan's tasks with their planned start and end dates. A new start date re-dates the tasks that have not started; started tasks keep their dates, and the plan stays fixed once any task has started.
+- **Plots.** Each plot row takes its area from the plot's boundary, and the season shows the planted area in hectares, with the planted quantity and unit per plot.
+- **Season lot.** The **Season Lot** (the season's name unless you set one) is the lot identity for the season: send lab results and field measurements with it as their `unit_id`, and use it as the parent of the harvest lots.
+- **Running tasks.** `foames.foames_agriculture.seasons.start_task` starts a task's released work instruction as a [Work Instruction Run](work-instructions.md) and links it to the task. Starting one needs read on the season and create on Work Instruction Run, so operators start field work the same way they start floor work. Each task's status follows its run (In Progress, Done when the run completes, Stopped when it is aborted), and a Planned season becomes Active when its first task starts. People mark a season Completed or Cancelled.
+- **Daily check.** `foames.foames_agriculture.tasks.check_crop_seasons` raises [Agent Suggestions](machine-data.md) for a task still open past its planned end, for a Planned season whose first task is due, and for an Active season past its end date with every task finished. People decide what happens next.
 
 ## Provenance
 
@@ -32,28 +52,28 @@ FoaMES learns from the Agriculture app's published record names and fields and w
 
 ## Record crosswalk
 
-Each row names an Agriculture DocType and the FoaMES record that carries the same evidence. Child tables travel with their parent. ERP records the Agriculture app creates or links (Item, Project, Task, Location, Warehouse) stay in the ERP and reach FoaMES through [External Reference](adapters.md) and the adapters.
+Each row names an Agriculture DocType and the FoaMES record that carries the same evidence. Child tables travel with their parent. ERP records the Agriculture app creates or links (Item, Warehouse) stay in the ERP and reach FoaMES through [External Reference](adapters.md) and the adapters; the season's own task schedule takes the place of Agriculture's ERP Project and Tasks.
 
 | Agriculture DocType | What it records | FoaMES record |
 | --- | --- | --- |
-| Location (Frappe core, via Linked Location) | A plot and its map geometry | [Facility Zone](building-management.md) with `zone_type` Outdoor in a site → field → row tree, area in `floor_area`; geometry stays on the Location |
-| Crop | A crop's spacing, period, planting and yield units, produce and by-products | Item identities through External Reference; the crop's task plan as a [Work Instruction](work-instructions.md) |
-| Agriculture Task | Day-offset tasks in a crop's plan | Work Instruction steps |
-| Crop Cycle | One season of a crop on linked plots, with its project | A lot whose genealogy runs plot → planting cohort → harvest lot, its [Work Instruction Runs](work-instructions.md) and a [Process Event Log](process-mining.md) case |
-| Linked Location, Linked Soil Analysis, Linked Plant Analysis, Linked Soil Texture | Links from a crop cycle to plots and analyses | Parent links on the lot trace and the measurement's `unit_id` |
+| Location (Frappe core, via Linked Location) | A plot and its map geometry | Facility Zone of type Field or Plot in a site → field → plot tree, with its **Boundary** and **Boundary Area (ha)** |
+| Crop | A crop's spacing, period, planting and yield units, produce and by-products | **Crop Plan**, with the produce as an External Reference |
+| Agriculture Task | Day-offset tasks in a crop's plan | **Crop Plan Task**, each carried out by a [Work Instruction](work-instructions.md) |
+| Crop Cycle | One season of a crop on linked plots, with its project | **Crop Season**, its Season Lot as the parent of harvest lots, its tasks run as Work Instruction Runs, and a [Process Event Log](process-mining.md) case |
+| Linked Location, Linked Soil Analysis, Linked Plant Analysis, Linked Soil Texture | Links from a crop cycle to plots and analyses | **Crop Season Plot** rows, and the Season Lot as the measurement's `unit_id` |
 | Soil Analysis, Soil Texture, Plant Analysis, Water Analysis | A sampled lab result at a location and time | Measurement events (`event_type` Measurement, one `measurement_name` per criterion, `unit_type` Lot) charted with [SPC](spc.md); the lab instrument as a Measuring Instrument with its [Calibration Record](calibration.md) |
 | Soil Analysis Criteria, Soil Texture Criteria, Plant Analysis Criteria, Water Analysis Criteria, Agriculture Analysis Criteria | The parameters and ranges a result is judged against | Measurement names and limits |
 | Weather, Weather Parameter | Weather observations for a location | [Building Point Readings](building-management.md) from a weather-station Facility Asset |
-| Disease, Detected Disease | A disease library with treatment tasks, and a finding on a crop cycle | A scouting finding as an [Agent Suggestion](machine-data.md) for a person to review, a [Deviation](deviations.md) where it affects a lot, and the treatment as a Work Instruction Run |
+| Disease, Detected Disease | A disease library with treatment tasks, and a finding on a crop cycle | A scouting finding as an [Agent Suggestion](machine-data.md) for a person to review, a [Deviation](deviations.md) where it affects a lot, and the treatment as a task on the Crop Season run with its Work Instruction |
 | Fertilizer, Fertilizer Content | A fertilizer item and its nutrient content | Item identity through External Reference, nutrient content on the ERP item, each application captured as a Work Instruction Run with quantity and lot |
 
 ## Bringing Agriculture data forward
 
 A site moving from Agriculture keeps its Agriculture records as the historical source and creates FoaMES records for new work:
 
-1. Create the Facility Zone tree for each farm, field and row, and note the Location name in each zone's description.
-2. Register the crop produce, fertilizers and other items as External References in the ERP adapter you use.
-3. Turn each crop's task plan into a Work Instruction and release it through the normal review.
-4. Send each new soil, plant, water or weather result as a measurement or building point reading, with the sample's lot or plot as its unit.
+1. Create the Facility Zone tree for each farm, field and plot, and copy each Location's map outline into the zone's **Boundary**.
+2. Create a Crop Plan for each Crop, with its tasks and the work instructions that carry them out, and register the produce as an External Reference in the ERP adapter you use.
+3. Start each new season as a Crop Season on its plots.
+4. Send each new soil, plant, water or weather result as a measurement or building point reading, with the Season Lot or plot as its unit.
 
 The coffee example's land, nursery, cultivation and harvest stages cite Agriculture as the source of this crosswalk.

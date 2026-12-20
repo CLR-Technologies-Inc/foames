@@ -24,12 +24,16 @@ espresso controller is a separately labelled synthetic teaching model.
 
 from __future__ import annotations
 
+import json
+import math
 from copy import deepcopy
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from filling import filling_instructions, make_filling_line
 from rtd_filling import make_rtd_filling_line, rtd_filling_instructions
 
+from foames.foames_agriculture.crops import schedule, season_end
+from foames.foames_agriculture.geo import EARTH_RADIUS_M, area_hectares
 from foames.foames_life_sciences.npi import STAGES as NPI_STAGES
 from foames.foames_life_sciences.npi import stage_progress
 from foames.foames_life_sciences.requirements import trace_matrix
@@ -52,6 +56,40 @@ STAGE_IDS = (
 SAMPLE_NOTE = (
 	"Fictional static sample; no equipment is connected and no record has been created. "
 	"Illustrations are original schematics, not OEM drawings, dimensions or verification of installed hardware."
+)
+
+# The teaching plot is a one-hectare square at 0° latitude, 0° longitude, the conventional placeholder
+# position in GIS, so its outline describes no real farm.
+_PLOT_SIDE_DEG = 100 / (EARTH_RADIUS_M * math.pi / 180)
+TEACHING_PLOT_BOUNDARY = {
+	"type": "FeatureCollection",
+	"features": [
+		{
+			"type": "Feature",
+			"properties": {},
+			"geometry": {
+				"type": "Polygon",
+				"coordinates": [
+					[
+						[0, 0],
+						[_PLOT_SIDE_DEG, 0],
+						[_PLOT_SIDE_DEG, _PLOT_SIDE_DEG],
+						[0, _PLOT_SIDE_DEG],
+						[0, 0],
+					]
+				],
+			},
+		}
+	],
+}
+# A fictional harvest year for the teaching plot: stage, task, first day, last day.
+SEASON_START = date(2026, 1, 1)
+CROP_PLAN_TASKS = (
+	("land", "Review plot boundary and soil evidence", 1, 7),
+	("nursery", "Review the nursery cohort before transplanting", 30, 44),
+	("trellis", "Train and prune along the trellis wires", 60, 90),
+	("cultivation", "Scout for pests and disease", 120, 240),
+	("harvest", "Harvest ripe cherry selectively", 270, 330),
 )
 
 # stage, silhouette, label, document type, equipment class
@@ -87,8 +125,8 @@ STAGE_VIEWS = {
 		"supply": ["The plot anchors provenance; one hectare is a scenario assumption."],
 		"manufacturing": ["A human reviews the plot before nursery material is assigned."],
 		"engineering": [
-			"Model land as a Facility Zone. Soil and climate measurements are not supplied.",
-			"docs/agriculture.md maps Frappe Agriculture's Location, Crop Cycle and analysis records to these FoaMES records.",
+			"Model land as a Facility Zone of type Plot. Soil and climate measurements are not supplied.",
+			"The plot carries a boundary; a sample Crop Season dates its land-to-harvest tasks (docs/agriculture.md).",
 		],
 	},
 	"nursery": {
@@ -368,7 +406,11 @@ def _assets(scenarios):
 		document = {"doctype": doctype, "name": identity}
 		if doctype == "Facility Zone":
 			document.update(
-				zone_name=identity, zone_type="Outdoor", description="Fictional coffee teaching plot"
+				zone_name=identity,
+				zone_type="Plot",
+				boundary=TEACHING_PLOT_BOUNDARY,
+				boundary_area_ha=area_hectares(TEACHING_PLOT_BOUNDARY),
+				description="Fictional coffee teaching plot",
 			)
 		elif doctype == "Facility Asset":
 			document.update(
@@ -968,8 +1010,8 @@ def _coverage(assets):
 		),
 		(
 			"Agricultural records",
-			"Guide only",
-			"Plots, crop seasons, lab analyses and weather follow the crosswalk from Frappe's earlier Agriculture app; no Agriculture records are imported or installed here.",
+			"Sample",
+			"The teaching plot carries a one-hectare boundary, and a sample Crop Plan and Crop Season date its land-to-harvest tasks against their work instructions. No task has started; the crosswalk from Frappe's earlier Agriculture app is in the guide.",
 			["land", "nursery", "cultivation", "harvest"],
 			"agriculture",
 		),
@@ -1056,6 +1098,75 @@ def _coverage(assets):
 	]
 
 
+def _agriculture(assets):
+	"""A sample Crop Plan and Crop Season for the teaching plot, dated with FoaMES's own schedule."""
+	plot = next(a for a in assets if a["id"] == "DEMO-ASSET-LAND")
+	plan = {
+		"doctype": "Crop Plan",
+		"name": "DEMO-CROP-PLAN-COFFEE",
+		"plan_name": "DEMO-CROP-PLAN-COFFEE",
+		"crop": "Coffee",
+		"cycle_type": "Perennial",
+		"period_days": 365,
+		"description": SAMPLE_NOTE,
+		"tasks": [
+			{
+				"doctype": "Crop Plan Task",
+				"task_name": task,
+				"work_instruction": f"DEMO-WI-{stage.upper()}",
+				"start_day": first,
+				"end_day": last,
+			}
+			for stage, task, first, last in CROP_PLAN_TASKS
+		],
+	}
+	area = plot["document"]["boundary_area_ha"]
+	season = {
+		"doctype": "Crop Season",
+		"name": "DEMO-CROP-SEASON",
+		"title": "Teaching plot harvest year",
+		"crop_plan": plan["name"],
+		"crop": plan["crop"],
+		"status": "Planned",
+		"start_date": SEASON_START.isoformat(),
+		"end_date": season_end(SEASON_START, plan["period_days"]).isoformat(),
+		"lot_id": "DEMO-ROW-01",
+		"total_area_ha": area,
+		"plots": [
+			{
+				"doctype": "Crop Season Plot",
+				"facility_zone": plot["id"],
+				"area_ha": area,
+				"planted_quantity": 1000,
+				"planted_unit": "plants",
+			}
+		],
+		"tasks": [
+			{
+				"doctype": "Crop Season Task",
+				**row,
+				"planned_start": row["planned_start"].isoformat(),
+				"planned_end": row["planned_end"].isoformat(),
+				"status": "Pending",
+			}
+			for row in schedule(SEASON_START, plan["tasks"])
+		],
+		"notes": SAMPLE_NOTE,
+	}
+	return {
+		"note": (
+			"Sample records only. The season lot is the replay's planted row; no task has started, so no "
+			"Work Instruction Run exists and every task stays Pending. Dates are a teaching assumption."
+		),
+		"plan": plan,
+		"season": season,
+		"source_definitions": {
+			"plan": "foames/foames_agriculture/doctype/crop_plan/crop_plan.json",
+			"season": "foames/foames_agriculture/doctype/crop_season/crop_season.json",
+		},
+	}
+
+
 def build_explorer(scenarios) -> dict:
 	"""Build independent static view records from the already-built scenario list."""
 	assets = _assets(scenarios)
@@ -1068,6 +1179,7 @@ def build_explorer(scenarios) -> dict:
 			"assets": assets,
 			"work_instructions": _work_instructions(assets, scenarios),
 			"npi": _npi(assets),
+			"agriculture": _agriculture(assets),
 			"coverage": _coverage(assets),
 			"stage_views": STAGE_VIEWS,
 			"filling_line": filling_line,

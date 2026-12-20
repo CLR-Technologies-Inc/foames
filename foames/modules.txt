@@ -12,3 +12,4 @@ FoaMES Validation
 FoaMES Simulation
 FoaMES BMS
 FoaMES Unit Trace
+FoaMES Agriculture
