@@ -8,7 +8,7 @@ Everything here lives in the **FoaMES BMS** module (`foames/foames_bms`), with t
 
 | Record | What it is |
 | --- | --- |
-| **Facility Zone** | A site, building, floor, room, area, utility yard or outdoor area, as a tree. A zone can name the **Production Line** it serves (the Line on its Machines), so utility use there is also shown per good unit made. |
+| **Facility Zone** | A site, building, floor, room, area, utility yard, outdoor area, field or plot, as a tree. A zone can carry a **Boundary** drawn on a map, from which FoaMES calculates its area in hectares ([agriculture.md](agriculture.md)). A zone can name the **Production Line** it serves (the Line on its Machines), so utility use there is also shown per good unit made. |
 | **Facility Asset** | One piece of equipment or one utility system: a chiller, RTU, air handler, boiler, a main electrical meter, a lighting panel, a server room, a hazmat store. It sits in one zone (**Located In**) and can serve another (**Serves**: a rooftop unit on the roof conditioning a production hall). Its **Status** (Unknown, Normal, Alarm, Stale, Out of Service) and **Active Alarms** follow its points. |
 | **Building Point** | One value a controller or meter reports: a Sensor, Setpoint, Status, Command, Alarm or Meter point, the BACnet object, Modbus register or historian tag behind it. Its **Point ID** is the id readings carry. It holds the alarm limits and the present value. |
 | **Building Point Reading** | One stored reading: timestamp, value and quality (Good, Uncertain, Bad). Readings are unique per point and sample, so a replayed reading is stored once. |

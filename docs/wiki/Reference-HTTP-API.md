@@ -23,6 +23,8 @@ Whitelisted methods are called as `/api/method/<dotted path>`. Authentication is
 | `foames.foames_process_mining.api.summary`, `events`, `discover`, `check_conformance`, `export` | GET or POST | read on Process Event Log | Process mining over `event_log` or `since`, `until`, `sources` |
 | `foames.foames_bms.api.ingest_point_readings` | POST | HMAC signature, or Operator, Engineer or System Manager | Record building point readings (`{"readings": [{"point", "value", "timestamp", "quality", "id"}]}`) |
 | `foames.foames_bms.api.list_facility_assets`, `get_facility_asset`, `list_building_alarms`, `get_point_history`, `get_utility_consumption`, `get_facility_summary` | GET | read on the DocType concerned | Building management reads |
+| `foames.foames_agriculture.seasons.start_task` | POST | read on Crop Season and create on Work Instruction Run | Start the Released revision of a season task's work instruction as a run (`season`, `task` row name or number, `machine`) and link it; a Stopped task starts again |
+| `foames.foames_agriculture.seasons.locate_plot` | GET | read on Facility Zone | The zones whose boundary holds a point (`longitude` from -180 to 180, `latitude` from -90 to 90), smallest first |
 | `foames.foames_bms.doctype.building_alarm.building_alarm.acknowledge` | POST | write on Building Alarm | Acknowledge a building alarm (`alarm`, `note`) |
 | `foames.foames_mcp.reads.*` | GET | read on the DocType concerned | Agent-friendly reads used by the MCP tools |
 | `foames.foames_mcp.api.mcp` | POST | logged in; each tool checks its own | The MCP endpoint ([MCP tools](Reference-MCP-tools)) |

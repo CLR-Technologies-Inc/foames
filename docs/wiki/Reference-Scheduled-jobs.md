@@ -16,6 +16,7 @@ FoaMES relies on the Frappe scheduler. Check it with `bench --site <site> schedu
 | Hourly | `foames.foames_bms.tasks.check_bms` | Raises suggestions for unacknowledged Critical and High building alarms and for hazmat storage with no hazard assessment or points |
 | Hourly | `foames.foames_mes.tasks.check_maintenance_plans` | Reads each plan's meter, opens work orders, raises due suggestions |
 | Daily | `foames.foames_mes.tasks.compute_daily_oee` | Creates OEE Periods for the previous day, per shift where a Shift Pattern is set |
+| Daily | `foames.foames_agriculture.tasks.check_crop_seasons` | Raises suggestions for overdue crop season tasks, seasons due to start and seasons ready to close |
 | Daily | `foames.foames_kernel.tasks.refresh_external_references` | Re-checks External References that are Unverified or Missing |
 | Daily | `foames.foames_mes.doctype.standard_operating_procedure.standard_operating_procedure.check_sops` | Makes approved SOPs effective, refreshes review status, raises review and training suggestions |
 

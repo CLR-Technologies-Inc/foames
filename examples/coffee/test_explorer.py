@@ -40,7 +40,13 @@ class CoffeeExplorerTests(unittest.TestCase):
 		cls.scenarios = [make_scenario(k) for k in SCENARIO_IDS]
 		cls.explorer = build_explorer(cls.scenarios)
 		cls.schemas = {}
-		for module in ("foames_mes", "foames_bms", "foames_life_sciences", "foames_validation"):
+		for module in (
+			"foames_mes",
+			"foames_bms",
+			"foames_life_sciences",
+			"foames_validation",
+			"foames_agriculture",
+		):
 			for path in (ROOT / "foames" / module / "doctype").glob("*/*.json"):
 				schema = json.loads(path.read_text(encoding="utf-8"))
 				cls.schemas[schema["name"]] = schema
@@ -79,6 +85,30 @@ class CoffeeExplorerTests(unittest.TestCase):
 		for key in ("program", "requirements", "transfer", "validation"):
 			self.assert_document_matches_schema(self.explorer["npi"][key])
 			self.assertTrue((ROOT / self.explorer["npi"]["source_definitions"][key]).is_file())
+
+	def test_crop_season_sample_matches_schema_plot_and_instructions(self):
+		agriculture = self.explorer["agriculture"]
+		plan, season = agriculture["plan"], agriculture["season"]
+		for key in ("plan", "season"):
+			self.assert_document_matches_schema(agriculture[key])
+			self.assertTrue((ROOT / agriculture["source_definitions"][key]).is_file())
+		assets = {a["id"]: a for a in self.explorer["assets"]}
+		instructions = {i["id"] for i in self.explorer["work_instructions"]}
+		plot = assets["DEMO-ASSET-LAND"]["document"]
+		self.assertEqual(plot["zone_type"], "Plot")
+		self.assertAlmostEqual(plot["boundary_area_ha"], 1.0, places=3)
+		self.assertEqual([row["facility_zone"] for row in season["plots"]], ["DEMO-ASSET-LAND"])
+		self.assertEqual(season["total_area_ha"], plot["boundary_area_ha"])
+		self.assertEqual(season["crop_plan"], plan["name"])
+		self.assertEqual(season["lot_id"], "DEMO-ROW-01")
+		self.assertEqual(len(season["tasks"]), len(plan["tasks"]))
+		for task in plan["tasks"]:
+			self.assertIn(task["work_instruction"], instructions)
+		for row in season["tasks"]:
+			self.assertEqual(row["status"], "Pending")
+			self.assertLessEqual(row["planned_start"], row["planned_end"])
+			self.assertLessEqual(season["start_date"], row["planned_start"])
+			self.assertLessEqual(row["planned_end"], season["end_date"])
 
 	def test_every_stage_has_typed_asset_and_consistent_instruction_links(self):
 		assets = {a["id"]: a for a in self.explorer["assets"]}
