@@ -114,8 +114,9 @@ class TestPlotBoundary(IntegrationTestCase):
 		self.assertEqual(
 			[z for z in seasons.locate_plot(10, 10)["zones"] if z["name"].startswith("T-AGRI")], []
 		)
+		# Frappe's type check refuses text and None; the range check refuses points off the globe.
 		for lon, lat in (("east", 0), (0, None), (181, 0), (0, -91)):
-			with self.assertRaises(frappe.ValidationError):
+			with self.assertRaises((frappe.ValidationError, TypeError)):
 				seasons.locate_plot(lon, lat)
 
 
