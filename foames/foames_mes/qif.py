@@ -111,6 +111,24 @@ def _ids(element) -> list[str]:
 	return found
 
 
+def _first_id(element) -> str | None:
+	"""The first id a reference holds, or None."""
+	found = _ids(element)
+	return found[0] if found else None
+
+
+def _status(element) -> str | None:
+	status_el = _child(element, "Status")
+	if status_el is None:
+		return None
+	return _text(status_el, "CharacteristicStatusEnum") or _text(status_el, "OtherCharacteristicStatus")
+
+
+def _value_unit(value_el) -> str | None:
+	"""The unit a Value element names in one of its *Unit attributes."""
+	return next((v for k, v in value_el.attrib.items() if _local(k).endswith("Unit")), None)
+
+
 def _number(text) -> float | None:
 	try:
 		return float(str(text).strip())
@@ -144,7 +162,7 @@ class _Reader:
 		self.nominals: dict[str, dict] = {}
 		self.definitions: dict[str, dict] = {}
 		self.serials: dict[str, str] = {}
-		self.units = {"linear": None, "angular": None}
+		self.units: dict[str, str | None] = {"linear": None, "angular": None}
 
 	def read(self) -> QifResults:
 		if _local(self.root.tag) != "QIFDocument":
@@ -193,12 +211,12 @@ class _Reader:
 				self.items[ident] = {
 					"name": _text(e, "Name"),
 					"designator": _text(designator, "Designator") if designator is not None else None,
-					"nominal": (_ids(_child(e, "CharacteristicNominalId")) or [None])[0],
+					"nominal": _first_id(_child(e, "CharacteristicNominalId")),
 				}
 			elif name.endswith("CharacteristicNominal"):
 				self.nominals[ident] = {
 					"target": _number(_text(e, "TargetValue")),
-					"definition": (_ids(_child(e, "CharacteristicDefinitionId")) or [None])[0],
+					"definition": _first_id(_child(e, "CharacteristicDefinitionId")),
 				}
 			elif name.endswith("CharacteristicDefinition"):
 				# Size characteristics carry a Tolerance with MaxValue and MinValue (deviations from
@@ -232,20 +250,13 @@ class _Reader:
 	def read_measurement(self, element, block, block_serials, block_time, results: QifResults) -> None:
 		kind = _local(element.tag)[: -len(SUFFIX)]
 		mid = element.get("id")
-		item_id = (_ids(_child(element, "CharacteristicItemId")) or [None])[0]
+		item_id = _first_id(_child(element, "CharacteristicItemId"))
 		item = self.items.get(item_id or "", {})
 		name = item.get("name") or item.get("designator") or f"{kind} {item_id or mid}"
-		status_el = _child(element, "Status")
-		status = None
-		if status_el is not None:
-			status = _text(status_el, "CharacteristicStatusEnum") or _text(
-				status_el, "OtherCharacteristicStatus"
-			)
-		component = (_ids(_child(element, "ActualComponentId")) or [None])[0]
-		serial = self.serials.get(component or "") or (block_serials[0] if len(block_serials) == 1 else None)
+		status = _status(element)
 		value_el = _child(element, "Value")
 		value = _number(value_el.text) if value_el is not None else None
-		if value is None:
+		if value_el is None or value is None:
 			results.skipped.append(
 				{
 					"id": mid,
@@ -255,11 +266,7 @@ class _Reader:
 				}
 			)
 			return
-		unit = None
-		if value_el is not None:
-			unit = next((v for k, v in value_el.attrib.items() if _local(k).endswith("Unit")), None)
-		if not unit:
-			unit = self.units["angular" if kind in ANGULAR else "linear"]
+		unit = _value_unit(value_el) or self.units["angular" if kind in ANGULAR else "linear"]
 		nominal = self.nominals.get(item.get("nominal") or "", {})
 		definition = self.definitions.get(nominal.get("definition") or "", {})
 		results.measurements.append(
@@ -273,7 +280,7 @@ class _Reader:
 				"unit": unit,
 				"status": status,
 				"timestamp": _text(element, "TimeStamp") or block_time,
-				"serial": serial,
+				"serial": self.serial_for(element, block_serials),
 				"nominal": nominal.get("target"),
 				"tolerance_max": definition.get("max"),
 				"tolerance_min": definition.get("min"),
@@ -281,6 +288,13 @@ class _Reader:
 				"tolerance_zone": definition.get("zone"),
 			}
 		)
+
+	def serial_for(self, element, block_serials: list[str]) -> str | None:
+		"""The serial of the part a measurement names, else the block's only part."""
+		component = _first_id(_child(element, "ActualComponentId"))
+		if component and component in self.serials:
+			return self.serials[component]
+		return block_serials[0] if len(block_serials) == 1 else None
 
 
 def to_events(

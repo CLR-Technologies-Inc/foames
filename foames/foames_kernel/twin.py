@@ -195,7 +195,9 @@ def get_ome_descriptors(doctype: str | None = None) -> list[dict]:
 def check_twin_conformance(doctype: str | None = None, stale_minutes: int | str | None = None) -> dict:
 	"""Findings and a summary over the descriptors. ``stale_minutes`` sets the threshold for a
 	record without one of its own (default 15)."""
-	seconds = int(float(stale_minutes) * 60) if stale_minutes not in (None, "") else DEFAULT_STALE_SECONDS
+	seconds = DEFAULT_STALE_SECONDS
+	if stale_minutes is not None and stale_minutes != "":
+		seconds = int(float(stale_minutes) * 60)
 	return ome.check(descriptors(doctype or None), now=now_datetime(), stale_after_seconds=seconds)
 
 

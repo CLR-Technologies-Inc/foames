@@ -68,7 +68,8 @@ class TestDescriptor(unittest.TestCase):
 
 
 class TestCheck(unittest.TestCase):
-	def rules(self, d, stale=900):
+	@staticmethod
+	def rules(d, stale=900):
 		return [f["rule"] for f in ome.findings_for(d, now=NOW, stale_after_seconds=stale)]
 
 	def test_complete_record_has_no_findings(self):

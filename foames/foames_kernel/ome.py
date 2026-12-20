@@ -137,6 +137,7 @@ def _finding(rule: str, d: dict, message: str) -> dict:
 def findings_for(d: dict, *, now: datetime, stale_after_seconds: int) -> list[dict]:
 	out = []
 	what = f"{d['doctype']} {d['name']}"
+	last = _parse(d["last_synced_at"])
 	if not d["sync_source"]:
 		if d["twin_level"] != DIGITAL_MODEL:
 			out.append(
@@ -146,10 +147,10 @@ def findings_for(d: dict, *, now: datetime, stale_after_seconds: int) -> list[di
 			)
 		elif not d["level_declared"]:
 			out.append(_finding("no-sync-source", d, f"{what} has no device communication path"))
-	elif not d["last_synced_at"]:
+	elif last is None:
 		out.append(_finding("never-synced", d, f"{what} has not received data from {d['sync_source']}"))
 	else:
-		age = (now - _parse(d["last_synced_at"])).total_seconds()
+		age = (now - last).total_seconds()
 		limit = d.get("stale_after_seconds") or stale_after_seconds
 		if limit and age > limit:
 			out.append(_finding("stale", d, f"{what} last received data {int(age // 60)} minutes ago"))

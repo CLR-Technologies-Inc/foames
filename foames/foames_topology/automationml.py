@@ -45,7 +45,7 @@ of CAEX and the AutomationML base libraries; it contains no schema file from eit
 from __future__ import annotations
 
 import uuid
-import xml.etree.ElementTree as XW  # writing only; reading goes through defusedxml
+import xml.etree.ElementTree as XW  # nosec B405 # skipcq: BAN-B405 -- writing only; reading goes through defusedxml
 
 from defusedxml import ElementTree as ET
 
@@ -58,6 +58,8 @@ MAX_BYTES = 50 * 1024 * 1024
 MAX_ELEMENTS = 5000
 ROOT_ATTRIBUTE = "FoaMESTopologyRoot"
 ID_ATTRIBUTE = "FoaMESAssetId"
+# Attributes FoaMES maps to asset fields; the rest are kept as free attributes.
+RESERVED_ATTRIBUTES = frozenset((ID_ATTRIBUTE, "Kind", "Layer", "Status", "Tenant", "Provider", "LastSeen"))
 INTERFACE_CLASS = "AutomationMLInterfaceClassLib/AutomationMLBaseInterface"
 BASE_ROLE = "AutomationMLBaseRoleClassLib/AutomationMLBaseRole"
 STRUCTURE_KINDS = ("Site", "Area", "Line")
@@ -159,7 +161,7 @@ def to_caex(
 	info = {"OriginName": "FoaMES", "OriginID": "foames-topology", "OriginVersion": origin_version or "0"}
 	if written_at:
 		info["LastWritingDateTime"] = written_at
-	XW.SubElement(root, "SourceDocumentInformation", **info)
+	XW.SubElement(root, "SourceDocumentInformation", info)
 	hierarchy = XW.SubElement(root, "InstanceHierarchy", Name=title)
 	wrapper = XW.SubElement(hierarchy, "InternalElement", Name=title, ID=element_id("__root__"))
 	_attribute(wrapper, ROOT_ATTRIBUTE, "true", "xs:boolean")
@@ -289,38 +291,43 @@ class _Reader:
 					{"type": "asset", "id": asset_id[:60], "reason": "id longer than 140 characters"}
 				)
 				continue
-			kind = _kind(attrs, el)
-			layer = attrs.get("Layer") if attrs.get("Layer") in model.LAYERS else model.kind_layer(kind)
-			asset = {
-				"asset_id": asset_id,
-				"title": name,
-				"kind": kind,
-				"layer": layer or model.PHYSICAL,
-				"attributes": {
-					"aml_id": el.get("ID"),
-					**{
-						k: v
-						for k, v in attrs.items()
-						if k
-						not in (ID_ATTRIBUTE, "Kind", "Layer", "Status", "Tenant", "Provider", "LastSeen")
-					},
-				},
-			}
-			if attrs.get("Status") in model.STATUSES:
-				asset["status"] = attrs["Status"]
-			if parent_asset:
-				asset["parent_asset"] = parent_asset
-			self.assets.append(asset)
-			self.layer_of[asset_id] = asset["layer"]
-			if el.get("ID"):
-				self.by_element[el.get("ID")] = asset_id
-			for iface in _interfaces(el):
-				entry = (asset_id, iface.get("RefBaseClassPath") or "")
-				if iface.get("ID"):
-					self.interfaces[iface.get("ID")] = entry
-				if el.get("ID") and iface.get("Name"):
-					self.by_name_iface[f"{el.get('ID')}:{iface.get('Name')}"] = entry
+			self.add_asset(el, attrs, asset_id, name, parent_asset)
 			self.walk(el, asset_id, [*path, name])
+
+	def add_asset(self, el, attrs: dict[str, str], asset_id: str, name: str, parent_asset) -> None:
+		kind = _kind(attrs, el)
+		layer: str = attrs.get("Layer") or ""
+		if layer not in model.LAYERS:
+			layer = model.kind_layer(kind) or model.PHYSICAL
+		asset = {
+			"asset_id": asset_id,
+			"title": name,
+			"kind": kind,
+			"layer": layer,
+			"attributes": {
+				"aml_id": el.get("ID"),
+				**{k: v for k, v in attrs.items() if k not in RESERVED_ATTRIBUTES},
+			},
+		}
+		if attrs.get("Status") in model.STATUSES:
+			asset["status"] = attrs["Status"]
+		if parent_asset:
+			asset["parent_asset"] = parent_asset
+		self.assets.append(asset)
+		self.layer_of[asset_id] = layer
+		self.index_interfaces(el, asset_id)
+
+	def index_interfaces(self, el, asset_id: str) -> None:
+		element_id = el.get("ID")
+		if element_id:
+			self.by_element[element_id] = asset_id
+		for iface in _interfaces(el):
+			entry = (asset_id, iface.get("RefBaseClassPath") or "")
+			iface_id, iface_name = iface.get("ID"), iface.get("Name")
+			if iface_id:
+				self.interfaces[iface_id] = entry
+			if element_id and iface_name:
+				self.by_name_iface[f"{element_id}:{iface_name}"] = entry
 
 	def collect_links(self, el) -> None:
 		for link in _children(el, "InternalLink"):

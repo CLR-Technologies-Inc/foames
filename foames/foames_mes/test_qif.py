@@ -87,7 +87,7 @@ class TestEvents(unittest.TestCase):
 	def test_events_follow_the_machine_event_format(self):
 		events = qif.to_events(qif.parse(fixture()), source_id="CMM-1", timestamp="2026-12-20T12:00:00Z")
 		self.assertEqual(len(events), 3)
-		first = next(e for e in events if e["id"].endswith(":41"))
+		(first,) = [e for e in events if e["id"].endswith(":41")]
 		self.assertEqual(first["machine"], "CMM-1")
 		self.assertEqual(first["type"], "Measurement")
 		self.assertEqual(first["name"], "Bore diameter")
@@ -96,7 +96,7 @@ class TestEvents(unittest.TestCase):
 		self.assertEqual(first["qif"]["status"], "PASS")
 		self.assertEqual(first["id"], "qif:9c1e2d4a-0b7f-4c35-a1d2-3e4f5a6b7c8d:40:41")
 		# A measurement with no time of its own and no block time takes the fallback.
-		last = next(e for e in events if e["id"].endswith(":45"))
+		(last,) = [e for e in events if e["id"].endswith(":45")]
 		self.assertEqual(last["timestamp"], "2026-12-20T12:00:00Z")
 
 	def test_ids_are_stable_so_a_reimport_is_a_duplicate(self):
