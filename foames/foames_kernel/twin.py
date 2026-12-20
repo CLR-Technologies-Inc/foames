@@ -47,17 +47,6 @@ CONFORMANCE_TOOL = (
 )
 
 
-def _visible_rows(doctype: str, *, filters: dict, fields: list[str]) -> list:
-	"""The records of ``doctype`` the session user may read, with ``fields``. ``get_list`` decides
-	which records are visible; ``get_all`` then reads their columns. On Frappe v15, ``get_list``
-	can return a visible record without columns its field-level rules leave out, and the twin
-	timing (``last_seen``, ``last_value_at``) has to be read for every visible record."""
-	names = frappe.get_list(doctype, filters=filters, pluck="name", limit_page_length=0)
-	if not names:
-		return []
-	return frappe.get_all(doctype, filters={"name": ("in", names)}, fields=fields, limit_page_length=0)
-
-
 def _common(row, doctype: str, default_type: str) -> dict:
 	return {
 		"doctype": doctype,
@@ -69,32 +58,49 @@ def _common(row, doctype: str, default_type: str) -> dict:
 	}
 
 
+def _last_seen(names: list[str]) -> dict:
+	"""``last_seen`` for the named machines. Read through the query builder: Frappe v15's
+	``get_list`` drops any requested field whose name contains an optional column name such as
+	``_seen`` when the table lacks that column, and Machine does not track ``_seen``."""
+	if not names:
+		return {}
+	machine = frappe.qb.DocType("Machine")
+	rows = (
+		frappe.qb.from_(machine)
+		.select(machine.name, machine.last_seen)
+		.where(machine.name.isin(names))
+		.run(as_dict=True)
+	)
+	return {r.name: r.last_seen for r in rows}
+
+
 def _machines() -> list[dict]:
 	if not frappe.has_permission("Machine", "read"):
 		return []
 	minutes = frappe.db.get_single_value("Machine Data Settings", "stale_after_minutes") or 15
-	rows = _visible_rows(
+	rows = frappe.get_list(
 		"Machine",
 		filters={"disabled": 0},
 		fields=[
 			"name",
 			"title",
 			"source_id",
-			"last_seen",
 			"workstation_reference",
 			"location_reference",
 			"asset_reference",
 			"current_job_reference",
 			*OME_FIELDS,
 		],
+		limit_page_length=0,
 	)
+	seen = _last_seen([row.name for row in rows])
 	return [
 		ome.descriptor(
 			**_common(row, "Machine", "Equipment"),
 			title=row.title,
 			sync_source=row.ome_sync_source
 			or (f"machine events ({row.source_id})" if row.source_id else None),
-			last_synced_at=row.last_seen,
+			last_synced_at=seen.get(row.name),
 			cross_system_links=[
 				row.workstation_reference,
 				row.location_reference,
@@ -110,7 +116,7 @@ def _machines() -> list[dict]:
 def _signal_bindings() -> list[dict]:
 	if not frappe.has_permission("Signal Binding", "read"):
 		return []
-	rows = _visible_rows(
+	rows = frappe.get_list(
 		"Signal Binding",
 		filters={"disabled": 0},
 		fields=[
@@ -122,6 +128,7 @@ def _signal_bindings() -> list[dict]:
 			"stale_after_seconds",
 			*OME_FIELDS,
 		],
+		limit_page_length=0,
 	)
 	default = int(frappe.db.get_single_value("Topology Settings", "stale_after_seconds") or 900)
 	return [
@@ -139,19 +146,21 @@ def _signal_bindings() -> list[dict]:
 def _facility_assets() -> list[dict]:
 	if not frappe.has_permission("Facility Asset", "read"):
 		return []
-	rows = _visible_rows(
+	rows = frappe.get_list(
 		"Facility Asset",
 		filters={"disabled": 0, "out_of_service": 0},
 		fields=["name", "title", *OME_FIELDS],
+		limit_page_length=0,
 	)
 	paths: dict[str, set] = {}
 	latest: dict[str, object] = {}
 	stale: dict[str, int] = {}
 	if rows and frappe.has_permission("Building Point", "read"):
-		points = _visible_rows(
+		points = frappe.get_list(
 			"Building Point",
 			filters={"facility_asset": ("in", [r.name for r in rows]), "disabled": 0},
 			fields=["facility_asset", "protocol", "last_value_at", "stale_after_minutes"],
+			limit_page_length=0,
 		)
 		for p in points:
 			paths.setdefault(p.facility_asset, set()).add(p.protocol or "building point")
