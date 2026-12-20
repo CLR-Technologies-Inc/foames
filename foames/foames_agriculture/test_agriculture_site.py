@@ -194,6 +194,24 @@ class TestCropSeason(IntegrationTestCase):
 			(season.tasks[0].status, season.tasks[0].work_instruction_run), ("In Progress", again)
 		)
 
+	def test_run_update_sets_only_its_own_tasks(self):
+		season = make_season(self.plan.name)
+		run = seasons.start_task(season.name, 1)["run"]["name"]
+		season.reload()
+		# Another run's update, committed before this run's: the season row holds it.
+		frappe.db.set_value("Crop Season Task", season.tasks[1].name, "status", "Done")
+		abort_run(run, "Rain")
+		self.assertEqual(
+			frappe.get_all(
+				"Crop Season Task",
+				filters={"parent": season.name},
+				fields=["status"],
+				order_by="idx asc",
+				pluck="status",
+			)[:2],
+			["Stopped", "Done"],
+		)
+
 	def test_start_task_runs_the_released_revision(self):
 		season = make_season(self.plan.name)
 		draft = new_revision(self.instruction.name)["name"]
