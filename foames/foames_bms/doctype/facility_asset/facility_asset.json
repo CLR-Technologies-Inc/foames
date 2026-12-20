@@ -27,7 +27,13 @@
   "cb_hazmat",
   "stored_materials",
   "sb_notes",
-  "notes"
+  "notes",
+  "sb_twin",
+  "ome_type",
+  "ome_identifier",
+  "cb_twin",
+  "ome_sync_source",
+  "twin_level"
  ],
  "fields": [
   {
@@ -169,11 +175,48 @@
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Notes"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sb_twin",
+   "fieldtype": "Section Break",
+   "label": "Digital Twin (ISO 23247)"
+  },
+  {
+   "default": "Facility",
+   "description": "The kind of observable manufacturing element this record represents (ISO 23247-3 clause 5).",
+   "fieldname": "ome_type",
+   "fieldtype": "Select",
+   "label": "OME Type",
+   "options": "\nPersonnel\nEquipment\nMaterial\nProcess\nFacility\nEnvironment\nProduct\nSupporting Document"
+  },
+  {
+   "description": "The physical element's own identifier, such as an asset tag or serial number. Empty means the record's name.",
+   "fieldname": "ome_identifier",
+   "fieldtype": "Data",
+   "label": "OME Identifier"
+  },
+  {
+   "fieldname": "cb_twin",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "The connector, gateway or provider that keeps this record in step with the physical element. Empty means FoaMES names the path it already knows.",
+   "fieldname": "ome_sync_source",
+   "fieldtype": "Data",
+   "label": "Sync Source"
+  },
+  {
+   "description": "Digital Model: maintained by hand. Digital Shadow: data flows in automatically. Digital Twin: data flows both ways. Empty means FoaMES derives Model or Shadow from the data path.",
+   "fieldname": "twin_level",
+   "fieldtype": "Select",
+   "label": "Twin Level",
+   "options": "\nDigital Model\nDigital Shadow\nDigital Twin"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-16 12:00:00.000000",
+ "modified": "2026-12-20 23:30:00.000000",
  "modified_by": "Administrator",
  "module": "FoaMES BMS",
  "name": "Facility Asset",
