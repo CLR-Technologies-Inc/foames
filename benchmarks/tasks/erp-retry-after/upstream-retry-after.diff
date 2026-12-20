@@ -1,10 +1,3 @@
-diff --git a/changelog.d/s4hana-retry-after.fixed.md b/changelog.d/s4hana-retry-after.fixed.md
-new file mode 100644
---- /dev/null
-+++ b/changelog.d/s4hana-retry-after.fixed.md
-@@ -0,0 +1,2 @@
-+S/4HANA outbox retries now honour `Retry-After` seconds and HTTP dates across authentication,
-+CSRF, entity and action requests, while retaining verification before retrying uncertain writes.
 diff --git a/docs/vendors/s4hana/postings.md b/docs/vendors/s4hana/postings.md
 --- a/docs/vendors/s4hana/postings.md
 +++ b/docs/vendors/s4hana/postings.md
