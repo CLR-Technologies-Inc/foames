@@ -59,6 +59,7 @@ def start_task(season: str, task: str | int, machine: str | None = None) -> dict
 	doc.status = season_status(doc.status, [r.status for r in doc.tasks])
 	# The run is the permission-checked act; linking it back is bookkeeping.
 	doc.flags.ignore_permissions = True
+	doc.flags.restarting_task = row.name
 	doc.save()
 	return {"season": doc.name, "status": doc.status, "task": row.idx, "run": run}
 

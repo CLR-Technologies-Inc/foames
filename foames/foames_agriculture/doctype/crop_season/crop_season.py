@@ -23,7 +23,7 @@ from frappe.utils import flt, getdate
 
 from foames.foames_agriculture.crops import STOPPED, schedule, season_end, season_status, task_status
 
-# A started task keeps these as they were; a Stopped task may also take a new run and revision.
+# A started task keeps these as they were; a restarted Stopped task takes a new run and revision.
 KEPT_WHEN_STARTED = ("task_name", "planned_start", "planned_end")
 KEPT_WHILE_RUNNING = ("work_instruction", "work_instruction_run")
 
@@ -92,7 +92,8 @@ class CropSeason(Document):
 
 	def _keep_started_tasks(self):
 		"""A task with a run stays on the season with its name and dates, and its instruction and run
-		stay linked while the run counts. A Stopped task may start again with a new run."""
+		stay linked. A Stopped task takes a new run only through ``start_task``, which names the row
+		it restarts in ``flags.restarting_task``."""
 		before = self.get_doc_before_save()
 		if not before:
 			return
@@ -107,7 +108,13 @@ class CropSeason(Document):
 						old.task_name, old.work_instruction_run
 					)
 				)
-			kept = KEPT_WHEN_STARTED if old.status == STOPPED else KEPT_WHEN_STARTED + KEPT_WHILE_RUNNING
+			restarted = (
+				old.status == STOPPED
+				and self.flags.restarting_task == old.name
+				and row.work_instruction_run
+				and row.work_instruction_run != old.work_instruction_run
+			)
+			kept = KEPT_WHEN_STARTED if restarted else KEPT_WHEN_STARTED + KEPT_WHILE_RUNNING
 			for field in kept:
 				if _plain(old.get(field)) != _plain(row.get(field)):
 					frappe.throw(

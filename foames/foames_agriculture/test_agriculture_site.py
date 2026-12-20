@@ -182,6 +182,10 @@ class TestCropSeason(IntegrationTestCase):
 		abort_run(run, "Rain")
 		season.reload()
 		self.assertEqual(season.tasks[0].status, "Stopped")
+		season.tasks[0].work_instruction_run = None
+		with self.assertRaises(frappe.ValidationError):
+			season.save()
+		season.reload()
 		again = seasons.start_task(season.name, 1)["run"]["name"]
 		season.reload()
 		self.assertNotEqual(again, run)
