@@ -88,7 +88,7 @@ def released_revision(work_instruction: str) -> str:
 	return current[0]
 
 
-def on_run_update(doc, method=None):
+def on_run_update(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler signature
 	"""Work Instruction Run hook: refresh the seasons whose tasks it carries out."""
 	parents = frappe.get_all(
 		"Crop Season Task",
