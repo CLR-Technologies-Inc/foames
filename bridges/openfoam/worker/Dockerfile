@@ -23,7 +23,7 @@
 # command-line tools as a separate process — no linking, no source inclusion.
 #
 # Build:  docker build -t foames-openfoam-worker:2606 bridges/openfoam/worker
-# Run:    docker run --rm -v /var/lib/foames-openfoam:/work -p 8765:8765 \
+# Run:    docker run --rm -v /var/lib/foames-openfoam:/work -p 127.0.0.1:8765:8765 \
 #           -e FOAMES_OPENFOAM_TOKEN=... foames-openfoam-worker:2606 serve
 
 ARG OPENFOAM_IMAGE=openfoam/openfoam2606:2606
@@ -43,4 +43,6 @@ WORKDIR /work
 EXPOSE 8765
 
 ENTRYPOINT ["python3", "-m", "foames_openfoam"]
+# The all-interface bind is inside the container. Publish it only to host loopback and terminate
+# TLS in a reverse proxy as documented in docs/vendors/openfoam/README.md.
 CMD ["serve", "--host", "0.0.0.0", "--port", "8765"]

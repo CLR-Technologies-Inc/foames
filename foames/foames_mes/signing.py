@@ -14,11 +14,12 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-"""HMAC-SHA256 signing for the machine-event webhook. No Frappe dependency.
+"""HMAC-SHA256 signing for the telemetry webhooks. No Frappe dependency.
 
-The sender signs `<timestamp>.<body>` with the shared secret and sends the hex digest in the
-`X-FoaMES-Signature` header and the Unix timestamp in `X-FoaMES-Timestamp`. The receiver rejects
-a signature older than the configured tolerance, which blocks replay of a captured request.
+The sender signs `<timestamp>.<body>` with its collector-specific secret and sends the hex digest
+in the `X-FoaMES-Signature` header and the Unix timestamp in `X-FoaMES-Timestamp`. The receiver
+rejects a signature older than the configured tolerance and retains a digest of each accepted
+signature until it can no longer be valid, so an exact captured request is accepted only once.
 """
 
 import hashlib
@@ -34,6 +35,12 @@ def sign(secret: str, timestamp: int | str, body: bytes | str) -> str:
 		body = body.encode()
 	message = f"{timestamp}.".encode() + body
 	return hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
+
+
+def signature_digest(signature: str) -> str:
+	"""A non-secret, canonical identifier for one valid signed request."""
+	canonical = (signature or "").strip().lower()
+	return hashlib.sha256(canonical.encode()).hexdigest()
 
 
 def verify(

@@ -54,7 +54,11 @@ class FakeUDP:
 		answer = self.answers.pop(0)
 		if callable(answer):
 			answer = answer(self.sent[-1][0])
-		return answer, ("10.0.0.1", 47808)
+		if isinstance(answer, tuple):
+			answer, addr = answer
+		else:
+			addr = self.sent[-1][1]
+		return answer, addr
 
 	def close(self):
 		pass  # the fake socket holds no resources
@@ -100,6 +104,28 @@ class TestBACnet(unittest.TestCase):
 		reject = bytes([0x81, 0x0A, 0x00, 0x09, 0x01, 0x00, 0x60, 0x04, 0x01])
 		self.assertEqual(bacnet.parse_response(reject).kind, "reject")
 
+	def test_truncated_frames_are_protocol_errors(self):
+		frame = complex_ack(9, b"\x44" + struct.pack(">f", 21.5))
+		for end in range(1, len(frame)):
+			truncated = frame[:end]
+			if end >= 4:
+				truncated = truncated[:2] + struct.pack(">H", end) + truncated[4:]
+			with self.subTest(end=end), self.assertRaises(bacnet.BACnetError):
+				bacnet.parse_response(truncated)
+
+	def test_bvlc_declared_length_must_match_datagram(self):
+		frame = complex_ack(9, b"\x44" + struct.pack(">f", 21.5))
+		wrong_length = frame[:2] + struct.pack(">H", len(frame) + 1) + frame[4:]
+		with self.assertRaisesRegex(bacnet.BACnetError, "BVLC length"):
+			bacnet.parse_response(wrong_length)
+
+	def test_invalid_tag_lengths_are_protocol_errors(self):
+		wrong_real_length = complex_ack(9, b"\x43\x00\x00\x00")
+		truncated_extended_length = complex_ack(9, b"\x45\xff\x00\x00")
+		for frame in (wrong_real_length, truncated_extended_length):
+			with self.subTest(frame=frame.hex()), self.assertRaises(bacnet.BACnetError):
+				bacnet.parse_response(frame)
+
 	def test_client_retries_and_matches_invoke_id(self):
 		udp = FakeUDP(
 			[
@@ -110,6 +136,16 @@ class TestBACnet(unittest.TestCase):
 		client = bacnet.Client(transport=udp)
 		self.assertEqual(client.read_property("10.0.0.1", "analog-input", 3), 7.25)
 		self.assertEqual(udp.sent[0][1], ("10.0.0.1", 47808))
+
+	def test_client_ignores_datagrams_from_unexpected_peers(self):
+		udp = FakeUDP(
+			[
+				(b"\x81", ("10.0.0.99", 47808)),
+				echo_invoke(b"\x44" + struct.pack(">f", 7.25)),
+			]
+		)
+		client = bacnet.Client(transport=udp)
+		self.assertEqual(client.read_property("10.0.0.1", "analog-input", 3), 7.25)
 
 	def test_client_times_out(self):
 		client = bacnet.Client(transport=FakeUDP([]), retries=1)
@@ -261,6 +297,24 @@ class TestConfigAndPoll(unittest.TestCase):
 		readings, errors = poll_once(readers)
 		self.assertEqual(readings, [])
 		self.assertEqual(errors[0]["point"], "AHU-1.SAT")
+
+	def test_malformed_bacnet_answer_does_not_stop_poll(self):
+		cfg = config.from_dict(
+			{
+				"devices": {"ahu": {"protocol": "bacnet", "host": "10.0.0.1"}},
+				"points": [
+					{"point": "AHU-1.BAD", "device": "ahu", "object": "analog-input", "instance": 1},
+					{"point": "AHU-1.SAT", "device": "ahu", "object": "analog-input", "instance": 2},
+				],
+			}
+		)
+		udp = FakeUDP([b"\x81", echo_invoke(b"\x44" + struct.pack(">f", 13.5))])
+		readers = Readers(cfg, bacnet_factory=lambda: bacnet.Client(transport=udp))
+		readings, errors = poll_once(readers, clock=lambda: 0.0)
+		self.assertEqual([error["point"] for error in errors], ["AHU-1.BAD"])
+		self.assertEqual(
+			[(reading["point"], reading["value"]) for reading in readings], [("AHU-1.SAT", 13.5)]
+		)
 
 
 class FakeResponse:

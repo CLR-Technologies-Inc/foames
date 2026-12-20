@@ -78,8 +78,9 @@ Everything below is done in the desk (the `/app` UI) as a System Manager.
 1. **FoaMES Settings.** Set **Default ERP System** to the key of the adapter new External References should use (the keys on a site are listed by `foames.foames_adapters.get_available_erp_systems`), or leave it empty to run without an ERP. Leave **Skip Resolving References on Save** off unless the ERP is slow to answer and you prefer to resolve references by hand.
 2. **Downtime Reasons.** Create the reasons operators will pick, and tick **Counts As Planned Downtime** on the ones that should not count against availability (scheduled maintenance, planned changeovers). See [oee.md](oee.md).
 3. **Machines.** One record per machine, with a short **Code**, the **Ideal Cycle Time** in seconds, and a **Shift Start** plus **Scheduled Minutes Per Day** for the daily OEE window. **Source ID** defaults to the code and is what the gateways use to find the machine.
-4. **Machine Data Settings.** Set the webhook secret and whichever of MQTT, Sparkplug B or OPC UA you will use. See [machine-data.md](machine-data.md) and, for a SCADA product with a guide, [vendors/](vendors/README.md).
-5. **The Settings of each adapter** you connect, if any. Each adapter's guide under [vendors/](vendors/README.md) says what to fill in and how to switch it on.
+4. **Machine Data Settings.** Set the signature tolerance and whichever of MQTT, Sparkplug B or OPC UA you will use.
+5. **Telemetry Collector Settings.** Create one record per webhook bridge, with a unique secret, the Machine Events or Building Point Readings audience, and only that collector's target ids. See [machine-data.md](machine-data.md) and, for a SCADA product with a guide, [vendors/](vendors/README.md).
+6. **The Settings of each adapter** you connect, if any. Each adapter's guide under [vendors/](vendors/README.md) says what to fill in and how to switch it on.
 
 Give people the roles above through their User records. The Floor View is at `/app/floor-view`.
 

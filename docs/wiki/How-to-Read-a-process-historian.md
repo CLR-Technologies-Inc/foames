@@ -2,7 +2,7 @@
 
 **Supported sources:** AVEVA PI (PI Web API), InfluxDB, Ignition Tag Historian (from its database or through a WebDev endpoint), TimescaleDB and other SQL historians (PostgreSQL, MySQL, SQL Server).
 
-**You need:** Machines in FoaMES with Source IDs, the webhook secret from Machine Data Settings, a **read-only** historian account, and a host that can reach both the historian and the FoaMES site. The bridge runs there, outside the bench.
+**You need:** Machines in FoaMES with Source IDs, a **Telemetry Collector Settings** credential allowing only those Source IDs, a **read-only** historian account, and a host that can reach both the historian and the FoaMES site. The bridge runs there, outside the bench.
 
 ## Steps
 

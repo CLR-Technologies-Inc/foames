@@ -19,15 +19,19 @@ A User Permission limited to other DocTypes ("Applicable For") does not restrict
 | --- | --- |
 | `get_floor_snapshot` (Floor View, the API, the MCP tool `foames_get_floor_snapshot`) | The reader's machines. Counts need read on Machine Event, OEE on OEE Period, downtime on Downtime Record, the ERP job on External Reference (without it, the snapshot says only that a job is set). Suggestions, Andon Calls, Work Instruction Runs, recognitions and every section an extension adds are scrubbed of other machines (`record_scope.scrub`). `snapshot["scope"]` names the reader and their machines. |
 | `list_active_runs` (Work Instruction Runs) | The runs the reader may read, through `frappe.get_list`, before any step detail is loaded; a named machine outside their area is refused like a missing one. |
+| `get_machine_schedule`, `get_oee`, `get_control_chart`, `get_observed_cycle` | A named Machine outside the reader's area is refused before schedules or events are queried. An all-machine schedule enumerates enabled Machines through `frappe.get_list`, so it contains only the reader's machines. |
 | The MCP read tools (`foames.foames_mcp.reads`) | `frappe.get_list` for every list. A single record is read through `access.require_read`, which raises the same error for a record that does not exist and one the reader may not read, so an error never confirms that a record outside the reader's area exists. |
 | `get_qualification_status`, the Qualification Status report | Only protocols and executions the reader may read, and no row for a machine outside their area. |
 | `get_material_status`, `get_material_readiness`, `get_dispatch_list` | The reader's bins and queues; a named machine or queue outside their area is refused like a missing one. Readiness keeps the machine's verdict: a short bin the reader cannot see still makes `ok` false. |
+| Process-mining APIs, source previews and saved-log actions | Built-in Machine Event and Downtime queries include only the reader's machines. Mapped, hook and saved events are filtered by `objects["machine"]`; a restricted reader receives no event that omits this scope. |
 | Downtime Pareto, MTBF and MTTR, OEE Trend, Suggestion Status reports | `frappe.get_list`: the reader's role and User Permissions apply to the rows and so to every total. |
 | `run_suggestion_rules` | The rules see the whole floor, as the scheduler's do; the caller gets back only the suggestions they may read. |
 
 **Nothing is cached across readers.** The snapshot and the status are built on every call. A new cache must be keyed by user, or hold only data every reader may see.
 
 **System reads.** The scheduler's rules, the write gate, the outboxes and the event processing read with `frappe.get_all` (no permission filter) on purpose: they act for the site, not for a person, and what they produce (a suggestion, a Pending Write, an audit row) is itself filtered when someone reads it. Do not pass their results to a user unfiltered; call `floor_snapshot(for_user=True)` or filter with `foames.foames_kernel.record_scope`.
+
+**Telemetry ingestion.** A logged-in caller needs an ingestion role and read access to every resolved Machine or Building Point (and its Facility Asset) in the request. The endpoints preflight the complete batch against the caller's User Permissions before storing anything, so a mixed in-scope/out-of-scope batch has no partial side effects. A Guest caller instead needs the valid site webhook signature and runs with bridge authority; trusted in-process gateways continue to use the internal record functions with site authority.
 
 ## Access matrix
 

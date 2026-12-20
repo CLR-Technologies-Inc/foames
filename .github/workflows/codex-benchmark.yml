@@ -32,9 +32,6 @@ on:
       reps:
         description: Repetitions per task (minimum five)
         default: '5'
-      codex_version:
-        description: Exact npm @openai/codex version
-        default: '0.172.0'
       cap_usd:
         description: Stop starting runs when estimated recorded spend reaches this amount
         required: true
@@ -51,6 +48,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # Optional override of the reviewed base digest pinned in benchmarks/sandbox/Dockerfile.
+  BENCHMARK_PYTHON_DIGEST: ${{ vars.BENCHMARK_PYTHON_DIGEST }}
+
 jobs:
   benchmark:
     runs-on: ubuntu-latest
@@ -59,7 +60,7 @@ jobs:
       CODEX_AGENT: ${{ inputs.agent }}
       SUITE: ${{ inputs.suite }}
       REPS: ${{ inputs.reps }}
-      CODEX_VERSION: ${{ inputs.codex_version }}
+      CODEX_VERSION: '0.172.0'
       CAP_USD: ${{ inputs.cap_usd }}
       INPUT_RATE: ${{ inputs.input_per_mtok }}
       CACHE_RATE: ${{ inputs.cached_input_per_mtok }}
@@ -85,7 +86,7 @@ jobs:
           OUT: ${{ steps.plan.outputs.out }}
         run: |
           IMAGE="foames-bench-codex:${CODEX_VERSION}"
-          docker build --build-arg "NPM_AGENTS=@openai/codex@${CODEX_VERSION}" -t "$IMAGE" benchmarks/sandbox
+          docker build ${BENCHMARK_PYTHON_DIGEST:+--build-arg PYTHON_DIGEST=$BENCHMARK_PYTHON_DIGEST} -t "$IMAGE" benchmarks/sandbox
           docker image inspect "$IMAGE" > "$OUT/image.json"
           docker run --rm "$IMAGE" codex --version > "$OUT/codex-version.txt"
           docker run --rm "$IMAGE" codex exec --help > "$OUT/codex-exec-help.txt"

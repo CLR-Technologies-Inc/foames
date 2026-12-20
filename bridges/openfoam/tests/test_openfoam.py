@@ -16,9 +16,14 @@
 
 import json
 import os
+import sys
 import tempfile
+import threading
+import time
 import unittest
+from unittest import mock
 
+from foames_openfoam import runner
 from foames_openfoam.cases import BUILTIN_CASES
 from foames_openfoam.lifecycle import (
 	Run,
@@ -29,7 +34,13 @@ from foames_openfoam.lifecycle import (
 	transition,
 )
 from foames_openfoam.manifest import ManifestError, config_hash, validate_manifest
-from foames_openfoam.runner import residual_summary
+from foames_openfoam.runner import Cancelled, _run_command, request_cancel, residual_summary, stop_all
+from foames_openfoam.service import (
+	CapacityError,
+	Provider,
+	bearer_token_matches,
+	validate_server_security,
+)
 
 
 class LifecycleTests(unittest.TestCase):
@@ -127,11 +138,82 @@ class RunStoreTests(unittest.TestCase):
 	def test_load_missing_returns_none(self):
 		self.assertIsNone(self.store.load("run-nope"))
 
+	def test_delete_accepts_only_run_ids(self):
+		run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k")
+		self.store.save(run)
+		self.assertTrue(self.store.delete(run.run_id))
+		self.assertFalse(self.store.delete(run.run_id))
+		self.assertFalse(self.store.delete("../outside"))
+
+
+class ProviderSecurityTests(unittest.TestCase):
+	def test_bearer_auth_fails_closed_and_accepts_the_configured_token(self):
+		self.assertFalse(bearer_token_matches("", ""))
+		self.assertFalse(bearer_token_matches("secret", "Bearer wrong"))
+		self.assertTrue(bearer_token_matches("secret", "Bearer secret"))
+
+	def test_tokenless_service_requires_explicit_loopback_mode(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root, token="")
+			with self.assertRaises(ValueError):
+				validate_server_security(provider, "127.0.0.1")
+			self.assertTrue(validate_server_security(provider, "127.0.0.1", True))
+			with self.assertRaises(ValueError):
+				validate_server_security(provider, "0.0.0.0", True)
+
+	def test_token_allows_non_loopback_bind(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root, token="secret")
+			self.assertFalse(validate_server_security(provider, "0.0.0.0"))
+
+
+class ProviderCapacityTests(unittest.TestCase):
+	def test_requester_variation_cannot_bypass_global_queue_limit(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(
+				root,
+				root,
+				max_active_runs=1,
+				max_queued_runs=1,
+				max_run_bytes=1024,
+				max_storage_bytes=4096,
+			)
+			gate = threading.Event()
+			provider._execute = lambda run_id: gate.wait()
+			manifest = {"case": "pitzdaily", "params": {}}
+			try:
+				first, created = provider.submit(manifest, requester="engineer")
+				self.assertTrue(created)
+				again, created = provider.submit(manifest, requester="engineer")
+				self.assertFalse(created)
+				self.assertEqual(again.run_id, first.run_id)
+				provider.submit(manifest, requester="quality")
+				with self.assertRaises(CapacityError):
+					provider.submit(manifest, requester="attacker-controlled")
+			finally:
+				gate.set()
+				provider._run_queue.join()
+
+	def test_storage_reservation_rejects_a_run_over_global_budget(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(
+				root,
+				root,
+				max_active_runs=1,
+				max_queued_runs=0,
+				max_run_bytes=8,
+				max_storage_bytes=8,
+			)
+			os.makedirs(os.path.join(root, "work"), exist_ok=True)
+			with open(os.path.join(root, "work", "retained.log"), "wb") as f:
+				f.write(b"x")
+			with self.assertRaises(CapacityError):
+				provider.submit({"case": "pitzdaily", "params": {}}, requester="engineer")
+
 
 class ProviderWorkDirTests(unittest.TestCase):
 	def test_work_dir_comes_from_the_run_id_not_the_record(self):
 		from foames_openfoam.runner import RunnerError
-		from foames_openfoam.service import Provider
 
 		with tempfile.TemporaryDirectory() as root:
 			provider = Provider(root, root)
@@ -156,6 +238,114 @@ class ResidualTests(unittest.TestCase):
 
 	def test_empty_log(self):
 		self.assertEqual(residual_summary("nothing here"), {})
+
+
+# A stand-in solver: starts a child (as mpirun starts ranks), records both pids, then runs on.
+SOLVER = """
+import os, subprocess, sys, time
+child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
+with open(sys.argv[1], "w") as f:
+    f.write(f"{os.getpid()} {child.pid}")
+time.sleep(120)
+"""
+
+
+def _alive(pid: int) -> bool:
+	try:
+		os.kill(pid, 0)
+	except ProcessLookupError:
+		return False
+	except PermissionError:
+		return True
+	# A killed child stays a zombie until its parent reaps it; a zombie is not running.
+	try:
+		with open(f"/proc/{pid}/stat") as f:
+			return f.read().split(")")[-1].split()[0] != "Z"
+	except OSError:
+		return True
+
+
+@unittest.skipIf(os.name == "nt", "POSIX process groups")
+class CancellationTests(unittest.TestCase):
+	def setUp(self):
+		self.tmp = tempfile.TemporaryDirectory()
+		self.addCleanup(self.tmp.cleanup)
+		self.work = self.tmp.name
+		self.pids = os.path.join(self.work, "pids")
+		self.cmd = [sys.executable, "-c", SOLVER, self.pids]
+
+	def _wait_for_pids(self):
+		deadline = time.monotonic() + 20
+		while time.monotonic() < deadline:
+			if os.path.exists(self.pids):
+				with open(self.pids) as f:
+					text = f.read().split()
+				if len(text) == 2:
+					return [int(p) for p in text]
+			time.sleep(0.05)
+		self.fail("the stand-in solver did not start")
+
+	def _run(self, timeout=60.0):
+		return _run_command(
+			self.cmd,
+			self.work,
+			os.path.join(self.work, "solver.log"),
+			timeout,
+			self.work,
+			poll=0.05,
+			grace=2.0,
+		)
+
+	def test_cancel_stops_the_running_solver_and_its_children(self):
+		def cancel_when_started():
+			self.started = self._wait_for_pids()
+			request_cancel(self.work)
+
+		thread = threading.Thread(target=cancel_when_started)
+		thread.start()
+		began = time.monotonic()
+		with self.assertRaises(Cancelled):
+			self._run()
+		thread.join()
+		self.assertLess(time.monotonic() - began, 30)
+		time.sleep(0.2)
+		for pid in self.started:
+			self.assertFalse(_alive(pid), f"process {pid} still running after cancel")
+
+	def test_timeout_stops_the_solver_group(self):
+		code, seconds = self._run(timeout=1.5)
+		self.assertEqual(code, "timeout")
+		self.assertLess(seconds, 30)
+		time.sleep(0.2)
+		for pid in self._wait_for_pids():
+			self.assertFalse(_alive(pid))
+
+	def test_stop_all_stops_running_solvers_on_shutdown(self):
+		results = []
+		thread = threading.Thread(target=lambda: results.append(self._run()))
+		thread.start()
+		started = self._wait_for_pids()
+		stop_all(grace=2.0)
+		thread.join(timeout=30)
+		self.assertFalse(thread.is_alive())
+		time.sleep(0.2)
+		for pid in started:
+			self.assertFalse(_alive(pid), f"process {pid} still running after shutdown")
+
+	def test_cancel_before_start_runs_nothing(self):
+		request_cancel(self.work)
+		with self.assertRaises(Cancelled):
+			self._run()
+		self.assertFalse(os.path.exists(self.pids))
+
+
+class WindowsStopTests(unittest.TestCase):
+	def test_force_stop_kills_the_process_on_windows(self):
+		proc = mock.Mock()
+		with mock.patch.object(runner.os, "name", "nt"):
+			runner._signal_group(proc, force=True)
+		proc.kill.assert_called_once_with()
+		proc.send_signal.assert_not_called()
 
 
 if __name__ == "__main__":

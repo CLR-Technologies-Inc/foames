@@ -16,6 +16,7 @@
 
 """OEE for one machine over one period, computed from its Machine Events and Downtime Records."""
 
+from datetime import datetime
 from itertools import pairwise
 
 import frappe
@@ -24,6 +25,7 @@ from frappe.model.document import Document
 from frappe.query_builder.functions import Sum
 from frappe.utils import add_days, add_to_date, get_datetime, getdate, now_datetime
 
+from foames.foames_kernel.access import require_read
 from foames.foames_mes.counters import good_and_scrap, minutes_between
 from foames.foames_mes.doctype.shift_pattern.shift_pattern import load_pattern
 from foames.foames_mes.oee import compute_oee, ledger_from_states
@@ -229,9 +231,15 @@ def scheduled_window(day, shift_start, scheduled_minutes):
 
 
 @frappe.whitelist()
-def get_oee(machine: str, from_time, to_time, planned_minutes: float | None = None) -> dict:
+def get_oee(
+	machine: str,
+	from_time: str | datetime,
+	to_time: str | datetime,
+	planned_minutes: float | None = None,
+) -> dict:
 	"""OEE on demand, without saving a period."""
 	frappe.has_permission("OEE Period", "read", throw=True)
+	require_read("Machine", machine)
 	start, end = get_datetime(from_time), get_datetime(to_time)
 	doc = frappe.get_doc(
 		{

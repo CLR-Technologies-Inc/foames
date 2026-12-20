@@ -43,8 +43,8 @@ from foames_bench.sandbox import NoSandbox
 
 
 def _source_state(repo: Path) -> dict:
-	"""Whether the checkout under test differs from its commit. Workspaces copy the working tree,
-	so a dirty tree is recorded with a hash of its diff and the list of untracked files."""
+	"""Whether the checkout differs from the committed tree used to construct workspaces. Record
+	dirty paths so the manifest explains which local inputs were deliberately excluded."""
 	status = subprocess.run(
 		[_GIT, "status", "--porcelain"], cwd=repo, capture_output=True, text=True, check=False
 	)
@@ -181,7 +181,10 @@ def run(
 	if unsandboxed:
 		log(f"warning: {', '.join(unsandboxed)} run(s) without a sandbox and could read the hidden tests")
 	if manifest["source"].get("dirty"):
-		log("warning: the FoaMES checkout has uncommitted changes; they are recorded in manifest.json")
+		log(
+			"warning: the FoaMES checkout has uncommitted changes; they are recorded in "
+			"manifest.json and excluded from agent workspaces"
+		)
 	rows = []  # skipcq: TYP-068
 	spent = 0.0
 	# A run directory holds one invocation: rerunning into it starts results.jsonl afresh.

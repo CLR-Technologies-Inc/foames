@@ -9,7 +9,8 @@ The records, pages and analyses FoaMES adds to a Frappe site, by area. Each sect
 | Machine | MES | A machine that reports events, with its state, last-seen time, counter rollover and OEE parameters. |
 | Machine Event | MES | One event from a machine (state, count, measurement, alarm, message), processed into state, downtime and counter deltas. |
 | Downtime Reason, Downtime Record | MES | Downtime opened and closed automatically from machine state, with a reason an operator assigns. |
-| Machine Data Settings | MES | Webhook secret, MQTT broker, Sparkplug B group, OPC UA endpoint, security mode and certificates, the node and metric map, staleness threshold. |
+| Machine Data Settings | MES | Webhook signature tolerance, MQTT broker, Sparkplug B group, OPC UA endpoint, security mode and certificates, the node and metric map, staleness threshold. |
+| Telemetry Collector Settings | MES | One revocable secret, webhook audience and explicit Machine or Building Point allowlist per bridge. |
 
 Events arrive through a signed webhook, an MQTT gateway, a Sparkplug B gateway or an OPC UA gateway. SCADA products connect through whichever of these paths they support, or through a script that posts to the webhook; vendor guides are under [docs/vendors/](vendors/README.md). Counter readings become deltas, and a first, reset or out-of-order reading never invents production. See [docs/machine-data.md](machine-data.md), including the hook other apps use to act on processed events.
 
