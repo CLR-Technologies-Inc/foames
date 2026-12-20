@@ -60,7 +60,12 @@ class TestDescriptors(IntegrationTestCase):
 		make_machine("T-TWIN-4")
 		result = twin.check_twin_conformance("Machine")
 		rules = {(f["name"], f["rule"]) for f in result["findings"]}
-		self.assertIn(("T-TWIN-3", "stale"), rules)
+		self.assertIn(
+			("T-TWIN-3", "stale"),
+			rules,
+			msg=f"last_seen={frappe.db.get_value('Machine', 'T-TWIN-3', 'last_seen')!r} "
+			f"descriptors={[d for d in twin.get_ome_descriptors('Machine') if d['name'] == 'T-TWIN-3']}",
+		)
 		self.assertIn(("T-TWIN-3", "no-cross-system-link"), rules)
 		# Machine fills source_id from its code, so a new machine names a path and waits for data.
 		self.assertIn(("T-TWIN-4", "never-synced"), rules)
