@@ -57,7 +57,7 @@ def plan_errors(tasks, period_days):
 			errors.append(f"{name}: the start day must be 1 or later")
 		if last < first:
 			errors.append(f"{name}: the end day must be on or after the start day")
-		if period >= 1 and last > period:
+		if last > period >= 1:
 			errors.append(f"{name}: the end day {last} falls after the season's {period} days")
 	return errors
 
@@ -110,67 +110,77 @@ def findings(seasons, today):
 	for season in seasons:
 		if season.get("status") not in OPEN_SEASONS:
 			continue
-		name, title = season["name"], season.get("title") or season["name"]
-		tasks = season.get("tasks") or []
-		for task in tasks:
-			if task.get("status") == DONE or not task.get("planned_end"):
-				continue
-			end = _as_date(task["planned_end"])
-			if end < today:
-				out.append(
-					{
-						"rule_key": f"crop-season-overdue:{name}:{task['idx']}",
-						"title": f"{title}: {task['task_name']} is overdue",
-						"category": "Schedule",
-						"severity": "Warning",
-						"suggestion": (
-							f"{task['task_name']} was planned to finish on {end.isoformat()} and is "
-							f"{task.get('status') or PENDING}. Start, restart or finish its work "
-							"instruction, or record why it moved."
-						),
-						"reference_doctype": "Crop Season",
-						"reference_name": name,
-						"evidence": {
-							"task": task["task_name"],
-							"planned_end": end.isoformat(),
-							"today": today.isoformat(),
-						},
-					}
-				)
-		statuses = [t.get("status") for t in tasks]
-		end_date = season.get("end_date")
-		if (
-			season["status"] == ACTIVE
-			and end_date
-			and _as_date(end_date) < today
-			and all(s == DONE for s in statuses)
-		):
-			out.append(
-				{
-					"rule_key": f"crop-season-close:{name}",
-					"title": f"{title} has finished its season",
-					"category": "Schedule",
-					"severity": "Info",
-					"suggestion": "Every task is finished and the season has ended. Review the harvest records and mark the season Completed.",
-					"reference_doctype": "Crop Season",
-					"reference_name": name,
-					"evidence": {"end_date": _as_date(end_date).isoformat(), "today": today.isoformat()},
-				}
-			)
-		starts = [_as_date(t["planned_start"]) for t in tasks if t.get("planned_start")]
-		if season["status"] == PLANNED and starts:
-			first = min(starts)
-			if first <= today:
-				out.append(
-					{
-						"rule_key": f"crop-season-start:{name}",
-						"title": f"{title} is due to start",
-						"category": "Schedule",
-						"severity": "Info",
-						"suggestion": f"The first task was planned for {first.isoformat()}. Start it from the season to make the season Active.",
-						"reference_doctype": "Crop Season",
-						"reference_name": name,
-						"evidence": {"first_task": first.isoformat(), "today": today.isoformat()},
-					}
-				)
+		out.extend(_overdue(season, today))
+		out.extend(_ready_to_close(season, today))
+		out.extend(_due_to_start(season, today))
 	return out
+
+
+def _label(season):
+	return season["name"], season.get("title") or season["name"]
+
+
+def _overdue(season, today):
+	name, title = _label(season)
+	for task in season.get("tasks") or []:
+		if task.get("status") == DONE or not task.get("planned_end"):
+			continue
+		end = _as_date(task["planned_end"])
+		if end >= today:
+			continue
+		yield {
+			"rule_key": f"crop-season-overdue:{name}:{task['idx']}",
+			"title": f"{title}: {task['task_name']} is overdue",
+			"category": "Schedule",
+			"severity": "Warning",
+			"suggestion": (
+				f"{task['task_name']} was planned to finish on {end.isoformat()} and is "
+				f"{task.get('status') or PENDING}. Start, restart or finish its work "
+				"instruction, or record why it moved."
+			),
+			"reference_doctype": "Crop Season",
+			"reference_name": name,
+			"evidence": {
+				"task": task["task_name"],
+				"planned_end": end.isoformat(),
+				"today": today.isoformat(),
+			},
+		}
+
+
+def _ready_to_close(season, today):
+	name, title = _label(season)
+	end_date = season.get("end_date")
+	tasks = season.get("tasks") or []
+	if season["status"] != ACTIVE or not end_date or _as_date(end_date) >= today:
+		return
+	if not all(t.get("status") == DONE for t in tasks):
+		return
+	yield {
+		"rule_key": f"crop-season-close:{name}",
+		"title": f"{title} has finished its season",
+		"category": "Schedule",
+		"severity": "Info",
+		"suggestion": "Every task is finished and the season has ended. Review the harvest records and mark the season Completed.",
+		"reference_doctype": "Crop Season",
+		"reference_name": name,
+		"evidence": {"end_date": _as_date(end_date).isoformat(), "today": today.isoformat()},
+	}
+
+
+def _due_to_start(season, today):
+	name, title = _label(season)
+	starts = [_as_date(t["planned_start"]) for t in season.get("tasks") or [] if t.get("planned_start")]
+	if season["status"] != PLANNED or not starts or min(starts) > today:
+		return
+	first = min(starts)
+	yield {
+		"rule_key": f"crop-season-start:{name}",
+		"title": f"{title} is due to start",
+		"category": "Schedule",
+		"severity": "Info",
+		"suggestion": f"The first task was planned for {first.isoformat()}. Start it from the season to make the season Active.",
+		"reference_doctype": "Crop Season",
+		"reference_name": name,
+		"evidence": {"first_task": first.isoformat(), "today": today.isoformat()},
+	}

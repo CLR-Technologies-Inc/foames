@@ -24,7 +24,6 @@ espresso controller is a separately labelled synthetic teaching model.
 
 from __future__ import annotations
 
-import json
 import math
 from copy import deepcopy
 from datetime import date, datetime, timedelta
@@ -1100,7 +1099,9 @@ def _coverage(assets):
 
 def _agriculture(assets):
 	"""A sample Crop Plan and Crop Season for the teaching plot, dated with FoaMES's own schedule."""
-	plot = next(a for a in assets if a["id"] == "DEMO-ASSET-LAND")
+	plot = next((a for a in assets if a["id"] == "DEMO-ASSET-LAND"), None)
+	if plot is None:
+		raise ValueError("The sample needs the land asset DEMO-ASSET-LAND")
 	plan = {
 		"doctype": "Crop Plan",
 		"name": "DEMO-CROP-PLAN-COFFEE",
