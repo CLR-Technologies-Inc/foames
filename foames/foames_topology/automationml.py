@@ -318,16 +318,16 @@ class _Reader:
 		self.index_interfaces(el, asset_id)
 
 	def index_interfaces(self, el, asset_id: str) -> None:
-		element_id = el.get("ID")
-		if element_id:
-			self.by_element[element_id] = asset_id
+		caex_id = el.get("ID")
+		if caex_id:
+			self.by_element[caex_id] = asset_id
 		for iface in _interfaces(el):
 			entry = (asset_id, iface.get("RefBaseClassPath") or "")
 			iface_id, iface_name = iface.get("ID"), iface.get("Name")
 			if iface_id:
 				self.interfaces[iface_id] = entry
-			if element_id and iface_name:
-				self.by_name_iface[f"{element_id}:{iface_name}"] = entry
+			if caex_id and iface_name:
+				self.by_name_iface[f"{caex_id}:{iface_name}"] = entry
 
 	def collect_links(self, el) -> None:
 		for link in _children(el, "InternalLink"):
