@@ -102,9 +102,9 @@ def findings(seasons, today):
 
 	``seasons`` is an iterable of dicts with ``name``, ``title``, ``status``, ``end_date`` and
 	``tasks`` (each with ``idx``, ``task_name``, ``planned_start``, ``planned_end``, ``status``).
-	A task past its planned end that is not Done raises a Warning; an Active season past its end
-	date with every task finished raises an Info to close it; a Planned season whose first task is
-	due raises an Info to start."""
+	A task past its planned end that is not Done raises a Warning (a Stopped task, whose run was
+	aborted, still needs its work); an Active season past its end date with every task Done raises
+	an Info to close it; a Planned season whose first dated task is due raises an Info to start."""
 	today = _as_date(today)
 	out = []
 	for season in seasons:
@@ -113,7 +113,7 @@ def findings(seasons, today):
 		name, title = season["name"], season.get("title") or season["name"]
 		tasks = season.get("tasks") or []
 		for task in tasks:
-			if task.get("status") in (DONE, STOPPED) or not task.get("planned_end"):
+			if task.get("status") == DONE or not task.get("planned_end"):
 				continue
 			end = _as_date(task["planned_end"])
 			if end < today:
@@ -125,8 +125,8 @@ def findings(seasons, today):
 						"severity": "Warning",
 						"suggestion": (
 							f"{task['task_name']} was planned to finish on {end.isoformat()} and is "
-							f"{task.get('status') or PENDING}. Start or finish its work instruction, or "
-							"record why it moved."
+							f"{task.get('status') or PENDING}. Start, restart or finish its work "
+							"instruction, or record why it moved."
 						),
 						"reference_doctype": "Crop Season",
 						"reference_name": name,
@@ -143,7 +143,7 @@ def findings(seasons, today):
 			season["status"] == ACTIVE
 			and end_date
 			and _as_date(end_date) < today
-			and all(s in (DONE, STOPPED) for s in statuses)
+			and all(s == DONE for s in statuses)
 		):
 			out.append(
 				{
@@ -157,8 +157,9 @@ def findings(seasons, today):
 					"evidence": {"end_date": _as_date(end_date).isoformat(), "today": today.isoformat()},
 				}
 			)
-		if season["status"] == PLANNED and tasks:
-			first = min(_as_date(t["planned_start"]) for t in tasks if t.get("planned_start"))
+		starts = [_as_date(t["planned_start"]) for t in tasks if t.get("planned_start")]
+		if season["status"] == PLANNED and starts:
+			first = min(starts)
 			if first <= today:
 				out.append(
 					{

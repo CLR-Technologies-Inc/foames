@@ -24,6 +24,7 @@ import frappe
 from frappe.utils import add_days, getdate
 
 from foames.foames_agriculture import seasons
+from foames.foames_mes.doctype.work_instruction.work_instruction import new_revision, release
 from foames.foames_mes.doctype.work_instruction_run import test_work_instruction_run as wi_tests
 from foames.foames_mes.doctype.work_instruction_run.work_instruction_run import abort_run
 from foames.tests_compat import IntegrationTestCase
@@ -113,6 +114,9 @@ class TestPlotBoundary(IntegrationTestCase):
 		self.assertEqual(
 			[z for z in seasons.locate_plot(10, 10)["zones"] if z["name"].startswith("T-AGRI")], []
 		)
+		for lon, lat in (("east", 0), (0, None), (181, 0), (0, -91)):
+			with self.assertRaises(frappe.ValidationError):
+				seasons.locate_plot(lon, lat)
 
 
 class TestCropPlan(IntegrationTestCase):
@@ -178,6 +182,64 @@ class TestCropSeason(IntegrationTestCase):
 		abort_run(run, "Rain")
 		season.reload()
 		self.assertEqual(season.tasks[0].status, "Stopped")
+		again = seasons.start_task(season.name, 1)["run"]["name"]
+		season.reload()
+		self.assertNotEqual(again, run)
+		self.assertEqual(
+			(season.tasks[0].status, season.tasks[0].work_instruction_run), ("In Progress", again)
+		)
+
+	def test_start_task_runs_the_released_revision(self):
+		season = make_season(self.plan.name)
+		draft = new_revision(self.instruction.name)["name"]
+		release(draft)
+		self.assertEqual(frappe.db.get_value("Work Instruction", self.instruction.name, "status"), "Obsolete")
+		seasons.start_task(season.name, 1)
+		season.reload()
+		self.assertEqual(season.tasks[0].work_instruction, draft)
+		self.assertEqual(
+			frappe.db.get_value(
+				"Work Instruction Run", season.tasks[0].work_instruction_run, "work_instruction"
+			),
+			draft,
+		)
+
+	def test_started_task_stays_on_the_season(self):
+		season = make_season(self.plan.name)
+		seasons.start_task(season.name, 1)
+		season.reload()
+		season.tasks[0].planned_end = "2026-03-20"
+		with self.assertRaises(frappe.ValidationError):
+			season.save()
+		season.reload()
+		season.tasks[0].work_instruction_run = None
+		with self.assertRaises(frappe.ValidationError):
+			season.save()
+		season.reload()
+		season.set("tasks", season.tasks[1:])
+		with self.assertRaises(frappe.ValidationError):
+			season.save()
+		season.reload()
+		season.tasks[1].planned_end = "2026-04-05"
+		season.save()
+		self.assertEqual(str(season.tasks[1].planned_end), "2026-04-05")
+
+	def test_season_lot_is_unique_and_end_date_keeps_its_plan_length(self):
+		season = make_season(self.plan.name)
+		with self.assertRaises(frappe.ValidationError):
+			frappe.get_doc(
+				{
+					"doctype": "Crop Season",
+					"crop_plan": self.plan.name,
+					"start_date": "2026-03-01",
+					"lot_id": season.lot_id,
+				}
+			).insert()
+		frappe.db.set_value("Crop Plan", self.plan.name, "period_days", 150)
+		season.reload()
+		season.notes = "Rain delayed scouting."
+		season.save()
+		self.assertEqual(getdate(season.end_date), getdate("2026-06-28"))
 
 	def test_reader_without_run_access_cannot_start(self):
 		season = make_season(self.plan.name)

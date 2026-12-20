@@ -19,10 +19,10 @@ the plot that holds a point, and the daily check."""
 
 import frappe
 from frappe import _
-from frappe.utils import flt, nowdate
+from frappe.utils import nowdate
 
 from foames.foames_agriculture import geo
-from foames.foames_agriculture.crops import IN_PROGRESS, OPEN_SEASONS, findings, season_status
+from foames.foames_agriculture.crops import IN_PROGRESS, OPEN_SEASONS, STOPPED, findings, season_status
 
 AGENT = "foames-agriculture"
 
@@ -32,9 +32,13 @@ def start_task(season: str, task: str | int, machine: str | None = None) -> dict
 	"""Start a season task's work instruction as a run, at a machine when given, and link the run.
 
 	``task`` is the task row's name or its row number. Needs read on the season and create on Work
-	Instruction Run; the instruction must be Released."""
+	Instruction Run. The run uses the Released revision of the task's instruction code, so a season
+	planned on an earlier revision runs the revision in use today. A Stopped task (its run was
+	aborted) starts again with a new run."""
 	from foames.foames_mes.doctype.work_instruction_run.work_instruction_run import start_run
 
+	# Lock the season so two starts of one task create one run.
+	frappe.db.get_value("Crop Season", season, "name", for_update=True)
 	doc = frappe.get_doc("Crop Season", season)
 	doc.check_permission("read")
 	if doc.status not in OPEN_SEASONS:
@@ -42,11 +46,14 @@ def start_task(season: str, task: str | int, machine: str | None = None) -> dict
 	row = next((r for r in doc.tasks if r.name == task or str(r.idx) == str(task)), None)
 	if not row:
 		frappe.throw(_("Crop Season {0} has no task {1}").format(doc.name, task))
-	if row.work_instruction_run:
-		frappe.throw(_("{0} already has run {1}").format(row.task_name, row.work_instruction_run))
+	current_run = frappe.db.get_value("Crop Season Task", row.name, "work_instruction_run", for_update=True)
+	if current_run and row.status != STOPPED:
+		frappe.throw(_("{0} already has run {1}").format(row.task_name, current_run))
 	if not row.work_instruction:
 		frappe.throw(_("{0} has no work instruction to run").format(row.task_name))
-	run = start_run(row.work_instruction, machine=machine)
+	instruction = released_revision(row.work_instruction)
+	run = start_run(instruction, machine=machine)
+	row.work_instruction = instruction
 	row.work_instruction_run = run["name"]
 	row.status = IN_PROGRESS
 	doc.status = season_status(doc.status, [r.status for r in doc.tasks])
@@ -54,6 +61,30 @@ def start_task(season: str, task: str | int, machine: str | None = None) -> dict
 	doc.flags.ignore_permissions = True
 	doc.save()
 	return {"season": doc.name, "status": doc.status, "task": row.idx, "run": run}
+
+
+def released_revision(work_instruction: str) -> str:
+	"""The Released revision of a work instruction's code: the instruction itself when it is Released,
+	else the newest Released revision with the same code."""
+	wi = frappe.db.get_value(
+		"Work Instruction", work_instruction, ["name", "instruction_code", "status"], as_dict=True
+	)
+	if not wi:
+		frappe.throw(_("Work Instruction {0} does not exist").format(work_instruction))
+	if wi.status == "Released":
+		return wi.name
+	current = frappe.get_all(
+		"Work Instruction",
+		filters={"instruction_code": wi.instruction_code, "status": "Released"},
+		order_by="revision desc",
+		limit_page_length=1,
+		pluck="name",
+	)
+	if not current:
+		frappe.throw(
+			_("Work Instruction {0} has no Released revision to run").format(wi.instruction_code or wi.name)
+		)
+	return current[0]
 
 
 def on_run_update(doc, method=None):
@@ -72,14 +103,21 @@ def on_run_update(doc, method=None):
 			season.save()
 
 
+def _coordinate(value, label: str, limit: float) -> float:
+	try:
+		number = float(value)
+	except (TypeError, ValueError):
+		frappe.throw(_("{0} must be a number").format(label))
+	if not -limit <= number <= limit:
+		frappe.throw(_("{0} must be between -{1} and {1}").format(label, limit))
+	return round(number, 9)
+
+
 @frappe.whitelist()
 def locate_plot(longitude: float, latitude: float) -> dict:
 	"""The Facility Zones whose boundary holds a point, the most specific (smallest) first."""
-	try:
-		lon, lat = flt(longitude, 9), flt(latitude, 9)
-		geo.contains({"type": "Point", "coordinates": [lon, lat]}, lon, lat)
-	except geo.BoundaryError as exc:
-		frappe.throw(str(exc))
+	lon = _coordinate(longitude, _("Longitude"), 180)
+	lat = _coordinate(latitude, _("Latitude"), 90)
 	zones = frappe.get_list(
 		"Facility Zone",
 		filters={"disabled": 0, "boundary": ["is", "set"]},

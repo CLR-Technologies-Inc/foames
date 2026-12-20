@@ -257,7 +257,11 @@ class TestFindings(unittest.TestCase):
 			],
 			date(2026, 3, 8),
 		)
-		self.assertEqual([f["rule_key"] for f in out], ["crop-season-overdue:CS-2026-00001:2"])
+		# A Stopped task's run was aborted, so its work is still owed.
+		self.assertEqual(
+			[f["rule_key"] for f in out],
+			["crop-season-overdue:CS-2026-00001:2", "crop-season-overdue:CS-2026-00001:5"],
+		)
 		self.assertEqual((out[0]["category"], out[0]["severity"]), ("Schedule", "Warning"))
 		self.assertEqual(out[0]["reference_doctype"], "Crop Season")
 
@@ -268,12 +272,19 @@ class TestFindings(unittest.TestCase):
 			["crop-season-close:CS-2026-00001"],
 		)
 		self.assertEqual(crops.findings([season(tasks=done)], "2026-06-01"), [])
+		stopped = [*done, task(2, "Stopped", "2026-06-01", "2026-06-02")]
+		self.assertNotIn(
+			"crop-season-close:CS-2026-00001",
+			[f["rule_key"] for f in crops.findings([season(tasks=stopped)], "2026-07-01")],
+		)
 
 	def test_planned_season_due_to_start(self):
 		tasks = [task(1, "Pending", "2026-03-01", "2026-03-05")]
 		keys = [f["rule_key"] for f in crops.findings([season("Planned", tasks=tasks)], "2026-03-01")]
 		self.assertEqual(keys, ["crop-season-start:CS-2026-00001"])
 		self.assertEqual(crops.findings([season("Planned", tasks=tasks)], "2026-02-28"), [])
+		undated = [task(1, "Pending", None, None)]
+		self.assertEqual(crops.findings([season("Planned", tasks=undated)], "2026-03-01"), [])
 
 	def test_closed_seasons_are_quiet(self):
 		tasks = [task(1, "Pending", "2026-03-01", "2026-03-02")]

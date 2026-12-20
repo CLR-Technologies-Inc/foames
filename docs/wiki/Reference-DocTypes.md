@@ -545,7 +545,7 @@ One season of a crop plan on its plots: dated tasks carried out as work-instruct
 | Status | `status` | Select | Planned, Active, Completed, Cancelled; default `Planned` |
 | Start Date | `start_date` | Date | required |
 | End Date | `end_date` | Date | read only |
-| Season Lot | `lot_id` | Data | the season's name when empty |
+| Season Lot | `lot_id` | Data | unique; the season's name when empty |
 | Planted Area (ha) | `total_area_ha` | Float | read only |
 | Plots | `plots` | Table | → Crop Season Plot (plot → Facility Zone, area, planted quantity and unit) |
 | Tasks | `tasks` | Table | → Crop Season Task (task, work instruction, planned start and end, status, run → Work Instruction Run) |

@@ -86,7 +86,8 @@
    "fieldname": "lot_id",
    "fieldtype": "Data",
    "label": "Season Lot",
-   "description": "The lot identity measurements, harvest lots and genealogy use for this season; the season's name when left empty"
+   "description": "The lot identity measurements, harvest lots and genealogy use for this season, unique across seasons; the season's name when left empty",
+   "unique": 1
   },
   {
    "fieldname": "total_area_ha",
