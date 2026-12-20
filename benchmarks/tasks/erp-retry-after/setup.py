@@ -19,7 +19,7 @@ so a 5xx that came after S/4HANA committed the posting produces a duplicate.
 
 FoaMES itself now honours Retry-After (#154), which is what this task asks the agent to build. The
 setup first takes that change back out of the workspace with `upstream-retry-after.diff` (the
-#154 code, tests, docs and changelog fragment), so the task starts from the code it was written
+#154 code, tests and docs), so the task starts from the code it was written
 against. The patch lives with the task, outside the workspace the agent sees."""
 
 import os
