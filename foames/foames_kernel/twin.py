@@ -35,6 +35,16 @@ from foames.foames_kernel import ome
 DOCTYPES = ("Machine", "Signal Binding", "Facility Asset")
 OME_FIELDS = ["ome_type", "ome_identifier", "ome_sync_source", "twin_level"]
 DEFAULT_STALE_SECONDS = 15 * 60
+DESCRIPTORS_TOOL = (
+	"What each Machine, Signal Binding and Facility Asset represents as an ISO 23247 observable "
+	"manufacturing element: OME type, identifier, sync source, last sync time and twin level "
+	"(Digital Model, Digital Shadow or Digital Twin)."
+)
+CONFORMANCE_TOOL = (
+	"Lists the observable manufacturing elements that lack a device communication path, have "
+	"received no data, hold stale data, or lack a link to an ERP or other system record, each with "
+	"the ISO 23247 clause it relates to, and a summary by OME type and twin level."
+)
 
 
 def _common(row, doctype: str, default_type: str) -> dict:
@@ -198,11 +208,7 @@ def mcp_tools():
 		Tool(
 			name="foames_get_ome_descriptors",
 			title="Digital twin descriptors",
-			description=(
-				"What each Machine, Signal Binding and Facility Asset represents as an ISO 23247 "
-				"observable manufacturing element: OME type, identifier, sync source, last sync time "
-				"and twin level (Digital Model, Digital Shadow or Digital Twin)."
-			),
+			description=DESCRIPTORS_TOOL,
 			method="foames.foames_kernel.twin.get_ome_descriptors",
 			input_schema={
 				"type": "object",
@@ -213,12 +219,7 @@ def mcp_tools():
 		Tool(
 			name="foames_check_twin_conformance",
 			title="Digital twin conformance check",
-			description=(
-				"Lists the observable manufacturing elements that lack a device communication path, "
-				"have received no data, hold stale data, or lack a link to an ERP or other system "
-				"record, each with the ISO 23247 clause it relates to, and a summary by OME type and "
-				"twin level."
-			),
+			description=CONFORMANCE_TOOL,
 			method="foames.foames_kernel.twin.check_twin_conformance",
 			input_schema={
 				"type": "object",
