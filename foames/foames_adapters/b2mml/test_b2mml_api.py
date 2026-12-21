@@ -48,7 +48,7 @@ class TestB2MMLExport(IntegrationTestCase):
 		doc = b2mml.parse(text)
 		lines = {e.id: e for e in doc.equipment}
 		self.assertIn("B2M-LINE", lines)
-		press = next(c for c in lines["B2M-LINE"].children if c.id == "B2M-PRESS")
+		press = {c.id: c for c in lines["B2M-LINE"].children}["B2M-PRESS"]
 		self.assertEqual(press.class_ids, ["Press"])
 		self.assertIn("Manufacturer", [p.id for p in press.properties])
 		self.assertIn("B2M-LOOSE", lines)
@@ -71,7 +71,7 @@ class TestB2MMLExport(IntegrationTestCase):
 			api.export_b2mml("personnel")
 		doc = b2mml.parse(api.export_b2mml("personnel"))
 		self.assertIn("FoaMES Operator", [c.id for c in doc.personnel_classes])
-		person = next(p for p in doc.persons if p.id == "b2mml-operator@example.com")
+		person = {p.id: p for p in doc.persons}["b2mml-operator@example.com"]
 		self.assertEqual(person.class_ids, ["FoaMES Operator"])
 
 	def test_schedule_export_needs_a_schedule(self):

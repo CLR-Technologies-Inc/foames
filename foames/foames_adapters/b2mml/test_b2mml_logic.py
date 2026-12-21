@@ -421,7 +421,7 @@ class TestImportMapping(unittest.TestCase):
 			[(r["job"], r["operation"], r["sequence"]) for r in rows],
 			[("WO-1001", "CUT", 10), ("WO-1001", "BEND", 20), ("WO-1002", "WO-1002-10", 10)],
 		)
-		cut, bend, other = rows
+		cut, bend, other = rows[0], rows[1], rows[2]
 		self.assertEqual(cut["machines"], "LASER-1")
 		self.assertEqual(cut["machine_type"], "Laser")
 		self.assertEqual(cut["quantity"], 500)

@@ -30,6 +30,8 @@ Nothing here writes to an ERP or to a machine.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import frappe
@@ -57,7 +59,7 @@ def _zone():
 
 
 @frappe.whitelist()
-def export_b2mml(
+def export_b2mml(  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	information: str = "equipment",
 	verb: str | None = "Sync",
 	schedule: str | None = None,
@@ -88,38 +90,38 @@ def build_document(information: str, line: str | None = None, schedule: str | No
 		"process_segment": _process_segments,
 		"operations_schedule": _operations_schedule,
 	}
-	return builders[information](line=line, schedule=schedule)
+	return builders[information](line, schedule)
 
 
 def _machines(line: str | None) -> list[dict]:
 	frappe.has_permission("Machine", "read", throw=True)
-	filters = {"disabled": 0}
+	filters: dict[str, object] = {"disabled": 0}
 	if line:
 		filters["line"] = line
 	return frappe.get_list("Machine", filters=filters, fields=MACHINE_FIELDS, limit_page_length=MAX_ROWS)
 
 
-def _external_ids(names: list[str]) -> dict[str, str]:
+def _external_ids(names: Iterable[str | None]) -> dict[str, str]:
 	"""External Reference name -> the ERP's own identifier, for the references the caller may read."""
-	names = [n for n in dict.fromkeys(names) if n]
-	if not names or not frappe.has_permission("External Reference", "read"):
+	wanted = [str(n) for n in dict.fromkeys(names) if n]
+	if not wanted or not frappe.has_permission("External Reference", "read"):
 		return {}
 	rows = frappe.get_list(
 		"External Reference",
-		filters={"name": ("in", names)},
+		filters={"name": ("in", wanted)},
 		fields=["name", "external_id"],
-		limit_page_length=len(names),
+		limit_page_length=len(wanted),
 	)
 	return {row.name: row.external_id for row in rows}
 
 
-def _equipment(line: str | None = None, schedule: str | None = None) -> Isa95Document:
+def _equipment(line: str | None = None, _schedule: str | None = None) -> Isa95Document:
 	machines = _machines(line)
 	assets = _external_ids([m.get("asset_reference") for m in machines])
 	return mapping.equipment_from_machines([dict(m) for m in machines], assets)
 
 
-def _material(line: str | None = None, schedule: str | None = None) -> Isa95Document:
+def _material(line: str | None = None, _schedule: str | None = None) -> Isa95Document:
 	def rows(doctype, fields, filters=None):
 		if not frappe.has_permission(doctype, "read"):
 			return []
@@ -139,8 +141,8 @@ def _material(line: str | None = None, schedule: str | None = None) -> Isa95Docu
 		["external_id", "label"],
 		{"reference_type": "Item"},
 	)
-	entry_filters = {"status": ("in", list(mapping.OPEN_QUEUE_STATUSES))}
-	bin_filters = {"disabled": 0}
+	entry_filters: dict[str, object] = {"status": ("in", list(mapping.OPEN_QUEUE_STATUSES))}
+	bin_filters: dict[str, object] = {"disabled": 0}
 	if line:
 		machines = [m.name for m in _machines(line)]
 		entry_filters["machine"] = ("in", machines or [""])
@@ -159,7 +161,7 @@ def _material(line: str | None = None, schedule: str | None = None) -> Isa95Docu
 	return mapping.material_from_site(profiles, items, entries, bins)
 
 
-def _personnel(line: str | None = None, schedule: str | None = None) -> Isa95Document:
+def _personnel(_line: str | None = None, _schedule: str | None = None) -> Isa95Document:
 	# Person records name users; only a System Manager exports them.
 	frappe.only_for(PERSONNEL_ROLE)
 	roles = sorted(
@@ -186,9 +188,9 @@ def _personnel(line: str | None = None, schedule: str | None = None) -> Isa95Doc
 	)
 
 
-def _process_segments(line: str | None = None, schedule: str | None = None) -> Isa95Document:
+def _process_segments(line: str | None = None, _schedule: str | None = None) -> Isa95Document:
 	frappe.has_permission("Cycle Time Standard", "read", throw=True)
-	filters = {"disabled": 0}
+	filters: dict[str, object] = {"disabled": 0}
 	if line:
 		filters["machine"] = ("in", [m.name for m in _machines(line)] or [""])
 	standards = frappe.get_list(
@@ -265,7 +267,13 @@ def import_b2mml(content: str, apply: int | str = 0, line: str | None = None) ->
 	except b2mml.B2MMLError as error:
 		frappe.throw(str(error))
 	do_apply = bool(cint(apply))
-	result = {"applied": do_apply, "counts": doc.counts(), "warnings": [], "created": [], "updated": []}
+	result: dict[str, Any] = {
+		"applied": do_apply,
+		"counts": doc.counts(),
+		"warnings": [],
+		"created": [],
+		"updated": [],
+	}
 
 	machines, warnings = mapping.machines_from_equipment(doc)
 	result["warnings"].extend(warnings)

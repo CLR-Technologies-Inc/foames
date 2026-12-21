@@ -296,7 +296,7 @@ def schedule_from_site(
 		jobs, key=lambda r: (r.get("job") or "", int(r.get("sequence") or 0), int(r.get("idx") or 0))
 	):
 		job = row.get("job") or ""
-		request = requests.get(job)
+		request: OperationsRequest | None = requests.get(job)
 		if request is None:
 			request = OperationsRequest(
 				id=job, priority=int(row["priority"]) if row.get("priority") else None
