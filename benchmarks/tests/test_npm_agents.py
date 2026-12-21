@@ -69,7 +69,7 @@ class NpmAgentTests(unittest.TestCase):
 		return manifest, lock
 
 	@staticmethod
-	def install(manifest, lock, fail="", prepare=None):
+	def install(manifest, lock, fail="", prepare=None, timeout=None):
 		with tempfile.TemporaryDirectory() as directory:
 			root = Path(directory)
 			(root / "package.json").write_text(json.dumps(manifest), encoding="utf-8")
@@ -90,6 +90,7 @@ class NpmAgentTests(unittest.TestCase):
 				},
 				capture_output=True,
 				check=False,
+				timeout=timeout,
 			)
 			calls = [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
 			return result.returncode, calls
@@ -158,6 +159,22 @@ class NpmAgentTests(unittest.TestCase):
 		for name in ("package.json", "package-lock.json"):
 			with self.subTest(name=name):
 				code, calls = self.install(manifest, lock, prepare=swap_for_symlink(name))
+				self.assertNotEqual(code, 0)
+				self.assertEqual(calls, [])
+
+	def test_fifo_lock_inputs_are_refused_without_waiting_for_a_writer(self):
+		manifest, lock = self.graph()
+
+		def swap_for_fifo(name):
+			def prepare(root):
+				(root / name).unlink()
+				os.mkfifo(root / name)
+
+			return prepare
+
+		for name in ("package.json", "package-lock.json"):
+			with self.subTest(name=name):
+				code, calls = self.install(manifest, lock, prepare=swap_for_fifo(name), timeout=60)
 				self.assertNotEqual(code, 0)
 				self.assertEqual(calls, [])
 

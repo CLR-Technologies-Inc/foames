@@ -547,6 +547,46 @@ class CancellationTests(unittest.TestCase):
 		self.assertFalse(os.path.exists(self.pids))
 
 
+class RunDirectoryJunctionTests(unittest.TestCase):
+	"""Windows reports a directory junction as a reparse point, never through os.path.islink."""
+
+	def setUp(self):
+		self.tmp = tempfile.TemporaryDirectory()
+		self.addCleanup(self.tmp.cleanup)
+		self.target = os.path.join(self.tmp.name, "target")
+		os.mkdir(self.target)
+
+	def test_reparse_point_run_directory_is_refused(self):
+		from foames_openfoam.runner import RunnerError, _confined_work_dir
+
+		real_lstat = os.lstat
+		junction = os.path.join(self.tmp.name, "junction")
+		os.mkdir(junction)
+
+		def lstat(path, *args, **kwargs):
+			info = real_lstat(path, *args, **kwargs)
+			if os.path.normcase(os.fspath(path)) != os.path.normcase(os.path.abspath(junction)):
+				return info
+			return mock.Mock(st_mode=info.st_mode, st_file_attributes=runner._REPARSE_POINT)
+
+		with mock.patch.object(runner.os, "lstat", side_effect=lstat), self.assertRaises(RunnerError):
+			_confined_work_dir(junction)
+		self.assertEqual(_confined_work_dir(self.target), os.path.realpath(self.target))
+
+	@unittest.skipUnless(os.name == "nt", "Windows directory junctions")
+	def test_windows_junction_run_directory_is_refused(self):
+		import _winapi
+
+		from foames_openfoam.runner import RunnerError
+
+		junction = os.path.join(self.tmp.name, "junction")
+		_winapi.CreateJunction(self.target, junction)
+		self.addCleanup(os.rmdir, junction)
+		with self.assertRaises(RunnerError):
+			request_cancel(junction)
+		self.assertFalse(os.path.lexists(os.path.join(self.target, "CANCEL")))
+
+
 @unittest.skipIf(os.name == "nt", "POSIX symlinks")
 class RunnerPathTests(unittest.TestCase):
 	"""A case's own commands can plant links in the run directory; the runner never follows them."""
