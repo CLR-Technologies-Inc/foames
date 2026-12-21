@@ -36,6 +36,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+	from foames.foames_process_mining.eventlog import Event
 
 # Procedural element states, numbered as the information model's StateNumber properties.
 STATES: dict[str, int] = {
@@ -192,7 +196,7 @@ def batch_events(observations: list[PhaseObservation]):
 	a hold, stop or abort is its own activity (`<element> held`) from entry to leaving it. Each event
 	names the batch, unit and recipe as objects, for OCEL export. Changes the state model does not
 	allow are kept and marked `isa88_valid: False`."""
-	from foames.foames_process_mining.eventlog import COMPLETE, START, Event
+	from foames.foames_process_mining.eventlog import COMPLETE, START
 
 	exceptional = {"Held": "held", "Stopped": "stopped", "Aborted": "aborted"}
 	events = []
@@ -212,25 +216,28 @@ def batch_events(observations: list[PhaseObservation]):
 			objects["recipe"] = [obs.recipe]
 		attributes = {"isa88_state": state, "isa88_valid": valid}
 
-		def emit(activity, lifecycle, _obs=obs, _objects=objects, _attributes=attributes):
-			events.append(
-				Event(
-					case_id=_obs.batch_id,
-					activity=activity,
-					timestamp=_obs.timestamp,
-					resource=_obs.unit or None,
-					lifecycle=lifecycle,
-					attributes=dict(_attributes),
-					objects=dict(_objects),
-				)
-			)
-
 		if previous in exceptional and state != previous:
-			emit(f"{obs.element} {exceptional[previous]}", COMPLETE)
+			events.append(
+				_event(obs, objects, attributes, f"{obs.element} {exceptional[previous]}", COMPLETE)
+			)
 		if state == "Running" and previous in (None, "Idle"):
-			emit(obs.element, START)
+			events.append(_event(obs, objects, attributes, obs.element, START))
 		elif state == "Complete":
-			emit(obs.element, COMPLETE)
+			events.append(_event(obs, objects, attributes, obs.element, COMPLETE))
 		elif state in exceptional:
-			emit(f"{obs.element} {exceptional[state]}", START)
+			events.append(_event(obs, objects, attributes, f"{obs.element} {exceptional[state]}", START))
 	return events
+
+
+def _event(obs: PhaseObservation, objects: dict, attributes: dict, activity: str, lifecycle: str) -> Event:
+	from foames.foames_process_mining.eventlog import Event
+
+	return Event(
+		case_id=obs.batch_id,
+		activity=activity,
+		timestamp=obs.timestamp,
+		resource=obs.unit or None,
+		lifecycle=lifecycle,
+		attributes=dict(attributes),
+		objects=dict(objects),
+	)

@@ -119,12 +119,15 @@ class _Builder:
 		attrs = {"ReferenceType": ref_type}
 		if not forward:
 			attrs["IsForward"] = "false"
-		ET.SubElement(element.find("References"), "Reference", attrs).text = target
+		references = element.find("References")
+		if references is None:
+			raise ValueError(f"{element.attrib['NodeId']} has no References element")
+		ET.SubElement(references, "Reference", attrs).text = target
 
 	def child(self, parent: ET.Element, ref_type: str, child: ET.Element) -> None:
-		self.ref(parent, ref_type, child.get("NodeId"))
-		self.ref(child, ref_type, parent.get("NodeId"), forward=False)
-		child.set("ParentNodeId", parent.get("NodeId"))
+		self.ref(parent, ref_type, child.attrib["NodeId"])
+		self.ref(child, ref_type, parent.attrib["NodeId"], forward=False)
+		child.set("ParentNodeId", parent.attrib["NodeId"])
 
 	def property(self, parent, name, data_type, rule=None, value=None, description="", base=False):
 		prop = self.node("Variable", self.new_id(), name, description, base=base, DataType=data_type)
@@ -155,7 +158,7 @@ def build() -> str:
 		method = b.node("Method", b.new_id(), command, f"Request the {command} command")
 		b.ref(method, "HasModellingRule", OPTIONAL)
 		b.child(machine, "HasComponent", method)
-		methods[command] = method.get("NodeId")
+		methods[command] = method.attrib["NodeId"]
 
 	states = {}
 	for name, number in isa88.STATES.items():
@@ -165,17 +168,19 @@ def build() -> str:
 		b.property(state, "StateNumber", "UInt32", value=number, base=True)
 		states[name] = state
 
-	transitions = [(f, c, t) for (f, c), t in isa88.COMMAND_TRANSITIONS.items()]
+	transitions: list[tuple[str, str | None, str]] = [
+		(f, c, t) for (f, c), t in isa88.COMMAND_TRANSITIONS.items()
+	]
 	transitions += [(f, None, t) for f, t in isa88.AUTOMATIC_TRANSITIONS.items()]
-	for number, (source, command, target) in enumerate(transitions, start=1):
+	for number, (source, cause, target) in enumerate(transitions, start=1):
 		transition = b.node("Object", b.new_id(), f"{source}To{target}")
 		b.ref(transition, "HasTypeDefinition", TRANSITION_TYPE)
 		b.child(machine, "HasComponent", transition)
 		b.property(transition, "TransitionNumber", "UInt32", value=number, base=True)
-		b.ref(transition, "FromState", states[source].get("NodeId"))
-		b.ref(transition, "ToState", states[target].get("NodeId"))
-		if command:
-			b.ref(transition, "HasCause", methods[command])
+		b.ref(transition, "FromState", states[source].attrib["NodeId"])
+		b.ref(transition, "ToState", states[target].attrib["NodeId"])
+		if cause:
+			b.ref(transition, "HasCause", methods[cause])
 
 	element_type = b.node(
 		"ObjectType",
@@ -186,7 +191,7 @@ def build() -> str:
 	)
 	b.ref(element_type, "HasSubtype", BASE_OBJECT_TYPE, forward=False)
 	state_machine = b.node("Object", b.new_id(), "StateMachine", "The element's ISA-88 state")
-	b.ref(state_machine, "HasTypeDefinition", machine.get("NodeId"))
+	b.ref(state_machine, "HasTypeDefinition", machine.attrib["NodeId"])
 	b.ref(state_machine, "HasModellingRule", MANDATORY)
 	b.child(element_type, "HasComponent", state_machine)
 	current = b.node("Variable", b.new_id(), "CurrentState", base=True, DataType="LocalizedText")
@@ -199,7 +204,7 @@ def build() -> str:
 
 	for name, description in ELEMENT_SUBTYPES:
 		subtype = b.node("ObjectType", b.new_id(), name, description)
-		b.ref(subtype, "HasSubtype", element_type.get("NodeId"), forward=False)
+		b.ref(subtype, "HasSubtype", element_type.attrib["NodeId"], forward=False)
 
 	ET.register_namespace("", UA_NS)
 	ET.register_namespace("uax", TYPES_NS)

@@ -171,9 +171,8 @@ class TestNodeSet(unittest.TestCase):
 		by_name = {n.get("BrowseName"): n for n in self.nodes.values()}
 		for name, number in isa88.STATES.items():
 			state = by_name[f"1:{name}"]
-			prop = self.nodes[
-				next(r.text for r in state.iter(UA + "Reference") if r.get("ReferenceType") == "HasProperty")
-			]
+			refs = {r.get("ReferenceType"): r.text for r in state.iter(UA + "Reference")}
+			prop = self.nodes[refs["HasProperty"]]
 			self.assertEqual(prop.find(f"{UA}Value/{{{isa88_nodeset.TYPES_NS}}}UInt32").text, str(number))
 		transitions = [
 			n
