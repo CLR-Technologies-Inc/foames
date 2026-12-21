@@ -42,6 +42,8 @@ knows it:
  "foames_unit": "serial:SN-0042"}
 ```
 
+A coordinate measuring machine or inspection system that writes QIF results can be imported directly: each measurement arrives with its part's serial number ([digital-twin.md](digital-twin.md#qif-measurement-results)).
+
 A bare `unit` is the engineering unit, never the produced unit. A malformed `foames_unit` rejects
 the event with the reason, so a sender's mistake is visible.
 
