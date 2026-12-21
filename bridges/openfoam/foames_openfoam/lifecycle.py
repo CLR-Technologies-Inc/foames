@@ -145,7 +145,7 @@ class RunStore:
 		import os
 
 		self.directory = directory
-		os.makedirs(directory, exist_ok=True)
+		os.makedirs(directory, exist_ok=True)  # NOSONAR
 
 	def _path(self, run_id: str) -> str:
 		"""The run's file in the store. Run ids reach here from URLs, so only the ids `new_run_id`

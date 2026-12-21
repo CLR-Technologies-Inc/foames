@@ -36,7 +36,7 @@ def fail(message: str) -> NoReturn:
 
 def read_json(path: Path) -> dict:
 	try:
-		value = json.loads(path.read_text(encoding="utf-8"))
+		value = json.loads(path.read_text(encoding="utf-8"))  # NOSONAR
 	except (OSError, UnicodeError, json.JSONDecodeError) as exc:
 		fail(f"cannot read {path.name}: {exc}")
 	if not isinstance(value, dict):

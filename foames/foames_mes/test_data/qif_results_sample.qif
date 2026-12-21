@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Written for the FoaMES QIF import tests: a bracket with two serial-numbered parts. -->
+<QIFDocument xmlns="http://qifstandards.org/xsd/qif3" versionQIF="3.0.0" idMax="60">
+  <Version>
+    <TimeCreated>2026-12-20T10:00:00Z</TimeCreated>
+  </Version>
+  <QPId>9c1e2d4a-0b7f-4c35-a1d2-3e4f5a6b7c8d</QPId>
+  <FileUnits>
+    <PrimaryUnits>
+      <AngularUnit><SIUnitName>radian</SIUnitName><UnitName>degree</UnitName></AngularUnit>
+      <LinearUnit><SIUnitName>meter</SIUnitName><UnitName>mm</UnitName></LinearUnit>
+    </PrimaryUnits>
+  </FileUnits>
+  <Characteristics>
+    <CharacteristicDefinitions n="3">
+      <DiameterCharacteristicDefinition id="10">
+        <Tolerance><MaxValue>0.05</MaxValue><MinValue>-0.05</MinValue><DefinedAsLimit>false</DefinedAsLimit></Tolerance>
+      </DiameterCharacteristicDefinition>
+      <FlatnessCharacteristicDefinition id="11"><ToleranceValue>0.02</ToleranceValue></FlatnessCharacteristicDefinition>
+      <UserDefinedAttributeCharacteristicDefinition id="12"/>
+    </CharacteristicDefinitions>
+    <CharacteristicNominals n="3">
+      <DiameterCharacteristicNominal id="20"><CharacteristicDefinitionId>10</CharacteristicDefinitionId><TargetValue>12.0</TargetValue></DiameterCharacteristicNominal>
+      <FlatnessCharacteristicNominal id="21"><CharacteristicDefinitionId>11</CharacteristicDefinitionId></FlatnessCharacteristicNominal>
+      <UserDefinedAttributeCharacteristicNominal id="22"><CharacteristicDefinitionId>12</CharacteristicDefinitionId></UserDefinedAttributeCharacteristicNominal>
+    </CharacteristicNominals>
+    <CharacteristicItems n="3">
+      <DiameterCharacteristicItem id="30"><Name>Bore diameter</Name><CharacteristicNominalId>20</CharacteristicNominalId></DiameterCharacteristicItem>
+      <FlatnessCharacteristicItem id="31">
+        <CharacteristicDesignator><Designator>FLT-2</Designator></CharacteristicDesignator>
+        <CharacteristicNominalId>21</CharacteristicNominalId>
+      </FlatnessCharacteristicItem>
+      <UserDefinedAttributeCharacteristicItem id="32"><Name>Burr free</Name><CharacteristicNominalId>22</CharacteristicNominalId></UserDefinedAttributeCharacteristicItem>
+    </CharacteristicItems>
+  </Characteristics>
+  <Results>
+    <MeasurementResultsSet N="2">
+      <MeasurementResults id="40">
+        <InspectionTraceability><InspectionEnd>2026-12-20T09:15:00Z</InspectionEnd></InspectionTraceability>
+        <MeasuredCharacteristics>
+          <CharacteristicMeasurements n="3">
+            <DiameterCharacteristicMeasurement id="41">
+              <Status><CharacteristicStatusEnum>PASS</CharacteristicStatusEnum></Status>
+              <CharacteristicItemId>30</CharacteristicItemId>
+              <TimeStamp>2026-12-20T09:10:00Z</TimeStamp>
+              <Value>12.012</Value>
+            </DiameterCharacteristicMeasurement>
+            <FlatnessCharacteristicMeasurement id="42">
+              <Status><CharacteristicStatusEnum>FAIL</CharacteristicStatusEnum></Status>
+              <CharacteristicItemId>31</CharacteristicItemId>
+              <Value linearUnit="um">25</Value>
+            </FlatnessCharacteristicMeasurement>
+            <UserDefinedAttributeCharacteristicMeasurement id="43">
+              <Status><CharacteristicStatusEnum>PASS</CharacteristicStatusEnum></Status>
+              <CharacteristicItemId>32</CharacteristicItemId>
+            </UserDefinedAttributeCharacteristicMeasurement>
+          </CharacteristicMeasurements>
+        </MeasuredCharacteristics>
+        <InspectionStatus><InspectionStatusEnum>FAIL</InspectionStatusEnum></InspectionStatus>
+        <ActualComponentIds n="1"><Ids><Id>50</Id></Ids></ActualComponentIds>
+      </MeasurementResults>
+      <MeasurementResults id="44">
+        <MeasuredCharacteristics>
+          <CharacteristicMeasurements n="1">
+            <DiameterCharacteristicMeasurement id="45">
+              <Status><CharacteristicStatusEnum>PASS</CharacteristicStatusEnum></Status>
+              <CharacteristicItemId>30</CharacteristicItemId>
+              <ActualComponentId>51</ActualComponentId>
+              <Value>11.991</Value>
+            </DiameterCharacteristicMeasurement>
+          </CharacteristicMeasurements>
+        </MeasuredCharacteristics>
+        <InspectionStatus><InspectionStatusEnum>PASS</InspectionStatusEnum></InspectionStatus>
+      </MeasurementResults>
+    </MeasurementResultsSet>
+    <ActualComponentSet N="2">
+      <ActualComponent id="50"><SerialNumber>SN-0042</SerialNumber></ActualComponent>
+      <ActualComponent id="51"><SerialNumber>SN-0043</SerialNumber></ActualComponent>
+    </ActualComponentSet>
+  </Results>
+</QIFDocument>

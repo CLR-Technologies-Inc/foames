@@ -42,6 +42,8 @@ FoaMES is an MCP server. Each tool is one whitelisted method run as the user who
 | `foames_bms_point_history(point, since, until, limit)` | One building point's readings, default the last 24 hours | read on Building Point Reading |
 | `foames_bms_utility_consumption(from_date, to_date, period, utility, zone, facility_asset)` | Utility consumption per period and meter, per good unit where the zone serves a line | read on Building Point Reading |
 | `foames_bms_summary()` | Per building system: assets in alarm, stale or out of service, open alarms by priority | read on Facility Asset |
+| `foames_get_ome_descriptors(doctype)` | OME type, identifier, sync source, last sync time and twin level of each Machine, Signal Binding and Facility Asset | read on the DocType concerned |
+| `foames_check_twin_conformance(doctype, stale_minutes)` | Findings (no sync source, never synced, stale, no cross-system link) with their ISO 23247 clause, and a summary by OME type and twin level | read on the DocType concerned |
 | `foames_get_unit_trace(unit, unit_type, unit_id, limit)` | One produced unit: machine visits, AI calls with tokens, cost and trace links, totals per model, and its measurements against control and spec limits | read on AI Call Record, Unit Visit and Machine Event |
 
 ## Behaviour

@@ -117,6 +117,8 @@ All read endpoints take optional `tenant` (one or a comma-separated list), `laye
 | `foames.foames_topology.api.overlay` | per physical asset, its status, data health and bound signals, by `assets` or by `source_doctype` and `source_names` |
 | `foames.foames_topology.api.ingest` (POST) | write a collector report; FoaMES Integration, FoaMES Engineer or System Manager |
 | `foames.foames_topology.api.sync_now` (POST) | run the sync now; FoaMES Engineer or System Manager |
+| `foames.foames_topology.api.get_automationml` | the graph as an AutomationML (CAEX 3.0) document; `download=1` for the file |
+| `foames.foames_topology.api.import_automationml` (POST) | read an AutomationML document in as a collector report; FoaMES Integration, FoaMES Engineer or System Manager ([digital-twin.md](digital-twin.md#automationml)) |
 
 `overlay` is for a view that already draws the physical layer and wants the data layer over it.
 For a P&ID drawing, call it with `source_doctype=PID Component` and the components on the drawing;
