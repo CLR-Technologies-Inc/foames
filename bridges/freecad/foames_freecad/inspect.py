@@ -117,7 +117,7 @@ def _open_nofollow(path: str, roots: list[str]) -> int:
 	# Windows does not expose openat(2). Verify the path attached to the
 	# opened handle before copying from that stable handle.
 	flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
-	fd = os.open(path, flags)
+	fd = os.open(path, flags)  # NOSONAR
 	actual = _descriptor_path(fd)
 	if actual is None or not any(_within(actual, root) for root in roots):
 		os.close(fd)

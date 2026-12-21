@@ -104,7 +104,7 @@ class Config:
 def load(path: str) -> Config:
 	try:
 		# The path is one the operator named on the command line of a local tool, not request input.
-		with open(  # nosemgrep  # skipcq: PTC-W6004 -- the path is one the operator named on the command line
+		with open(  # nosemgrep  # skipcq: PTC-W6004 -- the path is one the operator named on the command line  # NOSONAR
 			path, encoding="utf-8"
 		) as f:
 			raw = json.load(f)

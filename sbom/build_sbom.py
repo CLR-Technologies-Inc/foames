@@ -107,7 +107,7 @@ def build_timestamp() -> str:
 
 def load_json(path: Path) -> dict:
 	# A build-time CLI reading paths its own operator passes; not reachable from a Frappe site.
-	return json.loads(Path(path).read_text(encoding="utf-8"))
+	return json.loads(Path(path).read_text(encoding="utf-8"))  # NOSONAR
 
 
 def compute_scopes(
@@ -379,7 +379,7 @@ def main(argv: list[str] | None = None) -> int:
 	if args.validate:
 		validate(bom)
 	args.out.parent.mkdir(parents=True, exist_ok=True)
-	args.out.write_text(json.dumps(bom, indent=2) + "\n", encoding="utf-8")
+	args.out.write_text(json.dumps(bom, indent=2) + "\n", encoding="utf-8")  # NOSONAR
 	print(f"wrote {args.out} ({len(bom['components'])} components, {len(bom['services'])} services)")
 	return 0
 

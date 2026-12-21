@@ -21,10 +21,14 @@
 # rebuilt when Frappe, ERPNext or FoaMES change. Rebuild it only to change the Python or Node version.
 ARG PYTHON_VERSION=3.14
 ARG NODE_VERSION=24
+# Base images are pinned to reviewed manifest-list digests; override the digest ARGs together with the
+# version ARGs to move a base.
+ARG NODE_DIGEST=sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+ARG PYTHON_DIGEST=sha256:e49d39abd1c4bea92dcd5ef3fc2d7af4428bddae392507ab0e9fcca47dbe50d4
 
-FROM node:${NODE_VERSION}-bookworm-slim AS node
+FROM node:${NODE_VERSION}-bookworm-slim@${NODE_DIGEST} AS node
 
-FROM python:${PYTHON_VERSION}-bookworm
+FROM python:${PYTHON_VERSION}-bookworm@${PYTHON_DIGEST}
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \

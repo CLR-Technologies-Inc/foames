@@ -96,7 +96,7 @@ def main(argv=None) -> int:
 			return 0
 	else:
 		# The operator names the file on the command line.
-		stream = sys.stdin if args.log == "-" else open(args.log, encoding="utf-8")  # nosemgrep
+		stream = sys.stdin if args.log == "-" else open(args.log, encoding="utf-8")  # nosemgrep  # NOSONAR
 		with stream:
 			events, skipped = agents.read_events(stream)
 		if skipped:
