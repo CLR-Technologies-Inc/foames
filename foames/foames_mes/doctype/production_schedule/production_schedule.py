@@ -59,6 +59,9 @@ MACHINE_FIELDS = (
 	"current_job_reference",
 )
 
+# Rows a demand source refresh keeps: typed in by hand, or imported from a document (B2MML).
+KEPT_SOURCES = ("Manual", "B2MML")
+
 
 class ProductionSchedule(Document):
 	def validate(self):
@@ -194,7 +197,7 @@ class ProductionSchedule(Document):
 	@frappe.whitelist()
 	def get_operations(self, replace: int = 1):
 		"""Fill the rows from every registered demand source. With `replace`, rows that came from a
-		source are dropped first; rows typed in by hand stay."""
+		source are dropped first; rows typed in by hand or imported from a document stay."""
 		self.check_permission("write")
 		if self.status != "Draft":
 			frappe.throw(_("Only a draft schedule takes new operations"))
@@ -202,7 +205,7 @@ class ProductionSchedule(Document):
 		for path in frappe.get_hooks("foames_schedule_demand_sources") or []:
 			found.extend(frappe.get_attr(path)(self.schedule_start, self.horizon_end, self.line) or [])
 		if cint(replace):
-			self.set("jobs", [row for row in self.jobs if (row.source or "Manual") == "Manual"])
+			self.set("jobs", [row for row in self.jobs if (row.source or "Manual") in KEPT_SOURCES])
 		for values in found:
 			self.append("jobs", values)
 		self.save()
