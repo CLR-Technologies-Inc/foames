@@ -39,6 +39,9 @@ from foames_freecad.config import Config
 from foames_freecad.manifest import Manifest, ManifestError
 
 DOCUMENT_SUFFIX = ".FCStd"
+SNAPSHOT_FALLBACK_NAME = "document.FCStd"
+# FILE_ATTRIBUTE_REPARSE_POINT: Windows symlinks and junctions carry it.
+_REPARSE_POINT = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
 
 
 class InspectError(Exception):
@@ -90,6 +93,7 @@ def _document_roots(config: Config) -> list[str]:
 
 def _open_nofollow(path: str, roots: list[str]) -> int:
 	"""Open the canonical document without following path components at use time."""
+	_require_confined(path, roots)
 	if os.open in os.supports_dir_fd and hasattr(os, "O_NOFOLLOW") and os.path.isabs(path):
 		directory_flags = os.O_RDONLY | os.O_NOFOLLOW
 		if hasattr(os, "O_DIRECTORY"):
@@ -113,15 +117,47 @@ def _open_nofollow(path: str, roots: list[str]) -> int:
 			return os.open(parts[-1], file_flags, dir_fd=current_fd)
 		finally:
 			os.close(current_fd)
+	return _open_verified(path, roots)
 
-	# Windows does not expose openat(2). Verify the path attached to the
-	# opened handle before copying from that stable handle.
-	flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
-	fd = os.open(path, flags)  # NOSONAR
-	actual = _descriptor_path(fd)
-	if actual is None or not any(_within(actual, root) for root in roots):
-		os.close(fd)
+
+def _require_confined(path: str, roots: list[str]) -> None:
+	"""Refuse a path that is not already canonical or that lies outside every allowed root."""
+	canonical = _canonical_path(path)
+	if os.path.normcase(canonical) != os.path.normcase(path) or not any(
+		_within(canonical, root) for root in roots
+	):
 		raise InspectError(protocol.ERR_PATH_REJECTED, f"{path} could not be securely confined")
+
+
+def _open_verified(path: str, roots: list[str]) -> int:
+	"""Open where openat(2) is unavailable (Windows): refuse links and reparse points before the
+	open, then confirm the opened handle is the same regular file, still inside an allowed root."""
+	try:
+		before = os.lstat(path)
+	except OSError as e:
+		raise InspectError(protocol.ERR_DOCUMENT_UNREADABLE, f"{path} is not a readable file: {e}") from e
+	if not stat.S_ISREG(before.st_mode) or getattr(before, "st_file_attributes", 0) & _REPARSE_POINT:
+		raise InspectError(protocol.ERR_PATH_REJECTED, f"{path} must be a regular file, not a link")
+	canonical = _canonical_path(path)
+	for root in roots:
+		if canonical.startswith(root.rstrip(os.sep) + os.sep):
+			break
+	else:
+		raise InspectError(protocol.ERR_PATH_REJECTED, f"{path} could not be securely confined")
+	flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0)
+	fd = os.open(canonical, flags)  # NOSONAR
+	try:
+		after = os.fstat(fd)
+		actual = _descriptor_path(fd)
+		# Windows reports a file id and volume serial for both the path and the handle; where a
+		# filesystem reports none (zero), the final-path check below still applies.
+		known = all((before.st_ino, after.st_ino, before.st_dev, after.st_dev))
+		same_file = not known or (after.st_dev, after.st_ino) == (before.st_dev, before.st_ino)
+		if not same_file or actual is None or not any(_within(actual, root) for root in roots):
+			raise InspectError(protocol.ERR_PATH_REJECTED, f"{path} could not be securely confined")
+	except BaseException:
+		os.close(fd)
+		raise
 	return fd
 
 
@@ -169,10 +205,10 @@ def _snapshot_document(path: str, config: Config):
 				f"{path} is {info.st_size} bytes; the limit is {config.max_bytes}",
 			)
 		with tempfile.TemporaryDirectory(prefix="foames-freecad-") as directory:
-			snapshot = os.path.join(directory, os.path.basename(path))
+			snapshot = _snapshot_path(directory, path)
 			digest = hashlib.sha256()
 			size = 0
-			with os.fdopen(fd, "rb", closefd=False) as source, open(snapshot, "xb") as target:
+			with os.fdopen(fd, "rb", closefd=False) as source, _create_private(snapshot) as target:
 				while True:
 					chunk = source.read(min(1024 * 1024, config.max_bytes + 1 - size))
 					if not chunk:
@@ -190,6 +226,28 @@ def _snapshot_document(path: str, config: Config):
 			yield snapshot, size, digest.hexdigest()
 	finally:
 		os.close(fd)
+
+
+def _snapshot_path(directory: str, source: str) -> str:
+	"""Name the private copy after the source document (FreeCAD shows it as the label), keeping
+	only a plain .FCStd file name and confining the result to the private directory."""
+	name = os.path.basename(source)
+	plain = name not in ("", ".", "..") and not any(sep in name for sep in ("/", "\\", "\0"))
+	if not plain or not name.lower().endswith(DOCUMENT_SUFFIX.lower()):
+		name = SNAPSHOT_FALLBACK_NAME
+	root = os.path.realpath(directory)
+	snapshot = os.path.realpath(os.path.join(root, name))
+	if os.path.dirname(snapshot) != root:
+		raise InspectError(protocol.ERR_PATH_REJECTED, f"{source} has an unsafe document name")
+	return snapshot
+
+
+def _create_private(path: str):
+	"""Create `path` for writing: owner-only, never an existing file, never through a link."""
+	flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL
+	for extra in ("O_NOFOLLOW", "O_CLOEXEC", "O_BINARY", "O_NOINHERIT"):
+		flags |= getattr(os, extra, 0)
+	return os.fdopen(os.open(path, flags, 0o600), "wb")
 
 
 def check_size(path: str, config: Config) -> int:

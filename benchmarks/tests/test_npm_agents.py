@@ -69,11 +69,13 @@ class NpmAgentTests(unittest.TestCase):
 		return manifest, lock
 
 	@staticmethod
-	def install(manifest, lock, fail=""):
+	def install(manifest, lock, fail="", prepare=None):
 		with tempfile.TemporaryDirectory() as directory:
 			root = Path(directory)
 			(root / "package.json").write_text(json.dumps(manifest), encoding="utf-8")
 			(root / "package-lock.json").write_text(json.dumps(lock), encoding="utf-8")
+			if prepare is not None:
+				prepare(root)
 			mock = root / "npm"
 			mock.write_text(MOCK_NPM)
 			mock.chmod(0o755)
@@ -139,6 +141,32 @@ class NpmAgentTests(unittest.TestCase):
 		code, calls = self.install(*self.graph(), fail="rebuild")
 		self.assertNotEqual(code, 0)
 		self.assertEqual(calls[-1], ["rebuild", "--omit=dev"])
+
+	def test_symlinked_lock_inputs_are_refused_before_npm_runs(self):
+		manifest, lock = self.graph()
+
+		def swap_for_symlink(name):
+			def prepare(root):
+				outside = root / "outside"
+				outside.mkdir()
+				target = outside / name
+				(root / name).replace(target)
+				(root / name).symlink_to(target)
+
+			return prepare
+
+		for name in ("package.json", "package-lock.json"):
+			with self.subTest(name=name):
+				code, calls = self.install(manifest, lock, prepare=swap_for_symlink(name))
+				self.assertNotEqual(code, 0)
+				self.assertEqual(calls, [])
+
+	def test_oversized_lock_is_refused_before_npm_runs(self):
+		manifest, lock = self.graph()
+		lock["padding"] = "x" * (16 * 1024 * 1024)
+		code, calls = self.install(manifest, lock)
+		self.assertNotEqual(code, 0)
+		self.assertEqual(calls, [])
 
 	def test_dockerfile_requires_a_base_digest_and_installs_agents_as_non_root(self):
 		text = DOCKERFILE.read_text(encoding="utf-8")

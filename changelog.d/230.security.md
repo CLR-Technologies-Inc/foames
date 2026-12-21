@@ -1,0 +1,3 @@
+The benchmark sandbox's npm lock check reads only `package.json` and `package-lock.json` from the lock directory, refuses symbolic links and oversized files, and now takes the lock directory as its single argument.
+The FreeCAD bridge opens documents only by their canonical path inside an allowed root, verifies the opened handle on Windows, and writes its private snapshot owner-only without following links.
+The OpenFOAM bridge keeps cancel flags, command logs and `controlDict` writes inside the run directory, never writes through a planted link, refuses a symlinked run directory, and counts storage without following links.
