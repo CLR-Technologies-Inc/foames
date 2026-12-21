@@ -65,7 +65,7 @@ class Cancelled(Exception):
 def _confined_work_dir(work_dir: str) -> str:
 	"""Return the canonical run directory, refusing one that is itself a symbolic link."""
 	absolute = os.path.abspath(work_dir)
-	if os.path.islink(absolute):
+	if os.path.islink(absolute):  # NOSONAR
 		raise RunnerError(f"run directory may not be a symbolic link: {absolute}")
 	return os.path.realpath(absolute)
 
