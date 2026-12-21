@@ -271,13 +271,13 @@ def _item_key(doctype: str, item: dict) -> str:
 	return f"{item['from_asset']}|{item['link_type']}|{item['to_asset']}"
 
 
-def _keep_held(items: list[dict], doctype: str, key_field: str, fields: tuple) -> list[dict]:
+def _keep_held(items: list[dict], doctype: str, key_field: str, fields: tuple) -> None:
 	"""CAEX carries a link's or binding's ends and direction only. Fill the readings, tags, units
 	and freshness from the record already there, so importing a file does not blank them. Read
 	through the query builder: Frappe v15's get_list drops fields whose name contains ``_seen``."""
 	keys = {_item_key(doctype, item): item for item in items}
 	if not keys:
-		return items
+		return
 	table = frappe.qb.DocType(doctype)
 	column = table.field(key_field)
 	rows = (
@@ -291,7 +291,6 @@ def _keep_held(items: list[dict], doctype: str, key_field: str, fields: tuple) -
 		for f in fields:
 			if item.get(f) in (None, "") and row.get(f) not in (None, ""):
 				item[f] = row[f]
-	return items
 
 
 @frappe.whitelist(methods=["POST"])
@@ -321,12 +320,14 @@ def import_automationml(
 	retire = bool(int(retire_missing or 0))
 	if retire and parsed["rejected"]:
 		frappe.throw(_("Some items could not be read, so retire_missing is refused; see a dry run"))
+	_keep_held(parsed["links"], "Topology Link", "link_key", LINK_EVIDENCE)
+	_keep_held(parsed["bindings"], "Signal Binding", "binding_key", BINDING_EVIDENCE)
 	report = {
 		"provider": provider or "automationml",
 		"tenant": tenant or None,
 		"assets": parsed["assets"],
-		"links": _keep_held(parsed["links"], "Topology Link", "link_key", LINK_EVIDENCE),
-		"bindings": _keep_held(parsed["bindings"], "Signal Binding", "binding_key", BINDING_EVIDENCE),
+		"links": parsed["links"],
+		"bindings": parsed["bindings"],
 		"retire_missing": retire,
 	}
 	if int(dry_run or 0):
