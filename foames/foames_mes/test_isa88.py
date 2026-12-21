@@ -175,6 +175,31 @@ class TestBatchEvents(unittest.TestCase):
 			],
 		)
 
+	def test_a_stop_reset_at_the_same_instant_completes_after_it_starts(self):
+		from foames.foames_process_mining.eventlog import EventLog
+
+		events = isa88.batch_events(
+			[
+				isa88.PhaseObservation("B-5", "Dose", "Running", at(0)),
+				isa88.PhaseObservation("B-5", "Dose", "Held", at(2)),
+				isa88.PhaseObservation("B-5", "Dose", "Stopped", at(4)),
+				isa88.PhaseObservation("B-5", "Dose", "Idle", at(4)),
+			]
+		)
+		ordered = [(e.activity, e.lifecycle) for e in EventLog(events)]
+		self.assertEqual(
+			ordered,
+			[
+				("Dose", "start"),
+				("Dose held", "start"),
+				("Dose held", "complete"),
+				("Dose stopped", "start"),
+				("Dose stopped", "complete"),
+			],
+		)
+		stopped = [e.timestamp for e in events if e.activity == "Dose stopped"]
+		self.assertLessEqual(stopped[0], stopped[1])
+
 
 class TestNodeSet(unittest.TestCase):
 	@classmethod

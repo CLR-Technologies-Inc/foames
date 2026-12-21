@@ -196,14 +196,15 @@ def batch_events(observations: list[PhaseObservation]):
 	a hold, stop or abort is its own activity (`<element> held`) from entry to leaving it. Each event
 	names the batch, unit and recipe as objects, for OCEL export. Changes the state model does not
 	allow are kept and marked `isa88_valid: False`. Each unit keeps its own history, so two units
-	running a phase of the same name in one batch stay apart. When a hold ends straight into a stop
-	or abort, the new activity starts one microsecond after the hold completes, so the event log,
-	which orders equal timestamps start first, keeps the hold ending before the stop begins."""
+	running a phase of the same name in one batch stay apart. The event log orders equal timestamps
+	start first, so a start that follows a completion of the same element at the same instant moves
+	one microsecond later, and later events of that element never sort before it."""
 	from foames.foames_process_mining.eventlog import COMPLETE, START
 
 	exceptional = {"Held": "held", "Stopped": "stopped", "Aborted": "aborted"}
 	events = []
 	last: dict[tuple[str, str, str], str] = {}
+	clock: dict[tuple[str, str, str], tuple[datetime, datetime | None]] = {}
 	for obs in sorted(observations, key=lambda o: (o.timestamp, o.batch_id, o.unit, o.element)):
 		state = normalise_state(obs.state)
 		key = (obs.batch_id, obs.unit, obs.element)
@@ -219,19 +220,31 @@ def batch_events(observations: list[PhaseObservation]):
 			objects["recipe"] = [obs.recipe]
 		attributes = {"isa88_state": state, "isa88_valid": valid}
 
+		steps = []
 		ending = exceptional.get(previous or "")
 		if ending:
-			events.append(_event(obs, objects, attributes, f"{obs.element} {ending}", COMPLETE))
+			steps.append((f"{obs.element} {ending}", COMPLETE))
 		if state == "Running" and previous in (None, "Idle"):
-			events.append(_event(obs, objects, attributes, obs.element, START))
+			steps.append((obs.element, START))
 		elif state == "Complete":
-			events.append(_event(obs, objects, attributes, obs.element, COMPLETE))
+			steps.append((obs.element, COMPLETE))
 		elif state in exceptional:
-			delay = timedelta(microseconds=1) if ending else timedelta(0)
-			events.append(
-				_event(obs, objects, attributes, f"{obs.element} {exceptional[state]}", START, delay)
-			)
+			steps.append((f"{obs.element} {exceptional[state]}", START))
+		for activity, lifecycle in steps:
+			at = _slot(clock, key, lifecycle == START, obs.timestamp)
+			events.append(_event(obs, objects, attributes, activity, lifecycle, at))
 	return events
+
+
+def _slot(clock: dict, key: tuple, is_start: bool, timestamp: datetime) -> datetime:
+	"""The timestamp for an element's next event: never before its last event, and a start strictly
+	after its last completion, so the log's start-first tie order keeps the element's sequence."""
+	emitted, completed = clock.get(key, (timestamp, None))
+	at = max(timestamp, emitted)
+	if is_start and completed is not None and at <= completed:
+		at = completed + timedelta(microseconds=1)
+	clock[key] = (at, completed if is_start else at)
+	return at
 
 
 def _event(
@@ -240,14 +253,14 @@ def _event(
 	attributes: dict,
 	activity: str,
 	lifecycle: str,
-	delay: timedelta = timedelta(0),
+	at: datetime,
 ) -> Event:
 	from foames.foames_process_mining.eventlog import Event
 
 	return Event(
 		case_id=obs.batch_id,
 		activity=activity,
-		timestamp=obs.timestamp + delay,
+		timestamp=at,
 		resource=obs.unit or None,
 		lifecycle=lifecycle,
 		attributes=dict(attributes),
