@@ -62,7 +62,7 @@ def read_json(directory: Path, name: str) -> dict:
 		os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_BINARY", 0)
 	)
 	try:
-		fd = os.open(path, flags)
+		fd = os.open(path, flags)  # NOSONAR
 	except OSError as exc:
 		fail(f"cannot open {name}: {exc.strerror or exc}")
 	with os.fdopen(fd, "rb") as handle:

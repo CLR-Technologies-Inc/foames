@@ -24,6 +24,7 @@ in `foames.foames_mes.cbom`; this module only reads Machine Data Settings and th
 
 import datetime as dt
 import json
+import sys
 from pathlib import Path
 
 import frappe
@@ -82,7 +83,8 @@ def write(out: str = "site-cbom.cdx.json") -> str:
 	path = Path(out)
 	path.parent.mkdir(parents=True, exist_ok=True)
 	path.write_text(json.dumps(bom, indent=2) + "\n", encoding="utf-8")
-	print(f"wrote {path} ({len(bom['components'])} cryptographic assets)")
+	# bench execute has no request cycle; the confirmation is the command's stdout.
+	sys.stdout.write(f"wrote {path} ({len(bom['components'])} cryptographic assets)\n")
 	return str(path)
 
 

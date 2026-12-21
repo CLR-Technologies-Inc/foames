@@ -63,6 +63,15 @@ Prior art and credits
   simulator is not bundled. examples/open-industry-sorting-line holds a PLC program
   written for FoaMES to run in it.
 
+- Agriculture (https://github.com/frappe/agriculture), GNU GPL v3, Copyright (c)
+  2017 Frappe Technologies Pvt. Ltd. and contributors. It began as the
+  Agriculture domain of ERPNext and became a separate Frappe app in December
+  2021. Its crop, crop cycle, located plot, soil, plant and water analysis,
+  weather, disease and fertilizer records are the earlier Frappe design that
+  docs/agriculture.md maps onto FoaMES records, and the coffee example in
+  examples/coffee cites it for its land, nursery, cultivation and harvest
+  stages. FoaMES contains none of its code, and it is not bundled.
+
 - The Sparkplug B decoder in foames/foames_mes/gateway/sparkplug.py is written
   from the public Eclipse Sparkplug specification. It contains no Eclipse Tahu
   code.

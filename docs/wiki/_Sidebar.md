@@ -46,6 +46,7 @@
 - [[Integrations|Reference-Integrations]]
 - [[Licensing and SBOM|Reference-Licensing-and-SBOM]]
 - [[Vendor interoperability|Reference-Vendor-interoperability]]
+- [[ISO 23247 crosswalk|Reference-ISO-23247-crosswalk]]
 
 **[[Explanation|Explanation]]** (understand)
 - [[ERP-agnostic core and adapters|Explanation-ERP-agnostic-core-and-adapters]]

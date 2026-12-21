@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written for the FoaMES AutomationML import tests, in the CAEX 2.15 link style. -->
+<CAEXFile xmlns="http://www.dke.de/CAEX" SchemaVersion="2.15" FileName="line.aml">
+  <InstanceHierarchy Name="Plant">
+    <InternalElement Name="Line 1" ID="e-line">
+      <RoleRequirements RefBaseRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Structure"/>
+      <InternalElement Name="Robot R1" ID="e-robot">
+        <ExternalInterface Name="Out" ID="i-robot" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/PPRConnector"/>
+        <RoleRequirements RefBaseRoleClassPath="MyRoles/IndustrialRobot"/>
+        <Attribute Name="Manufacturer" AttributeDataType="xs:string"><Value>Example Robotics</Value></Attribute>
+      </InternalElement>
+      <InternalElement Name="Conveyor C1" ID="e-conv">
+        <ExternalInterface Name="In" ID="i-conv" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/PPRConnector"/>
+        <ExternalInterface Name="Signal" ID="i-conv-sig" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface"/>
+        <RoleRequirements RefBaseRoleClassPath="AutomationMLBaseRoleClassLib/AutomationMLBaseRole/Resource"/>
+      </InternalElement>
+      <InternalElement Name="PLC" ID="e-plc">
+        <ExternalInterface Name="Signal" ID="i-plc-sig" RefBaseClassPath="AutomationMLInterfaceClassLib/AutomationMLBaseInterface/Communication/SignalInterface"/>
+        <Attribute Name="Kind"><Value>Host</Value></Attribute>
+      </InternalElement>
+      <InternalLink Name="flow" RefPartnerSideA="e-robot:Out" RefPartnerSideB="e-conv:In"/>
+      <InternalLink Name="io" RefPartnerSideA="i-plc-sig" RefPartnerSideB="i-conv-sig"/>
+      <InternalLink Name="dangling" RefPartnerSideA="nowhere" RefPartnerSideB="i-conv"/>
+    </InternalElement>
+  </InstanceHierarchy>
+</CAEXFile>

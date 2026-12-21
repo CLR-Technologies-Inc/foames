@@ -18,7 +18,7 @@ app_name = "foames"
 app_title = "FoaMES"
 app_publisher = "CLR Technologies Inc."
 app_description = "Process-engineered, ERP-agnostic MES on the Frappe framework"
-app_email = ""
+app_email = "dev@clrtechnologies.co"
 app_license = "apache-2.0"
 
 # Apps
@@ -103,6 +103,8 @@ doc_events["Stock Entry"] = {
 	**doc_events["Stock Entry"],
 	"on_submit": "foames.foames_adapters.erpnext.sync.on_submit",
 }
+# Crop season tasks follow the work-instruction runs that carry them out.
+doc_events["Work Instruction Run"] = {"on_update": "foames.foames_agriculture.seasons.on_run_update"}
 # Machines follow the Job Cards people start, complete, cancel or delete in ERPNext.
 doc_events["Job Card"] = {
 	**_erpnext_reference_sync,
@@ -150,6 +152,8 @@ foames_mcp_tools = [
 	"foames.foames_bms.api.mcp_tools",
 	# Unit trace: a produced unit's machine visits, AI calls (tokens, cost, traces) and measurements.
 	"foames.foames_unit_trace.api.mcp_tools",
+	# ISO 23247: what each record twins, and which ones lack a data path, fresh data or an ERP link.
+	"foames.foames_kernel.twin.mcp_tools",
 ]
 
 # Permissions
@@ -338,6 +342,8 @@ scheduler_events = {
 		# Raises suggestions for risks above tolerance, overdue risk reviews and control verifications,
 		# failed controls, breached key risk indicators and linked assessments that now rate higher.
 		"foames.foames_risk.tasks.check_risks",
+		# Raises suggestions for overdue crop season tasks, seasons due to start and seasons ready to close.
+		"foames.foames_agriculture.tasks.check_crop_seasons",
 		"foames.foames_mes.tasks.compute_daily_oee",
 		# Looks up External References that are still Unverified or Missing in their ERP.
 		"foames.foames_kernel.tasks.refresh_external_references",

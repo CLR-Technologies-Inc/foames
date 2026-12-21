@@ -19,10 +19,17 @@ Whitelisted methods are called as `/api/method/<dotted path>`. Authentication is
 | `foames.foames_mes.doctype.standard_operating_procedure.standard_operating_procedure.get_effective_sops` | GET | read on SOP | Effective SOPs, optionally at a machine |
 | `foames.foames_mes.doctype.standard_operating_procedure.standard_operating_procedure.operator_sop_gaps` | GET | read; Quality, Supervisor or Engineer for another user | SOPs a user must still acknowledge |
 | `foames.foames_mes.site_cbom.get_site_cbom` | GET | System Manager | The site's CycloneDX CBOM with deployed OPC UA certificates |
+| `foames.foames_mes.qif_import.import_qif_results` | POST | Operator, Engineer or System Manager, read on the Machine, and read on the File with `file_url` | QIF measurement results as Measurement events (`machine`, `qif` or `file_url`, `unit_type`, `name_prefix`, `timestamp`, `dry_run`) |
+| `foames.foames_kernel.twin.get_ome_descriptors` | GET | read on the DocType concerned | ISO 23247 OME descriptors of machines, signal bindings and facility assets (`doctype`) |
+| `foames.foames_kernel.twin.check_twin_conformance` | GET | read on the DocType concerned | Twin conformance findings and summary (`doctype`, `stale_minutes`) |
+| `foames.foames_topology.api.get_automationml` | GET | read on Topology Asset | The topology as AutomationML CAEX 3.0 (`tenant`, `layers`, `provider`, `download`) |
+| `foames.foames_topology.api.import_automationml` | POST | Integration, Engineer or System Manager, and read on the File with `file_url` | An AutomationML document as a topology collector report (`aml` or `file_url`, `provider`, `tenant`, `retire_missing`, `dry_run`) |
 | `foames.foames_adapters.get_available_erp_systems` | GET | logged in | Registered adapters and whether each is reachable |
 | `foames.foames_process_mining.api.summary`, `events`, `discover`, `check_conformance`, `export` | GET or POST | read on Process Event Log | Process mining over `event_log` or `since`, `until`, `sources` |
 | `foames.foames_bms.api.ingest_point_readings` | POST | HMAC signature, or Operator, Engineer or System Manager | Record building point readings (`{"readings": [{"point", "value", "timestamp", "quality", "id"}]}`) |
 | `foames.foames_bms.api.list_facility_assets`, `get_facility_asset`, `list_building_alarms`, `get_point_history`, `get_utility_consumption`, `get_facility_summary` | GET | read on the DocType concerned | Building management reads |
+| `foames.foames_agriculture.seasons.start_task` | POST | read on Crop Season and create on Work Instruction Run | Start the Released revision of a season task's work instruction as a run (`season`, `task` row name or number, `machine`) and link it; a Stopped task starts again |
+| `foames.foames_agriculture.seasons.locate_plot` | GET | read on Facility Zone | The zones whose boundary holds a point (`longitude` from -180 to 180, `latitude` from -90 to 90), smallest first |
 | `foames.foames_bms.doctype.building_alarm.building_alarm.acknowledge` | POST | write on Building Alarm | Acknowledge a building alarm (`alarm`, `note`) |
 | `foames.foames_mcp.reads.*` | GET | read on the DocType concerned | Agent-friendly reads used by the MCP tools |
 | `foames.foames_mcp.api.mcp` | POST | logged in; each tool checks its own | The MCP endpoint ([MCP tools](Reference-MCP-tools)) |

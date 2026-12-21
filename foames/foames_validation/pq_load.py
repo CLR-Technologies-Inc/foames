@@ -64,7 +64,7 @@ def profile(name: str, base_rate: float, **overrides) -> dict:
 		raise ValueError(f"unknown profile {name!r}; use one of {', '.join(PROFILES)}")
 	if base_rate is None or float(base_rate) <= 0:
 		raise ValueError("the base ingest rate must be above 0 events per second")
-	out = {"name": name, "base_rate": float(base_rate), **PROFILES[name]}
+	out: dict = {"name": name, "base_rate": float(base_rate), **PROFILES[name]}
 	out.update({k: v for k, v in overrides.items() if v is not None})
 	out["duration"], out["ramp"], out["users"] = (
 		float(out["duration"]),
@@ -138,10 +138,12 @@ def windows(samples: list[dict], duration: float, width: int) -> list[dict]:
 	Returns per window: start, ingest_events, ingest_rate, ingest_p95_ms, read_p95_ms, requests,
 	errors, error_rate_pct, backlog_max, visibility_lag_ms (None where nothing was sampled)."""
 	count = max(1, math.ceil(duration / width))
-	acc = [
+	acc: list[dict[str, list[float]]] = [
 		{"ingest": [], "read": [], "backlog": [], "visibility": []} for _ in range(count)
 	]  # skipcq: TYP-068
-	out = [{"start": i * width, "ingest_events": 0, "requests": 0, "errors": 0} for i in range(count)]
+	out: list[dict] = [
+		{"start": i * width, "ingest_events": 0, "requests": 0, "errors": 0} for i in range(count)
+	]
 	for s in samples:
 		i = int(float(s["t"]) // width)
 		if i < 0 or i >= count:

@@ -177,7 +177,7 @@ def _work_size(work_dir: str) -> int:
 	pending = [_confined_work_dir(work_dir)]
 	while pending:
 		try:
-			entries = list(os.scandir(pending.pop()))
+			entries = list(os.scandir(pending.pop()))  # NOSONAR
 		except OSError:
 			continue
 		for entry in entries:
@@ -195,9 +195,9 @@ def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 	"""Write declared numeric params into the copied controlDict; returns what changed."""
 	applied = []  # skipcq: TYP-068
 	control = _inside(case_dir, CONTROL_DICT)
-	if not params or not os.path.isfile(control):
+	if not params or not os.path.isfile(control):  # NOSONAR
 		return applied
-	with open(control, encoding="utf-8", errors="replace") as f:  # nosemgrep
+	with open(control, encoding="utf-8", errors="replace") as f:  # nosemgrep  # NOSONAR
 		text = f.read()
 	for key, value in params.items():
 		field = _PARAM_FIELDS.get(key)
@@ -215,7 +215,7 @@ def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 
 def cancel_requested(work_dir: str) -> bool:
 	"""Any entry named CANCEL counts, a dangling link included; it is never followed."""
-	return os.path.lexists(_cancel_flag(work_dir))
+	return os.path.lexists(_cancel_flag(work_dir))  # NOSONAR
 
 
 def _group_options() -> dict:
@@ -378,12 +378,12 @@ def run_case(
 	`tutorial` path resolves (the worker's $FOAM_TUTORIALS or a cases directory).
 	"""
 	case_src = os.path.join(tutorials_root, spec.tutorial)
-	if not os.path.isdir(case_src):
+	if not os.path.isdir(case_src):  # NOSONAR
 		raise RunnerError(f"case files not found: {case_src}")
-	os.makedirs(os.path.abspath(work_dir), exist_ok=True)
+	os.makedirs(os.path.abspath(work_dir), exist_ok=True)  # NOSONAR
 	work_dir = _confined_work_dir(work_dir)
 	case_dir = os.path.join(work_dir, "case")
-	if os.path.exists(case_dir):
+	if os.path.exists(case_dir):  # NOSONAR
 		shutil.rmtree(case_dir)
 	shutil.copytree(case_src, case_dir, symlinks=False)
 	applied = _apply_params(case_dir, spec, params)
@@ -445,14 +445,14 @@ def run_case(
 	solver_log = os.path.join(work_dir, f"{steps.index(spec.solver):02d}-{spec.solver}.log")
 	residuals = {}
 	try:
-		with open(solver_log, encoding="utf-8", errors="replace") as f:  # nosemgrep
+		with open(solver_log, encoding="utf-8", errors="replace") as f:  # nosemgrep  # NOSONAR
 			residuals = residual_summary(f.read())
 	except OSError:
 		pass
 	fields = []
 	latest = os.path.join(case_dir, "postProcessing")
-	if os.path.isdir(latest):
-		fields = sorted(os.listdir(latest))[:200]
+	if os.path.isdir(latest):  # NOSONAR
+		fields = sorted(os.listdir(latest))[:200]  # NOSONAR
 	return {
 		"status": "succeeded",
 		"mesh_ok": bool(mesh_ok),

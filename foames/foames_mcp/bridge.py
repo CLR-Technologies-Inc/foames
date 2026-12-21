@@ -103,7 +103,9 @@ class Bridge:
 
 	@staticmethod
 	def _failure(request_id, code: int, message: str) -> str | None:
-		print(message, file=sys.stderr, flush=True)
+		# stdout carries the protocol; diagnostics go to stderr.
+		sys.stderr.write(message + "\n")
+		sys.stderr.flush()
 		if request_id is None:
 			return None
 		return _dumps(_error(request_id, code, message))

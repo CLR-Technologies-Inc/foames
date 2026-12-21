@@ -362,6 +362,7 @@ def handle_message(topic_text: str, payload_bytes: bytes, aliases: AliasBook, ro
 	for raw in message_to_raw_events(topic, payload, aliases, rows):
 		try:
 			names.append(record_event(raw, source="MQTT"))
+			# Deliberate commit: the gateway runs outside any request, so each event commits on its own.
 			frappe.db.commit()
 		except EventError as e:
 			frappe.logger("foames.sparkplug").warning(f"rejected {topic_text} {raw.get('type')}: {e}")

@@ -50,6 +50,7 @@ FoaMES bundles no third-party code. Everything below is installed separately (by
 | [Frappe Semgrep Rules](https://github.com/frappe/semgrep-rules) | see that repository | CI only, fetched at run time, not distributed | Not distributed |
 | Sparkplug B and OPC UA specifications | Public specifications | The Sparkplug B decoder is written from the specification; no Eclipse Tahu code | Yes |
 | Vendor APIs (SAP S/4HANA, MES and IIoT platforms) | Vendor terms | Adapters are written from public documentation only; no vendor code, SDKs or API metadata (see each adapter's `AGENTS.md`) | Yes |
+| [Frappe Agriculture](https://github.com/frappe/agriculture) | GPL-3.0 | Not a dependency. Its farm record design is credited in NOTICE and mapped onto FoaMES records in [agriculture.md](agriculture.md); a site may install it beside FoaMES. No code copied or bundled, and contributions that copy it are declined, as for ERPNext. | Yes, as for ERPNext |
 | [Floorgraph](https://github.com/s1dharthpv/floorgraph), [FactorySemantics MES](https://github.com/factorysemantics/factorysemantics-mes), [frappe/erpnext#50827](https://github.com/frappe/erpnext/issues/50827) | MIT, Apache-2.0, issue | Prior art and requirements, credited in NOTICE; no code copied | Yes |
 
 ### ERPNext (GPL-3.0)

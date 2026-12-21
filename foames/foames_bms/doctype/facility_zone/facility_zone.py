@@ -14,10 +14,24 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-"""A site, building, floor, room or area, as a tree. Building systems sit in a zone and serve one."""
+"""A site, building, floor, room, area, field or plot, as a tree. Building systems sit in a zone and
+serve one; crop seasons are planted on one."""
 
+import frappe
+from frappe import _
 from frappe.utils.nestedset import NestedSet
+
+from foames.foames_agriculture.geo import BoundaryError, area_hectares
 
 
 class FacilityZone(NestedSet):
 	nsm_parent_field = "parent_facility_zone"
+
+	def validate(self):
+		inherited = getattr(super(), "validate", None)
+		if inherited:
+			inherited()
+		try:
+			self.boundary_area_ha = area_hectares(self.boundary) if self.boundary else 0
+		except BoundaryError as exc:
+			frappe.throw(_("Boundary: {0}").format(str(exc)), title=_("Invalid boundary"))

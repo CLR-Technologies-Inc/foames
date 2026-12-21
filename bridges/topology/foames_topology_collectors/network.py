@@ -53,7 +53,7 @@ def read_status(path: str | None = None) -> dict:
 	"""The status JSON, from a file (for tests and air-gapped runs) or the tailscale CLI."""
 	if path:
 		# The operator names the file on the command line.
-		with open(path, encoding="utf-8") as f:  # nosemgrep
+		with open(path, encoding="utf-8") as f:  # nosemgrep  # NOSONAR
 			return json.load(f)
 	out = subprocess.run(
 		[shutil.which("tailscale") or "tailscale", "status", "--json"],

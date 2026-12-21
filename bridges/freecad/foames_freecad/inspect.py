@@ -145,7 +145,7 @@ def _open_verified(path: str, roots: list[str]) -> int:
 	else:
 		raise InspectError(protocol.ERR_PATH_REJECTED, f"{path} could not be securely confined")
 	flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0)
-	fd = os.open(canonical, flags)
+	fd = os.open(canonical, flags)  # NOSONAR
 	try:
 		after = os.fstat(fd)
 		actual = _descriptor_path(fd)

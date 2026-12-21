@@ -134,6 +134,7 @@ class TestOtherPeoplesEmails(unittest.TestCase):
 
 def write_event(directory, payload):
 	path = os.path.join(directory, "event.json")
+	# codeql[py/clear-text-storage-sensitive-data]: throwaway fixture for the name-guard hook tests
 	with open(path, "w", encoding="utf-8") as f:
 		if isinstance(payload, str):
 			f.write(payload)

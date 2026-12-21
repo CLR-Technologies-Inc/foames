@@ -173,7 +173,7 @@ def evaluate(criterion: dict, observation: dict) -> dict:
 	if lower is not None and upper is not None and upper < lower:
 		raise ValueError("the upper limit must not be below the lower limit")
 	values = [float(v) for v in (observation.get("values") or []) if v is not None]
-	out = {
+	out: dict = {
 		"result": PENDING,
 		"observed_value": None,
 		"points": len(values),
