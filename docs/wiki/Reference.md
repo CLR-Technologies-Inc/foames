@@ -14,5 +14,6 @@ Reference pages describe FoaMES as it is on `main`: names, fields, parameters an
 | [Scheduled jobs](Reference-Scheduled-jobs) | Every scheduler job, when it runs and what it does |
 | [Reports and workspaces](Reference-Reports-and-workspaces) | Script reports, workspaces, dashboards and number cards |
 | [Integrations](Reference-Integrations) | Every shipped integration, its adapter key and guide |
+| [ISA-95 mapping](Reference-ISA-95-mapping) | Each ISA-95 Part 2 object, its clause, the FoaMES DocType that holds it and what the B2MML connector does with it |
 | [Licensing and SBOM](Reference-Licensing-and-SBOM) | The licence, notices, CLA, dependency licences and the CycloneDX SBOM |
 | [Vendor interoperability](Reference-Vendor-interoperability) | What each vendor publishes about its API, what its terms allow, what FoaMES can and cannot write, and where each sits on the roadmap (not legal advice) |

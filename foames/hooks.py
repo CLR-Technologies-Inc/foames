@@ -237,6 +237,15 @@ foames_schedule_demand_sources = [
 	"foames.foames_adapters.erpnext.schedule.demand",
 ]
 
+# ISA-95 / B2MML import
+# ---------------------
+# foames.foames_adapters.b2mml.api.import_b2mml creates Machines and Draft Production Schedules
+# itself. Material definitions and lots, persons and process segments live in the ERP or the user
+# directory, so it hands the parsed document to each path listed here, called with
+# (doc: foames.foames_adapters.b2mml.isa95.Isa95Document, apply: bool); the return value is reported
+# back to the caller. An app must not write when apply is False.
+# foames_b2mml_import = ["myapp.erp.take_b2mml_material"]
+
 # Material flow
 # -------------
 # Lineside stock is read from the ERP, never written. Each stock reader is called with (item, location)

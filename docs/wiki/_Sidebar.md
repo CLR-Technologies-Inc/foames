@@ -22,6 +22,7 @@
 - [[Run andon calls|How-to-Run-andon-calls]]
 - [[Control SOPs|How-to-Control-SOPs]]
 - [[Mine your process|How-to-Mine-your-process]]
+- [[Exchange ISA-95 data with B2MML|How-to-Exchange-ISA-95-data-with-B2MML]]
 - [[Write an adapter|How-to-Write-an-adapter]]
 - [[Connect an agent CLI or harness|How-to-Connect-an-agent-CLI-or-harness]]
 - [[Seed a dev site for agent tests|How-to-Seed-a-dev-site-for-agent-tests]]
@@ -44,6 +45,7 @@
 - [[Scheduled jobs|Reference-Scheduled-jobs]]
 - [[Reports and workspaces|Reference-Reports-and-workspaces]]
 - [[Integrations|Reference-Integrations]]
+- [[ISA-95 mapping|Reference-ISA-95-mapping]]
 - [[Licensing and SBOM|Reference-Licensing-and-SBOM]]
 - [[Vendor interoperability|Reference-Vendor-interoperability]]
 
