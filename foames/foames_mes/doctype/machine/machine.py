@@ -113,7 +113,7 @@ class Machine(Document):
 		"""Move Last Seen forward to ``at``. An older reading (a backfill, a late event) leaves it,
 		so a machine that is reporting stays fresh."""
 		if at and (not self.last_seen or get_datetime(at) > get_datetime(self.last_seen)):
-			self.last_seen = at
+			self.last_seen = at  # skipcq: PYL-W0201 -- a DocType field, set by Frappe from the schema
 
 	def set_state(self, state: str, at, *, seen: bool = True):
 		"""Record a state change and open or close downtime around it. ``seen`` is False for a
