@@ -28,11 +28,13 @@ this module imports nothing outside the standard library.
 from __future__ import annotations
 
 import atexit
+import contextlib
 import os
 import re
 import shutil
 import signal
 import subprocess
+import tempfile
 import threading
 import time
 
@@ -60,28 +62,130 @@ class Cancelled(Exception):
 	pass
 
 
+def _confined_work_dir(work_dir: str) -> str:
+	"""Return the canonical run directory, refusing one that is itself a symbolic link."""
+	absolute = os.path.abspath(work_dir)
+	if os.path.islink(absolute):  # NOSONAR
+		raise RunnerError(f"run directory may not be a symbolic link: {absolute}")
+	return os.path.realpath(absolute)
+
+
+def _inside(work_dir: str, relative: str) -> str:
+	"""Join a fixed relative path onto the canonical run directory and confirm it stays inside.
+	The join is normalised lexically, so a link planted at the final name is left for the caller
+	to refuse (it opens with O_NOFOLLOW or checks with lexists) instead of being followed here."""
+	root = _confined_work_dir(work_dir)
+	path = os.path.normpath(os.path.join(root, relative))
+	if not path.startswith(root.rstrip(os.sep) + os.sep):
+		raise RunnerError(f"{relative!r} is not inside the run directory")
+	return path
+
+
+# POSIX guarantees that O_CREAT | O_EXCL never follows a link, a dangling one included, and
+# O_NOFOLLOW exists there. Windows follows a dangling link on create, so it writes under a random
+# name and renames over the target once the handle is closed; a rename replaces a planted link.
+_EXCLUSIVE_CREATE_REFUSES_LINKS = hasattr(os, "O_NOFOLLOW")
+# How many times a write retries when an entry reappears at its name between unlink and create
+_CREATE_ATTEMPTS = 5
+_CREATE_FLAGS = (
+	os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0)
+)
+# How long Windows waits for a process the command started to release the file before the rename
+_PUBLISH_ATTEMPTS = 20
+_PUBLISH_DELAY_SECONDS = 0.25
+
+
+def _create_fresh(path: str):
+	"""POSIX: unlink whatever holds the name (a link itself, never its target) and create the file
+	with O_EXCL | O_NOFOLLOW, which refuses any entry that reappears there."""
+	for _ in range(_CREATE_ATTEMPTS):
+		with contextlib.suppress(FileNotFoundError):
+			os.unlink(path)
+		try:
+			fd = os.open(path, _CREATE_FLAGS, 0o600)
+		except FileExistsError:
+			continue
+		return os.fdopen(fd, "w", encoding="utf-8", errors="replace")
+	raise RunnerError(f"{os.path.basename(path)!r} keeps reappearing in the run directory")
+
+
+def _publish(temporary: str, path: str) -> None:
+	"""Windows: rename the closed temporary file over `path`, waiting briefly for any process the
+	command started that still holds an inherited handle to it."""
+	for _ in range(_PUBLISH_ATTEMPTS):
+		try:
+			os.replace(temporary, path)
+			return
+		except PermissionError:
+			time.sleep(_PUBLISH_DELAY_SECONDS)
+	raise RunnerError(
+		f"{os.path.basename(path)!r} is still held open by a process the command started; "
+		f"its contents are in {os.path.basename(temporary)!r}"
+	)
+
+
+@contextlib.contextmanager
+def _open_for_write(path: str):
+	"""Write a fresh file at `path` as text, never through a link planted at that name. On POSIX the
+	file is created in place, so a command log is readable at its name while the command runs; on
+	Windows it is written under a random name and published when the handle closes."""
+	if _EXCLUSIVE_CREATE_REFUSES_LINKS:
+		with _create_fresh(path) as target:
+			yield target
+		return
+	fd, temporary = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".write-", suffix=".tmp")
+	try:
+		target = os.fdopen(fd, "w", encoding="utf-8", errors="replace")
+	except BaseException:
+		os.close(fd)
+		with contextlib.suppress(OSError):
+			os.unlink(temporary)
+		raise
+	completed = False
+	try:
+		with target:
+			yield target
+		completed = True
+	finally:
+		if completed:
+			_publish(temporary, path)
+		else:
+			# The body raised or the generator was closed early: publish what was written, keeping
+			# the original error.
+			with contextlib.suppress(OSError, RunnerError):
+				_publish(temporary, path)
+
+
 def _cancel_flag(work_dir: str) -> str:
-	return os.path.join(work_dir, "CANCEL")
+	return _inside(work_dir, "CANCEL")
 
 
 def request_cancel(work_dir: str) -> None:
 	"""Ask a running job to stop. The running command and every process it started are stopped
 	within POLL_SECONDS plus the grace period, and no further command starts."""
-	os.makedirs(work_dir, exist_ok=True)
-	with open(  # nosemgrep  # skipcq: PTC-W6004 -- work_dir is derived from the validated run id
-		_cancel_flag(work_dir), "w"
-	) as f:
-		f.write("cancel")
+	os.makedirs(_confined_work_dir(work_dir), exist_ok=True)
+	flag = _cancel_flag(work_dir)
+	if os.path.lexists(flag):
+		return  # already requested; never write through whatever is there
+	with _open_for_write(flag) as target:
+		target.write("cancel")
 
 
 def _work_size(work_dir: str) -> int:
 	"""Return bytes stored beneath a run directory without following symlinks."""
 	total = 0
-	for root, directories, files in os.walk(work_dir, followlinks=False):  # NOSONAR
-		directories[:] = [name for name in directories if not os.path.islink(os.path.join(root, name))]
-		for name in files:
+	pending = [_confined_work_dir(work_dir)]
+	while pending:
+		try:
+			entries = list(os.scandir(pending.pop()))  # NOSONAR
+		except OSError:
+			continue
+		for entry in entries:
 			try:
-				total += os.stat(os.path.join(root, name), follow_symlinks=False).st_size
+				if entry.is_dir(follow_symlinks=False):
+					pending.append(entry.path)
+				elif entry.is_file(follow_symlinks=False):
+					total += entry.stat(follow_symlinks=False).st_size
 			except OSError:
 				continue
 	return total
@@ -90,7 +194,7 @@ def _work_size(work_dir: str) -> int:
 def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 	"""Write declared numeric params into the copied controlDict; returns what changed."""
 	applied = []  # skipcq: TYP-068
-	control = os.path.join(case_dir, CONTROL_DICT)
+	control = _inside(case_dir, CONTROL_DICT)
 	if not params or not os.path.isfile(control):  # NOSONAR
 		return applied
 	with open(control, encoding="utf-8", errors="replace") as f:  # nosemgrep  # NOSONAR
@@ -104,13 +208,14 @@ def _apply_params(case_dir: str, spec: CaseSpec, params: dict) -> list:
 		if count:
 			text = new_text
 			applied.append(f"{field}={float(value):g}")
-	with open(control, "w", encoding="utf-8") as f:  # nosemgrep  # NOSONAR
-		f.write(text)
+	with _open_for_write(control) as target:
+		target.write(text)
 	return applied
 
 
-def _cancel_requested(work_dir: str) -> bool:
-	return os.path.exists(_cancel_flag(work_dir))  # NOSONAR
+def cancel_requested(work_dir: str) -> bool:
+	"""Any entry named CANCEL counts, a dangling link included; it is never followed."""
+	return os.path.lexists(_cancel_flag(work_dir))  # NOSONAR
 
 
 def _group_options() -> dict:
@@ -186,13 +291,16 @@ def _run_command(
 	that grows past `max_work_bytes` (returned as "storage_limit"). Raises Cancelled."""
 	poll = POLL_SECONDS if poll is None else poll
 	grace = STOP_GRACE_SECONDS if grace is None else grace
-	if _cancel_requested(work_dir):
+	if cancel_requested(work_dir):
 		raise Cancelled()
 	cmd = [shutil.which(cmd[0]) or cmd[0], *cmd[1:]]
 	start = time.monotonic()
-	with open(  # nosemgrep  # NOSONAR  # skipcq: PTC-W6004 -- log_path is derived inside the per-run work dir
-		log_path, "w", encoding="utf-8", errors="replace"
-	) as log:
+	log_file = _inside(work_dir, os.path.basename(log_path))
+	if os.path.dirname(log_file) != _confined_work_dir(work_dir) or os.path.realpath(
+		os.path.dirname(os.path.abspath(log_path))
+	) != os.path.dirname(log_file):
+		raise RunnerError("command logs must be written directly inside the run directory")
+	with _open_for_write(log_file) as log:
 		try:
 			proc = subprocess.Popen(cmd, cwd=cwd, stdout=log, stderr=subprocess.STDOUT, **_group_options())
 		except FileNotFoundError as e:
@@ -206,7 +314,7 @@ def _run_command(
 					break
 				except subprocess.TimeoutExpired:
 					pass
-				if _cancel_requested(work_dir):
+				if cancel_requested(work_dir):
 					_stop(proc, grace)
 					raise Cancelled()
 				if time.monotonic() - start >= timeout:
@@ -272,7 +380,8 @@ def run_case(
 	case_src = os.path.join(tutorials_root, spec.tutorial)
 	if not os.path.isdir(case_src):  # NOSONAR
 		raise RunnerError(f"case files not found: {case_src}")
-	os.makedirs(work_dir, exist_ok=True)  # NOSONAR
+	os.makedirs(os.path.abspath(work_dir), exist_ok=True)  # NOSONAR
+	work_dir = _confined_work_dir(work_dir)
 	case_dir = os.path.join(work_dir, "case")
 	if os.path.exists(case_dir):  # NOSONAR
 		shutil.rmtree(case_dir)
@@ -286,7 +395,7 @@ def run_case(
 	deadline = time.monotonic() + run_timeout
 	mesh_ok = None
 	for index, step in enumerate(steps):
-		if _cancel_requested(work_dir):
+		if cancel_requested(work_dir):
 			raise Cancelled()
 		remaining = deadline - time.monotonic()
 		if remaining <= 0:
