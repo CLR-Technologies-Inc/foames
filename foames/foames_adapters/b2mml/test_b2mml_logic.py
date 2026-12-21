@@ -495,8 +495,10 @@ class TestImportMapping(unittest.TestCase):
 		self.assertEqual(segment.requirements[0].object_ids, ["M2"])
 
 	def test_dtd_is_refused(self):
-		with self.assertRaises(b2mml.B2MMLError):
-			b2mml.parse('<?xml version="1.0"?><!DOCTYPE x []><x/>')
+		payload = '<EquipmentInformation xmlns="http://www.mesa.org/xml/B2MML"><Equipment><ID>E1</ID></Equipment></EquipmentInformation>'
+		self.assertEqual(b2mml.parse(payload).equipment[0].id, "E1")
+		with self.assertRaisesRegex(b2mml.B2MMLError, "Refused XML construct: DTDForbidden"):
+			b2mml.parse('<?xml version="1.0"?><!DOCTYPE EquipmentInformation>' + payload)
 
 	def test_site_datetime(self):
 		self.assertEqual(mapping.site_datetime("2026-12-21T06:00:00Z", CET), datetime(2026, 12, 21, 7, 0))
