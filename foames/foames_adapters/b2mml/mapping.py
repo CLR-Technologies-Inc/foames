@@ -312,9 +312,15 @@ def schedule_from_site(
 	"""A Production Schedule as an operations schedule: one operations request per job (the ERP work
 	order), one segment requirement per row (the operation). A row that has been scheduled carries
 	its machine and its planned start and end; otherwise its release and due dates."""
-	placed = {}
-	for op in scheduled:
-		placed[(op.get("job"), op.get("operation") or "", int(op.get("sequence") or 0))] = op
+	placed: dict[tuple[str, str, int], dict] = {}
+	for placement in scheduled:
+		placed[
+			(
+				placement.get("job") or "",
+				placement.get("operation") or "",
+				int(placement.get("sequence") or 0),
+			)
+		] = placement
 	requests: OrderedDict[str, OperationsRequest] = OrderedDict()
 	for row in sorted(
 		jobs, key=lambda r: (r.get("job") or "", int(r.get("sequence") or 0), int(r.get("idx") or 0))
@@ -326,7 +332,7 @@ def schedule_from_site(
 				id=job, priority=int(row["priority"]) if row.get("priority") else None
 			)
 			requests[job] = request
-		op = placed.get((job, row.get("operation") or "", int(row.get("sequence") or 0)))
+		op: dict | None = placed.get((job, row.get("operation") or "", int(row.get("sequence") or 0)))
 		if op and not op.get("start_time"):
 			# Build records an operation it could not place as Unscheduled, without times or a
 			# machine: the row's own constraints still apply.
