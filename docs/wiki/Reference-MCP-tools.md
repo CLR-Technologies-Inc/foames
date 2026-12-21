@@ -29,7 +29,7 @@ FoaMES is an MCP server. Each tool is one whitelisted method run as the user who
 | `foames_mining_events(..., limit)` | The events | read on Process Event Log |
 | `foames_mining_discover(..., min_edge_count, dot)` | DFG, variants, throughput, durations, bottlenecks, rework | read on Process Event Log |
 | `foames_mining_conformance(model, ..., include_traces)` | Fitness, deviations, footprint comparison | read on Process Event Log |
-| `foames_mining_export(..., fmt)` | XES or OCEL 2.0 text | read on Process Event Log |
+| `foames_mining_export(..., fmt, vocabulary)` | XES or OCEL 2.0 text; `vocabulary=isa95` uses ISA-95 object model names | read on Process Event Log |
 | `foames_list_event_logs(status, limit)` | Saved logs | read on Process Event Log |
 | `foames_list_event_log_sources()` | Configured sources | read on Event Log Source |
 | `foames_export_b2mml(information, verb, schedule, line)` | One ISA-95 information type as B2MML XML | read on the records exported; System Manager for `personnel` |
