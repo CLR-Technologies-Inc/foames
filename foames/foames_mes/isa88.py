@@ -35,7 +35,7 @@ The state numbers are those of the FoaMES ISA-88 OPC UA information model
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -195,15 +195,18 @@ def batch_events(observations: list[PhaseObservation]):
 	activity. Entering Running from Idle starts the activity and entering Complete completes it;
 	a hold, stop or abort is its own activity (`<element> held`) from entry to leaving it. Each event
 	names the batch, unit and recipe as objects, for OCEL export. Changes the state model does not
-	allow are kept and marked `isa88_valid: False`."""
+	allow are kept and marked `isa88_valid: False`. Each unit keeps its own history, so two units
+	running a phase of the same name in one batch stay apart. When a hold ends straight into a stop
+	or abort, the new activity starts one microsecond after the hold completes, so the event log,
+	which orders equal timestamps start first, keeps the hold ending before the stop begins."""
 	from foames.foames_process_mining.eventlog import COMPLETE, START
 
 	exceptional = {"Held": "held", "Stopped": "stopped", "Aborted": "aborted"}
 	events = []
-	last: dict[tuple[str, str], str] = {}
-	for obs in sorted(observations, key=lambda o: (o.timestamp, o.batch_id, o.element)):
+	last: dict[tuple[str, str, str], str] = {}
+	for obs in sorted(observations, key=lambda o: (o.timestamp, o.batch_id, o.unit, o.element)):
 		state = normalise_state(obs.state)
-		key = (obs.batch_id, obs.element)
+		key = (obs.batch_id, obs.unit, obs.element)
 		previous = last.get(key)
 		last[key] = state
 		if previous == state:
@@ -216,26 +219,35 @@ def batch_events(observations: list[PhaseObservation]):
 			objects["recipe"] = [obs.recipe]
 		attributes = {"isa88_state": state, "isa88_valid": valid}
 
-		if previous in exceptional and state != previous:
-			events.append(
-				_event(obs, objects, attributes, f"{obs.element} {exceptional[previous]}", COMPLETE)
-			)
+		ending = exceptional.get(previous or "")
+		if ending:
+			events.append(_event(obs, objects, attributes, f"{obs.element} {ending}", COMPLETE))
 		if state == "Running" and previous in (None, "Idle"):
 			events.append(_event(obs, objects, attributes, obs.element, START))
 		elif state == "Complete":
 			events.append(_event(obs, objects, attributes, obs.element, COMPLETE))
 		elif state in exceptional:
-			events.append(_event(obs, objects, attributes, f"{obs.element} {exceptional[state]}", START))
+			delay = timedelta(microseconds=1) if ending else timedelta(0)
+			events.append(
+				_event(obs, objects, attributes, f"{obs.element} {exceptional[state]}", START, delay)
+			)
 	return events
 
 
-def _event(obs: PhaseObservation, objects: dict, attributes: dict, activity: str, lifecycle: str) -> Event:
+def _event(
+	obs: PhaseObservation,
+	objects: dict,
+	attributes: dict,
+	activity: str,
+	lifecycle: str,
+	delay: timedelta = timedelta(0),
+) -> Event:
 	from foames.foames_process_mining.eventlog import Event
 
 	return Event(
 		case_id=obs.batch_id,
 		activity=activity,
-		timestamp=obs.timestamp,
+		timestamp=obs.timestamp + delay,
 		resource=obs.unit or None,
 		lifecycle=lifecycle,
 		attributes=dict(attributes),

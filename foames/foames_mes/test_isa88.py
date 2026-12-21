@@ -137,6 +137,44 @@ class TestBatchEvents(unittest.TestCase):
 		self.assertEqual(len(events), 1)
 		self.assertFalse(events[0].attributes["isa88_valid"])
 
+	def test_units_sharing_a_phase_name_keep_their_own_history(self):
+		events = isa88.batch_events(
+			[
+				isa88.PhaseObservation("B-3", "Charge", "Idle", at(0), unit="R-1"),
+				isa88.PhaseObservation("B-3", "Charge", "Idle", at(0), unit="R-2"),
+				isa88.PhaseObservation("B-3", "Charge", "Running", at(1), unit="R-1"),
+				isa88.PhaseObservation("B-3", "Charge", "Running", at(2), unit="R-2"),
+				isa88.PhaseObservation("B-3", "Charge", "Complete", at(3), unit="R-1"),
+				isa88.PhaseObservation("B-3", "Charge", "Complete", at(4), unit="R-2"),
+			]
+		)
+		self.assertEqual(
+			[(e.resource, e.lifecycle) for e in events],
+			[("R-1", "start"), ("R-2", "start"), ("R-1", "complete"), ("R-2", "complete")],
+		)
+		self.assertTrue(all(e.attributes["isa88_valid"] for e in events))
+
+	def test_a_hold_ends_before_the_stop_it_turns_into(self):
+		from foames.foames_process_mining.eventlog import EventLog
+
+		events = isa88.batch_events(
+			[
+				isa88.PhaseObservation("B-4", "Heat", "Running", at(0)),
+				isa88.PhaseObservation("B-4", "Heat", "Held", at(2)),
+				isa88.PhaseObservation("B-4", "Heat", "Stopped", at(5)),
+			]
+		)
+		ordered = [(e.activity, e.lifecycle) for e in EventLog(events)]
+		self.assertEqual(
+			ordered,
+			[
+				("Heat", "start"),
+				("Heat held", "start"),
+				("Heat held", "complete"),
+				("Heat stopped", "start"),
+			],
+		)
+
 
 class TestNodeSet(unittest.TestCase):
 	@classmethod
