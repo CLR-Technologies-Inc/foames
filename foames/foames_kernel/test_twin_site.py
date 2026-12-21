@@ -108,7 +108,7 @@ class TestQifImport(IntegrationTestCase):
 			import_qif_results("T-QIF-2", qif=read(QIF_FIXTURE))
 
 	def test_machine_whose_source_id_resolves_elsewhere_is_refused(self):
-		make_machine("T-QIF-5", source_id="t-qif-5")
+		make_machine("T-QIF-5", source_id="t-qif-5-gateway")
 		make_machine("T-QIF-4", source_id="T-QIF-5")
 		frappe.db.set_value("Machine", "T-QIF-4", "disabled", 1)
 		# The intake would resolve "T-QIF-5" to the enabled machine of that name.

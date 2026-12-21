@@ -43,6 +43,7 @@ import json
 
 import frappe
 from frappe import _
+from pypika.terms import Field
 
 from foames.foames_topology import graph as topo
 from foames.foames_topology import ingest as ingest_rules
@@ -279,10 +280,10 @@ def _keep_held(items: list[dict], doctype: str, key_field: str, fields: tuple) -
 	if not keys:
 		return
 	table = frappe.qb.DocType(doctype)
-	column = table.field(key_field)
+	column = Field(key_field, table=table)
 	rows = (
 		frappe.qb.from_(table)
-		.select(column, *(table.field(f) for f in fields))
+		.select(column, *(Field(f, table=table) for f in fields))
 		.where(column.isin(list(keys)))
 		.run(as_dict=True)
 	)
