@@ -51,6 +51,7 @@ MAX_BYTES = 50 * 1024 * 1024
 MAX_MEASUREMENTS = 20000
 SUFFIX = "CharacteristicMeasurement"
 QIF2_SUFFIX = "CharacteristicActual"
+UNIT_ELEMENTS = {"LinearUnit": "linear", "AngularUnit": "angular"}
 ANGULAR = ("Angle", "AngleBetween", "AngleFrom", "AngularCoordinate", "UserDefinedAngular")
 TIME_KEYS = ("InspectionEnd", "InspectionStart", "ReportIssueDate")
 # What each event keeps of its QIF measurement, under "qif" in the payload.
@@ -202,11 +203,9 @@ class _Reader:
 
 	def read_units(self) -> None:
 		for e in self.root.iter():
-			name = _local(e.tag)
-			if name == "LinearUnit" and self.units["linear"] is None:
-				self.units["linear"] = _text(e, "UnitName")
-			elif name == "AngularUnit" and self.units["angular"] is None:
-				self.units["angular"] = _text(e, "UnitName")
+			kind = UNIT_ELEMENTS.get(_local(e.tag))
+			if kind is not None and self.units.get(kind) is None:
+				self.units[kind] = _text(e, "UnitName")
 
 	def index(self) -> None:
 		for e in self.root.iter():

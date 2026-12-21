@@ -306,6 +306,10 @@ def from_caex(data: bytes | str, *, id_prefix: str = "aml:") -> dict:
 	return _Reader(id_prefix).read(root)
 
 
+def _element_name(el) -> str:
+	return el.get("Name") or el.get("ID") or "element"
+
+
 class _Reader:
 	def __init__(self, id_prefix: str):
 		self.id_prefix = id_prefix
@@ -325,22 +329,25 @@ class _Reader:
 
 	def walk(self, parent_el, parent_asset, path: list[str]) -> None:
 		for el in _children(parent_el, "InternalElement"):
-			attrs = _attributes(el)
-			name = el.get("Name") or el.get("ID") or "element"
 			self.collect_links(el)
+			attrs = _attributes(el)
 			if attrs.get(ROOT_ATTRIBUTE) == "true":  # FoaMES's own wrapper: not an asset
 				self.walk(el, parent_asset, path)
-				continue
-			if len(self.assets) >= MAX_ELEMENTS:
-				raise AutomationMLError(f"The document holds more than {MAX_ELEMENTS} elements; split it")
-			asset_id = attrs.get(ID_ATTRIBUTE) or f"{self.id_prefix}{'/'.join([*path, name])}"
-			if len(asset_id) > 140:
-				self.rejected.append(
-					{"type": "asset", "id": asset_id[:60], "reason": "id longer than 140 characters"}
-				)
-				continue
-			self.add_asset(el, attrs, asset_id, name, parent_asset)
-			self.walk(el, asset_id, [*path, name])
+			else:
+				self.visit(el, attrs, parent_asset, path)
+
+	def visit(self, el, attrs: dict[str, str], parent_asset, path: list[str]) -> None:
+		if len(self.assets) >= MAX_ELEMENTS:
+			raise AutomationMLError(f"The document holds more than {MAX_ELEMENTS} elements; split it")
+		name = _element_name(el)
+		asset_id = attrs.get(ID_ATTRIBUTE) or f"{self.id_prefix}{'/'.join([*path, name])}"
+		if len(asset_id) > 140:
+			self.rejected.append(
+				{"type": "asset", "id": asset_id[:60], "reason": "id longer than 140 characters"}
+			)
+			return
+		self.add_asset(el, attrs, asset_id, name, parent_asset)
+		self.walk(el, asset_id, [*path, name])
 
 	def add_asset(self, el, attrs: dict[str, str], asset_id: str, name: str, parent_asset) -> None:
 		kind = _kind(attrs, el)
