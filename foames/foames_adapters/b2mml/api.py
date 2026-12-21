@@ -153,15 +153,6 @@ def _material(line: str | None = None, _schedule: str | None = None) -> Isa95Doc
 		)
 		return [dict(r) for r in _capped(doctype, found)]
 
-	profiles = rows(
-		"Material Handling Profile",
-		["name", "title", "item", *(f for f, _p, _u in mapping.PROFILE_PROPERTIES)],
-	)
-	items = rows(
-		"External Reference",
-		["external_id", "label"],
-		{"reference_type": "Item"},
-	)
 	entry_filters: dict[str, object] = {"status": ("in", list(mapping.OPEN_QUEUE_STATUSES))}
 	entry_or_filters = None
 	bin_filters: dict[str, object] = {"disabled": 0}
@@ -180,13 +171,22 @@ def _material(line: str | None = None, _schedule: str | None = None) -> Isa95Doc
 		entry_or_filters,
 	)
 	bins = rows("Lineside Bin", ["item", "uom", "line"], bin_filters)
+	profile_filters = None
+	item_filters: dict[str, object] = {"reference_type": "Item"}
 	if line:
-		# A line-scoped export carries only the classes and items that line uses: a profile by its
+		# A line-scoped export reads only the classes and items that line uses: a profile by its
 		# item, or a family profile by the entries that name it.
-		used = {(r.get("item") or "").strip() for r in (*entries, *bins)} - {""}
-		named = {r.get("material_profile") for r in entries} - {None, ""}
-		profiles = [p for p in profiles if p.get("item") in used or p.get("name") in named]
-		items = [i for i in items if i.get("external_id") in used]
+		used = sorted({(r.get("item") or "").strip() for r in (*entries, *bins)} - {""}) or [""]
+		named = sorted({r.get("material_profile") for r in entries} - {None, ""}) or [""]
+		profile_filters = {"item": ("in", used), "name": ("in", named)}
+		item_filters["external_id"] = ("in", used)
+	profiles = rows(
+		"Material Handling Profile",
+		["name", "title", "item", *(f for f, _p, _u in mapping.PROFILE_PROPERTIES)],
+		None,
+		profile_filters,
+	)
+	items = rows("External Reference", ["external_id", "label"], item_filters)
 	if not (profiles or items or entries or bins) and not any(
 		frappe.has_permission(d, "read")
 		for d in ("Material Handling Profile", "External Reference", "Material Queue Entry", "Lineside Bin")
