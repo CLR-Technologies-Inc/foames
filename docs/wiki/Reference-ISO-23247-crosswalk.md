@@ -150,10 +150,21 @@ OPC UA, Sparkplug B, BACnet and Modbus reach FoaMES through its own gateways and
 
 ## Parts 5 and 6: digital thread and composition
 
-| Part | Topic | FoaMES |
-| --- | --- | --- |
-| 5 | Digital thread across the life cycle | External Reference ties each FoaMES record to its ERP and engineering records; the unit trace follows a unit from machine visit to measurement; Tech Transfer Package and NPI gates carry a product from development into production; the Write Audit Log records each write through a gated connector or agent path, and each change to the read-only settings |
-| 6 | Digital twin composition | The topology graph composes machine, instrument and line twins through Part Of containment and links; AutomationML import brings in a composition built in an engineering tool; Signal Bindings attach each data stream to the element it describes |
+| Part | Clause | Topic | FoaMES |
+| --- | --- | --- | --- |
+| 5 | 4.3 | Structure of a digital thread | External Reference ties each FoaMES record to its counterpart in the ERP or engineering system (system key, reference type, external id); the unit trace links a unit's machine visits, measurements and AI calls into one thread |
+| 5 | 5.2–5.5 | Digital thread entity: ledger, metadata, query | No separate thread service: the thread lives on the records and in the hash-chained Write Audit Log — which records each write through a gated connector or agent path, and each change to the read-only settings — and the read API and MCP tools answer the queries |
+| 5 | 6.2–6.3 | Thread creation and ledger maintenance | Idempotent event intake (unique event keys) and sequenced postings keep the record; the daily checks and the conformance check validate links |
+| 5 | 6.4 | Thread across the life cycle | NPI gates and the Tech Transfer Package carry a product from conceptual design through production planning; Work Instruction Runs, the unit trace and OEE cover production, operation and monitoring; Maintenance Plan covers maintenance support |
+| 5 | 6.5 | Thread obsolescence | Not yet covered: FoaMES does not yet mark a thread link deprecated when its ERP or engineering record is superseded |
+| 5 | 7.2–7.8 | Requirements: defining, publishing, searching, access, updates, management, interoperability | Unique event keys and idempotent intake for updates; the write gate for access control; registered adapters and collector reports for interoperability across systems without central control |
+| 6 | 4 | Concept and benefits of composition | The topology graph composes the twins of machines, instruments, lines and facilities into one view |
+| 6 | 5.2 | Integrated composition | One site graph: the built-in sync and the collectors write into the same register under one schema |
+| 6 | 5.3 | Unified composition | Every provider reports the same collector report shape (`foames_topology/ingest.py`), so twins from different sources combine without translation |
+| 6 | 5.4 | Federated composition | Topology Tenant isolation and per-provider ownership let each provider keep its own records while readers see one graph |
+| 6 | 6 | Lifecycle of a composition | The topology sync and collector reports keep the composition current; the staleness checks and findings report when a component twin stops reporting |
+| 6 | 7 | Requirements of compositions | `normalize_report` enforces them: provider ownership, managed-record rules, tenant isolation and link integrity before anything is written |
+| 6 | 8 | Development procedure | AutomationML import brings in a composition built in an engineering tool; `get_automationml` exports the graph for one |
 
 ## Checking a site
 
