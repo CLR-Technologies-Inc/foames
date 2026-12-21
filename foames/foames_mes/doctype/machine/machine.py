@@ -109,11 +109,19 @@ class Machine(Document):
 		self.current_job_reference = reference or None
 		self.save()
 
-	def set_state(self, state: str, at):
-		"""Record a state change and open or close downtime around it."""
+	def mark_seen(self, at) -> None:
+		"""Move Last Seen forward to ``at``. An older reading (a backfill, a late event) leaves it,
+		so a machine that is reporting stays fresh."""
+		if at and (not self.last_seen or get_datetime(at) > get_datetime(self.last_seen)):
+			self.last_seen = at
+
+	def set_state(self, state: str, at, *, seen: bool = True):
+		"""Record a state change and open or close downtime around it. ``seen`` is False for a
+		change FoaMES infers itself (the stale-machine task), which is no data from the machine."""
 		previous = self.status
 		self.status = state
-		self.last_seen = at
+		if seen:
+			self.mark_seen(at)
 		self.db_update()
 		if state == previous:
 			return

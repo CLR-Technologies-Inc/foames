@@ -66,6 +66,24 @@ class TestParse(unittest.TestCase):
 		# No time of its own: the results block's inspection end.
 		self.assertEqual(flat["timestamp"], "2026-12-20T09:15:00Z")
 
+	def test_a_named_part_without_a_serial_gets_none(self):
+		doc = b"""<QIFDocument>
+			<ActualComponent id="50"><SerialNumber>SN-50</SerialNumber></ActualComponent>
+			<ActualComponent id="51"/>
+			<MeasurementResults id="60">
+				<ActualComponentIds><Id>50</Id><Id>51</Id></ActualComponentIds>
+				<MeasuredCharacteristics>
+					<DiameterCharacteristicMeasurement id="61">
+						<Value>1.0</Value><ActualComponentId>51</ActualComponentId>
+					</DiameterCharacteristicMeasurement>
+					<DiameterCharacteristicMeasurement id="62"><Value>2.0</Value></DiameterCharacteristicMeasurement>
+				</MeasuredCharacteristics>
+			</MeasurementResults>
+		</QIFDocument>"""
+		by_id = {m["id"]: m for m in qif.parse(doc).measurements}
+		self.assertIsNone(by_id["61"]["serial"])
+		self.assertIsNone(by_id["62"]["serial"])  # two parts in the block: no guess
+
 	def test_serial_from_block_or_measurement(self):
 		self.assertEqual(self.by_id["41"]["serial"], "SN-0042")
 		self.assertEqual(self.by_id["45"]["serial"], "SN-0043")
@@ -95,7 +113,7 @@ class TestEvents(unittest.TestCase):
 		self.assertEqual(first["foames_unit"], "serial:SN-0042")
 		self.assertEqual(first["unit"], "mm")
 		self.assertEqual(first["qif"]["status"], "PASS")
-		self.assertEqual(first["id"], "qif:9c1e2d4a-0b7f-4c35-a1d2-3e4f5a6b7c8d:40:41")
+		self.assertEqual(first["id"], "qif:CMM-1:9c1e2d4a-0b7f-4c35-a1d2-3e4f5a6b7c8d:40:41")
 		# A measurement with no time of its own and no block time takes the fallback.
 		(last,) = [e for e in events if e["id"].endswith(":45")]
 		self.assertEqual(last["timestamp"], "2026-12-20T12:00:00Z")
@@ -105,6 +123,16 @@ class TestEvents(unittest.TestCase):
 		b = [e["id"] for e in qif.to_events(qif.parse(fixture()), source_id="CMM-1")]
 		self.assertEqual(a, b)
 		self.assertEqual(len(set(a)), len(a))
+
+	def test_ids_differ_between_machines(self):
+		a = {e["id"] for e in qif.to_events(qif.parse(fixture()), source_id="CMM-1")}
+		b = {e["id"] for e in qif.to_events(qif.parse(fixture()), source_id="CMM-2")}
+		self.assertFalse(a & b)
+
+	def test_long_ids_are_hashed_to_fit(self):
+		events = qif.to_events(qif.parse(fixture()), source_id="M" * 140)
+		self.assertTrue(all(len(e["id"]) <= 140 for e in events))
+		self.assertEqual(len({e["id"] for e in events}), len(events))
 
 	def test_unit_type_and_prefix(self):
 		events = qif.to_events(
@@ -126,6 +154,23 @@ class TestRefusals(unittest.TestCase):
 	def test_doctype_is_refused(self):
 		with self.assertRaises(qif.QifError):
 			qif.parse(b'<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "b">]><QIFDocument/>')
+
+	def test_utf16_doctype_is_refused(self):
+		doc = '<?xml version="1.0" encoding="utf-16"?><!DOCTYPE QIFDocument><QIFDocument/>'
+		with self.assertRaises(qif.QifError):
+			qif.parse(doc.encode("utf-16"))
+		entity = '<?xml version="1.0" encoding="utf-16"?><!DOCTYPE x [<!ENTITY a "b">]><QIFDocument/>'
+		with self.assertRaises(qif.QifError):
+			qif.parse(entity.encode("utf-16"))
+
+	def test_qif2_actuals_are_refused(self):
+		doc = (
+			b"<QIFDocument><MeasurementResults><MeasuredCharacteristics><CharacteristicActuals>"
+			b'<DiameterCharacteristicActual id="1"><Value>1.0</Value></DiameterCharacteristicActual>'
+			b"</CharacteristicActuals></MeasuredCharacteristics></MeasurementResults></QIFDocument>"
+		)
+		with self.assertRaises(qif.QifError):
+			qif.parse(doc)
 
 	def test_wrong_root_and_bad_xml(self):
 		with self.assertRaises(qif.QifError):

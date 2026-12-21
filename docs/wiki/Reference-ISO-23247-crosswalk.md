@@ -15,7 +15,7 @@ The page cites clause numbers and titles and describes each one in its own words
 
 ### Observable manufacturing elements (clause 4.4)
 
-An observable manufacturing element (OME) is a physical thing the twin represents. Every FoaMES record that represents one carries an **OME descriptor**: OME Type, OME Identifier, Sync Source, Twin Level, and the time data last arrived ([details](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/digital-twin.md)).
+An observable manufacturing element (OME) is a physical thing the twin represents. The records in the table below represent OMEs. Machine, Signal Binding and Facility Asset, the records that carry live data from equipment, also carry an **OME descriptor**: OME Type, OME Identifier, Sync Source, Twin Level, and the time data last arrived ([details](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/digital-twin.md)).
 
 | Clause | OME | FoaMES records |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ An observable manufacturing element (OME) is a physical thing the twin represent
 | Clause | Functional entities | FoaMES |
 | --- | --- | --- |
 | 6.2.1 | Data collection sub-entity | Event normalisation (`gateway/mapping.py`), counter delta rules, collector report checks, QIF and DEXPI readers |
-| 6.2.2 | Device control sub-entity | Write bindings record what a signal acts on; every write to equipment passes the read-only gate and a person's sign-off |
+| 6.2.2 | Device control sub-entity | Write bindings record what a signal acts on. FoaMES sends no tag writes or machine commands of its own; configured writes to other systems pass the read-only gate, which holds them for a person's sign-off or refuses them while the connector is read-only (the default for new sites and connectors) |
 | 6.3.1 | Operation and management sub-entity | The topology sync, the staleness checks, the scheduler jobs, the conformance check |
 | 6.3.2 | Application and service sub-entity | OEE, SPC, maintenance, scheduling, suggestions, process mining, simulation |
 | 6.3.3 | Resource access and interchange sub-entity | The HTTP API, the MCP tools, the Grafana and Mermaid exports, AutomationML export |
@@ -152,7 +152,7 @@ OPC UA, Sparkplug B, BACnet and Modbus reach FoaMES through its own gateways and
 
 | Part | Topic | FoaMES |
 | --- | --- | --- |
-| 5 | Digital thread across the life cycle | External Reference ties each FoaMES record to its ERP and engineering records; the unit trace follows a unit from machine visit to measurement; Tech Transfer Package and NPI gates carry a product from development into production; the Write Audit Log records every write along the way |
+| 5 | Digital thread across the life cycle | External Reference ties each FoaMES record to its ERP and engineering records; the unit trace follows a unit from machine visit to measurement; Tech Transfer Package and NPI gates carry a product from development into production; the Write Audit Log records each write through a gated connector or agent path, and each change to the read-only settings |
 | 6 | Digital twin composition | The topology graph composes machine, instrument and line twins through Part Of containment and links; AutomationML import brings in a composition built in an engineering tool; Signal Bindings attach each data stream to the element it describes |
 
 ## Checking a site
@@ -161,7 +161,7 @@ Two read methods (and the matching MCP tools) report how complete a site's twin 
 
 | Method | MCP tool | Returns |
 | --- | --- | --- |
-| `foames.foames_kernel.twin.get_ome_descriptors` | `foames_get_ome_descriptors` | Each Machine, Signal Binding and Facility Asset the caller may read, with OME type, identifier, sync source, last sync time and twin level |
+| `foames.foames_kernel.twin.get_ome_descriptors` | `foames_get_ome_descriptors` | Each enabled Machine and Signal Binding, and each enabled, in-service Facility Asset, the caller may read, with OME type, identifier, sync source, last sync time and twin level |
 | `foames.foames_kernel.twin.check_twin_conformance` | `foames_check_twin_conformance` | Findings, each with the clause it relates to: no device communication path, no data yet, stale data, no cross-system link; and a summary by OME type and twin level |
 
 Use the check as evidence for a conformance statement and as a to-do list: every finding names the record to fix.

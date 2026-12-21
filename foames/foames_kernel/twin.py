@@ -163,7 +163,9 @@ def _facility_assets() -> list[dict]:
 			limit_page_length=0,
 		)
 		for p in points:
-			paths.setdefault(p.facility_asset, set()).add(p.protocol or "building point")
+			if not p.protocol or p.protocol == "Manual":  # no automatic path from the asset
+				continue
+			paths.setdefault(p.facility_asset, set()).add(p.protocol)
 			if p.last_value_at and (
 				latest.get(p.facility_asset) is None or p.last_value_at > latest[p.facility_asset]
 			):

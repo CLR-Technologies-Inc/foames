@@ -260,6 +260,40 @@ def get_automationml(
 	return text
 
 
+# What a CAEX file cannot carry for a link or binding, kept from the existing record on import.
+LINK_EVIDENCE = ("status", "last_seen")
+BINDING_EVIDENCE = ("unit", "tag", "last_value", "last_value_at", "stale_after_seconds")
+
+
+def _item_key(doctype: str, item: dict) -> str:
+	if doctype == "Signal Binding":
+		return f"{item['signal']}|{item.get('direction') or 'Read'}|{item['physical_asset']}"
+	return f"{item['from_asset']}|{item['link_type']}|{item['to_asset']}"
+
+
+def _keep_held(items: list[dict], doctype: str, key_field: str, fields: tuple) -> list[dict]:
+	"""CAEX carries a link's or binding's ends and direction only. Fill the readings, tags, units
+	and freshness from the record already there, so importing a file does not blank them. Read
+	through the query builder: Frappe v15's get_list drops fields whose name contains ``_seen``."""
+	keys = {_item_key(doctype, item): item for item in items}
+	if not keys:
+		return items
+	table = frappe.qb.DocType(doctype)
+	column = table.field(key_field)
+	rows = (
+		frappe.qb.from_(table)
+		.select(column, *(table.field(f) for f in fields))
+		.where(column.isin(list(keys)))
+		.run(as_dict=True)
+	)
+	for row in rows:
+		item = keys[row[key_field]]
+		for f in fields:
+			if item.get(f) in (None, "") and row.get(f) not in (None, ""):
+				item[f] = row[f]
+	return items
+
+
 @frappe.whitelist(methods=["POST"])
 def import_automationml(
 	aml: str | None = None,
@@ -270,7 +304,8 @@ def import_automationml(
 	dry_run: int | str = 0,
 ):
 	"""Read an AutomationML (CAEX 2.15 or 3.0) document into the topology as a collector report
-	from ``provider``. With dry_run, return the report without writing it."""
+	from ``provider``. With dry_run, return the report without writing it. retire_missing is
+	refused while any item of the document could not be read."""
 	if not set(WRITER_ROLES) & set(frappe.get_roles()):
 		frappe.throw(
 			_("Only FoaMES Integration, FoaMES Engineer or System Manager may import topology"),
@@ -283,13 +318,16 @@ def import_automationml(
 		parsed = automationml.from_caex(document_bytes(aml, file_url, "aml"))
 	except automationml.AutomationMLError as e:
 		frappe.throw(_(str(e)))
+	retire = bool(int(retire_missing or 0))
+	if retire and parsed["rejected"]:
+		frappe.throw(_("Some items could not be read, so retire_missing is refused; see a dry run"))
 	report = {
 		"provider": provider or "automationml",
 		"tenant": tenant or None,
 		"assets": parsed["assets"],
-		"links": parsed["links"],
-		"bindings": parsed["bindings"],
-		"retire_missing": bool(int(retire_missing or 0)),
+		"links": _keep_held(parsed["links"], "Topology Link", "link_key", LINK_EVIDENCE),
+		"bindings": _keep_held(parsed["bindings"], "Signal Binding", "binding_key", BINDING_EVIDENCE),
+		"retire_missing": retire,
 	}
 	if int(dry_run or 0):
 		return {"report": report, "unreadable": parsed["rejected"]}

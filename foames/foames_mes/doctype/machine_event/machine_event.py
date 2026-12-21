@@ -57,8 +57,10 @@ class MachineEvent(Document):
 
 	def process(self):
 		machine = frappe.get_doc("Machine", self.machine)
+		# A System event is FoaMES's own inference, so it does not count as the machine reporting.
+		seen = self.source != "System"
 		if self.event_type == "State":
-			machine.set_state(self.state, self.timestamp)
+			machine.set_state(self.state, self.timestamp, seen=seen)
 		elif self.event_type == "Count":
 			# Compare with the latest reading already recorded, whatever its timestamp. A reading
 			# that arrives after a later one is out of order and counts zero, so no interval is
@@ -82,16 +84,17 @@ class MachineEvent(Document):
 					previous.counter_value if previous else None, self.counter_value, machine.counter_rollover
 				)
 			self.db_set("delta", self.delta, update_modified=False)
-			machine.last_seen = self.timestamp
+			if seen:
+				machine.mark_seen(self.timestamp)
 			if not machine.last_count_at or get_datetime(self.timestamp) > get_datetime(
 				machine.last_count_at
 			):
 				machine.last_count_at = self.timestamp
 			machine.db_update()
 		elif self.event_type == "Alarm":
-			machine.set_state("Down", self.timestamp)
-		else:
-			machine.last_seen = self.timestamp
+			machine.set_state("Down", self.timestamp, seen=seen)
+		elif seen:
+			machine.mark_seen(self.timestamp)
 			machine.db_update()
 		for handler in frappe.get_hooks("foames_machine_event_handlers") or []:
 			frappe.get_attr(handler)(self, machine)

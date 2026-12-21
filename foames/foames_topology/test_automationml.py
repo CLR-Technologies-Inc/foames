@@ -118,6 +118,8 @@ class TestExport(unittest.TestCase):
 		self.assertEqual(by_id["machine:CNC-01"]["parent_asset"], "line:L1")
 		self.assertEqual(by_id["machine:CNC-01"]["status"], "Running")
 		self.assertEqual(by_id["kpi:oee"]["layer"], "Data")
+		self.assertEqual(by_id["machine:CNC-01"]["tenant"], "Plant A")
+		self.assertNotIn("tenant", by_id["machine:CNC-02"])
 		self.assertNotIn("parent_asset", by_id["site:plant"])
 		links = {(x["from_asset"], x["link_type"], x["to_asset"]) for x in report["links"]}
 		self.assertEqual(
@@ -128,6 +130,44 @@ class TestExport(unittest.TestCase):
 			report["bindings"],
 			[{"signal": "signal:TT-101", "physical_asset": "pid:TT-101", "direction": "Read"}],
 		)
+
+
+class TestExportDetails(unittest.TestCase):
+	@staticmethod
+	def caex(nodes):
+		return ET.fromstring(aml.to_caex(nodes, []).encode())
+
+	def test_sibling_names_never_collide(self):
+		nodes = [
+			{"id": "a", "title": "Pump", "kind": "Pump", "layer": "Physical"},
+			{"id": "b", "title": "Pump (c)", "kind": "Pump", "layer": "Physical"},
+			{"id": "c", "title": "Pump", "kind": "Pump", "layer": "Physical"},
+			{"id": "d", "title": "Pump (c)", "kind": "Pump", "layer": "Physical"},
+		]
+		names = [e.get("Name") for e in self.caex(nodes).iter(f"{NS}InternalElement")][1:]
+		self.assertEqual(len(names), len(set(names)), names)
+
+	def test_wrapper_id_is_outside_the_asset_ids(self):
+		root = self.caex([{"id": "__root__", "title": "Odd", "kind": "Other", "layer": "Physical"}])
+		ids = [e.get("ID") for e in root.iter(f"{NS}InternalElement")]
+		self.assertEqual(len(ids), len(set(ids)))
+
+	def test_last_seen_is_an_xml_datetime(self):
+		self.assertEqual(aml.xml_datetime(datetime(2026, 12, 20, 12, 0)), "2026-12-20T12:00:00")
+		self.assertEqual(aml.xml_datetime("2026-12-20 12:00:00.123456"), "2026-12-20T12:00:00")
+		self.assertIsNone(aml.xml_datetime("yesterday"))
+		node = {"id": "m", "title": "M", "kind": "Machine", "layer": "Physical"}
+		root = self.caex([{**node, "last_seen": "2026-12-20 12:00:00"}])
+		values = {
+			a.get("Name"): a.find(f"{NS}Value").text for a in root.iter(f"{NS}Attribute") if a.get("Name")
+		}
+		self.assertEqual(values["LastSeen"], "2026-12-20T12:00:00")
+		report = aml.from_caex(aml.to_caex([{**node, "last_seen": "2026-12-20 12:00:00"}], []))
+		self.assertEqual(report["assets"][0]["last_seen"], "2026-12-20 12:00:00")
+
+	def test_zoned_last_seen_is_left_out_on_import(self):
+		self.assertIsNone(aml.stored_datetime("2026-12-20T12:00:00Z"))
+		self.assertEqual(aml.stored_datetime("2026-12-20T12:00:00"), "2026-12-20 12:00:00")
 
 
 class TestImport(unittest.TestCase):
@@ -173,6 +213,14 @@ class TestRefusals(unittest.TestCase):
 	def test_doctype_is_refused(self):
 		with self.assertRaises(aml.AutomationMLError):
 			aml.from_caex(b'<!DOCTYPE x [<!ENTITY a "b">]><CAEXFile/>')
+
+	def test_utf16_doctype_is_refused(self):
+		doc = '<?xml version="1.0" encoding="utf-16"?><!DOCTYPE CAEXFile><CAEXFile/>'
+		with self.assertRaises(aml.AutomationMLError):
+			aml.from_caex(doc.encode("utf-16"))
+		entity = '<?xml version="1.0" encoding="utf-16"?><!DOCTYPE x [<!ENTITY a "b">]><CAEXFile/>'
+		with self.assertRaises(aml.AutomationMLError):
+			aml.from_caex(entity.encode("utf-16"))
 
 	def test_wrong_root(self):
 		with self.assertRaises(aml.AutomationMLError):

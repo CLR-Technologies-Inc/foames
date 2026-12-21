@@ -33,8 +33,9 @@ Measurement event. Measurements without a numeric value (attribute checks, pass 
 listed as skipped with the reason, so nothing disappears unseen.
 
 The reader is namespace-agnostic and tolerant: it reads what it recognises and ignores the rest,
-so QIF 2.x and 3.x files from different vendors work. It refuses a document with a DOCTYPE or
-entity declaration. It was written from the public QIF 3.0 schema documentation; it contains no
+so QIF 3.x files from different vendors work. A QIF 2.x results file, which reports
+``<...CharacteristicActual>`` elements, is refused with a message asking for a QIF 3 export. The
+parser refuses a document with a DOCTYPE or entity declaration, whatever its encoding. It was written from the public QIF 3.0 schema documentation; it contains no
 QIF schema file and the test documents were written for these tests.
 """
 
@@ -43,12 +44,14 @@ from __future__ import annotations
 import hashlib
 from dataclasses import dataclass, field
 
+from defusedxml import DefusedXmlException
 from defusedxml import ElementTree as ET
 
 MAX_BYTES = 50 * 1024 * 1024
 MAX_MEASUREMENTS = 20000
 SUFFIX = "CharacteristicMeasurement"
-ANGULAR = ("Angle", "AngleBetween", "AngleFrom", "AngularCoordinate")
+QIF2_SUFFIX = "CharacteristicActual"
+ANGULAR = ("Angle", "AngleBetween", "AngleFrom", "AngularCoordinate", "UserDefinedAngular")
 TIME_KEYS = ("InspectionEnd", "InspectionStart", "ReportIssueDate")
 # What each event keeps of its QIF measurement, under "qif" in the payload.
 QIF_KEYS = (
@@ -61,6 +64,9 @@ QIF_KEYS = (
 	"tolerance_is_limit",
 	"tolerance_zone",
 )
+
+
+NO_DECLARATIONS = "The document declares a DOCTYPE or entities; QIF documents never need one"
 
 
 class QifError(ValueError):
@@ -140,7 +146,7 @@ def check_safe(data: bytes) -> None:
 	if len(data) > MAX_BYTES:
 		raise QifError(f"The document is larger than {MAX_BYTES // (1024 * 1024)} MB")
 	if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
-		raise QifError("The document declares a DOCTYPE or entities; QIF documents never need one")
+		raise QifError(NO_DECLARATIONS)
 
 
 def parse(data: bytes | str) -> QifResults:
@@ -148,7 +154,9 @@ def parse(data: bytes | str) -> QifResults:
 		data = data.encode("utf-8")
 	check_safe(data)
 	try:
-		root = ET.fromstring(data)
+		root = ET.fromstring(data, forbid_dtd=True)
+	except DefusedXmlException:
+		raise QifError(NO_DECLARATIONS) from None
 	except ET.ParseError as e:
 		raise QifError(f"The document is not well-formed XML: {e}") from None
 	return _Reader(root, data).read()
@@ -175,9 +183,7 @@ class _Reader:
 		for block in self.root.iter():
 			if _local(block.tag) != "MeasurementResults":
 				continue
-			block_serials = [
-				self.serials[i] for i in _ids(_child(block, "ActualComponentIds")) if i in self.serials
-			]
+			block_components = _ids(_child(block, "ActualComponentIds"))
 			block_time = self.block_time(block)
 			measured = _child(block, "MeasuredCharacteristics")
 			if measured is None:
@@ -189,7 +195,9 @@ class _Reader:
 				count += 1
 				if count > MAX_MEASUREMENTS:
 					raise QifError(f"The document holds more than {MAX_MEASUREMENTS} measurements; split it")
-				self.read_measurement(element, block, block_serials, block_time, results)
+				self.read_measurement(element, block, block_components, block_time, results)
+		if count == 0 and any(_local(e.tag).endswith(QIF2_SUFFIX) for e in self.root.iter()):
+			raise QifError("The document reports QIF 2 characteristic actuals; export the results as QIF 3")
 		return results
 
 	def read_units(self) -> None:
@@ -247,7 +255,7 @@ class _Reader:
 				return value
 		return None
 
-	def read_measurement(self, element, block, block_serials, block_time, results: QifResults) -> None:
+	def read_measurement(self, element, block, block_components, block_time, results: QifResults) -> None:
 		kind = _local(element.tag)[: -len(SUFFIX)]
 		mid = element.get("id")
 		item_id = _first_id(_child(element, "CharacteristicItemId"))
@@ -280,7 +288,7 @@ class _Reader:
 				"unit": unit,
 				"status": status,
 				"timestamp": _text(element, "TimeStamp") or block_time,
-				"serial": self.serial_for(element, block_serials),
+				"serial": self.serial_for(element, block_components),
 				"nominal": nominal.get("target"),
 				"tolerance_max": definition.get("max"),
 				"tolerance_min": definition.get("min"),
@@ -289,12 +297,20 @@ class _Reader:
 			}
 		)
 
-	def serial_for(self, element, block_serials: list[str]) -> str | None:
-		"""The serial of the part a measurement names, else the block's only part."""
+	def serial_for(self, element, block_components: list[str]) -> str | None:
+		"""The serial of the part a measurement names. A measurement that names no part takes the
+		serial of its block's part when the block names exactly one."""
 		component = _first_id(_child(element, "ActualComponentId"))
-		if component and component in self.serials:
-			return self.serials[component]
-		return block_serials[0] if len(block_serials) == 1 else None
+		if component is None and len(block_components) == 1:
+			component = block_components[0]
+		return self.serials.get(component) if component else None
+
+
+def _event_id(source_id: str, document_id: str, m: dict) -> str:
+	key = f"qif:{source_id}:{document_id}:{m['results_id'] or ''}:{m['id']}"
+	if len(key) <= 140:
+		return key
+	return f"qif:{hashlib.sha256(key.encode('utf-8')).hexdigest()}"
 
 
 def to_events(
@@ -307,8 +323,9 @@ def to_events(
 ) -> list[dict]:
 	"""One Measurement event per numeric measurement, in the machine-event format. A measurement
 	without its own time takes ``timestamp`` (else the time FoaMES receives it). The event id is
-	built from the QIF document and measurement ids, so importing the same file twice stores each
-	reading once."""
+	built from the machine's source id and the QIF document and measurement ids, so importing the
+	same file twice for one machine stores each reading once, and an import for another machine
+	stays separate."""
 	slug = unit_type.strip().lower().replace(" ", "-")
 	events = []
 	for m in results.measurements:
@@ -317,7 +334,7 @@ def to_events(
 			"type": "Measurement",
 			"name": f"{name_prefix}{m['characteristic']}",
 			"value": m["value"],
-			"id": f"qif:{results.document_id}:{m['results_id'] or ''}:{m['id']}"[:140],
+			"id": _event_id(source_id, results.document_id, m),
 			"qif": {k: m[k] for k in QIF_KEYS if m[k] is not None},
 		}
 		if m["unit"]:

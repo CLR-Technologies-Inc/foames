@@ -20,9 +20,10 @@ import and the AutomationML export and import."""
 import os
 
 import frappe
-from frappe.utils import add_to_date, now_datetime
+from frappe.utils import add_to_date, get_datetime, now_datetime
 
 from foames.foames_kernel import twin
+from foames.foames_mes.api import record_events
 from foames.foames_mes.qif_import import import_qif_results
 from foames.foames_topology import api as topology_api
 from foames.tests_compat import IntegrationTestCase
@@ -106,6 +107,39 @@ class TestQifImport(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			import_qif_results("T-QIF-2", qif=read(QIF_FIXTURE))
 
+	def test_machine_whose_source_id_resolves_elsewhere_is_refused(self):
+		make_machine("T-QIF-5", source_id="t-qif-5")
+		make_machine("T-QIF-4", source_id="T-QIF-5")
+		frappe.db.set_value("Machine", "T-QIF-4", "disabled", 1)
+		# The intake would resolve "T-QIF-5" to the enabled machine of that name.
+		with self.assertRaises(frappe.ValidationError):
+			import_qif_results("T-QIF-4", qif=read(QIF_FIXTURE))
+		self.assertEqual(frappe.db.count("Machine Event", {"machine": "T-QIF-5"}), 0)
+
+
+class TestLastSeen(IntegrationTestCase):
+	def test_last_seen_only_moves_forward_and_ignores_system_events(self):
+		make_machine("T-SEEN-1", source_id="t-seen-1")
+		now = now_datetime().replace(microsecond=0)
+		earlier = add_to_date(now, hours=-3)
+		record_events(
+			[{"machine": "t-seen-1", "type": "State", "state": "Running", "timestamp": now.isoformat()}]
+		)
+		record_events([{"machine": "t-seen-1", "type": "Message", "timestamp": earlier.isoformat()}])
+		self.assertEqual(get_datetime(frappe.db.get_value("Machine", "T-SEEN-1", "last_seen")), now)
+		frappe.get_doc(
+			{
+				"doctype": "Machine Event",
+				"machine": "T-SEEN-1",
+				"event_type": "State",
+				"state": "Unknown",
+				"source": "System",
+				"timestamp": add_to_date(now, minutes=15),
+			}
+		).insert(ignore_permissions=True)
+		self.assertEqual(frappe.db.get_value("Machine", "T-SEEN-1", "status"), "Unknown")
+		self.assertEqual(get_datetime(frappe.db.get_value("Machine", "T-SEEN-1", "last_seen")), now)
+
 
 class TestAutomationML(IntegrationTestCase):
 	def test_import_then_export(self):
@@ -119,6 +153,26 @@ class TestAutomationML(IntegrationTestCase):
 		text = topology_api.get_automationml(provider="t-aml")
 		self.assertIn("aml:Plant/Line 1/Robot R1", text)
 		self.assertIn('SchemaVersion="3.0"', text)
+
+	def test_retire_is_refused_while_items_are_unreadable(self):
+		with self.assertRaises(frappe.ValidationError):
+			topology_api.import_automationml(aml=read(AML_FIXTURE), provider="t-aml-retire", retire_missing=1)
+		self.assertFalse(frappe.db.exists("Topology Asset", {"provider": "t-aml-retire"}))
+
+	def test_reimport_keeps_link_evidence(self):
+		topology_api.import_automationml(aml=read(AML_FIXTURE), provider="t-aml-keep")
+		link = frappe.get_all("Topology Link", filters={"provider": "t-aml-keep"}, pluck="name")[0]
+		seen = now_datetime().replace(microsecond=0)
+		frappe.db.set_value("Topology Link", link, {"status": "OK", "last_seen": seen})
+		topology_api.import_automationml(aml=read(AML_FIXTURE), provider="t-aml-keep")
+		table = frappe.qb.DocType("Topology Link")
+		row = (
+			frappe.qb.from_(table)
+			.select(table.status, table.last_seen)
+			.where(table.name == link)
+			.run(as_dict=True)[0]
+		)
+		self.assertEqual((row.status, get_datetime(row.last_seen)), ("OK", seen))
 
 	def test_dry_run_writes_nothing(self):
 		result = topology_api.import_automationml(aml=read(AML_FIXTURE), provider="t-aml-dry", dry_run=1)

@@ -34,11 +34,12 @@ Export (``to_caex``) writes the graph as one CAEX 3.0 document:
 Import (``from_caex``) reads a CAEX 2.15 or 3.0 document from any AutomationML tool into a
 topology collector report: elements become assets (their id is the ``FoaMESAssetId`` attribute
 when present, else ``aml:`` and the element's name path), nesting becomes Part Of, links become
-Topology Links or Signal Bindings. The kind comes from a ``Kind`` attribute, else from the element's
+Topology Links or Signal Bindings. An element's ``Tenant`` and ``LastSeen`` attributes carry over
+to its asset, so a file exported from one site keeps its tenant labels. The kind comes from a ``Kind`` attribute, else from the element's
 role, else Equipment. The report then goes through the same checks as any collector's, so an
 import never overwrites what the built-in sync, another provider or a person owns.
 
-The reader refuses a DOCTYPE or entity declaration. It was written from the public descriptions
+The reader refuses a DOCTYPE or entity declaration, whatever the document's encoding. It was written from the public descriptions
 of CAEX and the AutomationML base libraries; it contains no schema file from either.
 """
 
@@ -46,7 +47,9 @@ from __future__ import annotations
 
 import uuid
 import xml.etree.ElementTree as XW  # nosec B405 # skipcq: BAN-B405 -- writing only; reading goes through defusedxml
+from datetime import datetime
 
+from defusedxml import DefusedXmlException
 from defusedxml import ElementTree as ET
 
 from foames.foames_topology import model
@@ -90,6 +93,9 @@ INTERFACE_HINTS = (
 )
 
 
+NO_DECLARATIONS = "The document declares a DOCTYPE or entities; CAEX files never need one"
+
+
 class AutomationMLError(ValueError):
 	"""A document that cannot be read, with a plain reason."""
 
@@ -105,6 +111,36 @@ def interface_id(asset_id: str) -> str:
 	return str(uuid.uuid5(NAMESPACE, f"interface:{asset_id}"))
 
 
+def wrapper_id(title: str) -> str:
+	"""The wrapper element's ID, from a name space of its own, so no asset id can produce it."""
+	return str(uuid.uuid5(NAMESPACE, f"wrapper:{title}"))
+
+
+def xml_datetime(value) -> str | None:
+	"""A stored datetime (an object, or "YYYY-MM-DD HH:MM:SS[.ffffff]") as an xs:dateTime."""
+	if value in (None, ""):
+		return None
+	if isinstance(value, datetime):
+		return value.isoformat(timespec="seconds")
+	text = str(value).strip()
+	try:
+		return datetime.fromisoformat(text).isoformat(timespec="seconds")
+	except ValueError:
+		return None
+
+
+def stored_datetime(value: str | None) -> str | None:
+	"""An xs:dateTime from a file as the naive "YYYY-MM-DD HH:MM:SS" the topology stores; a value with
+	a zone or offset is left out, because the site's zone is not known here."""
+	if not value:
+		return None
+	try:
+		parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+	except ValueError:
+		return None
+	return None if parsed.tzinfo else parsed.strftime("%Y-%m-%d %H:%M:%S")
+
+
 def _attribute(parent, name: str, value, data_type: str = "xs:string") -> None:
 	if value in (None, ""):
 		return
@@ -118,17 +154,27 @@ def _role(node: dict) -> str:
 	return f"{BASE_ROLE}/{'Structure' if node['kind'] in STRUCTURE_KINDS else 'Resource'}"
 
 
+def _sibling_name(name: str, asset_id: str, names_used: set) -> str:
+	"""``name``, else a variant no sibling uses yet (CAEX wants sibling names unique)."""
+	if name not in names_used:
+		return name
+	candidate = f"{name} ({asset_id})"
+	counter = 1
+	while candidate in names_used:
+		counter += 1
+		candidate = f"{name} ({asset_id}) {counter}"
+	return candidate
+
+
 def _element(parent, node: dict, names_used: set) -> XW.Element:
-	name = node.get("title") or node["id"]
-	if name in names_used:  # CAEX wants sibling names unique
-		name = f"{name} ({node['id']})"
+	name = _sibling_name(node.get("title") or node["id"], node["id"], names_used)
 	names_used.add(name)
 	el = XW.SubElement(parent, "InternalElement", Name=name, ID=element_id(node["id"]))
 	_attribute(el, ID_ATTRIBUTE, node["id"])
 	_attribute(el, "Kind", node.get("kind"))
 	_attribute(el, "Layer", node.get("layer"))
 	_attribute(el, "Status", node.get("status"))
-	_attribute(el, "LastSeen", node.get("last_seen"), "xs:dateTime")
+	_attribute(el, "LastSeen", xml_datetime(node.get("last_seen")), "xs:dateTime")
 	_attribute(el, "Tenant", node.get("tenant"))
 	_attribute(el, "Provider", node.get("provider"))
 	XW.SubElement(
@@ -163,7 +209,7 @@ def to_caex(
 		info["LastWritingDateTime"] = written_at
 	XW.SubElement(root, "SourceDocumentInformation", info)
 	hierarchy = XW.SubElement(root, "InstanceHierarchy", Name=title)
-	wrapper = XW.SubElement(hierarchy, "InternalElement", Name=title, ID=element_id("__root__"))
+	wrapper = XW.SubElement(hierarchy, "InternalElement", Name=title, ID=wrapper_id(title))
 	_attribute(wrapper, ROOT_ATTRIBUTE, "true", "xs:boolean")
 
 	def place(parent_el, parent_id, seen):
@@ -248,9 +294,11 @@ def from_caex(data: bytes | str, *, id_prefix: str = "aml:") -> dict:
 	if len(data) > MAX_BYTES:
 		raise AutomationMLError(f"The document is larger than {MAX_BYTES // (1024 * 1024)} MB")
 	if b"<!DOCTYPE" in data or b"<!ENTITY" in data:
-		raise AutomationMLError("The document declares a DOCTYPE or entities; CAEX files never need one")
+		raise AutomationMLError(NO_DECLARATIONS)
 	try:
-		root = ET.fromstring(data)
+		root = ET.fromstring(data, forbid_dtd=True)
+	except DefusedXmlException:
+		raise AutomationMLError(NO_DECLARATIONS) from None
 	except ET.ParseError as e:
 		raise AutomationMLError(f"The document is not well-formed XML: {e}") from None
 	if _local(root.tag) != "CAEXFile":
@@ -311,6 +359,11 @@ class _Reader:
 		}
 		if attrs.get("Status") in model.STATUSES:
 			asset["status"] = attrs["Status"]
+		if attrs.get("Tenant"):
+			asset["tenant"] = attrs["Tenant"]
+		last_seen = stored_datetime(attrs.get("LastSeen"))
+		if last_seen:
+			asset["last_seen"] = last_seen
 		if parent_asset:
 			asset["parent_asset"] = parent_asset
 		self.assets.append(asset)
