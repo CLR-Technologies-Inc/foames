@@ -40,6 +40,21 @@ def take_material(doc, apply):
 	return {"definitions": len(doc.material_definitions)}
 
 
+def failing_hook(doc, apply):
+	"""An adapter that writes, then fails; its write must be undone and its error reported."""
+	frappe.get_doc({"doctype": "ToDo", "description": "b2mml failing hook wrote this"}).insert(
+		ignore_permissions=True
+	)
+	raise RuntimeError("ERP unreachable")
+
+
+TOP_LEVEL_LASER = (
+	'<EquipmentInformation xmlns="http://www.mesa.org/xml/B2MML"><ID>P</ID>'
+	"<Equipment><ID>LASER-1</ID><EquipmentLevel>WorkCell</EquipmentLevel></Equipment>"
+	"</EquipmentInformation>"
+)
+
+
 class TestB2MMLExport(IntegrationTestCase):
 	def test_equipment_export_groups_machines_by_line(self):
 		make_machine("B2M-PRESS", title="Press 1", line="B2M-LINE", machine_type="Press", manufacturer="Acme")
@@ -111,6 +126,21 @@ class TestB2MMLImport(IntegrationTestCase):
 		exported = b2mml.parse(api.export_b2mml("operations_schedule", schedule=schedule.name))
 		self.assertEqual([r.id for r in exported.schedules[0].requests], ["WO-1001", "WO-1002"])
 
+		retried = api.import_b2mml(data("operations_schedule_v0600.xml"), apply=1)
+		self.assertEqual(retried["schedule"], schedule.name)
+		self.assertTrue(any("already holds" in w for w in retried["warnings"]))
+
+		schedule.get_operations(replace=1)
+		refreshed = frappe.get_doc("Production Schedule", schedule.name)
+		self.assertEqual(len([row for row in refreshed.jobs if row.source == "B2MML"]), 3)
+
+	def test_equipment_moved_to_the_top_level_leaves_its_line(self):
+		api.import_b2mml(data("equipment_v0401.xml"), apply=1)
+		self.assertEqual(frappe.db.get_value("Machine", "LASER-1", "line"), "LINE-2")
+		api.import_b2mml(TOP_LEVEL_LASER, apply=1)
+		self.assertFalse(frappe.db.get_value("Machine", "LASER-1", "line"))
+		self.assertEqual(frappe.db.get_value("Machine", "LASER-1", "ideal_cycle_seconds"), 12.5)
+
 	def test_material_goes_to_the_hooks(self):
 		text = (
 			'<MaterialInformation xmlns="http://www.mesa.org/xml/B2MML"><ID>M</ID>'
@@ -123,6 +153,29 @@ class TestB2MMLImport(IntegrationTestCase):
 			result = api.import_b2mml(text, apply=0)
 		self.assertEqual(TAKEN, [(1, False)])
 		self.assertEqual(result["hooks"][0]["result"], {"definitions": 1})
+
+	def test_personnel_classes_alone_go_to_the_hooks(self):
+		text = (
+			'<PersonnelInformation xmlns="http://www.mesa.org/xml/B2MML"><ID>P</ID>'
+			"<PersonnelClass><ID>Welder</ID></PersonnelClass></PersonnelInformation>"
+		)
+		result = api.import_b2mml(text)
+		self.assertTrue(any("foames_b2mml_import" in w for w in result["warnings"]))
+
+	def test_a_failing_hook_is_reported_and_its_writes_undone(self):
+		text = (
+			'<MaterialInformation xmlns="http://www.mesa.org/xml/B2MML"><ID>M</ID>'
+			"<MaterialDefinition><ID>BRACKET-A</ID></MaterialDefinition></MaterialInformation>"
+		)
+		TAKEN.clear()
+		hooks = [f"{__name__}.failing_hook", f"{__name__}.take_material"]
+		with extra_hooks(foames_b2mml_import=hooks):
+			result = api.import_b2mml(text, apply=1)
+		failed, taken = result["hooks"][0], result["hooks"][1]
+		self.assertIn("ERP unreachable", failed["error"])
+		self.assertFalse(frappe.db.exists("ToDo", {"description": "b2mml failing hook wrote this"}))
+		self.assertEqual(taken["result"], {"definitions": 1})
+		self.assertEqual(TAKEN, [(1, True)])
 
 	def test_bad_documents_are_refused(self):
 		with self.assertRaises(frappe.ValidationError):

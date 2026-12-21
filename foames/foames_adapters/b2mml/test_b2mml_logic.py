@@ -433,6 +433,71 @@ class TestImportMapping(unittest.TestCase):
 		self.assertEqual(other["source"], "B2MML")
 		self.assertEqual(warnings, ["WO-1001 / WO-1001-10: unknown machine LASER-9 left out"])
 
+	def test_segment_with_only_unknown_machines_is_held_back(self):
+		doc = b2mml.parse(data("operations_schedule_v0600.xml"))
+		rows, warnings = mapping.schedule_rows_from(doc, set(), CET)
+		self.assertNotIn("CUT", [r["operation"] for r in rows])
+		self.assertTrue(any("not imported" in w and "LASER-1, LASER-9" in w for w in warnings))
+		# Segments that named no machine stay unrestricted, as in the source.
+		self.assertIn("BEND", [r["operation"] for r in rows])
+
+	def test_lot_quantities_add_up_per_unit(self):
+		entries = [
+			{"item": "RESIN", "batch": "B1", "quantity": 1, "uom": "kg", "status": "Waiting"},
+			{"item": "RESIN", "batch": "B1", "quantity": 500, "uom": "g", "status": "Waiting"},
+			{"item": "RESIN", "batch": "B1", "quantity": 2, "uom": "kg", "status": "Waiting"},
+		]
+		doc = mapping.material_from_site([], [], entries, [])
+		self.assertEqual(len(doc.material_lots), 1)
+		lot = doc.material_lots[0]
+		self.assertEqual((lot.quantity.value, lot.quantity.uom), (3.0, "kg"))
+		self.assertEqual([(q.value, q.uom) for q in lot.other_quantities], [(500.0, "g")])
+		back = b2mml.parse(b2mml.to_b2mml(doc, "material"))
+		self.assertEqual([(q.value, q.uom) for q in back.material_lots[0].other_quantities], [(500.0, "g")])
+
+	def test_schedule_export_uses_build_minutes_and_row_dates_when_unplaced(self):
+		jobs = [
+			{
+				"job": "J1",
+				"operation": "OP",
+				"sequence": 10,
+				"quantity": 5,
+				"cycle_seconds": 60,
+				"release_date": "2026-12-21 08:00:00",
+				"due_date": "2026-12-22 08:00:00",
+				"machines": "M1",
+			},
+		]
+		unplaced = [{"job": "J1", "operation": "OP", "sequence": 10, "status": "Unscheduled"}]
+		doc = mapping.schedule_from_site({"name": "S1"}, jobs, unplaced, CET)
+		segment = doc.schedules[0].requests[0].segments[0]
+		self.assertEqual(segment.duration_seconds, 300)
+		self.assertTrue(segment.earliest_start.startswith("2026-12-21T08:00:00"))
+		self.assertEqual(segment.state, "Unscheduled")
+		self.assertEqual(segment.requirements[0].object_ids, ["M1"])
+		placed = [
+			{
+				"job": "J1",
+				"operation": "OP",
+				"sequence": 10,
+				"status": "Scheduled",
+				"machine": "M2",
+				"start_time": "2026-12-21 09:00:00",
+				"end_time": "2026-12-21 09:12:00",
+				"setup_minutes": 2,
+				"run_minutes": 10,
+			},
+		]
+		segment = (
+			mapping.schedule_from_site({"name": "S1"}, jobs, placed, CET).schedules[0].requests[0].segments[0]
+		)
+		self.assertEqual(segment.duration_seconds, 720)
+		self.assertEqual(segment.requirements[0].object_ids, ["M2"])
+
+	def test_dtd_is_refused(self):
+		with self.assertRaises(b2mml.B2MMLError):
+			b2mml.parse('<?xml version="1.0"?><!DOCTYPE x []><x/>')
+
 	def test_site_datetime(self):
 		self.assertEqual(mapping.site_datetime("2026-12-21T06:00:00Z", CET), datetime(2026, 12, 21, 7, 0))
 		self.assertEqual(mapping.site_datetime("2026-12-21T06:00:00", CET), datetime(2026, 12, 21, 6, 0))

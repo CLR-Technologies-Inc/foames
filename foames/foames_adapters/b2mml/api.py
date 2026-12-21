@@ -44,6 +44,7 @@ from foames.foames_kernel.access import require_read
 
 MAX_ROWS = 10_000
 PERSONNEL_ROLE = "System Manager"
+AUTHORITATIVE_MACHINE_FIELDS = ("line",)
 MACHINE_FIELDS = [
 	"name",
 	"title",
@@ -78,7 +79,7 @@ def export_b2mml(  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	try:
 		return b2mml.to_b2mml(doc, information, verb=(verb or "").strip() or None)
 	except ValueError as error:
-		frappe.throw(str(error))
+		frappe.throw(_("B2MML export refused: {0}").format(str(error)))
 
 
 def build_document(information: str, line: str | None = None, schedule: str | None = None) -> Isa95Document:
@@ -153,6 +154,11 @@ def _material(line: str | None = None, _schedule: str | None = None) -> Isa95Doc
 		entry_filters,
 	)
 	bins = rows("Lineside Bin", ["item", "uom", "line"], bin_filters)
+	if line:
+		# A line-scoped export carries only the classes and items that line uses.
+		used = {(r.get("item") or "").strip() for r in (*entries, *bins)} - {""}
+		profiles = [p for p in profiles if p.get("item") in used]
+		items = [i for i in items if i.get("external_id") in used]
 	if not (profiles or items or entries or bins) and not any(
 		frappe.has_permission(d, "read")
 		for d in ("Material Handling Profile", "External Reference", "Material Queue Entry", "Lineside Bin")
@@ -236,7 +242,17 @@ def _operations_schedule(line: str | None = None, schedule: str | None = None) -
 			for r in frappe.get_list(
 				"Scheduled Operation",
 				filters={"production_schedule": schedule},
-				fields=["job", "operation", "sequence", "machine", "start_time", "end_time", "status"],
+				fields=[
+					"job",
+					"operation",
+					"sequence",
+					"machine",
+					"start_time",
+					"end_time",
+					"status",
+					"setup_minutes",
+					"run_minutes",
+				],
 				limit_page_length=MAX_ROWS,
 			)
 		]
@@ -265,7 +281,7 @@ def import_b2mml(content: str, apply: int | str = 0, line: str | None = None) ->
 	try:
 		doc = b2mml.parse(content or "")
 	except b2mml.B2MMLError as error:
-		frappe.throw(str(error))
+		frappe.throw(_("B2MML document refused: {0}").format(str(error)))
 	do_apply = bool(cint(apply))
 	result: dict[str, Any] = {
 		"applied": do_apply,
@@ -296,19 +312,25 @@ def import_b2mml(content: str, apply: int | str = 0, line: str | None = None) ->
 		result["warnings"].extend(warnings)
 		result["schedule_rows"] = len(rows)
 		if do_apply and rows:
-			result["schedule"] = _create_schedule(doc, rows, line)
+			result["schedule"], reused = _create_schedule(doc, rows, line)
+			if reused:
+				result["warnings"].append(
+					_(
+						"Draft Production Schedule {0} already holds this operations schedule; delete it or publish it to import again"
+					).format(result["schedule"])
+				)
 
 	result["hooks"] = []
 	if (
 		doc.material_classes
 		or doc.material_definitions
 		or doc.material_lots
+		or doc.personnel_classes
 		or doc.persons
 		or doc.process_segments
 	):
 		for path in frappe.get_hooks("foames_b2mml_import") or []:
-			answer = frappe.get_attr(path)(doc, do_apply)
-			result["hooks"].append({"hook": path, "result": answer})
+			result["hooks"].append(_run_hook(path, doc, do_apply))
 		if not result["hooks"]:
 			result["warnings"].append(
 				_(
@@ -327,7 +349,9 @@ def _upsert_machine(fields: dict, exists: bool) -> None:
 	for fieldname, value in fields.items():
 		if exists and fieldname == "code":
 			continue
-		if value not in (None, ""):
+		# The line comes from the equipment hierarchy, so an empty line moves the machine to the top
+		# level; other fields left empty in the document keep their current value.
+		if value not in (None, "") or fieldname in AUTHORITATIVE_MACHINE_FIELDS:
 			doc.set(fieldname, value)
 	if exists:
 		doc.save()
@@ -335,7 +359,23 @@ def _upsert_machine(fields: dict, exists: bool) -> None:
 		doc.insert()
 
 
-def _create_schedule(doc: Isa95Document, rows: list[dict], line: str | None) -> str:
+def _run_hook(path: str, doc: Isa95Document, do_apply: bool) -> dict:
+	"""One import hook in its own savepoint: its answer, or its error with its writes undone."""
+	savepoint = "foames_b2mml_hook"
+	frappe.db.savepoint(savepoint)
+	try:
+		return {"hook": path, "result": frappe.get_attr(path)(doc, do_apply)}
+	except frappe.PermissionError:
+		raise
+	except Exception as error:  # skipcq: PYL-W0703 — one adapter's failure is reported, not fatal
+		frappe.db.rollback(save_point=savepoint)
+		frappe.log_error(title=f"foames_b2mml_import hook {path}")
+		return {"hook": path, "error": f"{error.__class__.__name__}: {error}"}
+
+
+def _create_schedule(doc: Isa95Document, rows: list[dict], line: str | None) -> tuple[str, bool]:
+	"""The Draft schedule for the document's first operations schedule, and whether it already
+	existed. A Draft with the same title and line is reused, so a retried import adds no copy."""
 	frappe.has_permission("Production Schedule", "create", throw=True)
 	starts = [r["release_date"] for r in rows if r.get("release_date")]
 	ends = [r["due_date"] for r in rows if r.get("due_date")]
@@ -344,9 +384,19 @@ def _create_schedule(doc: Isa95Document, rows: list[dict], line: str | None) -> 
 	if ends:
 		days = (get_datetime(max(ends)) - get_datetime(start)).days + 1
 		horizon = max(1, min(90, days))
-	schedule = frappe.new_doc("Production Schedule")
 	source = doc.schedules[0]
-	schedule.title = (source.description or source.id or _("B2MML import"))[:140]
+	title = (source.description or source.id or _("B2MML import"))[:140]
+	drafts = frappe.get_list(
+		"Production Schedule",
+		filters={"title": title, "status": "Draft"},
+		fields=["name", "line"],
+		limit_page_length=MAX_ROWS,
+	)
+	for draft in drafts:
+		if (draft.line or "") == (line or ""):
+			return draft.name, True
+	schedule = frappe.new_doc("Production Schedule")
+	schedule.title = title
 	schedule.line = line
 	schedule.schedule_start = start
 	schedule.horizon_days = horizon
@@ -354,4 +404,4 @@ def _create_schedule(doc: Isa95Document, rows: list[dict], line: str | None) -> 
 	for row in rows:
 		schedule.append("jobs", {k: v for k, v in row.items() if v not in (None, "")})
 	schedule.insert()
-	return schedule.name
+	return schedule.name, False

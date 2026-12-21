@@ -180,6 +180,8 @@ def _information_element(doc: Isa95Document, information: str, document_id: str,
 				properties.append(Property(id="StorageLocation", value=lot.storage_location))
 			_write_properties(element, "MaterialLotProperty", properties)
 			_write_quantity(element, "Quantity", lot.quantity)
+			for quantity in lot.other_quantities:
+				_write_quantity(element, "Quantity", quantity)
 	elif information == "personnel":
 		for person in doc.persons:
 			element = _sub(root, "Person")
@@ -347,7 +349,7 @@ def parse(text: str | bytes) -> Isa95Document:
 	if len(text) > MAX_BYTES:
 		raise B2MMLError(f"The document is larger than {MAX_BYTES // (1024 * 1024)} MiB")
 	try:
-		root = SafeET.fromstring(text)
+		root = SafeET.fromstring(text, forbid_dtd=True)
 	except SafeET.ParseError as error:
 		raise B2MMLError(f"Not well-formed XML: {error}") from error
 	except Exception as error:  # defusedxml refuses entities and DTDs with its own exceptions
@@ -444,14 +446,16 @@ def _read_lot(element) -> MaterialLot:
 	location = _location(element, "StorageLocation")
 	if not location:
 		location = next((p.value for p in properties if p.id == "StorageLocation"), "")
+	quantities = [q for q in (_read_quantity(e) for e in _children(element, "Quantity")) if q is not None]
 	return MaterialLot(
 		id=_id(element),
 		definition_id=_texts(element, "MaterialDefinitionID"),
 		description=_texts(element, "Description"),
 		status=_texts(element, "Status"),
 		storage_location=location,
-		quantity=_read_quantity(_child(element, "Quantity")),
+		quantity=quantities[0] if quantities else None,
 		properties=[p for p in properties if p.id != "StorageLocation"],
+		other_quantities=quantities[1:],
 	)
 
 

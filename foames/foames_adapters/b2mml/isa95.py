@@ -128,6 +128,8 @@ class MaterialLot:
 	storage_location: str = ""
 	quantity: Quantity | None = None
 	properties: list[Property] = field(default_factory=list)
+	# Further quantities of the same lot in other units (B2MML allows several Quantity elements).
+	other_quantities: list[Quantity] = field(default_factory=list)
 
 
 @dataclass
@@ -324,7 +326,7 @@ MAPPING: tuple[dict[str, str], ...] = (
 		"model": "Physical asset",
 		"clause": "5.6",
 		"object": "Physical asset",
-		"foames": "Machine.asset_reference and serial number; Facility Asset",
+		"foames": "Machine.asset_reference (written as the machine's PhysicalAssetID)",
 		"direction": "export",
 	},
 	{

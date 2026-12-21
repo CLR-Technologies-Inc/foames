@@ -7,7 +7,7 @@ Where each ISA-95 Part 2 object lives in FoaMES, and what the B2MML connector do
 | Role-based equipment (5.5) | Equipment at work center level | `Machine.line` | export, import |
 | Role-based equipment (5.5) | Equipment at work unit level | Machine | export, import |
 | Role-based equipment (5.5) | Equipment class | `Machine.machine_type` | export, import |
-| Physical asset (5.6) | Physical asset | `Machine.asset_reference`, Facility Asset | export |
+| Physical asset (5.6) | Physical asset | `Machine.asset_reference` (as the machine's `PhysicalAssetID`) | export |
 | Material (5.7) | Material class | Material Handling Profile | export |
 | Material (5.7) | Material definition | External Reference of type Item | export; import to the `foames_b2mml_import` hook |
 | Material (5.7) | Material lot | Open Material Queue Entries with a batch | export; import to the hook |

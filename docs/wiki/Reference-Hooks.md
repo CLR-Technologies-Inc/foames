@@ -8,7 +8,7 @@ Another Frappe app extends FoaMES by listing dotted paths under these hooks in i
 | `foames_machine_job_changed` | `(machine, previous_reference, at)` when Current Job Reference changes | Roll up the job that ended |
 | `foames_floor_snapshot_extensions` | `(snapshot, since, now)`; mutate in place | Add a section to the floor snapshot that the page, rules and agents see |
 | `foames_suggestion_rules` | `(snapshot) -> list[dict]` | Add rules. Each finding needs `rule_key`, `title`, `category`, `suggestion`, `severity`, and optionally `reference_doctype`, `reference_name`, `evidence` |
-| `foames_b2mml_import` | `(doc, apply)` with the parsed `Isa95Document`; return value is reported to the caller | Take B2MML material definitions, lots, persons and process segments into your ERP; write only when `apply` is true |
+| `foames_b2mml_import` | `(doc, apply)` with the parsed `Isa95Document`; return value is reported to the caller | Take B2MML material definitions, lots, personnel classes, persons and process segments into your ERP. Read only when `apply` is false. When `apply` is true, send every write to another system through the write gate (a gated outbox or `request_write` with an action registered under `foames_write_actions`, see [Read-only mode](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/read-only-mode.md)), so read-only mode, sign-off and the write audit log cover it; keep postings idempotent. Each hook runs in its own savepoint and an error is reported per hook |
 | `foames_process_event_extractors` | `(since, until)`, returns `Event` objects | Add your own records to process-mining event logs |
 
 ## Functions to call

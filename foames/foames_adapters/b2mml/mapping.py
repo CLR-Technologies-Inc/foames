@@ -199,24 +199,37 @@ def material_from_site(
 		if not batch or row.get("status") not in OPEN_QUEUE_STATUSES:
 			continue
 		key = (row.get("item") or "", batch)
+		uom = row.get("uom") or ""
 		lot = lots.get(key)
 		if lot is None:
 			lot = MaterialLot(
 				id=batch,
 				definition_id=row.get("item") or "",
 				status=row.get("status") or "",
-				quantity=Quantity(0.0, row.get("uom") or ""),
+				quantity=Quantity(0.0, uom),
 				properties=[Property(id="StorageLocation", value=row.get("queue") or "")]
 				if row.get("queue")
 				else [],
 			)
 			lots[key] = lot
-		lot.quantity.value = float(lot.quantity.value) + float(row.get("quantity") or 0)
+		# Quantities add up per unit only: 1 kg and 500 g stay two Quantity elements of the lot.
+		quantity = _quantity_in(lot, uom)
+		quantity.value = float(quantity.value) + float(row.get("quantity") or 0)
 	return Isa95Document(
 		material_classes=classes,
 		material_definitions=list(definitions.values()),
 		material_lots=list(lots.values()),
 	)
+
+
+def _quantity_in(lot: MaterialLot, uom: str) -> Quantity:
+	"""The lot's quantity in `uom`, added as a further quantity when the lot has another unit."""
+	for quantity in (lot.quantity, *lot.other_quantities):
+		if quantity is not None and quantity.uom == uom:
+			return quantity
+	quantity = Quantity(0.0, uom)
+	lot.other_quantities.append(quantity)
+	return quantity
 
 
 def personnel_from_site(roles: list[str], users: list[dict]) -> Isa95Document:
@@ -282,6 +295,17 @@ def process_segments_from_standards(
 	return Isa95Document(process_segments=segments)
 
 
+def _planned_minutes(row: dict, op: dict | None) -> float:
+	"""Setup plus run minutes: as placed by Build when the row has a placement, else the row's own
+	run minutes or quantity times cycle seconds."""
+	if op and (op.get("setup_minutes") or op.get("run_minutes")):
+		return float(op.get("setup_minutes") or 0) + float(op.get("run_minutes") or 0)
+	run = float(row.get("run_minutes") or 0)
+	if not run and row.get("cycle_seconds"):
+		run = float(row.get("quantity") or 0) * float(row["cycle_seconds"]) / 60.0
+	return float(row.get("setup_minutes") or 0) + run
+
+
 def schedule_from_site(
 	schedule: dict, jobs: list[dict], scheduled: list[dict], zone: tzinfo | None = None
 ) -> Isa95Document:
@@ -303,6 +327,13 @@ def schedule_from_site(
 			)
 			requests[job] = request
 		op = placed.get((job, row.get("operation") or "", int(row.get("sequence") or 0)))
+		if op and not op.get("start_time"):
+			# Build records an operation it could not place as Unscheduled, without times or a
+			# machine: the row's own constraints still apply.
+			state = op.get("status") or ""
+			op = None
+		else:
+			state = (op.get("status") or "") if op else ""
 		equipment_ids = [op["machine"]] if op and op.get("machine") else _split(row.get("machines"))
 		requirements = []
 		if equipment_ids or row.get("machine_type"):
@@ -313,7 +344,7 @@ def schedule_from_site(
 					class_ids=[row["machine_type"]] if row.get("machine_type") else [],
 				)
 			)
-		minutes = float(row.get("setup_minutes") or 0) + float(row.get("run_minutes") or 0)
+		minutes = _planned_minutes(row, op)
 		parameters = []
 		if row.get("quantity"):
 			parameters.append(
@@ -329,7 +360,7 @@ def schedule_from_site(
 			earliest_start=iso(op.get("start_time") if op else row.get("release_date"), zone),
 			latest_end=iso(op.get("end_time") if op else row.get("due_date"), zone),
 			duration_seconds=minutes * 60 if minutes else None,
-			state=(op.get("status") or "") if op else "",
+			state=state,
 			parameters=parameters,
 			requirements=requirements,
 		)
@@ -418,15 +449,17 @@ def schedule_rows_from(
 	segment's position the sequence, its earliest start and latest end the release and due dates
 	(the request's own times when the segment has none), its duration the run minutes, and its
 	equipment requirement the machines and machine type. Machines the site does not know are left
-	out with a warning."""
+	out with a warning. A segment whose named machines are all unknown is held back with a warning,
+	so a requirement for specific equipment never widens to a whole class or to every machine."""
 	rows, warnings = [], []
 	for schedule in doc.schedules:
 		for request in schedule.requests:
 			for position, segment in enumerate(request.segments, start=1):
-				machines, machine_type = [], ""
+				machines, machine_type, named = [], "", []
 				for spec in segment.requirements:
 					if spec.kind != "equipment":
 						continue
+					named.extend(spec.object_ids)
 					for machine in spec.object_ids:
 						if machine in known_machines:
 							machines.append(machine)
@@ -436,6 +469,12 @@ def schedule_rows_from(
 							)
 					if spec.class_ids and not machine_type:
 						machine_type = spec.class_ids[0]
+				if named and not machines:
+					warnings.append(
+						f"{request.id} / {segment.id}: not imported, none of its machines "
+						f"({', '.join(named)}) exist on this site"
+					)
+					continue
 				quantity = None
 				for prop in segment.parameters:
 					if prop.id.lower() == "quantity":
