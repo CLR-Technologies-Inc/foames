@@ -482,7 +482,10 @@ def schedule_rows_from(
 					)
 					continue
 				quantity = None
+				setup_group = ""
 				for prop in segment.parameters:
+					if prop.id.lower() == "setupgroup":
+						setup_group = (prop.value or "").strip()[:140]
 					if prop.id.lower() == "quantity":
 						try:
 							quantity = float(prop.value)
@@ -516,6 +519,8 @@ def schedule_rows_from(
 					"due_date": due,
 					"source": "B2MML",
 				}
+				if setup_group:
+					row["setup_group"] = setup_group
 				if segment.duration_seconds:
 					row["run_minutes"] = round(segment.duration_seconds / 60, 3)
 				rows.append(row)

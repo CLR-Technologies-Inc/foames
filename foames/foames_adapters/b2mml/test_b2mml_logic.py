@@ -494,6 +494,24 @@ class TestImportMapping(unittest.TestCase):
 		self.assertEqual(segment.duration_seconds, 720)
 		self.assertEqual(segment.requirements[0].object_ids, ["M2"])
 
+	def test_setup_group_survives_a_round_trip(self):
+		jobs = [{"job": "J1", "operation": "OP", "sequence": 10, "quantity": 5, "setup_group": "RED"}]
+		doc = mapping.schedule_from_site({"name": "S1"}, jobs, [], CET)
+		back = b2mml.parse(b2mml.to_b2mml(doc, "operations_schedule"))
+		rows, _warnings = mapping.schedule_rows_from(back, set(), CET)
+		self.assertEqual(rows[0]["setup_group"], "RED")
+
+	def test_deep_nesting_is_refused(self):
+		depth = b2mml.MAX_DEPTH + 1
+		text = (
+			'<EquipmentInformation xmlns="http://www.mesa.org/xml/B2MML">'
+			+ "<Equipment><ID>E</ID>" * depth
+			+ "</Equipment>" * depth
+			+ "</EquipmentInformation>"
+		)
+		with self.assertRaisesRegex(b2mml.B2MMLError, "deeper than"):
+			b2mml.parse(text)
+
 	def test_dtd_is_refused(self):
 		payload = '<EquipmentInformation xmlns="http://www.mesa.org/xml/B2MML"><Equipment><ID>E1</ID></Equipment></EquipmentInformation>'
 		self.assertEqual(b2mml.parse(payload).equipment[0].id, "E1")

@@ -59,6 +59,8 @@ RELEASE_ID = "7.01"
 NAMESPACE_PREFIXES = ("http://www.mesa.org/xml/B2MML", "http://www.wbf.org/xml/B2MML")  # NOSONAR
 MAX_BYTES = 16 * 1024 * 1024
 MAX_ELEMENTS = 250_000
+# Nested equipment and segment requirements are read recursively; real hierarchies stay far below this.
+MAX_DEPTH = 64
 
 INFORMATION_TYPES = {
 	"equipment": "EquipmentInformation",
@@ -355,10 +357,15 @@ def parse(text: str | bytes) -> Isa95Document:
 	except Exception as error:  # defusedxml refuses entities and DTDs with its own exceptions
 		raise B2MMLError(f"Refused XML construct: {error.__class__.__name__}") from error
 	count = 0
-	for _element in root.iter():
+	stack = [(root, 1)]
+	while stack:
+		element, depth = stack.pop()
 		count += 1
 		if count > MAX_ELEMENTS:
 			raise B2MMLError(f"The document has more than {MAX_ELEMENTS} elements")
+		if depth > MAX_DEPTH:
+			raise B2MMLError(f"The document nests elements deeper than {MAX_DEPTH} levels")
+		stack.extend((child, depth + 1) for child in element)
 	namespace = _namespace(root.tag)
 	if namespace and not namespace.startswith(NAMESPACE_PREFIXES):
 		raise B2MMLError(f"Namespace {namespace} is not a B2MML namespace")

@@ -36,11 +36,12 @@ from zoneinfo import ZoneInfo
 
 import frappe
 from frappe import _
-from frappe.utils import cint, get_datetime, now_datetime
+from frappe.utils import add_days, cint, get_datetime, now_datetime
 
 from foames.foames_adapters.b2mml import b2mml, mapping
 from foames.foames_adapters.b2mml.isa95 import Isa95Document
 from foames.foames_kernel.access import require_read
+from foames.foames_mes.doctype.production_schedule.production_schedule import MAX_HORIZON_DAYS
 
 MAX_ROWS = 10_000
 PERSONNEL_ROLE = "System Manager"
@@ -96,12 +97,27 @@ def build_document(information: str, line: str | None = None, schedule: str | No
 	return builders[information](line, schedule)
 
 
+def _capped(doctype: str, rows: list) -> list:
+	"""Rows read with a limit of MAX_ROWS + 1: more than MAX_ROWS refuses the export, so a document
+	never goes out partial."""
+	if len(rows) > MAX_ROWS:
+		frappe.throw(
+			_("B2MML export refused: more than {0} {1} records; export one line at a time").format(
+				MAX_ROWS, _(doctype)
+			)
+		)
+	return rows
+
+
 def _machines(line: str | None) -> list[dict]:
 	frappe.has_permission("Machine", "read", throw=True)
 	filters: dict[str, object] = {"disabled": 0}
 	if line:
 		filters["line"] = line
-	return frappe.get_list("Machine", filters=filters, fields=MACHINE_FIELDS, limit_page_length=MAX_ROWS)
+	return _capped(
+		"Machine",
+		frappe.get_list("Machine", filters=filters, fields=MACHINE_FIELDS, limit_page_length=MAX_ROWS + 1),
+	)
 
 
 def _external_ids(names: Iterable[str | None]) -> dict[str, str]:
@@ -125,15 +141,17 @@ def _equipment(line: str | None = None, _schedule: str | None = None) -> Isa95Do
 
 
 def _material(line: str | None = None, _schedule: str | None = None) -> Isa95Document:
-	def rows(doctype, fields, filters=None):
+	def rows(doctype, fields, filters=None, or_filters=None):
 		if not frappe.has_permission(doctype, "read"):
 			return []
-		return [
-			dict(r)
-			for r in frappe.get_list(
-				doctype, filters=filters or {}, fields=fields, limit_page_length=MAX_ROWS
-			)
-		]
+		found = frappe.get_list(
+			doctype,
+			filters=filters or {},
+			or_filters=or_filters,
+			fields=fields,
+			limit_page_length=MAX_ROWS + 1,
+		)
+		return [dict(r) for r in _capped(doctype, found)]
 
 	profiles = rows(
 		"Material Handling Profile",
@@ -145,21 +163,29 @@ def _material(line: str | None = None, _schedule: str | None = None) -> Isa95Doc
 		{"reference_type": "Item"},
 	)
 	entry_filters: dict[str, object] = {"status": ("in", list(mapping.OPEN_QUEUE_STATUSES))}
+	entry_or_filters = None
 	bin_filters: dict[str, object] = {"disabled": 0}
 	if line:
-		machines = [m.name for m in _machines(line)]
-		entry_filters["machine"] = ("in", machines or [""])
+		machines = [m.name for m in _machines(line)] or [""]
+		# An entry belongs to the line by its own machine or by the machine of its queue.
+		queues = frappe.get_all(
+			"Material Queue", filters={"machine": ("in", machines)}, pluck="name", limit_page_length=0
+		)
+		entry_or_filters = {"machine": ("in", machines), "queue": ("in", queues or [""])}
 		bin_filters["line"] = line
 	entries = rows(
 		"Material Queue Entry",
-		["item", "batch", "quantity", "uom", "status", "queue", "machine"],
+		["item", "batch", "quantity", "uom", "status", "queue", "machine", "material_profile"],
 		entry_filters,
+		entry_or_filters,
 	)
 	bins = rows("Lineside Bin", ["item", "uom", "line"], bin_filters)
 	if line:
-		# A line-scoped export carries only the classes and items that line uses.
+		# A line-scoped export carries only the classes and items that line uses: a profile by its
+		# item, or a family profile by the entries that name it.
 		used = {(r.get("item") or "").strip() for r in (*entries, *bins)} - {""}
-		profiles = [p for p in profiles if p.get("item") in used]
+		named = {r.get("material_profile") for r in entries} - {None, ""}
+		profiles = [p for p in profiles if p.get("item") in used or p.get("name") in named]
 		items = [i for i in items if i.get("external_id") in used]
 	if not (profiles or items or entries or bins) and not any(
 		frappe.has_permission(d, "read")
@@ -255,9 +281,10 @@ def _operations_schedule(line: str | None = None, schedule: str | None = None) -
 					"setup_minutes",
 					"run_minutes",
 				],
-				limit_page_length=MAX_ROWS,
+				limit_page_length=MAX_ROWS + 1,
 			)
 		]
+		_capped("Scheduled Operation", scheduled)
 	return mapping.schedule_from_site(
 		{
 			"name": doc.name,
@@ -298,8 +325,15 @@ def import_b2mml(content: str, apply: int | str = 0, line: str | None = None) ->
 	result["warnings"].extend(warnings)
 	if machines:
 		frappe.has_permission("Machine", "read", throw=True)
+		# Existence is a site fact: a machine the caller cannot read still exists, and updating it
+		# then fails on the caller's own write permission.
 		existing = set(
-			frappe.get_list("Machine", filters={"name": ("in", [m["code"] for m in machines])}, pluck="name")
+			frappe.get_all(
+				"Machine",
+				filters={"name": ("in", [m["code"] for m in machines])},
+				pluck="name",
+				limit_page_length=0,
+			)
 		)
 		for fields in machines:
 			(result["updated"] if fields["code"] in existing else result["created"]).append(fields["code"])
@@ -309,13 +343,13 @@ def import_b2mml(content: str, apply: int | str = 0, line: str | None = None) ->
 
 	result["schedule"] = None
 	if doc.schedules:
-		known = set(frappe.get_list("Machine", pluck="name", limit_page_length=0))
+		known = set(frappe.get_all("Machine", pluck="name", limit_page_length=0))
 		known.update(result["created"])
 		rows, warnings = mapping.schedule_rows_from(doc, known, _zone())
 		result["warnings"].extend(warnings)
 		result["schedule_rows"] = len(rows)
 		if do_apply and rows:
-			result["schedule"], reused = _create_schedule(doc, rows, line)
+			result["schedule"], reused = _create_schedule(doc, rows, line, result["warnings"])
 			if reused:
 				result["warnings"].append(
 					_(
@@ -376,19 +410,31 @@ def _run_hook(path: str, doc: Isa95Document, do_apply: bool) -> dict:
 		return {"hook": path, "error": f"{error.__class__.__name__}: {error}"}
 
 
-def _create_schedule(doc: Isa95Document, rows: list[dict], line: str | None) -> tuple[str, bool]:
+def _create_schedule(
+	doc: Isa95Document, rows: list[dict], line: str | None, warnings: list[str]
+) -> tuple[str, bool]:
 	"""The Draft schedule for the document's first operations schedule, and whether it already
-	existed. A Draft with the same title and line is reused, so a retried import adds no copy."""
+	existed. A Draft with the same title and line is reused, so a retried import adds no copy.
+	The schedule starts at the earliest release, or now when that release has passed, and its
+	horizon reaches the latest due date up to the scheduler's limit."""
 	frappe.has_permission("Production Schedule", "create", throw=True)
-	starts = [r["release_date"] for r in rows if r.get("release_date")]
-	ends = [r["due_date"] for r in rows if r.get("due_date")]
-	start = min(starts) if starts else now_datetime()
+	starts = [get_datetime(r["release_date"]) for r in rows if r.get("release_date")]
+	ends = [get_datetime(r["due_date"]) for r in rows if r.get("due_date")]
+	start = max(min(starts), now_datetime()) if starts else now_datetime()
 	horizon = 7
 	if ends:
-		days = (get_datetime(max(ends)) - get_datetime(start)).days + 1
-		horizon = max(1, min(90, days))
+		days = (max(ends) - start).days + 1
+		horizon = max(1, min(MAX_HORIZON_DAYS, days))
+		if days > MAX_HORIZON_DAYS:
+			warnings.append(
+				_(
+					"Operations due after {0} fall outside the {1}-day horizon; Build leaves them unscheduled"
+				).format(add_days(start, MAX_HORIZON_DAYS), MAX_HORIZON_DAYS)
+			)
 	source = doc.schedules[0]
-	title = (source.description or source.id or _("B2MML import"))[:140]
+	# A bare operations request has no schedule id; its request ids name the Draft instead.
+	request_ids = ", ".join(r.id for r in source.requests if r.id)
+	title = (source.description or source.id or request_ids or _("B2MML import"))[:140]
 	drafts = frappe.get_list(
 		"Production Schedule",
 		filters={"title": title, "status": "Draft"},
