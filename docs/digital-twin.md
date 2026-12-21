@@ -65,7 +65,7 @@ measured, and each numeric characteristic measurement becomes a **Measurement** 
 curl -X POST https://foames.example.com/api/method/foames.foames_mes.qif_import.import_qif_results \
   -H "Authorization: token <api key>:<api secret>" \
   --data-urlencode machine=CMM-1 \
-  --data-urlencode qif@results.qif
+  --data-urlencode qif@- < results.qif
 ```
 
 Or attach the file on the desk and pass `file_url` instead of `qif`. Options: `unit_type`
