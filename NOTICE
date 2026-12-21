@@ -83,6 +83,12 @@ Prior art and credits
   Smart Factories: Exploiting ISA 95", IEEE INDIN 2020, pp. 369-373,
   doi:10.1109/INDIN45582.2020.9442130. FoaMES contains none of their code.
 
+- The ISA-88 over OPC UA work in docs/isa-88-opcua.md draws on D. Hastbacka,
+  P. Kannisto and M. Vilkko, IC3K 2018 (doi:10.5220/0006960602160222); P.
+  Kannisto, D. Hastbacka et al., Journal of Industrial Information Integration
+  26 (2022) 100253; and J. Virta, I. Seilonen, A. Tuomi and K. Koskinen, IEEE
+  ETFA 2010 (doi:10.1109/ETFA.2010.5641286). FoaMES contains none of their code.
+
 - The Sparkplug B decoder in foames/foames_mes/gateway/sparkplug.py is written
   from the public Eclipse Sparkplug specification. It contains no Eclipse Tahu
   code.

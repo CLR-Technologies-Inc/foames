@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 
+from foames.foames_mes.isa88 import MACHINE_STATE as ISA88_MACHINE_STATE
 from foames.foames_unit_trace.units import UnitError, unit_from_mapping
 
 EVENT_TYPES = ("State", "Count", "Measurement", "Alarm", "Message")
@@ -50,6 +51,9 @@ STATE_ALIASES = {
 	"changeover": "Setup",
 	"unknown": "Unknown",
 }
+# ISA-88 procedural element states (Held, Aborted, Complete, ...) as a batch controller reports them.
+for _isa88_state, _machine_state in ISA88_MACHINE_STATE.items():
+	STATE_ALIASES.setdefault(_isa88_state.lower(), _machine_state)
 
 
 class EventError(ValueError):
