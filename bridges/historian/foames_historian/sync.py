@@ -51,7 +51,7 @@ class Checkpoint:
 		if path and os.path.exists(path):
 			try:
 				# The operator names the checkpoint file on the command line; this is not request input.
-				with open(path, encoding="utf-8") as f:  # nosemgrep
+				with open(path, encoding="utf-8") as f:  # nosemgrep  # NOSONAR
 					self.data = json.load(f).get("tags", {})
 			except (OSError, ValueError) as e:
 				raise HistorianError(f"cannot read the checkpoint {path}: {e}") from e
