@@ -58,8 +58,14 @@ def read_json(directory: Path, name: str) -> dict:
 	path = os.path.join(directory, name)
 	if os.path.commonpath([directory, os.path.realpath(path)]) != str(directory):
 		fail(f"{name} must be a regular file inside the lock directory")
+	# O_NONBLOCK lets a FIFO at the name open at once, so the regular-file check below refuses it
+	# instead of the open waiting for a writer.
 	flags = (
-		os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_BINARY", 0)
+		os.O_RDONLY
+		| getattr(os, "O_NOFOLLOW", 0)
+		| getattr(os, "O_CLOEXEC", 0)
+		| getattr(os, "O_BINARY", 0)
+		| getattr(os, "O_NONBLOCK", 0)
 	)
 	try:
 		fd = os.open(path, flags)  # NOSONAR
