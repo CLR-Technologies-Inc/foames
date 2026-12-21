@@ -21,7 +21,7 @@ Where each ISA-95 Part 2 object lives in FoaMES, and what the B2MML connector do
 | Method | Verb | Needs |
 | --- | --- | --- |
 | `foames.foames_adapters.b2mml.api.export_b2mml(information, verb, schedule, line)` | GET | read on the records exported; System Manager for `personnel` |
-| `foames.foames_adapters.b2mml.api.import_b2mml(content, apply, line)` | POST | read on Machine; with `apply=1`, create or write on Machine and create on Production Schedule |
+| `foames.foames_adapters.b2mml.api.import_b2mml(content, apply, line)` | POST | FoaMES Engineer or System Manager, plus read on Machine; with `apply=1`, create or write on Machine and create on Production Schedule |
 
 `information` is one of `equipment`, `material`, `personnel`, `process_segment`, `operations_schedule`. `verb` is `Sync` by default, or `Process`, `Show`, `Change`, `Acknowledge`, `Respond`, `Get`, `Cancel`, or empty for the bare data element.
 

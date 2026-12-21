@@ -44,6 +44,8 @@ from foames.foames_kernel.access import require_read
 
 MAX_ROWS = 10_000
 PERSONNEL_ROLE = "System Manager"
+# Who may preview or apply an import, as the wiki states; DocType checks still apply on top.
+IMPORT_ROLES = ("System Manager", "FoaMES Engineer")
 AUTHORITATIVE_MACHINE_FIELDS = ("line",)
 MACHINE_FIELDS = [
 	"name",
@@ -278,6 +280,7 @@ def import_b2mml(content: str, apply: int | str = 0, line: str | None = None) ->
 	person reviews and builds. Material, personnel and process segment objects go to the
 	`foames_b2mml_import` hooks. Returns the counts, the machines created and updated, the schedule
 	created, what the hooks reported and every warning."""
+	frappe.only_for(IMPORT_ROLES)
 	try:
 		doc = b2mml.parse(content or "")
 	except b2mml.B2MMLError as error:

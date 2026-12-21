@@ -89,6 +89,15 @@ class TestB2MMLExport(IntegrationTestCase):
 		person = {p.id: p for p in doc.persons}["b2mml-operator@example.com"]
 		self.assertEqual(person.class_ids, ["FoaMES Operator"])
 
+	def test_import_needs_an_engineer(self):
+		make_user("b2mml-operator@example.com", "FoaMES Operator")
+		with (
+			as_user("b2mml-operator@example.com"),
+			enforcing_roles(),
+			self.assertRaises(frappe.PermissionError),
+		):
+			api.import_b2mml(data("equipment_v0401.xml"), apply=0)
+
 	def test_schedule_export_needs_a_schedule(self):
 		with self.assertRaises(frappe.PermissionError):
 			api.export_b2mml("operations_schedule", schedule="PSCH-DOES-NOT-EXIST")
