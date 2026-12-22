@@ -140,6 +140,11 @@ class TestToIsa95(unittest.TestCase):
 		self.assertEqual(back.objects["MaterialLot"], ["MaterialLot:L1"])
 		self.assertEqual(back.objects["OperationsRequest"], ["WO-1"])
 
+	def test_ocel_keeps_a_prefixed_id_when_its_tail_is_another_object(self):
+		log = EventLog([Event("L1", "Fill", T0, objects={"lot": ["MaterialLot:L1"]})])
+		back = from_ocel(to_ocel(to_isa95(log))).events[0]
+		self.assertEqual((back.case_id, back.objects["MaterialLot"]), ("L1", ["MaterialLot:L1"]))
+
 	def test_ocel_ids_stay_distinct_when_a_qualified_id_is_already_taken(self):
 		log = EventLog(
 			[

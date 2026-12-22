@@ -121,11 +121,7 @@ def from_ocel(data: dict | str | bytes, case_object_type: str = CASE_OBJECT_TYPE
 		objects: dict[str, list[str]] = {}
 		for rel in raw.get("relationships", []):
 			object_type = type_of.get(rel["objectId"], rel.get("qualifier", "object"))
-			objects.setdefault(object_type, []).append(
-				raw_of[rel["objectId"]]
-				if rel["objectId"] in raw_of
-				else _raw_id(rel["objectId"], object_type, type_of)
-			)
+			objects.setdefault(object_type, []).append(raw_of.get(rel["objectId"], rel["objectId"]))
 		cases = objects.pop(case_object_type, None) or [raw["id"]]
 		for case_id in cases:
 			events.append(
@@ -153,18 +149,6 @@ def _object(type_entry: dict, oid: str, raw_id: str) -> dict:
 		"type": type_entry["name"],
 		"attributes": [{"name": RAW_ID_ATTRIBUTE, "time": STATIC_TIME, "value": raw_id}],
 	}
-
-
-def _raw_id(object_id: str, object_type: str, type_of: dict[str, str]) -> str:
-	"""Undo the qualification of a log written without the raw-id attribute. Such an exporter
-	qualified an id only when its raw form already belonged to another type, so the prefix is
-	dropped only in that case; an id whose own text starts with its type name stays as it is."""
-	prefix = f"{object_type}:"
-	if object_id.startswith(prefix):
-		raw = object_id[len(prefix) :]
-		if type_of.get(raw, object_type) != object_type:
-			return raw
-	return object_id
 
 
 def _register_attributes(event_type: dict, attributes: list[dict]):
