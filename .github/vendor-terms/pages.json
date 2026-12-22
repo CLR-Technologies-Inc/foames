@@ -58,13 +58,15 @@
       "id": "siemens-insights-hub-docs",
       "vendor": "Siemens Insights Hub",
       "url": "https://documentation.mindsphere.io/MindSphere/index.html",
-      "mode": "fetch"
+      "mode": "manual",
+      "reason": "Siemens' terms of use (section A.6.2) forbid text and data mining of Siemens sites"
     },
     {
       "id": "siemens-terms-of-use",
       "vendor": "Siemens",
-      "url": "https://www.siemens.com/global/en/general/terms-of-use.html",
-      "mode": "fetch"
+      "url": "https://www.siemens.com/en-us/terms-of-use/",
+      "mode": "manual",
+      "reason": "Siemens' terms of use (section A.6.2) forbid text and data mining of Siemens sites"
     },
     {
       "id": "plex-developer-portal",
@@ -77,19 +79,22 @@
       "id": "rockwell-scsa",
       "vendor": "Rockwell Automation",
       "url": "https://www.rockwellautomation.com/en-us/company/about-us/legal-notices/software-cloud-services-agreement.html",
-      "mode": "fetch"
+      "mode": "manual",
+      "reason": "Rockwell's sites refuse automated readers (HTTP 403, including robots.txt)"
     },
     {
       "id": "rockwell-terms-of-access",
       "vendor": "Rockwell Automation",
       "url": "https://www.rockwellautomation.com/en-us/company/about-us/legal-notices/terms-and-conditions-of-access.html",
-      "mode": "fetch"
+      "mode": "manual",
+      "reason": "Rockwell's sites refuse automated readers (HTTP 403, including robots.txt)"
     },
     {
       "id": "rockwell-trademarks",
       "vendor": "Rockwell Automation",
       "url": "https://www.rockwellautomation.com/en-us/company/about-us/legal-notices/trademarks.html",
-      "mode": "fetch"
+      "mode": "manual",
+      "reason": "Rockwell's sites refuse automated readers (HTTP 403, including robots.txt)"
     },
     {
       "id": "3ds-terms-of-use",
@@ -115,25 +120,29 @@
       "id": "tulip-api-docs",
       "vendor": "Tulip",
       "url": "https://support.tulip.co/apidocs/introduction",
-      "mode": "fetch"
+      "mode": "manual",
+      "reason": "Tulip's website terms of use forbid automated retrieval and data mining"
     },
     {
       "id": "tulip-api-license",
       "vendor": "Tulip",
       "url": "https://tulip.co/legal/api-license-agreement/",
-      "mode": "fetch"
+      "mode": "manual",
+      "reason": "Tulip's website terms of use forbid automated retrieval and data mining"
     },
     {
       "id": "tulip-developer-policy",
       "vendor": "Tulip",
       "url": "https://tulip.co/legal/developer-policy/",
-      "mode": "fetch"
+      "mode": "manual",
+      "reason": "Tulip's website terms of use forbid automated retrieval and data mining"
     },
     {
       "id": "tulip-terms-of-service",
       "vendor": "Tulip",
       "url": "https://tulip.co/legal/terms-of-service/",
-      "mode": "fetch"
+      "mode": "manual",
+      "reason": "Tulip's website terms of use forbid automated retrieval and data mining"
     },
     {
       "id": "aegis-general-terms",
@@ -251,7 +260,7 @@
     {
       "id": "onshape-terms-of-use",
       "vendor": "Onshape",
-      "url": "https://www.onshape.com/en/terms",
+      "url": "https://www.onshape.com/en/legal/terms-of-use",
       "mode": "manual",
       "reason": "Website terms; a person must confirm what they say about API use and redistribution"
     },
@@ -267,6 +276,386 @@
       "url": "https://www.openfoam.com/legal/gpl-3.0",
       "mode": "manual",
       "reason": "GPL obligations for the solver must be reviewed by a person; binaries stay out of the FoaMES package"
+    },
+    {
+      "id": "emerson-software-product-agreement",
+      "vendor": "Emerson",
+      "url": "https://www.emerson.com/is/content/emerson/en/systems-and-software/documents/software-license-agreement.pdf",
+      "mode": "fetch",
+      "binary": true
+    },
+    {
+      "id": "emerson-product-specific-terms",
+      "vendor": "Emerson",
+      "url": "https://www.emerson.com/is/content/emerson/en/systems-and-software/documents/product-specific-terms.pdf",
+      "mode": "fetch",
+      "binary": true
+    },
+    {
+      "id": "emerson-deltav-edge-data-sheet",
+      "vendor": "Emerson DeltaV Edge",
+      "url": "https://www.emerson.com/is/content/emerson/en/systems-and-software/deltav-distributed-control-system-dcs/product-data-sheets/documents/deltav-edge-environment.pdf",
+      "mode": "fetch",
+      "binary": true
+    },
+    {
+      "id": "emerson-deltav-mes-broker-data-sheet",
+      "vendor": "Emerson DeltaV MES",
+      "url": "https://www.emerson.com/is/content/emerson/en/systems-and-software/deltav-manufacturing-execution-system-mes/product-data-sheets/documents/deltav-mes-message-broker-product-data-sheet.pdf",
+      "mode": "fetch",
+      "binary": true
+    },
+    {
+      "id": "emerson-terms-of-use",
+      "vendor": "Emerson",
+      "url": "https://www.emerson.com/en/corporate/terms-of-use",
+      "mode": "fetch"
+    },
+    {
+      "id": "emerson-deltav-edge-license",
+      "vendor": "Emerson DeltaV Edge",
+      "url": "https://raw.githubusercontent.com/EmersonDeltaV/deltav-edge/main/LICENSE",
+      "mode": "fetch"
+    },
+    {
+      "id": "aspentech-software-license-terms",
+      "vendor": "AspenTech",
+      "url": "https://esupport.aspentech.com/resource/1487343216000/SoftwareEvalAgreement",
+      "mode": "fetch",
+      "binary": true
+    },
+    {
+      "id": "inmation-legal-notice",
+      "vendor": "AspenTech Inmation",
+      "url": "https://atidocs.inmation.com/home/legal-notice.html",
+      "mode": "fetch"
+    },
+    {
+      "id": "aveva-general-terms",
+      "vendor": "AVEVA",
+      "url": "https://www.aveva.com/en/legal/aveva-general-terms-and-conditions-eula/",
+      "mode": "fetch"
+    },
+    {
+      "id": "aveva-pi-developers-club",
+      "vendor": "AVEVA PI System",
+      "url": "https://www.aveva.com/content/dam/aveva/documents/legal/compliance/PI_Developers_Club_Agreement_EULA.pdf",
+      "mode": "fetch",
+      "binary": true
+    },
+    {
+      "id": "aveva-omf-license",
+      "vendor": "AVEVA",
+      "url": "https://raw.githubusercontent.com/AVEVA/OMF-Docs/main/LICENSE",
+      "mode": "fetch"
+    },
+    {
+      "id": "fiix-legal",
+      "vendor": "Rockwell Fiix",
+      "url": "https://fiixsoftware.com/legal/",
+      "mode": "fetch"
+    },
+    {
+      "id": "fiix-api-guide",
+      "vendor": "Rockwell Fiix",
+      "url": "https://fiixlabs.github.io/api-documentation/guide.html",
+      "mode": "fetch"
+    },
+    {
+      "id": "fiix-client-java-license",
+      "vendor": "Rockwell Fiix",
+      "url": "https://raw.githubusercontent.com/fiixlabs/fiix-cmms-client-java/main/LICENSE",
+      "mode": "fetch"
+    },
+    {
+      "id": "tulip-website-terms",
+      "vendor": "Tulip",
+      "url": "https://tulip.co/legal/website-terms-of-use/",
+      "mode": "manual",
+      "reason": "These terms forbid automated retrieval and data mining of Tulip's site"
+    },
+    {
+      "id": "tulip-mcp-license",
+      "vendor": "Tulip",
+      "url": "https://raw.githubusercontent.com/tulip/tulip-mcp/main/LICENSE",
+      "mode": "fetch"
+    },
+    {
+      "id": "aegis-software-addendum",
+      "vendor": "Aegis Software",
+      "url": "https://www.aiscorp.com/legal/software-addendum",
+      "mode": "fetch"
+    },
+    {
+      "id": "gevernova-terms",
+      "vendor": "GE Vernova",
+      "url": "https://www.gevernova.com/terms",
+      "mode": "manual",
+      "reason": "Use limited to personal, non-commercial, non-competitive purposes; robots.txt bars documentation paths"
+    },
+    {
+      "id": "velotic-website-terms",
+      "vendor": "Velotic",
+      "url": "https://www.velotic.com/legal/website-terms-of-use",
+      "mode": "manual",
+      "reason": "These terms forbid robots and other automated access"
+    },
+    {
+      "id": "velotic-kepconfig-license",
+      "vendor": "Velotic Kepware",
+      "url": "https://raw.githubusercontent.com/Velotic-Field/Kepware-ConfigAPI-SDK-Python/master/LICENSE",
+      "mode": "fetch"
+    },
+    {
+      "id": "ptc-site-terms",
+      "vendor": "PTC",
+      "url": "https://www.ptc.com/en/documents/policies/using-this-site",
+      "mode": "manual",
+      "reason": "PTC's site terms forbid automated data collection without written consent"
+    },
+    {
+      "id": "ignition-sdk-license",
+      "vendor": "Inductive Automation",
+      "url": "https://inductiveautomation.com/ignition/sdk-license",
+      "mode": "fetch"
+    },
+    {
+      "id": "eclipse-efsl",
+      "vendor": "Eclipse Foundation",
+      "url": "https://www.eclipse.org/legal/adoc/efsl-2.0.adoc",
+      "mode": "fetch"
+    },
+    {
+      "id": "eclipse-tck-license",
+      "vendor": "Eclipse Foundation",
+      "url": "https://www.eclipse.org/legal/adoc/eftl-1.1.adoc",
+      "mode": "fetch"
+    },
+    {
+      "id": "sparkplug-trademark-guidelines",
+      "vendor": "Eclipse Foundation",
+      "url": "https://sparkplug.eclipse.org/compatibility/get-listed/documents/sparkplug-trademark-guidelines.pdf",
+      "mode": "fetch",
+      "binary": true
+    },
+    {
+      "id": "opc-redistributables",
+      "vendor": "OPC Foundation",
+      "url": "https://opcfoundation.org/license/redistributables/1.3/",
+      "mode": "fetch"
+    },
+    {
+      "id": "opc-ua-netstandard-license",
+      "vendor": "OPC Foundation",
+      "url": "https://raw.githubusercontent.com/OPCFoundation/UA-.NETStandard/master/LICENSE",
+      "mode": "fetch"
+    },
+    {
+      "id": "opc-ua-nodeset-license",
+      "vendor": "OPC Foundation",
+      "url": "https://raw.githubusercontent.com/OPCFoundation/UA-Nodeset/latest/LICENSE.md",
+      "mode": "fetch"
+    },
+    {
+      "id": "mtconnect-schema-license",
+      "vendor": "MTConnect Institute",
+      "url": "https://raw.githubusercontent.com/mtconnect/schema/master/LICENSE.TXT",
+      "mode": "fetch"
+    },
+    {
+      "id": "dexpi-spec-2-0-1",
+      "vendor": "DEXPI",
+      "url": "https://dexpi.org/specification/2.0.1/html/",
+      "mode": "fetch"
+    },
+    {
+      "id": "onshape-go-client-license",
+      "vendor": "Onshape",
+      "url": "https://raw.githubusercontent.com/onshape-public/go-client/master/LICENSE.md",
+      "mode": "fetch"
+    },
+    {
+      "id": "frappe-license-trademark",
+      "vendor": "Frappe",
+      "url": "https://docs.frappe.io/legal/others/license-and-trademark",
+      "mode": "fetch"
+    },
+    {
+      "id": "influxdata-trademark-guidelines",
+      "vendor": "InfluxData",
+      "url": "https://www.influxdata.com/legal/guidelines-for-using-influxdata-trademarks/",
+      "mode": "fetch"
+    },
+    {
+      "id": "highbyte-eula",
+      "vendor": "HighByte",
+      "url": "https://www.highbyte.com/hubfs/highbyte_intelligence_hub_eula.pdf",
+      "mode": "fetch",
+      "binary": true
+    },
+    {
+      "id": "litmus-terms-of-use",
+      "vendor": "Litmus",
+      "url": "https://litmus.io/terms-of-use",
+      "mode": "manual",
+      "reason": "Sections 5 and 6 forbid scraping and commercial use of the site"
+    },
+    {
+      "id": "litmus-edge-datasource-license",
+      "vendor": "Litmus",
+      "url": "https://raw.githubusercontent.com/litmusautomation/edge-datasource/main/LICENSE",
+      "mode": "fetch"
+    },
+    {
+      "id": "odoo-enterprise-agreement",
+      "vendor": "Odoo",
+      "url": "https://www.odoo.com/documentation/20.0/legal/terms/enterprise.html",
+      "mode": "fetch"
+    },
+    {
+      "id": "odoo-acceptable-use",
+      "vendor": "Odoo",
+      "url": "https://www.odoo.com/acceptable-use",
+      "mode": "fetch"
+    },
+    {
+      "id": "odoo-external-api",
+      "vendor": "Odoo",
+      "url": "https://www.odoo.com/documentation/20.0/developer/reference/external_api.html",
+      "mode": "fetch"
+    },
+    {
+      "id": "odoo-client-lib-license",
+      "vendor": "Odoo",
+      "url": "https://raw.githubusercontent.com/odoo/odoo-client-lib/master/licence.txt",
+      "mode": "fetch"
+    },
+    {
+      "id": "ms-apis-terms-of-use",
+      "vendor": "Microsoft",
+      "url": "https://learn.microsoft.com/en-us/legal/microsoft-apis/terms-of-use",
+      "mode": "fetch"
+    },
+    {
+      "id": "ms-universal-license-terms",
+      "vendor": "Microsoft",
+      "url": "https://www.microsoft.com/licensing/terms/product/ForAllOnlineServices/all",
+      "mode": "fetch"
+    },
+    {
+      "id": "ms-multiplexing",
+      "vendor": "Microsoft",
+      "url": "https://www.microsoft.com/licensing/guidance/multiplexing",
+      "mode": "fetch"
+    },
+    {
+      "id": "ms-identity-platform-terms",
+      "vendor": "Microsoft",
+      "url": "https://learn.microsoft.com/en-us/legal/microsoft-identity-platform/terms-of-use",
+      "mode": "fetch"
+    },
+    {
+      "id": "ms-trademark-guidelines",
+      "vendor": "Microsoft",
+      "url": "https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks",
+      "mode": "fetch"
+    },
+    {
+      "id": "ms-bc-docs-license",
+      "vendor": "Microsoft",
+      "url": "https://raw.githubusercontent.com/MicrosoftDocs/dynamics365smb-devitpro-pb/main/LICENSE",
+      "mode": "fetch"
+    },
+    {
+      "id": "epicor-terms-of-use",
+      "vendor": "Epicor",
+      "url": "https://www.epicor.com/en/company/compliance/terms/",
+      "mode": "manual",
+      "reason": "Epicor's terms restrict commercial use and screen scraping of site content"
+    },
+    {
+      "id": "infor-terms-of-use",
+      "vendor": "Infor",
+      "url": "https://www.infor.com/about/legal",
+      "mode": "manual",
+      "reason": "Infor's terms forbid robots and data mining on Infor sites and APIs"
+    },
+    {
+      "id": "oracle-terms-of-use",
+      "vendor": "Oracle",
+      "url": "https://www.oracle.com/legal/terms/",
+      "mode": "manual",
+      "reason": "Section 7 forbids robots, scrapers and other automated access"
+    },
+    {
+      "id": "oracle-node-red-nodes-license",
+      "vendor": "Oracle",
+      "url": "https://raw.githubusercontent.com/oracle-samples/node-red-nodes/main/LICENSE.txt",
+      "mode": "fetch"
+    },
+    {
+      "id": "ibm-terms-of-use",
+      "vendor": "IBM",
+      "url": "https://www.ibm.com/legal/terms",
+      "mode": "manual",
+      "reason": "Reviewed by a person until the reading rule for IBM's data-mining sentence is settled"
+    },
+    {
+      "id": "ibm-maximo-rest-api-guide",
+      "vendor": "IBM Maximo",
+      "url": "https://ibm-maximo-dev.github.io/maximo-restapi-documentation/",
+      "mode": "fetch"
+    },
+    {
+      "id": "upkeep-terms-of-use",
+      "vendor": "UpKeep",
+      "url": "https://upkeep.com/terms/",
+      "mode": "fetch"
+    },
+    {
+      "id": "upkeep-api-reference",
+      "vendor": "UpKeep",
+      "url": "https://developers.onupkeep.com/",
+      "mode": "fetch"
+    },
+    {
+      "id": "acumatica-terms-of-use",
+      "vendor": "Acumatica",
+      "url": "https://www.acumatica.com/terms-of-use/",
+      "mode": "fetch"
+    },
+    {
+      "id": "acumatica-saas-agreement",
+      "vendor": "Acumatica",
+      "url": "https://www.acumatica.com/media/2026/06/Acumatica-Subscription-SaaS-Agreement-January-2026.pdf",
+      "mode": "fetch",
+      "binary": true
+    },
+    {
+      "id": "acumatica-eula",
+      "vendor": "Acumatica",
+      "url": "https://www.acumatica.com/media/2026/02/Acumatica-End-User-License-Agreement-January-2026.pdf",
+      "mode": "fetch",
+      "binary": true
+    },
+    {
+      "id": "acumatica-rest-client-license",
+      "vendor": "Acumatica",
+      "url": "https://raw.githubusercontent.com/Acumatica/AcumaticaRESTAPIClientForCSharp/6.0/LICENSE",
+      "mode": "fetch"
+    },
+    {
+      "id": "sage-website-terms",
+      "vendor": "Sage",
+      "url": "https://www.sage.com/en-gb/legal/terms-and-conditions/website-terms-of-use/",
+      "mode": "manual",
+      "reason": "Sage's terms forbid web scraping and text and data mining"
+    },
+    {
+      "id": "sage-x3-graphql-demo-license",
+      "vendor": "Sage",
+      "url": "https://raw.githubusercontent.com/Sage/x3-stock-graphql-demo/master/LICENSE",
+      "mode": "fetch"
     }
   ]
 }
