@@ -132,6 +132,17 @@ class TestToIsa95(unittest.TestCase):
 		back = from_ocel(json.dumps(data))
 		self.assertEqual(back.events[1].objects["Equipment"], ["Press-1", "Tank-2"])
 
+	def test_ocel_round_trip_keeps_ids_that_start_with_a_model_name(self):
+		log = EventLog(
+			[Event("WO-1", "Fill", T0, objects={"lot": ["MaterialLot:L1"], "work_order": ["WO-1"]})]
+		)
+		back = from_ocel(to_ocel(to_isa95(log))).events[0]
+		self.assertEqual(back.objects["MaterialLot"], ["MaterialLot:L1"])
+		self.assertEqual(back.objects["OperationsRequest"], ["WO-1"])
+
+	def test_xes_carries_the_vocabulary_marker(self):
+		self.assertIn("foames:object_vocabulary", to_xes(to_isa95(sample_log())))
+
 	def test_xes_round_trip_keeps_isa95_objects(self):
 		text = to_xes(to_isa95(sample_log()))
 		self.assertIn('key="foames:object:Equipment"', text)

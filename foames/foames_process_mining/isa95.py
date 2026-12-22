@@ -75,10 +75,14 @@ def to_isa95(log: EventLog, extra: dict[str, str] | None = None) -> EventLog:
 	events: list[Event] = []
 	for event in log:
 		objects: dict[str, list[str]] = {}
+		seen: dict[str, set[str]] = {}
 		for object_type, ids in event.objects.items():
-			merged = objects.setdefault(isa95_object_type(object_type, extensions), [])
+			model = isa95_object_type(object_type, extensions)
+			merged = objects.setdefault(model, [])
+			known = seen.setdefault(model, set())
 			for object_id in ids:
-				if object_id not in merged:
+				if object_id not in known:
+					known.add(object_id)
 					merged.append(object_id)
 		events.append(
 			Event(

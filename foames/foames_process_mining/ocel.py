@@ -108,7 +108,7 @@ def from_ocel(data: dict | str | bytes, case_object_type: str = CASE_OBJECT_TYPE
 		objects: dict[str, list[str]] = {}
 		for rel in raw.get("relationships", []):
 			object_type = type_of.get(rel["objectId"], rel.get("qualifier", "object"))
-			objects.setdefault(object_type, []).append(rel["objectId"].removeprefix(f"{object_type}:"))
+			objects.setdefault(object_type, []).append(_raw_id(rel["objectId"], object_type, type_of))
 		cases = objects.pop(case_object_type, None) or [raw["id"]]
 		for case_id in cases:
 			events.append(
@@ -123,6 +123,18 @@ def from_ocel(data: dict | str | bytes, case_object_type: str = CASE_OBJECT_TYPE
 				)
 			)
 	return EventLog(events, name=name)
+
+
+def _raw_id(object_id: str, object_type: str, type_of: dict[str, str]) -> str:
+	"""Undo `to_ocel`'s qualification. An id was qualified only when its raw form already
+	belonged to another type, so the prefix is dropped only in that case; an id whose own text
+	starts with its type name comes back unchanged."""
+	prefix = f"{object_type}:"
+	if object_id.startswith(prefix):
+		raw = object_id[len(prefix) :]
+		if type_of.get(raw, object_type) != object_type:
+			return raw
+	return object_id
 
 
 def _register_attributes(event_type: dict, attributes: list[dict]):
