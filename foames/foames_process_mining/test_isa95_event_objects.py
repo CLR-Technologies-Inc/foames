@@ -140,6 +140,26 @@ class TestToIsa95(unittest.TestCase):
 		self.assertEqual(back.objects["MaterialLot"], ["MaterialLot:L1"])
 		self.assertEqual(back.objects["OperationsRequest"], ["WO-1"])
 
+	def test_ocel_ids_stay_distinct_when_a_qualified_id_is_already_taken(self):
+		log = EventLog(
+			[
+				Event(
+					"Equipment:X",
+					"Fill",
+					T0,
+					objects={"lot": ["X"], "machine": ["X"], "unit": ["Equipment:X"]},
+				)
+			]
+		)
+		data = to_ocel(to_isa95(log))
+		ids = [o["id"] for o in data["objects"]]
+		self.assertEqual(len(ids), len(set(ids)))
+		self.assertEqual(len(ids), 4)
+		back = from_ocel(data).events[0]
+		self.assertEqual(back.case_id, "Equipment:X")
+		self.assertEqual(back.objects["MaterialLot"], ["X"])
+		self.assertEqual(sorted(back.objects["Equipment"]), ["Equipment:X", "X"])
+
 	def test_xes_carries_the_vocabulary_marker(self):
 		self.assertIn("foames:object_vocabulary", to_xes(to_isa95(sample_log())))
 
