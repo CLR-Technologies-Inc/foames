@@ -639,6 +639,13 @@
       "binary": true
     },
     {
+      "id": "acumatica-licensing-guide",
+      "vendor": "Acumatica",
+      "url": "https://www.acumatica.com/media/2026/05/Acumatica-Licensing-Guide-April2026-Final-May-21.pdf",
+      "mode": "fetch",
+      "binary": true
+    },
+    {
       "id": "acumatica-rest-client-license",
       "vendor": "Acumatica",
       "url": "https://raw.githubusercontent.com/Acumatica/AcumaticaRESTAPIClientForCSharp/6.0/LICENSE",
