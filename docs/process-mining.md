@@ -138,7 +138,7 @@ Extractors name the objects an event touches in FoaMES terms. `export(..., vocab
 | SegmentRequirement | 6.2.4 | segment_requirement, job_card |
 | OperationsResponse | 6.3 | operations_response, production_report |
 
-Names match case-insensitively, with spaces and hyphens read as underscores. Types outside the table, such as `downtime`, keep their FoaMES name. When two FoaMES types land on one model (a `machine` and a `unit`), their ids merge without duplicates. The exported log carries the attribute `foames:object_vocabulary = isa95`. Clause numbers follow ISA-95.00.02-2018 and IEC 62264-2 Ed.3, which share their numbering; the table is our own summary of those object models.
+Names match case-insensitively, with spaces and hyphens read as underscores. Types outside the table, such as `downtime`, keep their FoaMES name. When two FoaMES types land on one model (a `machine` and a `unit`), their ids merge without duplicates. The exported log carries the attribute `foames:object_vocabulary = isa95`. ISA-88 batch history from `foames.foames_mes.isa88.batch_events` ([isa-88-opcua.md](isa-88-opcua.md)) names its batch, unit and recipe objects, which read as MaterialLot, Equipment and OperationsDefinition. Clause numbers follow ISA-95.00.02-2018 and IEC 62264-2 Ed.3, which share their numbering; the table is our own summary of those object models.
 
 ## Standards and prior art
 

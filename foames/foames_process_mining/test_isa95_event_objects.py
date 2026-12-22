@@ -131,6 +131,24 @@ class TestToIsa95(unittest.TestCase):
 		back = from_xes(text)
 		self.assertEqual(back.events[0].objects["OperationsRequest"], ["WO-1"])
 
+	def test_isa88_batch_events_read_as_isa95_objects(self):
+		from foames.foames_mes import isa88
+
+		start = datetime(2026, 12, 1, 8, 0, tzinfo=timezone.utc)
+		events = isa88.batch_events(
+			[
+				isa88.PhaseObservation("B-1", "Charge", "Running", start, unit="R-101", recipe="Recipe-A"),
+				isa88.PhaseObservation(
+					"B-1", "Charge", "Complete", start + timedelta(minutes=5), unit="R-101", recipe="Recipe-A"
+				),
+			]
+		)
+		log = to_isa95(EventLog(events))
+		self.assertEqual(
+			log.events[0].objects,
+			{"MaterialLot": ["B-1"], "Equipment": ["R-101"], "OperationsDefinition": ["Recipe-A"]},
+		)
+
 
 if __name__ == "__main__":
 	unittest.main()
