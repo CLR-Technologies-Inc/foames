@@ -58,8 +58,9 @@ OBJECT_TYPE_MAP: dict[str, str] = {
 def isa95_object_type(object_type: str, extra: dict[str, str] | None = None) -> str:
 	"""The ISA-95 object model name for a FoaMES object type; unknown types come back as given."""
 	key = _key(object_type)
-	if extra and key in extra:
-		return extra[key]
+	extensions = {_key(k): str(v) for k, v in (extra or {}).items()}
+	if key in extensions:
+		return extensions[key]
 	return OBJECT_TYPE_MAP.get(key, object_type)
 
 
@@ -70,12 +71,12 @@ def to_isa95(log: EventLog, extra: dict[str, str] | None = None) -> EventLog:
 	ids merge in first-seen order without duplicates. Case ids, activities and attributes stay as
 	they are.
 	"""
-	extra = {_key(k): str(v) for k, v in (extra or {}).items()}
+	extensions = {_key(k): str(v) for k, v in (extra or {}).items()}
 	events: list[Event] = []
 	for event in log:
 		objects: dict[str, list[str]] = {}
 		for object_type, ids in event.objects.items():
-			merged = objects.setdefault(isa95_object_type(object_type, extra), [])
+			merged = objects.setdefault(isa95_object_type(object_type, extensions), [])
 			for object_id in ids:
 				if object_id not in merged:
 					merged.append(object_id)

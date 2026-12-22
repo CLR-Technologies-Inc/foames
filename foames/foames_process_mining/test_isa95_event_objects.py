@@ -77,6 +77,14 @@ class TestObjectTypeMap(unittest.TestCase):
 		self.assertEqual(isa95_object_type("Downtime", {"downtime": "OperationsEvent"}), "OperationsEvent")
 		self.assertEqual(isa95_object_type("machine", {"machine": "PhysicalAsset"}), "PhysicalAsset")
 
+	def test_extra_keys_are_normalised_like_object_types(self):
+		self.assertEqual(
+			isa95_object_type("Tool Change", {"Tool Change": "OperationsEvent"}), "OperationsEvent"
+		)
+		self.assertEqual(
+			isa95_object_type("tool_change", {"tool-change": "OperationsEvent"}), "OperationsEvent"
+		)
+
 	def test_every_alias_belongs_to_one_model(self):
 		aliases = [a for _clause, names in ISA95_OBJECT_MODELS.values() for a in names]
 		self.assertEqual(len(aliases), len(set(aliases)))
