@@ -46,6 +46,7 @@
 - [[Reports and workspaces|Reference-Reports-and-workspaces]]
 - [[Integrations|Reference-Integrations]]
 - [[ISA-95 mapping|Reference-ISA-95-mapping]]
+- [[ISA-88 over OPC UA|Reference-ISA-88-over-OPC-UA]]
 - [[Licensing and SBOM|Reference-Licensing-and-SBOM]]
 - [[Vendor interoperability|Reference-Vendor-interoperability]]
 - [[ISO 23247 crosswalk|Reference-ISO-23247-crosswalk]]
