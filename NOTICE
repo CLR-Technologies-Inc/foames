@@ -91,7 +91,12 @@ Prior art and credits
 
 - The Sparkplug B decoder in foames/foames_mes/gateway/sparkplug.py is written
   from the public Eclipse Sparkplug specification. It contains no Eclipse Tahu
-  code.
+  code. This software includes material derived from the Sparkplug
+  Specification, Version 3.0.0
+  (https://sparkplug.eclipse.org/specification/version/3.0/documents/sparkplug-specification-3.0.0.pdf),
+  Copyright (c) 2016-2022 Eclipse Foundation, licensed under the Eclipse
+  Foundation Specification License (https://www.eclipse.org/legal/efsl/).
+  Sparkplug is a trademark of the Eclipse Foundation AISBL.
 
 - .github/workflows/scorecard.yml is based on the OpenSSF Scorecard starter
   workflow (https://github.com/ossf/scorecard-action), Apache License 2.0,
