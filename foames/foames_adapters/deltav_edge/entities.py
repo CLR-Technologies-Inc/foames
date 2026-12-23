@@ -42,10 +42,10 @@ class EntitySpec:
 	label_field: str = "name"  # property shown for the record; falls back to its id/path
 
 	def accepts(self, kind: str | None) -> bool:
-		if not self.kinds:
-			return True
 		if not kind:
 			return False
+		if not self.kinds:
+			return True
 		normalized = normalize_kind(kind)
 		return any(normalize_kind(k) == normalized for k in self.kinds)
 

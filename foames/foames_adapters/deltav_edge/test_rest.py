@@ -174,7 +174,7 @@ class TestErrors(unittest.TestCase):
 	def test_unauthorized_retries_once_with_fresh_token(self):
 		fake = FakeEdge()
 		fake.on("GET", "/graph", Response(401, {}, b""), once=True)
-		fake.on("GET", "/graph", ok(entity()))
+		fake.on("GET", "/graph", ok(entity(entity_id="5")))
 		result = client(fake).graph(entity_id="5")
 		self.assertEqual(result["id"], "5")
 		self.assertEqual(len(requests_of(fake, "POST", "GetAuthToken")), 2)
