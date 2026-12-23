@@ -782,6 +782,24 @@
 					"value": "foames/foames_adapters/deltav_edge/rest.py"
 				}
 			]
+		},
+		{
+			"bom-ref": "crypto:material:oracle-fusion-access-token",
+			"type": "cryptographic-asset",
+			"name": "Oracle Fusion OAuth access token",
+			"description": "The bearer token the pod's IDCS /oauth2/v1/token endpoint returns to a client-credentials grant. Held in memory by the REST client until shortly before it expires and sent as a bearer credential; never stored or logged.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "token"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/oracle_fusion/rest.py"
+				}
+			]
 		}
 	],
 	"provided_services": [
@@ -982,6 +1000,28 @@
 				{
 					"type": "documentation",
 					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/deltav_edge/README.md"
+				}
+			]
+		},
+		{
+			"bom-ref": "service:oracle-fusion-cloud-scm",
+			"name": "Oracle Fusion Cloud SCM REST API",
+			"description": "Optional. The Oracle Fusion adapter resolves items, work orders and work order operations as External References and serves reads over HTTPS with OAuth 2.0 client credentials or HTTP Basic; it issues GET requests only.",
+			"endpoints": [
+				"https://fusion-pod.example/fscmRestApi/"
+			],
+			"authenticated": true,
+			"x-trust-boundary": true,
+			"data": [
+				{
+					"flow": "inbound",
+					"classification": "machine-operational"
+				}
+			],
+			"externalReferences": [
+				{
+					"type": "documentation",
+					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/oracle_fusion/README.md"
 				}
 			]
 		},

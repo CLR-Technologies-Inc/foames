@@ -1,0 +1,85 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-23 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "reference_type",
+  "entity",
+  "key_fields",
+  "label_fields",
+  "extra_q",
+  "parent_entity",
+  "parent_key_fields",
+  "parent_id_field"
+ ],
+ "fields": [
+  {
+   "fieldname": "reference_type",
+   "fieldtype": "Select",
+   "label": "Reference Type",
+   "options": "Item\nUnit of Measure\nBatch\nSerial Number\nWork Order\nOperation\nLocation\nStock Movement\nJob Card\nBill of Materials\nRouting\nWorkstation\nAsset",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "entity",
+   "fieldtype": "Data",
+   "label": "Entity",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Fusion resource name under /fscmRestApi/resources/{version}/, for example workOrders or itemsV2. For a child collection such as WorkOrderOperation leave this as the collection name and fill the Parent fields below."
+  },
+  {
+   "fieldname": "key_fields",
+   "fieldtype": "Data",
+   "label": "Key Fields",
+   "reqd": 1,
+   "description": "Comma-separated resource fields that identify the record, in the order the External Reference's id supplies them (| separated), for example \"WorkOrderNumber,OperationSequenceNumber\"."
+  },
+  {
+   "fieldname": "label_fields",
+   "fieldtype": "Data",
+   "label": "Label Fields",
+   "description": "Comma-separated fields tried for the record's display label, in order."
+  },
+  {
+   "fieldname": "extra_q",
+   "fieldtype": "Data",
+   "label": "Extra Query",
+   "description": "A q finder expression ANDed into every lookup for this type, for example a status restriction such as Status=\"Released\"."
+  },
+  {
+   "fieldname": "parent_entity",
+   "fieldtype": "Data",
+   "label": "Parent Entity",
+   "description": "For a record Fusion exposes only as a child collection: the parent resource name, for example workOrders. Empty means Entity is a top-level resource."
+  },
+  {
+   "fieldname": "parent_key_fields",
+   "fieldtype": "Data",
+   "label": "Parent Key Fields",
+   "description": "Comma-separated parent fields that identify the parent record, in the order the leading parts of the External Reference's id supply them."
+  },
+  {
+   "fieldname": "parent_id_field",
+   "fieldtype": "Data",
+   "label": "Parent Id Field",
+   "description": "The parent row field whose value goes into the child path, for example WorkOrderId producing workOrders/{WorkOrderId}/child/{Entity}."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Adapters",
+ "name": "Oracle Fusion Entity Mapping",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "editable_grid": 1,
+ "istable": 1,
+ "permissions": []
+}
