@@ -43,7 +43,8 @@ import time
 import urllib.parse
 from dataclasses import dataclass
 
-from foames.foames_adapters.rest_transport import HttpResponse as Response, error_detail, urllib_transport
+from foames.foames_adapters.rest_transport import HttpResponse as Response
+from foames.foames_adapters.rest_transport import error_detail, urllib_transport
 
 DEFAULT_ENDPOINT = "Default"
 DEFAULT_VERSION = "26.200.001"
@@ -302,9 +303,7 @@ def error_from_response(response: Response, prefix: str = "Acumatica rejected th
 	"""Turn an HTTP error into an AcumaticaError. OAuth errors carry `error`/`error_description`."""
 	status = response.status
 	try:
-		message = error_detail(
-			response.json(), ("error_description", "error", "message", "Message", "title")
-		)
+		message = error_detail(response.json(), ("error_description", "error", "message", "Message", "title"))
 	except (ValueError, AttributeError):
 		message = ""
 	if not message and response.body:
