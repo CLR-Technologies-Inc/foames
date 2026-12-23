@@ -10,7 +10,7 @@ description: Discover one customer-hosted Acumatica instance's contract endpoint
 <!-- hard-stops:start -->
 Load [the discovery baseline](../baseline/SKILL.md) first; where this file and the baseline differ, the stricter rule wins. Never:
 
-1. write, create, update, delete, release, firm or call an action on the vendor system, or on any machine, tag or controller;
+1. write, create, update, delete, acknowledge, publish or call a method on the vendor system, or on any machine, tag or controller;
 2. send a request the operator has not approved in the dry-run plan, or to a host that is not on the plan's allowlist;
 3. scan, sweep, enumerate or guess: no port or network scans, no path or parameter fuzzing, no credential guessing;
 4. see, ask for, paste, log or store a secret: credentials come from the secret store or FoaMES Password fields, never through chat, a prompt, a command line or a file;
@@ -40,6 +40,11 @@ Use before filling in **Acumatica Settings** on a customer-hosted instance. Cont
 - **FoaMES state:** Acumatica Settings with **Enabled** off; the adapter is read-only, so read-only mode needs no write policy for it.
 - **Ask the operator first for:** the instance URL form, the contract versions on SM207060, and whether the instance is multi-tenant.
 
+## Read channel
+
+1. **FoaMES:** with the credentials in Acumatica Settings (filled by the operator), **Test Connection** fetches a token and reads the endpoint's `swagger.json`; `foames_lookup_erp_record` with `erp_system` `ACUMATICA` and a type from the Entity Mapping rows reads one record. The whitelisted reads are under `foames.foames_adapters.acumatica.reads` (`get_stock_item`, `list_stock_items`, `get_warehouse`, `get_work_center`, `list_production_orders`, `get_production_order`, `get_production_order_detail`, `get_operation`); the agent's FoaMES user needs only read permission on the settings.
+2. **A direct read client** as in the baseline: `POST /identity/connect/token` for the token, then `GET` with the bearer token. Never put the password on a command line.
+
 ## Plan steps
 
 | # | Purpose | Method | Path and query | Settles |
@@ -51,4 +56,21 @@ Use before filling in **Acumatica Settings** on a customer-hosted instance. Cont
 
 ## Where the answers go in FoaMES
 
-Acumatica Settings fields and Entity Mappings rows, exactly as the guide's setup section describes; each row's Endpoint, Entity, Key Fields, Label Fields, Expand, Child Expand/Key and Extra Filter come from step 3's schema.
+| Answer | FoaMES record and field |
+| --- | --- |
+| Instance URL | Acumatica Settings, Instance URL |
+| Tenant/company | Acumatica Settings, Company |
+| OAuth client and user credentials | Acumatica Settings credential fields (Password fields) |
+| Contract endpoint, version, entity, key and label fields, expand, filter | Acumatica Entity Mapping rows |
+
+## Cautions for this system
+
+- **Customer-hosted only.** Do not run this against `*.acumatica.com` tenants: the SaaS agreement's competitor clause keeps Acumatica cloud on hold pending counsel.
+- Contract versions differ per release level; a 404 on an entity usually means the wrong endpoint or version, not a missing record.
+- `swagger.json` is the field reference — entity and field names are not guessed.
+- Bearer tokens expire; the adapter refreshes them. Never log tokens or secrets.
+
+## Sources
+
+- Acumatica's public REST API documentation and the MIT-licensed `AcumaticaRESTAPIClientForCSharp` contract specs
+- [The FoaMES guide for this vendor](../../../vendors/acumatica/README.md)

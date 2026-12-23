@@ -20,7 +20,7 @@ from foames.foames_adapters.acumatica.adapter import AcumaticaAdapter
 from foames.foames_adapters.acumatica.entities import DEFAULT_ENTITIES, spec_from_override
 from foames.foames_adapters.acumatica.fake import FakeAcumatica, field, row
 from foames.foames_adapters.acumatica.rest import Connection, RestClient
-from foames.foames_adapters.base import AdapterError, AdapterUnavailable
+from foames.foames_adapters.base import AdapterError
 
 
 class Settings:
@@ -95,7 +95,7 @@ class TestAdapter(unittest.TestCase):
 		fake = FakeAcumatica(entities())
 		resolved = adapter(fake).resolve("Work Order", "AM000037")
 		self.assertEqual(resolved.label, "AM000037")
-		self.assertTrue(any("/entity/Manufacturing/" in url for _m, url, _h, _b, _t in fake.requests))
+		self.assertTrue(any("/entity/Manufacturing/" in url for _m, url, _h, _b in fake.requests))
 
 	def test_job_card_resolves_an_operation(self):
 		resolved = adapter().resolve("Job Card", "AM000037|0020")

@@ -71,6 +71,14 @@ def _unwrapped(data) -> list | dict | None:
 	return unwrap(data)
 
 
+def _list(data) -> list:
+	"""`_unwrapped` narrowed to a list for the methods that always answer rows."""
+	out = _unwrapped(data)
+	if out is None:
+		return []
+	return out if isinstance(out, list) else [out]
+
+
 def _top(top: int | None) -> int | None:
 	return max(1, min(int(top), MAX_TOP)) if top else None
 
@@ -82,19 +90,15 @@ def _top(top: int | None) -> int | None:
 @frappe.whitelist()
 def get_stock_item(inventory_id: str) -> dict | None:
 	"""One stock item by its Inventory ID."""
-	rows = _call(
-		_client().entity_by_keys, "StockItem", {"InventoryID": inventory_id}, endpoint=None
-	)
+	rows = _call(_client().entity_by_keys, "StockItem", {"InventoryID": inventory_id}, endpoint=None)
 	return rows[0] if rows else None
 
 
 @frappe.whitelist()
-def list_stock_items(filter: str | None = None, select: str | None = None, top: int | None = 100) -> list:
+def list_stock_items(odata_filter: str | None = None, select: str | None = None, top: int | None = 100) -> list:
 	"""Stock items matching an optional OData `$filter` (for example `InventoryCD eq 'AL-100'`)."""
-	data = _call(
-		_client().entity, "StockItem", filter=filter, select=select, top=_top(top)
-	)
-	return _unwrapped(data) or []
+	data = _call(_client().entity, "StockItem", odata_filter=odata_filter, select=select, top=_top(top))
+	return _list(data)
 
 
 @frappe.whitelist()
@@ -118,7 +122,7 @@ def get_work_center(work_center_id: str) -> dict | None:
 
 @frappe.whitelist()
 def list_production_orders(
-	filter: str | None = None, select: str | None = None, top: int | None = 50
+	odata_filter: str | None = None, select: str | None = None, top: int | None = 50
 ) -> list:
 	"""Production orders matching an optional OData `$filter`, for example
 	`Status eq 'Open'` or `InventoryID eq 'FG-1'`."""
@@ -126,11 +130,11 @@ def list_production_orders(
 		_client().entity,
 		"ProductionOrder",
 		endpoint=MANUFACTURING,
-		filter=filter,
+		odata_filter=odata_filter,
 		select=select,
 		top=_top(top),
 	)
-	return _unwrapped(data) or []
+	return _list(data)
 
 
 @frappe.whitelist()
@@ -160,19 +164,19 @@ def get_production_order_detail(production_nbr: str) -> dict | None:
 
 
 @frappe.whitelist()
-def get_operation(work_center_id: str, filter: str | None = None, top: int | None = 50) -> list:
+def get_operation(work_center_id: str, odata_filter: str | None = None, top: int | None = 50) -> list:
 	"""Routing operations on one work center (Manufacturing `OrderOperationDetail`)."""
 	clauses = [f"WorkCenter eq {odata_quote(work_center_id)}"]
-	if filter:
-		clauses.append(f"({filter})")
+	if odata_filter:
+		clauses.append(f"({odata_filter})")
 	data = _call(
 		_client().entity,
 		"OrderOperationDetail",
 		endpoint=MANUFACTURING,
-		filter=" and ".join(clauses),
+		odata_filter=" and ".join(clauses),
 		top=_top(top),
 	)
-	return _unwrapped(data) or []
+	return _list(data)
 
 
 def mcp_tools():
@@ -208,14 +212,14 @@ def mcp_tools():
 			title="List Acumatica stock items",
 			description="Acumatica stock items matching an optional OData filter. Reads only.",
 			method=f"{base}.list_stock_items",
-			input_schema=schema({"filter": odata, "top": top}),
+			input_schema=schema({"odata_filter": odata, "top": top}),
 		),
 		Tool(
 			name="foames_acumatica_list_production_orders",
 			title="List Acumatica production orders",
 			description="Acumatica production orders matching an optional OData filter (Manufacturing endpoint). Reads only.",
 			method=f"{base}.list_production_orders",
-			input_schema=schema({"filter": odata, "top": top}),
+			input_schema=schema({"odata_filter": odata, "top": top}),
 		),
 		Tool(
 			name="foames_acumatica_get_production_order_detail",

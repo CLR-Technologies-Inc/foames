@@ -63,7 +63,9 @@ class TestAcumaticaSettings(IntegrationTestCase):
 
 	def test_mapping_rows_are_checked_for_duplicates(self):
 		doc = self.settings()
-		doc.append("entity_mappings", {"reference_type": "Item", "entity": "StockItem", "key_fields": "InventoryID"})
+		doc.append(
+			"entity_mappings", {"reference_type": "Item", "entity": "StockItem", "key_fields": "InventoryID"}
+		)
 		doc.append("entity_mappings", {"reference_type": "Item", "entity": "Other", "key_fields": "ID"})
 		with self.assertRaises(frappe.ValidationError):
 			doc.save()
@@ -96,9 +98,22 @@ class TestAcumaticaSettings(IntegrationTestCase):
 		doc.save()
 		connection = frappe.get_single("Acumatica Settings").connection()
 		self.assertEqual(
-			(connection.instance_url, connection.client_id, connection.client_secret,
-			 connection.username, connection.password, connection.api_endpoint,
-			 connection.api_version),
-			("https://acme.example.com/AcumaticaDB", "guid@Tenant", "shh", "foames", "pw",
-			 "Default", "26.200.001"),
+			(
+				connection.instance_url,
+				connection.client_id,
+				connection.client_secret,
+				connection.username,
+				connection.password,
+				connection.api_endpoint,
+				connection.api_version,
+			),
+			(
+				"https://acme.example.com/AcumaticaDB",
+				"guid@Tenant",
+				"shh",
+				"foames",
+				"pw",
+				"Default",
+				"26.200.001",
+			),
 		)

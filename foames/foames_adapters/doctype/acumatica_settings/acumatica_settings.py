@@ -58,9 +58,7 @@ class AcumaticaSettings(Document):
 		if not url:
 			frappe.throw(_("Set the instance URL"))
 		if not url.lower().startswith("https://"):
-			frappe.throw(
-				_("The instance URL must use https://, or the credentials would travel unencrypted")
-			)
+			frappe.throw(_("The instance URL must use https://, or the credentials would travel unencrypted"))
 		if not (self.client_id or "").strip():
 			frappe.throw(_("Set the OAuth client ID of the registered client application"))
 		if not (self.username or "").strip():

@@ -77,7 +77,9 @@ class FakeAcumatica:
 		return Response(
 			200,
 			{},
-			json.dumps({"access_token": self.token, "token_type": "Bearer", "expires_in": self.expires_in}).encode(),
+			json.dumps(
+				{"access_token": self.token, "token_type": "Bearer", "expires_in": self.expires_in}
+			).encode(),
 		)
 
 	def _entity(self, endpoint: str, entity: str, query: str):
@@ -86,7 +88,7 @@ class FakeAcumatica:
 		if rows is None:
 			# Tests rarely need two endpoints with the same entity name; fall back to a
 			# case-insensitive match on the entity name across endpoints.
-			for (ep, name), value in self.entities.items():
+			for (_ep, name), value in self.entities.items():
 				if name.lower() == entity.lower():
 					rows = value
 					break
@@ -101,7 +103,8 @@ class FakeAcumatica:
 			filtered = filtered[: int(top)]
 		return Response(200, {}, json.dumps(filtered).encode())
 
-	def _matches(self, record: dict, filter_expr: str) -> bool:
+	@staticmethod
+	def _matches(record: dict, filter_expr: str) -> bool:
 		if not filter_expr:
 			return True
 		clauses = [c for c in filter_expr.split(" and ") if c.strip()]

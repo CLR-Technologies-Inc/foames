@@ -30,8 +30,7 @@ docs/vendors/acumatica/README.md.
 
 from __future__ import annotations
 
-from foames.foames_adapters.acumatica import ADAPTER_KEY
-from foames.foames_adapters.acumatica import entities
+from foames.foames_adapters.acumatica import ADAPTER_KEY, entities
 from foames.foames_adapters.acumatica.rest import AcumaticaError
 from foames.foames_adapters.base import AdapterError, AdapterUnavailable, ERPAdapter, ResolvedReference
 
@@ -73,7 +72,7 @@ class AcumaticaAdapter(ERPAdapter):
 		except ValueError as e:
 			raise AdapterError(f"{self.label}: {e}")
 		client = self.settings.client(self._transport)
-		keys = dict(zip(spec.key_fields, key_values))
+		keys = dict(zip(spec.key_fields, key_values, strict=True))
 		expand = spec.expand or spec.child_expand or None
 		try:
 			rows = client.entity_by_keys(
@@ -94,9 +93,7 @@ class AcumaticaAdapter(ERPAdapter):
 			child = entities.pick_child(record, spec, child_value)
 			if child is None:
 				return None
-		canonical = entities.KEY_SEPARATOR.join(
-			list(key_values) + ([child_value] if child_value else [])
-		)
+		canonical = entities.KEY_SEPARATOR.join(list(key_values) + ([child_value] if child_value else []))
 		label = entities.record_label(record, spec, fallback=external_id)
 		if child is not None:
 			label = f"{label} / {child_value}"

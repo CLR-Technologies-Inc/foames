@@ -48,12 +48,13 @@ class TestToken(unittest.TestCase):
 		self.assertEqual(c.access_token(), "test-token")
 		self.assertEqual(c.access_token(), "test-token")
 		self.assertEqual(fake.tokens_issued, 1)
-		method, url, headers, body, _ = fake.requests[0]
+		method, url, _headers, body = fake.requests[0]
 		self.assertEqual(method, "POST")
 		self.assertTrue(url.endswith("/AcumaticaDB/identity/connect/token"))
 		form = urllib.parse.parse_qs(body.decode())
 		self.assertEqual(
-			form["grant_type"], ["password"],
+			form["grant_type"],
+			["password"],
 		)
 		self.assertEqual(form["client_id"], ["guid@Tenant"])
 		self.assertEqual(form["username"], ["foames"])
@@ -89,7 +90,7 @@ class TestEntity(unittest.TestCase):
 		self.assertEqual(len(rows), 1)
 		self.assertEqual(rows[0]["InventoryCD"], "WIDGET")
 		self.assertEqual(rows[0]["Description"], "A widget")
-		method, url, headers, _, _ = fake.requests[-1]
+		_method, url, headers, _ = fake.requests[-1]
 		self.assertIn("/entity/Default/26.200.001/StockItem", url)
 		self.assertIn("%24filter", url)
 		self.assertIn("ST-1", url)

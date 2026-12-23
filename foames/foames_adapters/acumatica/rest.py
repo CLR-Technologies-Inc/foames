@@ -66,7 +66,7 @@ class AcumaticaError(Exception):
 
 	`transient` is True when trying again later may succeed (server errors, throttling,
 	timeouts, network failures). A rejected login, a bad contract version or a missing entity
-is not transient: it needs a person to fix the connection or the reference.
+	is not transient: it needs a person to fix the connection or the reference.
 	"""
 
 	def __init__(self, message, status=None, transient=False):
@@ -207,18 +207,18 @@ class RestClient:
 		entity: str,
 		endpoint: str | None = None,
 		version: str | None = None,
-		filter: str | None = None,
+		odata_filter: str | None = None,
 		select: str | list | None = None,
 		expand: str | list | None = None,
 		top: int | None = None,
 		skip: int | None = None,
 		orderby: str | None = None,
 	):
-		"""Rows of one contract entity. `filter` is an OData `$filter` expression; the others
-		map to the same-named parameters. Returns the decoded list (or the single dict for a
-		`$filter` that matches a keyed GET Acumatica answers with)."""
+		"""Rows of one contract entity. `odata_filter` is an OData `$filter` expression; the
+		others map to the same-named parameters. Returns the decoded list (or the single dict
+		for a `$filter` that matches a keyed GET Acumatica answers with)."""
 		query = {
-			"$filter": filter,
+			"$filter": odata_filter,
 			"$select": _selection(select),
 			"$expand": _selection(expand),
 			"$top": top,
@@ -247,7 +247,7 @@ class RestClient:
 			endpoint=endpoint,
 			version=version,
 			expand=expand,
-			filter=" and ".join(clauses) if clauses else None,
+			odata_filter=" and ".join(clauses) if clauses else None,
 		)
 		return [unwrap(row) for row in _rows(rows)]
 

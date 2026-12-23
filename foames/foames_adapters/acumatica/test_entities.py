@@ -24,6 +24,7 @@ from foames.foames_adapters.acumatica.entities import (
 	record_label,
 	spec_from_override,
 )
+from foames.foames_adapters.acumatica.fake import field
 from foames.foames_adapters.acumatica.rest import unwrap
 
 
@@ -34,7 +35,10 @@ class TestDefaults(unittest.TestCase):
 		self.assertEqual(DEFAULT_ENTITIES["Workstation"].endpoint, "Manufacturing")
 		self.assertEqual(DEFAULT_ENTITIES["Work Order"].entity, "ProductionOrder")
 		job = DEFAULT_ENTITIES["Job Card"]
-		self.assertEqual((job.entity, job.child_expand, job.child_key), ("ProductionOrderDetail", "Operations", "OperationNbr"))
+		self.assertEqual(
+			(job.entity, job.child_expand, job.child_key),
+			("ProductionOrderDetail", "Operations", "OperationNbr"),
+		)
 
 	def test_unmapped_types_are_absent(self):
 		for reference_type in ("Bill of Materials", "Routing", "Batch", "Asset"):

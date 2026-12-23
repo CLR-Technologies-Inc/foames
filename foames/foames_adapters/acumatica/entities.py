@@ -61,7 +61,9 @@ class EntitySpec:
 
 	def filter_for(self, key_values: tuple[str, ...]) -> str:
 		"""The OData `$filter` for the record's key fields, plus any site restriction."""
-		clauses = [f"{name} eq {odata_quote(value)}" for name, value in zip(self.key_fields, key_values)]
+		clauses = [
+			f"{name} eq {odata_quote(value)}" for name, value in zip(self.key_fields, key_values, strict=True)
+		]
 		if self.extra_filter:
 			clauses.append(f"({self.extra_filter})")
 		return " and ".join(clauses)
@@ -144,9 +146,7 @@ def parse_external_id(spec: EntitySpec, external_id: str) -> tuple[tuple[str, ..
 	if not spec.accepts_id_parts(parts) or not all(parts):
 		wanted = len(spec.key_fields) + (1 if spec.child_key else 0)
 		shape = KEY_SEPARATOR.join(["KEY"] * len(spec.key_fields) + (["CHILD"] if spec.child_key else []))
-		raise ValueError(
-			f"{external_id!r} is not a {wanted}-part id for this mapping; write it as {shape}"
-		)
+		raise ValueError(f"{external_id!r} is not a {wanted}-part id for this mapping; write it as {shape}")
 	if spec.child_key:
 		return tuple(parts[:-1]), parts[-1]
 	return tuple(parts), ""
@@ -160,7 +160,9 @@ def record_label(record: dict, spec: EntitySpec, fallback: str = "") -> str:
 			value = record.get(name)
 			if value not in (None, ""):
 				return str(unwrap(value))
-		keys = [str(unwrap(record.get(name))) for name in spec.key_fields if record.get(name) not in (None, "")]
+		keys = [
+			str(unwrap(record.get(name))) for name in spec.key_fields if record.get(name) not in (None, "")
+		]
 		if keys:
 			return KEY_SEPARATOR.join(keys)
 	return fallback
