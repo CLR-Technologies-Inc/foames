@@ -100,7 +100,9 @@ class TestCall(unittest.TestCase):
 	def test_error_message_extracted(self):
 		class Bad(FakeOdoo):
 			def __call__(self, method, url, headers, body, timeout):
-				return Response(400, {}, json.dumps({"message": "Access Denied", "name": "odoo.exceptions.AccessError"}).encode())
+				return Response(
+					400, {}, json.dumps({"message": "Access Denied", "name": "odoo.exceptions.AccessError"}).encode()
+				)
 
 		with self.assertRaises(OdooError) as ctx:
 			client(Bad()).search_read("res.partner")
@@ -116,7 +118,9 @@ class TestDomain(unittest.TestCase):
 		self.assertEqual(c.search_read("x.y", domain=[["name", "ilike", "%bolt%"]]), [{"id": 1, **record}])
 		self.assertEqual(c.search_read("x.y", domain=[["qty", ">", 3]]), [{"id": 1, **record}])
 		self.assertEqual(c.search_read("x.y", domain=[["qty", "<", 3]]), [])
-		self.assertEqual(c.search_read("x.y", domain=[["name", "in", ["a", "Steel Bolt M8"]]]), [{"id": 1, **record}])
+		self.assertEqual(
+			c.search_read("x.y", domain=[["name", "in", ["a", "Steel Bolt M8"]]]), [{"id": 1, **record}]
+		)
 
 
 if __name__ == "__main__":

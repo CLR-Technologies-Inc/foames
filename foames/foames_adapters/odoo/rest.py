@@ -57,7 +57,7 @@ class OdooError(Exception):
 
 	`transient` is True when trying again later may succeed (server errors, throttling,
 	timeouts, network failures). A rejected API key, a missing database or a missing model
-is not transient: it needs a person to fix the connection or the reference.
+	is not transient: it needs a person to fix the connection or the reference.
 	"""
 
 	def __init__(self, message, status=None, transient=False):

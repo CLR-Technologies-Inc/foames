@@ -185,7 +185,9 @@ def mcp_tools():
 			title="List Odoo manufacturing orders",
 			description="Odoo manufacturing orders (mrp.production) matching an optional domain. Reads only.",
 			method=f"{base}.list_manufacturing_orders",
-			input_schema=schema({"domain": domain, "limit": limit, "order": s("Odoo order clause, for example date_start desc")}),
+			input_schema=schema(
+				{"domain": domain, "limit": limit, "order": s("Odoo order clause, for example date_start desc")}
+			),
 		),
 		Tool(
 			name="foames_odoo_get_workorder",

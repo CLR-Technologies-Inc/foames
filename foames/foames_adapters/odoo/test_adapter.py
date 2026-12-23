@@ -66,7 +66,11 @@ def models():
 			30: {"name": "WH/MO/00001", "product_id": [1, "Steel Bolt M8"], "display_name": "WH/MO/00001"},
 		},
 		"mrp.workorder": {
-			40: {"name": "WH/MO/00001/OP1", "workcenter_id": [20, "Assembly Line 1"], "display_name": "WH/MO/00001/OP1"},
+			40: {
+				"name": "WH/MO/00001/OP1",
+				"workcenter_id": [20, "Assembly Line 1"],
+				"display_name": "WH/MO/00001/OP1",
+			},
 		},
 	}
 
