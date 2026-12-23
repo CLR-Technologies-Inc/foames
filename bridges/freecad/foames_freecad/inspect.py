@@ -100,7 +100,9 @@ def _open_nofollow(path: str, roots: list[str]) -> int:
 			directory_flags |= os.O_DIRECTORY
 		if hasattr(os, "O_CLOEXEC"):
 			directory_flags |= os.O_CLOEXEC
-		file_flags = os.O_RDONLY | os.O_NOFOLLOW
+		# O_NONBLOCK: a FIFO swapped in at the name opens at once and the caller's regular-file
+		# check refuses it, instead of the open waiting for a writer.
+		file_flags = os.O_RDONLY | os.O_NOFOLLOW | getattr(os, "O_NONBLOCK", 0)
 		if hasattr(os, "O_CLOEXEC"):
 			file_flags |= os.O_CLOEXEC
 		if hasattr(os, "O_BINARY"):
@@ -144,10 +146,17 @@ def _open_verified(path: str, roots: list[str]) -> int:
 			break
 	else:
 		raise InspectError(protocol.ERR_PATH_REJECTED, f"{path} could not be securely confined")
-	flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOINHERIT", 0)
+	flags = (
+		os.O_RDONLY
+		| getattr(os, "O_BINARY", 0)
+		| getattr(os, "O_NOINHERIT", 0)
+		| getattr(os, "O_NONBLOCK", 0)
+	)
 	fd = os.open(canonical, flags)  # NOSONAR
 	try:
 		after = os.fstat(fd)
+		if not stat.S_ISREG(after.st_mode):
+			raise InspectError(protocol.ERR_PATH_REJECTED, f"{path} must be a regular file")
 		actual = _descriptor_path(fd)
 		# Windows reports a file id and volume serial for both the path and the handle; where a
 		# filesystem reports none (zero), the final-path check below still applies.

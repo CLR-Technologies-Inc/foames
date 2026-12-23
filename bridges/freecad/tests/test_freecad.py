@@ -17,6 +17,7 @@
 import hashlib
 import json
 import os
+import signal
 import tempfile
 import unittest
 
@@ -282,6 +283,31 @@ class InspectTests(unittest.TestCase):
 			):
 				self.fail("a swapped document must not be copied")
 			self.assertIn(ctx.exception.code, ("path_rejected", "document_unreadable"))
+
+	@unittest.skipUnless(hasattr(os, "mkfifo") and hasattr(signal, "SIGALRM"), "POSIX FIFOs")
+	def test_document_swapped_for_fifo_before_open_is_rejected_without_blocking(self):
+		resolved = check_path(self.doc, self.config)
+		os.unlink(self.doc)
+		os.mkfifo(self.doc)
+
+		def blocked(signum, frame):
+			raise AssertionError("opening a FIFO document blocked")
+
+		previous = signal.signal(signal.SIGALRM, blocked)
+		signal.alarm(10)
+		try:
+			with (
+				self.assertRaises(InspectError) as ctx,
+				inspect_mod._snapshot_document(resolved, self.config),
+			):
+				self.fail("a FIFO must not be copied")
+			self.assertIn(ctx.exception.code, ("path_rejected", "document_unreadable"))
+			with self.assertRaises(InspectError) as ctx:
+				inspect_mod._open_verified(resolved, [os.path.realpath(self.tmp.name)])
+			self.assertEqual(ctx.exception.code, "path_rejected")
+		finally:
+			signal.alarm(0)
+			signal.signal(signal.SIGALRM, previous)
 
 	def test_verified_open_refuses_links_and_unconfirmed_handles(self):
 		roots = [os.path.realpath(self.tmp.name)]
