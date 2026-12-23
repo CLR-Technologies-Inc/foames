@@ -6,6 +6,7 @@ Everything specific to one vendor's product lives here, one folder per vendor. T
 | --- | --- | --- | --- |
 | SAP S/4HANA | ERP | [s4hana/](s4hana/README.md) | OData resolution, the posting outbox, inbound IDocs, day-to-day operation; [setup.md](s4hana/setup.md) for users, communication arrangements and OAuth; [postings.md](s4hana/postings.md) for confirmations, goods movements and cancellations |
 | ERPNext | ERP | [erpnext/](erpnext/README.md) | Setup, reads, the ERPNext Outbox, roll-ups to Job Cards, following Job Cards, Workstation status and downtime, Quality Inspections |
+| Acumatica | ERP, customer-hosted | [acumatica/](acumatica/README.md) | Contract REST API resolution and reads, OAuth setup, entity mappings; read-only |
 | Siemens Insights Hub (Opcenter Intelligence) | Industrial data platform | [insights_hub/](insights_hub/README.md) | Assets as references, machine production as time series, state changes as events, the outbox, setup on both sides |
 | Rockwell Plex Smart Manufacturing Platform | MES / MOM, on the [shared REST framework](../mes-adapters.md) | [plex/](plex/README.md) | Key, connection style, what the profile ships, system notes |
 | Rockwell FactoryTalk ProductionCentre and PharmaSuite | MES / MOM, on the [shared REST framework](../mes-adapters.md) | [factorytalk_productioncentre/](factorytalk_productioncentre/README.md) | Key, connection style, what the profile ships, system notes |
