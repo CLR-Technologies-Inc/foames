@@ -51,9 +51,7 @@ class TestParse(unittest.TestCase):
 		self.assertEqual(parse_external_id(DEFAULT_ENTITIES["Item"], "M1|MTS-1"), ("M1", "MTS-1"))
 
 	def test_composite_job_card(self):
-		self.assertEqual(
-			parse_external_id(DEFAULT_ENTITIES["Job Card"], "M1|WO-1|10"), ("M1", "WO-1", "10")
-		)
+		self.assertEqual(parse_external_id(DEFAULT_ENTITIES["Job Card"], "M1|WO-1|10"), ("M1", "WO-1", "10"))
 
 	def test_job_card_parent_and_child_queries(self):
 		spec = DEFAULT_ENTITIES["Job Card"]
