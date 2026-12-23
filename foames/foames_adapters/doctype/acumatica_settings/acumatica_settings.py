@@ -48,7 +48,7 @@ class AcumaticaSettings(Document):
 			try:
 				spec_from_override(row.as_dict())
 			except ValueError as e:
-				frappe.throw(_("Row {0}: {1}").format(row.idx, e))
+				frappe.throw(_("Row {0}: {1}").format(row.idx, str(e)))
 		self.validate_connection()
 
 	def validate_connection(self):
