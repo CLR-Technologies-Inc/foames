@@ -1,0 +1,1110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UANodeSet xmlns="http://opcfoundation.org/UA/2011/03/UANodeSet.xsd" xmlns:uax="http://opcfoundation.org/UA/2008/02/Types.xsd" LastModified="2026-12-21T00:00:00Z">
+  <NamespaceUris>
+    <Uri>urn:foames:opcua:isa88</Uri>
+  </NamespaceUris>
+  <Models>
+    <Model ModelUri="urn:foames:opcua:isa88" Version="1.0.0" PublicationDate="2026-12-21T00:00:00Z">
+      <RequiredModel ModelUri="http://opcfoundation.org/UA/" Version="1.04.0" PublicationDate="2019-05-01T00:00:00Z" />
+    </Model>
+  </Models>
+  <Aliases>
+    <Alias Alias="UInt32">i=7</Alias>
+    <Alias Alias="String">i=12</Alias>
+    <Alias Alias="DateTime">i=13</Alias>
+    <Alias Alias="NodeId">i=17</Alias>
+    <Alias Alias="LocalizedText">i=21</Alias>
+    <Alias Alias="HasModellingRule">i=37</Alias>
+    <Alias Alias="HasTypeDefinition">i=40</Alias>
+    <Alias Alias="HasSubtype">i=45</Alias>
+    <Alias Alias="HasProperty">i=46</Alias>
+    <Alias Alias="HasComponent">i=47</Alias>
+    <Alias Alias="FromState">i=51</Alias>
+    <Alias Alias="ToState">i=52</Alias>
+    <Alias Alias="HasCause">i=53</Alias>
+  </Aliases>
+  <UAObjectType NodeId="ns=1;i=1001" BrowseName="1:ProceduralStateMachineType">
+    <DisplayName>ProceduralStateMachineType</DisplayName>
+    <Description>The ISA-88 procedural element state model: states, command and automatic transitions, commands</Description>
+    <References>
+      <Reference ReferenceType="HasSubtype" IsForward="false">i=2771</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1002</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1003</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1004</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1005</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1006</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1007</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1008</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1009</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1010</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1012</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1014</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1016</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1018</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1020</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1022</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1024</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1026</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1028</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1030</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1032</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1034</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1036</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1038</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1040</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1042</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1044</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1046</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1048</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1050</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1052</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1054</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1056</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1058</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1060</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1062</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1064</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1066</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1068</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1070</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1072</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1074</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1076</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1078</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1080</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1082</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1084</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1086</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1088</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1090</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1092</Reference>
+    </References>
+  </UAObjectType>
+  <UAMethod NodeId="ns=1;i=1002" BrowseName="1:Start" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Start</DisplayName>
+    <Description>Request the Start command</Description>
+    <References>
+      <Reference ReferenceType="HasModellingRule">i=80</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+    </References>
+  </UAMethod>
+  <UAMethod NodeId="ns=1;i=1003" BrowseName="1:Pause" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Pause</DisplayName>
+    <Description>Request the Pause command</Description>
+    <References>
+      <Reference ReferenceType="HasModellingRule">i=80</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+    </References>
+  </UAMethod>
+  <UAMethod NodeId="ns=1;i=1004" BrowseName="1:Resume" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Resume</DisplayName>
+    <Description>Request the Resume command</Description>
+    <References>
+      <Reference ReferenceType="HasModellingRule">i=80</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+    </References>
+  </UAMethod>
+  <UAMethod NodeId="ns=1;i=1005" BrowseName="1:Hold" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Hold</DisplayName>
+    <Description>Request the Hold command</Description>
+    <References>
+      <Reference ReferenceType="HasModellingRule">i=80</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+    </References>
+  </UAMethod>
+  <UAMethod NodeId="ns=1;i=1006" BrowseName="1:Restart" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Restart</DisplayName>
+    <Description>Request the Restart command</Description>
+    <References>
+      <Reference ReferenceType="HasModellingRule">i=80</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+    </References>
+  </UAMethod>
+  <UAMethod NodeId="ns=1;i=1007" BrowseName="1:Stop" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Stop</DisplayName>
+    <Description>Request the Stop command</Description>
+    <References>
+      <Reference ReferenceType="HasModellingRule">i=80</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+    </References>
+  </UAMethod>
+  <UAMethod NodeId="ns=1;i=1008" BrowseName="1:Abort" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Abort</DisplayName>
+    <Description>Request the Abort command</Description>
+    <References>
+      <Reference ReferenceType="HasModellingRule">i=80</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+    </References>
+  </UAMethod>
+  <UAMethod NodeId="ns=1;i=1009" BrowseName="1:Reset" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Reset</DisplayName>
+    <Description>Request the Reset command</Description>
+    <References>
+      <Reference ReferenceType="HasModellingRule">i=80</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+    </References>
+  </UAMethod>
+  <UAObject NodeId="ns=1;i=1010" BrowseName="1:Idle" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Idle</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2309</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1011</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1011" BrowseName="StateNumber" DataType="UInt32" ParentNodeId="ns=1;i=1010">
+    <DisplayName>StateNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1010</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>1</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1012" BrowseName="1:Running" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Running</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2307</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1013</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1013" BrowseName="StateNumber" DataType="UInt32" ParentNodeId="ns=1;i=1012">
+    <DisplayName>StateNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1012</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>2</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1014" BrowseName="1:Complete" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Complete</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2307</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1015</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1015" BrowseName="StateNumber" DataType="UInt32" ParentNodeId="ns=1;i=1014">
+    <DisplayName>StateNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1014</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>3</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1016" BrowseName="1:Pausing" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Pausing</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2307</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1017</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1017" BrowseName="StateNumber" DataType="UInt32" ParentNodeId="ns=1;i=1016">
+    <DisplayName>StateNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1016</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>4</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1018" BrowseName="1:Paused" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Paused</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2307</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1019</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1019" BrowseName="StateNumber" DataType="UInt32" ParentNodeId="ns=1;i=1018">
+    <DisplayName>StateNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1018</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>5</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1020" BrowseName="1:Holding" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Holding</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2307</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1021</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1021" BrowseName="StateNumber" DataType="UInt32" ParentNodeId="ns=1;i=1020">
+    <DisplayName>StateNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1020</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>6</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1022" BrowseName="1:Held" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Held</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2307</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1023</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1023" BrowseName="StateNumber" DataType="UInt32" ParentNodeId="ns=1;i=1022">
+    <DisplayName>StateNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1022</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>7</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1024" BrowseName="1:Restarting" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Restarting</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2307</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1025</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1025" BrowseName="StateNumber" DataType="UInt32" ParentNodeId="ns=1;i=1024">
+    <DisplayName>StateNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1024</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>8</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1026" BrowseName="1:Stopping" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Stopping</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2307</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1027</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1027" BrowseName="StateNumber" DataType="UInt32" ParentNodeId="ns=1;i=1026">
+    <DisplayName>StateNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1026</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>9</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1028" BrowseName="1:Stopped" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Stopped</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2307</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1029</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1029" BrowseName="StateNumber" DataType="UInt32" ParentNodeId="ns=1;i=1028">
+    <DisplayName>StateNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1028</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>10</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1030" BrowseName="1:Aborting" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Aborting</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2307</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1031</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1031" BrowseName="StateNumber" DataType="UInt32" ParentNodeId="ns=1;i=1030">
+    <DisplayName>StateNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1030</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>11</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1032" BrowseName="1:Aborted" ParentNodeId="ns=1;i=1001">
+    <DisplayName>Aborted</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2307</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1033</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1033" BrowseName="StateNumber" DataType="UInt32" ParentNodeId="ns=1;i=1032">
+    <DisplayName>StateNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1032</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>12</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1034" BrowseName="1:IdleToRunning" ParentNodeId="ns=1;i=1001">
+    <DisplayName>IdleToRunning</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1035</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1010</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1012</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1002</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1035" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1034">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1034</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>1</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1036" BrowseName="1:RunningToPausing" ParentNodeId="ns=1;i=1001">
+    <DisplayName>RunningToPausing</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1037</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1012</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1016</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1003</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1037" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1036">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1036</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>2</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1038" BrowseName="1:PausedToRunning" ParentNodeId="ns=1;i=1001">
+    <DisplayName>PausedToRunning</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1039</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1018</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1012</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1004</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1039" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1038">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1038</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>3</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1040" BrowseName="1:RunningToHolding" ParentNodeId="ns=1;i=1001">
+    <DisplayName>RunningToHolding</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1041</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1012</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1020</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1005</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1041" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1040">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1040</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>4</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1042" BrowseName="1:PausingToHolding" ParentNodeId="ns=1;i=1001">
+    <DisplayName>PausingToHolding</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1043</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1016</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1020</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1005</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1043" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1042">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1042</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>5</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1044" BrowseName="1:PausedToHolding" ParentNodeId="ns=1;i=1001">
+    <DisplayName>PausedToHolding</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1045</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1018</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1020</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1005</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1045" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1044">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1044</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>6</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1046" BrowseName="1:RestartingToHolding" ParentNodeId="ns=1;i=1001">
+    <DisplayName>RestartingToHolding</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1047</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1024</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1020</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1005</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1047" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1046">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1046</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>7</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1048" BrowseName="1:HeldToRestarting" ParentNodeId="ns=1;i=1001">
+    <DisplayName>HeldToRestarting</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1049</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1022</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1024</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1006</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1049" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1048">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1048</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>8</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1050" BrowseName="1:RunningToStopping" ParentNodeId="ns=1;i=1001">
+    <DisplayName>RunningToStopping</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1051</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1012</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1026</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1007</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1051" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1050">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1050</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>9</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1052" BrowseName="1:PausingToStopping" ParentNodeId="ns=1;i=1001">
+    <DisplayName>PausingToStopping</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1053</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1016</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1026</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1007</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1053" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1052">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1052</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>10</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1054" BrowseName="1:PausedToStopping" ParentNodeId="ns=1;i=1001">
+    <DisplayName>PausedToStopping</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1055</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1018</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1026</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1007</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1055" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1054">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1054</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>11</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1056" BrowseName="1:HoldingToStopping" ParentNodeId="ns=1;i=1001">
+    <DisplayName>HoldingToStopping</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1057</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1020</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1026</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1007</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1057" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1056">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1056</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>12</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1058" BrowseName="1:HeldToStopping" ParentNodeId="ns=1;i=1001">
+    <DisplayName>HeldToStopping</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1059</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1022</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1026</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1007</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1059" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1058">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1058</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>13</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1060" BrowseName="1:RestartingToStopping" ParentNodeId="ns=1;i=1001">
+    <DisplayName>RestartingToStopping</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1061</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1024</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1026</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1007</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1061" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1060">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1060</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>14</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1062" BrowseName="1:RunningToAborting" ParentNodeId="ns=1;i=1001">
+    <DisplayName>RunningToAborting</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1063</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1012</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1030</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1008</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1063" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1062">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1062</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>15</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1064" BrowseName="1:PausingToAborting" ParentNodeId="ns=1;i=1001">
+    <DisplayName>PausingToAborting</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1065</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1016</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1030</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1008</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1065" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1064">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1064</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>16</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1066" BrowseName="1:PausedToAborting" ParentNodeId="ns=1;i=1001">
+    <DisplayName>PausedToAborting</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1067</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1018</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1030</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1008</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1067" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1066">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1066</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>17</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1068" BrowseName="1:HoldingToAborting" ParentNodeId="ns=1;i=1001">
+    <DisplayName>HoldingToAborting</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1069</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1020</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1030</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1008</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1069" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1068">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1068</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>18</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1070" BrowseName="1:HeldToAborting" ParentNodeId="ns=1;i=1001">
+    <DisplayName>HeldToAborting</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1071</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1022</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1030</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1008</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1071" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1070">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1070</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>19</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1072" BrowseName="1:RestartingToAborting" ParentNodeId="ns=1;i=1001">
+    <DisplayName>RestartingToAborting</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1073</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1024</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1030</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1008</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1073" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1072">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1072</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>20</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1074" BrowseName="1:StoppingToAborting" ParentNodeId="ns=1;i=1001">
+    <DisplayName>StoppingToAborting</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1075</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1026</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1030</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1008</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1075" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1074">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1074</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>21</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1076" BrowseName="1:CompleteToIdle" ParentNodeId="ns=1;i=1001">
+    <DisplayName>CompleteToIdle</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1077</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1014</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1010</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1009</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1077" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1076">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1076</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>22</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1078" BrowseName="1:StoppedToIdle" ParentNodeId="ns=1;i=1001">
+    <DisplayName>StoppedToIdle</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1079</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1028</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1010</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1009</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1079" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1078">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1078</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>23</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1080" BrowseName="1:AbortedToIdle" ParentNodeId="ns=1;i=1001">
+    <DisplayName>AbortedToIdle</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1081</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1032</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1010</Reference>
+      <Reference ReferenceType="HasCause">ns=1;i=1009</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1081" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1080">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1080</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>24</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1082" BrowseName="1:RunningToComplete" ParentNodeId="ns=1;i=1001">
+    <DisplayName>RunningToComplete</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1083</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1012</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1014</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1083" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1082">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1082</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>25</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1084" BrowseName="1:PausingToPaused" ParentNodeId="ns=1;i=1001">
+    <DisplayName>PausingToPaused</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1085</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1016</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1018</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1085" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1084">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1084</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>26</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1086" BrowseName="1:HoldingToHeld" ParentNodeId="ns=1;i=1001">
+    <DisplayName>HoldingToHeld</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1087</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1020</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1022</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1087" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1086">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1086</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>27</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1088" BrowseName="1:RestartingToRunning" ParentNodeId="ns=1;i=1001">
+    <DisplayName>RestartingToRunning</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1089</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1024</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1012</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1089" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1088">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1088</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>28</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1090" BrowseName="1:StoppingToStopped" ParentNodeId="ns=1;i=1001">
+    <DisplayName>StoppingToStopped</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1091</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1026</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1028</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1091" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1090">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1090</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>29</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObject NodeId="ns=1;i=1092" BrowseName="1:AbortingToAborted" ParentNodeId="ns=1;i=1001">
+    <DisplayName>AbortingToAborted</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2310</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1093</Reference>
+      <Reference ReferenceType="FromState">ns=1;i=1030</Reference>
+      <Reference ReferenceType="ToState">ns=1;i=1032</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1093" BrowseName="TransitionNumber" DataType="UInt32" ParentNodeId="ns=1;i=1092">
+    <DisplayName>TransitionNumber</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1092</Reference>
+    </References>
+    <Value>
+      <uax:UInt32>30</uax:UInt32>
+    </Value>
+  </UAVariable>
+  <UAObjectType NodeId="ns=1;i=1094" BrowseName="1:ProceduralElementType" IsAbstract="true">
+    <DisplayName>ProceduralElementType</DisplayName>
+    <Description>An ISA-88 procedural element, with its state machine and the batch it runs for</Description>
+    <References>
+      <Reference ReferenceType="HasSubtype" IsForward="false">i=58</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1095</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1098</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1099</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1100</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1101</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1102</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1103</Reference>
+    </References>
+  </UAObjectType>
+  <UAObject NodeId="ns=1;i=1095" BrowseName="1:StateMachine" ParentNodeId="ns=1;i=1094">
+    <DisplayName>StateMachine</DisplayName>
+    <Description>The element's ISA-88 state</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">ns=1;i=1001</Reference>
+      <Reference ReferenceType="HasModellingRule">i=78</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1094</Reference>
+      <Reference ReferenceType="HasComponent">ns=1;i=1096</Reference>
+    </References>
+  </UAObject>
+  <UAVariable NodeId="ns=1;i=1096" BrowseName="CurrentState" DataType="LocalizedText" ParentNodeId="ns=1;i=1095">
+    <DisplayName>CurrentState</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=2760</Reference>
+      <Reference ReferenceType="HasModellingRule">i=78</Reference>
+      <Reference ReferenceType="HasComponent" IsForward="false">ns=1;i=1095</Reference>
+      <Reference ReferenceType="HasProperty">ns=1;i=1097</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=1;i=1097" BrowseName="Id" DataType="NodeId" ParentNodeId="ns=1;i=1096">
+    <DisplayName>Id</DisplayName>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasModellingRule">i=78</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1096</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=1;i=1098" BrowseName="1:BatchID" DataType="String" ParentNodeId="ns=1;i=1094">
+    <DisplayName>BatchID</DisplayName>
+    <Description>The batch this element runs for</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasModellingRule">i=78</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1094</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=1;i=1099" BrowseName="1:ElementID" DataType="String" ParentNodeId="ns=1;i=1094">
+    <DisplayName>ElementID</DisplayName>
+    <Description>The procedure, unit procedure, operation or phase name in the recipe</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasModellingRule">i=78</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1094</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=1;i=1100" BrowseName="1:RecipeID" DataType="String" ParentNodeId="ns=1;i=1094">
+    <DisplayName>RecipeID</DisplayName>
+    <Description>The master or control recipe the element belongs to</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasModellingRule">i=80</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1094</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=1;i=1101" BrowseName="1:EquipmentID" DataType="String" ParentNodeId="ns=1;i=1094">
+    <DisplayName>EquipmentID</DisplayName>
+    <Description>ISA-95 equipment ID of the unit or equipment module that runs it</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasModellingRule">i=80</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1094</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=1;i=1102" BrowseName="1:StartTime" DataType="DateTime" ParentNodeId="ns=1;i=1094">
+    <DisplayName>StartTime</DisplayName>
+    <Description>When the element entered Running</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasModellingRule">i=80</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1094</Reference>
+    </References>
+  </UAVariable>
+  <UAVariable NodeId="ns=1;i=1103" BrowseName="1:EndTime" DataType="DateTime" ParentNodeId="ns=1;i=1094">
+    <DisplayName>EndTime</DisplayName>
+    <Description>When the element reached Complete, Stopped or Aborted</Description>
+    <References>
+      <Reference ReferenceType="HasTypeDefinition">i=68</Reference>
+      <Reference ReferenceType="HasModellingRule">i=80</Reference>
+      <Reference ReferenceType="HasProperty" IsForward="false">ns=1;i=1094</Reference>
+    </References>
+  </UAVariable>
+  <UAObjectType NodeId="ns=1;i=1104" BrowseName="1:ProcedureType">
+    <DisplayName>ProcedureType</DisplayName>
+    <Description>A procedure: the strategy for making one batch</Description>
+    <References>
+      <Reference ReferenceType="HasSubtype" IsForward="false">ns=1;i=1094</Reference>
+    </References>
+  </UAObjectType>
+  <UAObjectType NodeId="ns=1;i=1105" BrowseName="1:UnitProcedureType">
+    <DisplayName>UnitProcedureType</DisplayName>
+    <Description>A unit procedure: the operations that run on one unit</Description>
+    <References>
+      <Reference ReferenceType="HasSubtype" IsForward="false">ns=1;i=1094</Reference>
+    </References>
+  </UAObjectType>
+  <UAObjectType NodeId="ns=1;i=1106" BrowseName="1:OperationType">
+    <DisplayName>OperationType</DisplayName>
+    <Description>An operation: a major processing sequence on one unit</Description>
+    <References>
+      <Reference ReferenceType="HasSubtype" IsForward="false">ns=1;i=1094</Reference>
+    </References>
+  </UAObjectType>
+  <UAObjectType NodeId="ns=1;i=1107" BrowseName="1:PhaseType">
+    <DisplayName>PhaseType</DisplayName>
+    <Description>A phase: the smallest procedural element, run by equipment control</Description>
+    <References>
+      <Reference ReferenceType="HasSubtype" IsForward="false">ns=1;i=1094</Reference>
+    </References>
+  </UAObjectType>
+</UANodeSet>

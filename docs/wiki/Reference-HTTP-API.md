@@ -43,6 +43,13 @@ Whitelisted methods are called as `/api/method/<dotted path>`. Authentication is
 | `foames.foames_adapters.erpnext.api.list_open_job_cards(workstation, machine, limit)` | Open Job Cards |
 | `foames.foames_adapters.erpnext.api.get_operations()` | The outbox operations and their payload keys |
 
+## ISA-95 / B2MML
+
+| Method | Returns |
+| --- | --- |
+| `foames.foames_adapters.b2mml.api.export_b2mml(information, verb, schedule, line)` | One ISA-95 information type as B2MML XML |
+| `foames.foames_adapters.b2mml.api.import_b2mml(content, apply, line)` (POST) | What the import does or would do: counts, machines created and updated, the Draft schedule, hook results, warnings |
+
 ## Document methods
 
 Callable with `frm.call` or `run_doc_method`: `External Reference.resolve`, `Event Log Source.preview`, `Process Event Log.extract`, `discover`, `check_against`, `export_file`.

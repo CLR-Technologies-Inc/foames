@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A plant hierarchy in the oldest B2MML namespace still in use, written for the FoaMES tests. -->
+<EquipmentInformation xmlns="http://www.wbf.org/xml/B2MML-V0401">
+  <ID>PLANT-A</ID>
+  <Equipment>
+    <ID>SITE-A</ID>
+    <EquipmentLevel>Site</EquipmentLevel>
+    <EquipmentChild>
+      <ID>AREA-FAB</ID>
+      <EquipmentLevel>Area</EquipmentLevel>
+      <EquipmentChild>
+        <ID>LINE-2</ID>
+        <EquipmentLevel>ProductionLine</EquipmentLevel>
+        <EquipmentChild>
+          <ID>LASER-1</ID>
+          <Description>Fibre laser 1</Description>
+          <EquipmentLevel>WorkCell</EquipmentLevel>
+          <EquipmentProperty>
+            <ID>Manufacturer</ID>
+            <Value><ValueString>Example Lasers</ValueString></Value>
+          </EquipmentProperty>
+          <EquipmentProperty>
+            <ID>IdealCycleTime</ID>
+            <Value><ValueString>12.5</ValueString><UnitOfMeasure>s</UnitOfMeasure></Value>
+          </EquipmentProperty>
+          <EquipmentProperty>
+            <ID>EquipmentComplexityLevel</ID>
+            <Value><ValueString>7</ValueString></Value>
+          </EquipmentProperty>
+          <EquipmentClassID>Laser</EquipmentClassID>
+        </EquipmentChild>
+        <EquipmentChild>
+          <ID>CONTROL-1</ID>
+          <EquipmentLevel>ControlModule</EquipmentLevel>
+        </EquipmentChild>
+      </EquipmentChild>
+    </EquipmentChild>
+  </Equipment>
+</EquipmentInformation>
