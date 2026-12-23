@@ -39,27 +39,32 @@ defaults are the correspondences that are defensible without knowing your pod:
 
 | Reference Type | Resource | Key fields (`external_id` parts, `\|`-separated) |
 | --- | --- | --- |
-| Item | `inventoryItems` | `OrganizationCode` \| `ItemNumber` |
-| Work Order | `workOrders` | `WorkOrderNumber` |
-| Job Card | `workOrderOperations` | `WorkOrderNumber` \| `OperationSequenceNumber` |
+| Item | `itemsV2` | `OrganizationCode` \| `ItemNumber` |
+| Work Order | `workOrders` | `OrganizationCode` \| `WorkOrderNumber` |
+| Job Card | `WorkOrderOperation`, as the child collection `workOrders/{WorkOrderId}/child/WorkOrderOperation` | `OrganizationCode` \| `WorkOrderNumber` \| `OperationSequenceNumber` |
 
-Fusion keeps one item row per inventory organization, so an Item's External ID is
-`ORGANIZATION_CODE|ITEM_NUMBER` (for example `M1|MTS-100`). If your pod scopes work
-orders or operations per organization too, add an **Entity Mapping** row with the
-organization field first, or an `extra_q` restriction such as
-`OrganizationCode="M1"`.
+Fusion keeps one item row per inventory organization and scopes work orders per
+organization too, so the External IDs are `ORGANIZATION_CODE|ITEM_NUMBER` (for
+example `M1|MTS-100`) and `ORGANIZATION_CODE|WORK_ORDER_NUMBER` (for example
+`M1|WO-100`). A Job Card resolves through its parent work order: the leading id
+parts find the `workOrders` row, its `WorkOrderId` goes into the child path, and
+the last part keys the operation. If your pod's field spellings differ, an
+**Entity Mapping** row overrides the resource, the key fields, the parent fields
+and an optional `extra_q` restriction such as `OrganizationCode="M1"`.
 
 Everything else is unmapped until you add an **Entity Mapping** row: the reference
 type, the resource name, the comma-separated key fields in `external_id` order,
-optional label fields, and an optional `q` restriction the pod needs (a ledger,
-organization or status filter). Field spellings differ between pods and releases —
-check the pod's resource metadata before writing a row.
+optional label fields, an optional `q` restriction the pod needs (a ledger,
+organization or status filter), and — for a record Fusion exposes only as a child
+collection — the Parent Entity, Parent Key Fields and Parent Id Field that build
+the `{parent}/{id}/child/{resource}` path. Field spellings differ between pods and
+releases — check the pod's resource metadata before writing a row.
 
 ## Setup checklist
 
 | Step | Where | Done when |
 | --- | --- | --- |
-| 1. A Fusion integration user or OAuth client application with read access to the SCM REST resources, and the pod's REST base URL | Oracle Cloud console / IDCS | You can sign in and `…/fscmRestApi/resources/11.13.18.05/inventoryItems?q=ItemNumber="…"&onlyData=true` answers |
+| 1. A Fusion integration user or OAuth client application with read access to the SCM REST resources, and the pod's REST base URL | Oracle Cloud console / IDCS | You can sign in and `…/fscmRestApi/resources/11.13.18.05/itemsV2?q=ItemNumber="…"&onlyData=true` answers |
 | 2. Fill in **Oracle Fusion Settings**: Instance URL, REST Resource Version, Authentication, Token URL (OAuth) or User Name/Password (Basic), Client ID/Secret if OAuth | FoaMES | The form saves |
 | 3. Press **Test Connection** | FoaMES | "Connected to ..." is shown (fetches a token where needed, reads one item) |
 | 4. Add **Entity Mappings** for reference types the defaults do not cover | FoaMES | An External Reference of each type resolves |
@@ -74,15 +79,17 @@ credentials unencrypted.
 The whitelisted methods (desk, API and the MCP tools `foames_fusion_*`) need read
 permission on Oracle Fusion Settings:
 
-- `get_item(item_number, organization_code)` — one inventory item by Item Number;
-  pass the organization code when the number is not unique across organizations.
+- `get_item(item_number, organization_code)` — one item by Item Number on the
+  mapped Item resource; pass the organization code when the number is not unique
+  across organizations.
 - `list_items(query, fields, limit)` — items matching an optional `q` finder, for
   example `Status="Active"`.
-- `get_work_order(work_order_number)` / `list_work_orders(query, fields, limit)` —
-  discrete work orders.
-- `list_work_order_operations(work_order_number, limit)` /
-  `get_work_order_operation(work_order_number, operation_sequence_number)` — the
-  operations of one work order (Job Cards).
+- `get_work_order(work_order_number, organization_code)` /
+  `list_work_orders(query, fields, limit)` — discrete work orders.
+- `list_work_order_operations(work_order_number, organization_code, limit)` /
+  `get_work_order_operation(work_order_number, operation_sequence_number,
+  organization_code)` — the operations of one work order (Job Cards), read through
+  the work order's child collection.
 
 `query` is a `q` finder expression; `fields` is a comma-separated field list;
 `limit` is clamped to the adapter's maximum.

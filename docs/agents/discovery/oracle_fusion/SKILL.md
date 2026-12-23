@@ -53,10 +53,10 @@ Candidate steps to copy into the dry-run plan.
 | # | Purpose | Method | Path and query | Settles |
 | --- | --- | --- | --- | --- |
 | 1 | Check FoaMES state | MCP / desk | Oracle Fusion Settings shows Enabled off | FoaMES state |
-| 2 | Fetch a token or confirm Basic | POST / GET | `/oauth2/v1/token` on the IDCS host, or one `inventoryItems` GET with Basic | Auth method, credentials, TLS trust |
-| 3 | Read one item | GET | `/fscmRestApi/resources/{version}/inventoryItems?q=ItemNumber="…"&onlyData=true` | Resource name, field spellings, whether the role covers the resource |
+| 2 | Fetch a token or confirm Basic | POST / GET | `/oauth2/v1/token` on the IDCS host, or one `itemsV2` GET with Basic | Auth method, credentials, TLS trust |
+| 3 | Read one item | GET | `/fscmRestApi/resources/{version}/itemsV2?q=ItemNumber="…"&onlyData=true` | Resource name, field spellings, whether the role covers the resource |
 | 4 | Resolve one record per reference type the plan names | GET | The mapped resource with its `q` finder | Key fields and labels for Entity Mapping rows |
-| 5 | Sample a work order's operations | GET | `/fscmRestApi/resources/{version}/workOrderOperations?q=WorkOrderNumber="…"` | Whether operations answer for the Job Card mapping |
+| 5 | Sample a work order's operations | GET | `/fscmRestApi/resources/{version}/workOrders/{WorkOrderId}/child/WorkOrderOperation` after resolving the work order's id | Whether operations answer for the Job Card mapping |
 
 ## Where the answers go in FoaMES
 

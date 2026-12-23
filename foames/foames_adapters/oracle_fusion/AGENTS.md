@@ -6,7 +6,7 @@ Read this when you work in `foames/foames_adapters/oracle_fusion/` or on the Ora
 
 A remote, **read-only** adapter, registered under the key `ORACLE_FUSION` (`adapter.py`, class `OracleFusionAdapter`). It talks to Oracle Fusion Cloud SCM's REST resources at `https://{pod}/fscmRestApi/resources/{version}/{resource}` — items, discrete work orders and their operations out of the box. The pod's pod name, the REST resource version (default `11.13.18.05`), and the authentication are site data on **Oracle Fusion Settings**: a single DocType with Instance URL, REST Resource Version, Authentication (`oauth2` client credentials against the pod's IDCS token endpoint, or `basic` with an integration user), credentials, a CA bundle path and entity mappings. The Oracle Fusion read methods in `reads.py` (also on the MCP server) expose items, work orders and work order operations to users and agents.
 
-An External Reference's `external_id` is the resource's key value(s), `|`-separated — a Job Card is `WORK_ORDER_NUMBER|OPERATION_SEQUENCE_NUMBER` resolved on `workOrderOperations`. More than one matching record is an error, never a silent first match.
+An External Reference's `external_id` is the resource's key value(s), `|`-separated — an Item is `ORGANIZATION_CODE|ITEM_NUMBER`, a Work Order is `ORGANIZATION_CODE|WORK_ORDER_NUMBER`, and a Job Card is `ORGANIZATION_CODE|WORK_ORDER_NUMBER|OPERATION_SEQUENCE_NUMBER` resolved through the parent work order's child collection (`workOrders/{WorkOrderId}/child/WorkOrderOperation`). More than one matching record is an error, never a silent first match.
 
 ## Package map
 
@@ -22,7 +22,7 @@ DocTypes in `foames/foames_adapters/doctype/`: `oracle_fusion_settings` (with th
 - **Written from Oracle's public documentation only.** `rest.py` and `entities.py` use the resource paths, `q` finder syntax and field names Oracle publishes; the UPL-licensed `fusion-scm-nodes` samples informed the design but no code or API metadata is copied. Where the public material does not fix a detail — a pod's exact resource set, field spellings — the code reads tolerantly and the site overrides through Entity Mapping rows. Verify against a real pod at deployment; that check is a release gate, not a blocker for synthetic development.
 - **Oracle's website terms bar automated reading.** A person reads docs.oracle.com and the Oracle Cloud agreements; agents must not fetch them. Keep it that way.
 - **Credentials** are Password fields on Oracle Fusion Settings (`Client Secret`, `Password`), read with `get_password`; never logged. The OAuth token lives in memory only.
-- **No guessed entity defaults beyond the defensible three.** `DEFAULT_ENTITIES` maps Item to `inventoryItems` (`OrganizationCode|ItemNumber` — Fusion keeps one item row per inventory organization, so the number alone is not unique), Work Order to `workOrders` (`WorkOrderNumber`) and Job Card to `workOrderOperations` (`WorkOrderNumber|OperationSequenceNumber`). A site maps anything else in Oracle Fusion Settings; do not add defaults without checking the pod's resource metadata.
+- **No guessed entity defaults beyond the defensible three.** `DEFAULT_ENTITIES` maps Item to `itemsV2` (`OrganizationCode|ItemNumber` — Fusion keeps one item row per inventory organization, so the number alone is not unique), Work Order to `workOrders` (`OrganizationCode|WorkOrderNumber`) and Job Card to the `WorkOrderOperation` child collection under `workOrders` (`OrganizationCode|WorkOrderNumber|OperationSequenceNumber`; the leading parts find the parent, its `WorkOrderId` goes into the child path). A site maps anything else in Oracle Fusion Settings; do not add defaults without checking the pod's resource metadata.
 
 ## Hooks, entry points and endpoints
 
@@ -35,7 +35,7 @@ DocTypes in `foames/foames_adapters/doctype/`: `oracle_fusion_settings` (with th
 
 ## Adding a reference type
 
-Add an Oracle Fusion Entity Mapping row on Oracle Fusion Settings: the reference type, the Fusion resource name, the comma-separated key fields (in `external_id` order), optional label fields and an optional `q` restriction. A new *kernel* reference type also needs the Select options on Oracle Fusion Entity Mapping extended, together with `REFERENCE_TYPES` and External Reference (see [../AGENTS.md](../AGENTS.md)).
+Add an Oracle Fusion Entity Mapping row on Oracle Fusion Settings: the reference type, the Fusion resource name, the comma-separated key fields (in `external_id` order), optional label fields, an optional `q` restriction, and for a child collection the Parent Entity, Parent Key Fields (the leading `external_id` parts) and Parent Id Field. A new *kernel* reference type also needs the Select options on Oracle Fusion Entity Mapping extended, together with `REFERENCE_TYPES` and External Reference (see [../AGENTS.md](../AGENTS.md)).
 
 ## Tests
 

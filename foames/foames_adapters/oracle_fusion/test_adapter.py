@@ -52,15 +52,42 @@ class Settings:
 
 def resources():
 	return {
-		"inventoryItems": [
-			{"OrganizationCode": "M1", "ItemNumber": "MTS-1", "Description": "A widget"},
-			{"OrganizationCode": "M1", "ItemNumber": "MTS-2", "Description": "A sprocket"},
-			{"OrganizationCode": "M2", "ItemNumber": "MTS-1", "Description": "A gadget"},
+		"itemsV2": [
+			{"OrganizationCode": "M1", "ItemNumber": "MTS-1", "ItemDescription": "A widget"},
+			{"OrganizationCode": "M1", "ItemNumber": "MTS-2", "ItemDescription": "A sprocket"},
+			{"OrganizationCode": "M2", "ItemNumber": "MTS-1", "ItemDescription": "A gadget"},
 		],
-		"workOrders": [{"WorkOrderNumber": "WO-100", "Description": "Build widget", "Status": "Released"}],
-		"workOrderOperations": [
-			{"WorkOrderNumber": "WO-100", "OperationSequenceNumber": "10", "Description": "Cut"},
-			{"WorkOrderNumber": "WO-100", "OperationSequenceNumber": "20", "Description": "Weld"},
+		"workOrders": [
+			{
+				"WorkOrderId": "1001",
+				"OrganizationCode": "M1",
+				"WorkOrderNumber": "WO-100",
+				"Description": "Build widget",
+				"WorkOrderStatusCode": "Released",
+			}
+		],
+		"inventoryItems": [
+			{"Description": "A widget", "ItemNumber": "MTS-1"},
+		],
+		"WorkOrderOperation": [
+			{
+				"WorkOrderOperationId": "2001",
+				"WorkOrderId": "1001",
+				"OperationSequenceNumber": "10",
+				"OperationDescription": "Cut",
+			},
+			{
+				"WorkOrderOperationId": "2002",
+				"WorkOrderId": "1001",
+				"OperationSequenceNumber": "20",
+				"OperationDescription": "Weld",
+			},
+			{
+				"WorkOrderOperationId": "2003",
+				"WorkOrderId": "9999",
+				"OperationSequenceNumber": "10",
+				"OperationDescription": "Other order",
+			},
 		],
 	}
 
@@ -91,24 +118,35 @@ class TestAdapter(unittest.TestCase):
 		self.assertIsNone(adapter().resolve("Item", "M1|NOPE"))
 
 	def test_work_order_resolves(self):
-		resolved = adapter().resolve("Work Order", "WO-100")
+		resolved = adapter().resolve("Work Order", "M1|WO-100")
 		self.assertEqual(resolved.label, "Build widget")
 		self.assertEqual(resolved.data["resource"], "workOrders")
 
-	def test_job_card_resolves_an_operation(self):
-		resolved = adapter().resolve("Job Card", "WO-100|20")
-		self.assertEqual(resolved.external_id, "WO-100|20")
+	def test_job_card_resolves_an_operation_through_the_parent(self):
+		resolved = adapter().resolve("Job Card", "M1|WO-100|20")
+		self.assertEqual(resolved.external_id, "M1|WO-100|20")
 		self.assertEqual(resolved.label, "Weld")
-		self.assertEqual(resolved.data["record"]["Description"], "Weld")
+		self.assertEqual(resolved.data["record"]["OperationDescription"], "Weld")
+
+	def test_job_card_child_path_keeps_operations_apart(self):
+		# Operation 10 also exists under a different work order id; the child path
+		# under WO-100's WorkOrderId must return only WO-100's row.
+		resolved = adapter().resolve("Job Card", "M1|WO-100|10")
+		self.assertEqual(resolved.label, "Cut")
+
+	def test_job_card_with_unknown_work_order_resolves_to_none(self):
+		self.assertIsNone(adapter().resolve("Job Card", "M1|WO-999|10"))
 
 	def test_job_card_with_unknown_operation_resolves_to_none(self):
-		self.assertIsNone(adapter().resolve("Job Card", "WO-100|99"))
+		self.assertIsNone(adapter().resolve("Job Card", "M1|WO-100|99"))
 
 	def test_bad_id_shape_is_an_adapter_error(self):
 		with self.assertRaises(AdapterError):
 			adapter().resolve("Item", "M1|MTS-1|X")
 		with self.assertRaises(AdapterError):
 			adapter().resolve("Job Card", "WO-100")
+		with self.assertRaises(AdapterError):
+			adapter().resolve("Job Card", "M1|WO-100|10|extra")
 
 	def test_unavailable_without_instance_url(self):
 		self.assertFalse(adapter(instance_url="").is_available())

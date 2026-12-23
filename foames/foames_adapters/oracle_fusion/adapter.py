@@ -19,7 +19,8 @@
 Oracle Fusion Cloud SCM is an ERP with a manufacturing module. Its REST resources are
 addressed as `/fscmRestApi/resources/{version}/{resource}`; an External Reference's
 `external_id` is the resource's key value(s), `|`-separated — a Job Card is
-`WORK_ORDER_NUMBER|OPERATION_SEQUENCE_NUMBER` resolved on `workOrderOperations`. The
+`ORGANIZATION_CODE|WORK_ORDER_NUMBER|OPERATION_SEQUENCE_NUMBER`, resolved through the
+parent work order's child collection. The
 mapping rows in Oracle Fusion Settings say which resource each kernel reference type
 resolves to; the defaults cover Item, Work Order and Job Card.
 
@@ -71,10 +72,35 @@ class OracleFusionAdapter(ERPAdapter):
 		# No `fields` list: field spellings differ between pods and releases, and an
 		# unknown name fails the whole query. The full row lets record_label pick
 		# tolerantly; the `q` finder already restricts to the spec's key fields.
+		parent_count = len(spec.parent_key_fields)
+		parent_values, own_values = key_values[:parent_count], key_values[parent_count:]
 		try:
+			if spec.parent_entity:
+				# A child record: find the parent first — its resource id goes into
+				# the child path, e.g. workOrders/{WorkOrderId}/child/WorkOrderOperation.
+				parents = client.find(
+					spec.parent_entity,
+					query=spec.parent_query_for(parent_values),
+					limit=2,
+				)
+				if len(parents) > 1:
+					raise AdapterError(
+						f"{self.label}: '{external_id}' matches more than one {spec.parent_entity} "
+						"record; the parent key fields are not unique"
+					)
+				if not parents:
+					return None
+				parent_id = parents[0].get(spec.parent_id_field)
+				if parent_id in (None, ""):
+					raise AdapterError(
+						f"{self.label}: the {spec.parent_entity} record carries no {spec.parent_id_field}"
+					)
+				resource = spec.child_path(parent_id)
+			else:
+				resource = spec.entity
 			rows = client.find(
-				spec.entity,
-				query=spec.query_for(key_values),
+				resource,
+				query=spec.query_for(own_values),
 				limit=2,
 			)
 		except FusionError as e:

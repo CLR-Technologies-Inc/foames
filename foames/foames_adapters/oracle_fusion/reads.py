@@ -75,28 +75,58 @@ def _limit(limit: int | None) -> int:
 # resource on the pod is reachable through the same calls.
 
 
+def _spec(reference_type: str):
+	"""The configured EntitySpec for a kernel reference type (defaults plus the site's
+	Entity Mapping rows), so reads follow the same resources and key fields that
+	External Reference resolution does."""
+	return _settings().entity_specs()[reference_type]
+
+
+def _keyed_rows(spec, values: dict, resource: str | None = None, limit: int = 2) -> list:
+	"""Rows of `spec`'s resource (or `resource`, for a child path) matching whichever of
+	the spec's key fields `values` covers, plus the spec's `extra_q`. Throws when no
+	key field has a value, and the caller checks the count: Fusion keeps a row per
+	organization, so one match is not guaranteed."""
+	clauses = [
+		q_clause(name, values[name]) for name in spec.key_fields if (values.get(name) or "").strip()
+	]
+	if not clauses:
+		frappe.throw(
+			_("The {0} mapping's key fields are not covered by these arguments").format(spec.entity)
+		)
+	if spec.extra_q:
+		clauses.append(f"({spec.extra_q})")
+	return _call(_client().find, resource or spec.entity, query=" and ".join(clauses), limit=limit)
+
+
+def _one_row(rows: list, what: str, hint: str = "") -> dict | None:
+	if len(rows) > 1:
+		message = _("More than one Fusion {0} matches").format(what)
+		if hint:
+			message += _("; {0}").format(hint)
+		frappe.throw(message)
+	return rows[0] if rows else None
+
+
 @frappe.whitelist()
 def get_item(item_number: str, organization_code: str | None = None) -> dict | None:
-	"""One inventory item by Item Number. Fusion keeps an item row per inventory
-	organization, so pass `organization_code` when the number alone matches several."""
-	query = q_clause("ItemNumber", item_number)
-	if (organization_code or "").strip():
-		query += " and " + q_clause("OrganizationCode", organization_code.strip())
-	rows = _call(_client().find, "inventoryItems", query=query, limit=2)
-	if len(rows) > 1:
-		frappe.throw(
-			_("More than one Fusion item has Item Number {0}; pass organization_code").format(item_number)
-		)
-	return rows[0] if rows else None
+	"""One item by its Item Number on the mapped Item resource (itemsV2 by default).
+	Fusion keeps an item row per inventory organization, so pass `organization_code`
+	when the number alone matches several."""
+	spec = _spec("Item")
+	rows = _keyed_rows(
+		spec, {"ItemNumber": item_number, "OrganizationCode": organization_code}
+	)
+	return _one_row(rows, "item with that Item Number", "pass organization_code")
 
 
 @frappe.whitelist()
 def list_items(query: str | None = None, fields: str | None = None, limit: int | None = 100) -> list:
-	"""Inventory items matching an optional `q` finder, for example
+	"""Items matching an optional `q` finder on the mapped Item resource, for example
 	`OrganizationCode="M1" and ItemNumber="MTS-100"`."""
 	return _call(
 		_client().collection,
-		"inventoryItems",
+		_spec("Item").entity,
 		query=_query(query),
 		fields=[name.strip() for name in (fields or "").split(",") if name.strip()] or None,
 		limit=_limit(limit),
@@ -104,50 +134,87 @@ def list_items(query: str | None = None, fields: str | None = None, limit: int |
 
 
 @frappe.whitelist()
-def get_work_order(work_order_number: str) -> dict | None:
-	"""One discrete manufacturing work order by its Work Order Number."""
-	rows = _call(_client().find, "workOrders", query=q_clause("WorkOrderNumber", work_order_number), limit=2)
-	if len(rows) > 1:
-		frappe.throw(_("More than one Fusion work order has number {0}").format(work_order_number))
-	return rows[0] if rows else None
+def get_work_order(work_order_number: str, organization_code: str | None = None) -> dict | None:
+	"""One discrete manufacturing work order by its Work Order Number on the mapped
+	Work Order resource. Pass `organization_code` when the number is not unique."""
+	spec = _spec("Work Order")
+	rows = _keyed_rows(
+		spec, {"WorkOrderNumber": work_order_number, "OrganizationCode": organization_code}
+	)
+	return _one_row(rows, "work order with that number", "pass organization_code")
 
 
 @frappe.whitelist()
-def list_work_orders(query: str | None = None, fields: str | None = None, limit: int | None = 50) -> list:
+def list_work_orders(
+	query: str | None = None, fields: str | None = None, limit: int | None = 50
+) -> list:
 	"""Discrete work orders matching an optional `q` finder, for example
-	`Status="Released"`."""
+	`WorkOrderStatusCode="Released"`."""
 	return _call(
 		_client().collection,
-		"workOrders",
+		_spec("Work Order").entity,
 		query=_query(query),
 		fields=[name.strip() for name in (fields or "").split(",") if name.strip()] or None,
 		limit=_limit(limit),
 	)
 
 
-@frappe.whitelist()
-def list_work_order_operations(work_order_number: str, limit: int | None = 100) -> list:
-	"""The operations of one discrete work order (its Job Cards in FoaMES terms)."""
-	query = q_clause("WorkOrderNumber", work_order_number)
-	return _call(_client().collection, "workOrderOperations", query=query, limit=_limit(limit))
+def _operation_path(work_order_number: str, organization_code: str | None) -> str | None:
+	"""The child-collection path for one work order's operations
+	(`workOrders/{WorkOrderId}/child/WorkOrderOperation` by default), or None when the
+	work order does not exist. The parent lookup follows the Job Card spec's parent
+	key fields; arguments the spec does not name are simply not filtered on."""
+	spec = _spec("Job Card")
+	values = {"OrganizationCode": organization_code, "WorkOrderNumber": work_order_number}
+	clauses = [
+		q_clause(name, values[name])
+		for name in spec.parent_key_fields
+		if (values.get(name) or "").strip()
+	]
+	if not clauses:
+		frappe.throw(_("The Job Card mapping's parent key fields are not covered by these arguments"))
+	orders = _call(_client().find, spec.parent_entity, query=" and ".join(clauses), limit=2)
+	if len(orders) > 1:
+		frappe.throw(_("More than one Fusion work order has number {0}").format(work_order_number))
+	if not orders:
+		return None
+	parent_id = orders[0].get(spec.parent_id_field)
+	if parent_id in (None, ""):
+		frappe.throw(_("The Fusion work order carries no {0}").format(spec.parent_id_field))
+	return spec.child_path(parent_id)
 
 
 @frappe.whitelist()
-def get_work_order_operation(work_order_number: str, operation_sequence_number: str) -> dict | None:
+def list_work_order_operations(
+	work_order_number: str, organization_code: str | None = None, limit: int | None = 100
+) -> list:
+	"""The operations of one discrete work order (its Job Cards in FoaMES terms),
+	read through the work order's child collection."""
+	path = _operation_path(work_order_number, organization_code)
+	if path is None:
+		return []
+	return _call(_client().collection, path, limit=_limit(limit))
+
+
+@frappe.whitelist()
+def get_work_order_operation(
+	work_order_number: str,
+	operation_sequence_number: str,
+	organization_code: str | None = None,
+) -> dict | None:
 	"""One work order operation by work order number and operation sequence number."""
-	query = (
-		q_clause("WorkOrderNumber", work_order_number)
-		+ " and "
-		+ q_clause("OperationSequenceNumber", operation_sequence_number)
+	path = _operation_path(work_order_number, organization_code)
+	if path is None:
+		return None
+	spec = _spec("Job Card")
+	rows = _keyed_rows(
+		spec,
+		{"OperationSequenceNumber": operation_sequence_number},
+		resource=path,
 	)
-	rows = _call(_client().find, "workOrderOperations", query=query, limit=2)
-	if len(rows) > 1:
-		frappe.throw(
-			_("More than one Fusion operation matches {0} operation {1}").format(
-				work_order_number, operation_sequence_number
-			)
-		)
-	return rows[0] if rows else None
+	return _one_row(
+		rows, "operation on that work order", "check the operation sequence number"
+	)
 
 
 def mcp_tools():
@@ -208,6 +275,9 @@ def mcp_tools():
 				{
 					"work_order_number": s("Fusion Work Order Number"),
 					"operation_sequence_number": s("Operation Sequence Number"),
+					"organization_code": s(
+						"Inventory Organization Code, when the work order number is not unique"
+					),
 				},
 				["work_order_number", "operation_sequence_number"],
 			),

@@ -66,7 +66,9 @@ class OracleFusionSettings(Document):
 			if not (self.token_url or "").strip():
 				frappe.throw(_("Set the OAuth token URL, the pod's IDCS /oauth2/v1/token endpoint"))
 			if not (self.token_url or "").strip().lower().startswith("https://"):
-				frappe.throw(_("The OAuth token URL must use https://, or the credentials would travel unencrypted"))
+				frappe.throw(
+					_("The OAuth token URL must use https://, or the credentials would travel unencrypted")
+				)
 		elif not (self.username or "").strip():
 			frappe.throw(_("Set the integration user name for HTTP Basic authentication"))
 		if not (self.api_version or "").strip():
@@ -102,7 +104,8 @@ class OracleFusionSettings(Document):
 		and resource version without depending on any particular record existing."""
 		frappe.only_for("System Manager")
 		try:
-			self.client().find("inventoryItems", limit=1)
+			item = self.entity_specs().get("Item")
+			self.client().find(item.entity if item else "itemsV2", limit=1)
 		except FusionError as e:
 			frappe.throw(str(e), title=_("Fusion connection failed"))
 		return _("Connected to {0}").format(self.instance_url)

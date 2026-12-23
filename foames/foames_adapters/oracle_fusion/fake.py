@@ -59,10 +59,43 @@ class FakeFusion:
 			return Response(405, {}, json.dumps({"title": "Method Not Allowed"}).encode())
 		if parsed.path.endswith("/oauth2/v1/token"):
 			return Response(405, {}, json.dumps({"title": "Method Not Allowed"}).encode())
-		match = re.search(r"/fscmRestApi/resources/[^/]+/([^/?]+)", parsed.path)
+		match = re.search(r"/fscmRestApi/resources/[^/]+/(.+?)/?$", parsed.path)
 		if match:
-			return self._resource(match.group(1), parsed.query)
+			return self._route(match.group(1), parsed.query)
 		return Response(404, {}, json.dumps({"title": "Not Found"}).encode())
+
+	def _route(self, tail: str, query: str):
+		"""Route a resource tail: `itemsV2`, or a child path like
+		`workOrders/{WorkOrderId}/child/WorkOrderOperation`."""
+		segments = [part for part in tail.split("/") if part]
+		if "child" in segments:
+			at = segments.index("child")
+			parent_id = segments[at - 1] if at else ""
+			child = segments[at + 1].lower() if at + 1 < len(segments) else ""
+			return self._child(segments[0].lower(), parent_id, child, query)
+		return self._resource(segments[0].lower() if segments else "", query)
+
+	def _child(self, parent_resource: str, parent_id: str, child: str, query: str):
+		"""A child collection under one parent record. Child rows that carry an
+		`*Id` field must carry the parent's id in one of them (for example
+		`WorkOrderId`); rows without id fields are not linkage-checked."""
+		parents = self.resources.get(parent_resource, [])
+		parent = next(
+			(row for row in parents if any(str(value) == parent_id for value in row.values())),
+			None,
+		)
+		if parent is None:
+			return Response(404, {}, json.dumps({"title": "Parent not found"}).encode())
+		rows = self.resources.get(child)
+		if rows is None:
+			return Response(404, {}, json.dumps({"title": "Resource not found"}).encode())
+		linked = [
+			row
+			for row in rows
+			if not any(key.endswith("Id") for key in row)
+			or any(str(value) == parent_id for key, value in row.items() if key.endswith("Id"))
+		]
+		return self._page(linked, query)
 
 	def _token(self):
 		self.tokens_issued += 1
@@ -80,6 +113,9 @@ class FakeFusion:
 		rows = self.resources.get(resource.lower())
 		if rows is None:
 			return Response(404, {}, json.dumps({"title": "Resource not found"}).encode())
+		return self._page(rows, query)
+
+	def _page(self, rows: list, query: str):
 		params = urllib.parse.parse_qs(query)
 		q = params.get("q", [""])[0]
 		matched = [row for row in rows if self._matches(row, q)]
