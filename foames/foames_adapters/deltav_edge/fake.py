@@ -54,7 +54,7 @@ class FakeEdge:
 			"body": urllib.parse.parse_qs(body.decode()) if body and is_form else body,
 		}
 		self.requests.append(request)
-		for rule in self.rules:
+		for rule in list(self.rules):
 			rule_method, fragment, response, once = rule
 			if rule_method == method and fragment in request["path"]:
 				if once:
