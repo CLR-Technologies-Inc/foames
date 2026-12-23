@@ -63,7 +63,7 @@ All methods are under `foames.foames_process_mining.api`. The existing single-lo
 | `events` | The events as dicts |
 | `discover` | DFG, variants, throughput, activity durations, bottlenecks and rework; `dot=1` adds the DOT text |
 | `check_conformance` | `model` is a DFG dict, a JSON list of activities (strict sequence) or a saved log's name; returns the replay report and the footprint comparison |
-| `export` | The log as XES XML or OCEL 2.0 JSON text (`fmt=xes` or `ocel`) |
+| `export` | The log as XES XML or OCEL 2.0 JSON text (`fmt=xes` or `ocel`); `vocabulary=isa95` names event objects by ISA-95 object models |
 | `compare_periods` | Read-only comparison of **two saved, extracted** logs; requires explicit observation windows and start/completion activities. Checks read permission on both documents before loading either event payload. See below. |
 
 An agent working through MCP calls these the same way it calls the floor API, and posts what it finds as an Agent Suggestion; see [agents/floor-agent.md](agents/floor-agent.md).
@@ -119,6 +119,29 @@ assert result["causal_effect"] is None
 
 The observed completed jobs were faster after the change, while observed completions per hour fell. Neither observation establishes the intervention's effect. For site-side verification, run `bench --site <site> run-tests --app foames --module foames.foames_process_mining.doctype.process_event_log.test_process_comparison` on both supported Frappe versions. The pure arithmetic tests are in `foames.foames_process_mining.test_process_comparison_logic`; API orchestration tests in `foames.foames_process_mining.test_comparison_api_contract` can also run offline with the benchmark's Frappe import stub.
 
+## ISA-95 object vocabulary
+
+Extractors name the objects an event touches in FoaMES terms. `export(..., vocabulary="isa95")` renames those object types to the ISA-95 Part 2 (IEC 62264-2) object models before writing XES or OCEL, so an object-centric tool groups the same events by equipment, material lot or operations request. The pure rules are in `foames/foames_process_mining/isa95.py` (`to_isa95`, `isa95_object_type`, `object_model_table`).
+
+| ISA-95 object model | Clause | FoaMES object types |
+| --- | --- | --- |
+| Person | 5.4 | person, personnel, operator, employee, user |
+| Equipment | 5.5 | equipment, machine, workstation, work_center, work_unit, line, unit, cell |
+| PhysicalAsset | 5.6 | physical_asset, asset, facility_asset |
+| MaterialDefinition | 5.7 | material_definition, material, item, product |
+| MaterialLot | 5.7 | material_lot, lot, batch, serial_no, serial |
+| MaterialSubLot | 5.7 | material_sublot, sublot |
+| ProcessSegment | 5.8 | process_segment, operation, routing_step |
+| OperationsDefinition | 6.1 | operations_definition, recipe, routing, bom |
+| OperationsSchedule | 6.2 | operations_schedule, production_schedule, schedule |
+| OperationsRequest | 6.2.3 | operations_request, work_order, job_order, production_order |
+| SegmentRequirement | 6.2.4 | segment_requirement, job_card |
+| OperationsResponse | 6.3 | operations_response, production_report |
+
+Names match case-insensitively, with spaces and hyphens read as underscores. Types outside the table, such as `downtime`, keep their FoaMES name. When two FoaMES types land on one model (a `machine` and a `unit`), their ids merge without duplicates. The XES export carries the log attribute `foames:object_vocabulary = isa95`; the OCEL export shows the vocabulary through its `objectTypes`, which list the ISA-95 model names. OCEL object ids are unique across types: when two objects share an id, the later one is qualified with its type and records the original id in the object attribute `foames:raw_id`, which the importer restores; every other id imports exactly as written. ISA-88 batch history from `foames.foames_mes.isa88.batch_events` ([isa-88-opcua.md](isa-88-opcua.md)) names its batch, unit and recipe objects, which read as MaterialLot, Equipment and OperationsDefinition. Clause numbers follow ISA-95.00.02-2018 and IEC 62264-2 Ed.3, which share their numbering; the table is our own summary of those object models.
+
 ## Standards and prior art
 
 XES follows IEEE 1849-2016 with the concept, time, lifecycle and organizational extensions. OCEL follows the OCEL 2.0 JSON specification. The directly-follows graph, footprint matrix and replay fitness follow the textbook definitions in van der Aalst, *Process Mining: Data Science in Action* (2016). No third-party process-mining library is required; logs export to all of them.
+
+Using MES event data as the shared source for process mining and a production digital twin follows Lanzini, Ferretti and Zanoni, "Towards the Implementation and Integration of a Digital Twin in a Discrete Manufacturing Context", *Processes* 12(11), 2384 (2024), [doi:10.3390/pr12112384](https://doi.org/10.3390/pr12112384) (CC BY 4.0). The ISA-95 object vocabulary keeps those logs aligned with the object models that MES-to-ERP exchanges already use.

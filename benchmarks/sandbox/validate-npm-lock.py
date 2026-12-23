@@ -21,12 +21,18 @@ from __future__ import annotations
 
 import base64
 import json
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 from typing import NoReturn
 from urllib.parse import urlsplit
 
+MANIFEST_NAME = "package.json"
+LOCK_NAME = "package-lock.json"
+# A lock for a handful of agent CLIs stays far below this; anything larger is refused unread.
+MAX_INPUT_BYTES = 16 * 1024 * 1024
 EXACT_VERSION = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$")
 
 
@@ -34,13 +40,52 @@ def fail(message: str) -> NoReturn:
 	raise SystemExit(f"unsafe npm agent lock: {message}")
 
 
-def read_json(path: Path) -> dict:
+def lock_directory(path: str) -> Path:
+	"""Return the canonical lock directory, refusing a symlinked or missing directory."""
+	candidate = Path(os.path.abspath(path))
+	if candidate.is_symlink():
+		fail("the lock directory may not be a symbolic link")
+	directory = Path(os.path.realpath(candidate))
+	if not directory.is_dir():
+		fail("the lock directory does not exist")
+	return directory
+
+
+def read_json(directory: Path, name: str) -> dict:
+	"""Read one fixed-name JSON file from `directory`, without following a symlink at the name."""
+	if name not in (MANIFEST_NAME, LOCK_NAME):
+		fail(f"unexpected input file {name!r}")
+	path = os.path.join(directory, name)
+	if os.path.commonpath([directory, os.path.realpath(path)]) != str(directory):
+		fail(f"{name} must be a regular file inside the lock directory")
+	# O_NONBLOCK lets a FIFO at the name open at once, so the regular-file check below refuses it
+	# instead of the open waiting for a writer.
+	flags = (
+		os.O_RDONLY
+		| getattr(os, "O_NOFOLLOW", 0)
+		| getattr(os, "O_CLOEXEC", 0)
+		| getattr(os, "O_BINARY", 0)
+		| getattr(os, "O_NONBLOCK", 0)
+	)
 	try:
-		value = json.loads(path.read_text(encoding="utf-8"))
-	except (OSError, UnicodeError, json.JSONDecodeError) as exc:
-		fail(f"cannot read {path.name}: {exc}")
+		fd = os.open(path, flags)  # NOSONAR
+	except OSError as exc:
+		fail(f"cannot open {name}: {exc.strerror or exc}")
+	with os.fdopen(fd, "rb") as handle:
+		info = os.fstat(handle.fileno())
+		if not stat.S_ISREG(info.st_mode):
+			fail(f"{name} must be a regular file inside the lock directory")
+		if info.st_size > MAX_INPUT_BYTES:
+			fail(f"{name} exceeds {MAX_INPUT_BYTES} bytes")
+		raw = handle.read(MAX_INPUT_BYTES + 1)
+	if len(raw) > MAX_INPUT_BYTES:
+		fail(f"{name} exceeds {MAX_INPUT_BYTES} bytes")
+	try:
+		value = json.loads(raw.decode("utf-8"))
+	except (UnicodeError, json.JSONDecodeError) as exc:
+		fail(f"cannot read {name}: {exc}")
 	if not isinstance(value, dict):
-		fail(f"{path.name} must contain a JSON object")
+		fail(f"{name} must contain a JSON object")
 	return value
 
 
@@ -79,21 +124,21 @@ def validate_resolved(package: str, value: object) -> None:
 		fail(f"{package} must resolve to a credential-free HTTPS archive URL")
 
 
-def validate(package_path: Path, lock_path: Path) -> None:
-	manifest = read_json(package_path)
-	lock = read_json(lock_path)
+def validate(directory: Path) -> None:
+	manifest = read_json(directory, MANIFEST_NAME)
+	lock = read_json(directory, LOCK_NAME)
 	if manifest.get("scripts"):
 		fail("the root package may not define lifecycle scripts")
 	for section in ("devDependencies", "optionalDependencies", "peerDependencies", "workspaces"):
 		if manifest.get(section):
 			fail(f"the root package may not define {section}")
-	dependencies = exact_dependencies(manifest.get("dependencies", {}), package_path.name)
+	dependencies = exact_dependencies(manifest.get("dependencies", {}), MANIFEST_NAME)
 	if lock.get("lockfileVersion") != 3:
 		fail("package-lock.json must use lockfileVersion 3")
 	packages = lock.get("packages")
 	if not isinstance(packages, dict) or not isinstance(packages.get(""), dict):
 		fail("package-lock.json must contain a root packages entry")
-	locked_dependencies = exact_dependencies(packages[""].get("dependencies", {}), lock_path.name)
+	locked_dependencies = exact_dependencies(packages[""].get("dependencies", {}), LOCK_NAME)
 	if dependencies != locked_dependencies:
 		fail("package.json dependencies do not match the lock root")
 
@@ -115,10 +160,10 @@ def validate(package_path: Path, lock_path: Path) -> None:
 
 
 def main(argv: list[str]) -> int:
-	if len(argv) != 3:
-		print(f"usage: {argv[0]} PACKAGE_JSON PACKAGE_LOCK_JSON", file=sys.stderr)
+	if len(argv) != 2:
+		print(f"usage: {argv[0]} LOCK_DIRECTORY", file=sys.stderr)
 		return 2
-	validate(Path(argv[1]), Path(argv[2]))
+	validate(lock_directory(argv[1]))
 	return 0
 
 

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A sample ERP release of two work orders in an older B2MML release, written for the FoaMES tests. -->
+<ProcessOperationsSchedule xmlns="http://www.mesa.org/xml/B2MML-V0600" releaseID="6.0">
+  <ApplicationArea>
+    <CreationDateTime>2026-12-21T06:00:00Z</CreationDateTime>
+  </ApplicationArea>
+  <DataArea>
+    <Process/>
+    <OperationsSchedule>
+      <ID>WEEK-52</ID>
+      <Description>Released orders, week 52</Description>
+      <OperationsType>Production</OperationsType>
+      <StartTime>2026-12-21T06:00:00Z</StartTime>
+      <OperationsRequest>
+        <ID>WO-1001</ID>
+        <Description>Bracket, 500 pcs</Description>
+        <StartTime>2026-12-21T06:00:00Z</StartTime>
+        <EndTime>2026-12-23T18:00:00Z</EndTime>
+        <Priority>3</Priority>
+        <SegmentRequirement>
+          <ID>WO-1001-10</ID>
+          <ProcessSegmentID>CUT</ProcessSegmentID>
+          <Duration>PT2H30M</Duration>
+          <SegmentParameter>
+            <ID>Quantity</ID>
+            <Value><ValueString>500</ValueString><DataType>double</DataType></Value>
+          </SegmentParameter>
+          <EquipmentRequirement>
+            <EquipmentClassID>Laser</EquipmentClassID>
+            <EquipmentID>LASER-1</EquipmentID>
+            <EquipmentID>LASER-9</EquipmentID>
+          </EquipmentRequirement>
+        </SegmentRequirement>
+        <SegmentRequirement>
+          <ID>WO-1001-20</ID>
+          <ProcessSegmentID>BEND</ProcessSegmentID>
+          <LatestEndTime>2026-12-22T18:00:00+01:00</LatestEndTime>
+          <MaterialRequirement>
+            <MaterialDefinitionID>BRACKET-A</MaterialDefinitionID>
+            <MaterialUse>Produced</MaterialUse>
+            <Quantity><QuantityString>480</QuantityString><UnitOfMeasure>ea</UnitOfMeasure></Quantity>
+          </MaterialRequirement>
+        </SegmentRequirement>
+      </OperationsRequest>
+      <OperationsRequest>
+        <ID>WO-1002</ID>
+        <EndTime>2026-12-24T12:00:00Z</EndTime>
+        <SegmentRequirement>
+          <ID>WO-1002-10</ID>
+          <Duration>PT45M</Duration>
+        </SegmentRequirement>
+      </OperationsRequest>
+    </OperationsSchedule>
+  </DataArea>
+</ProcessOperationsSchedule>

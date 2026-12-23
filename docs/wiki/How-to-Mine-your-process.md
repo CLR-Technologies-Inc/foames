@@ -19,6 +19,7 @@ Create a **Process Event Log**, set the window and the sources, and press **Extr
 - **Analyse > Discover** shows the directly-follows graph, the variants with their share and median duration, throughput, service and waiting times, bottlenecks and rework, and a Graphviz DOT rendering.
 - **Analyse > Check against another log** replays this log on the graph of a reference log, such as a known-good week, and reports fitness and each deviation.
 - **Export** attaches the log as **XES** or **OCEL 2.0** for ProM, PM4Py, Celonis, Disco or any other tool.
+- The `export` API and the `foames_mining_export` MCP tool take `vocabulary=isa95` to name event objects by their ISA-95 Part 2 object models (Equipment, MaterialLot, OperationsRequest, Person and so on), ready for object-centric analysis.
 
 The **Process Throughput** report shows cases completed per day or week and cycle times.
 

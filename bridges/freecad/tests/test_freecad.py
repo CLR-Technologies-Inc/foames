@@ -17,9 +17,11 @@
 import hashlib
 import json
 import os
+import signal
 import tempfile
 import unittest
 
+from foames_freecad import inspect as inspect_mod
 from foames_freecad import manifest as manifest_mod
 from foames_freecad.config import Config, ConfigError
 from foames_freecad.inspect import InspectError, check_path, inspect_document
@@ -260,6 +262,101 @@ class InspectTests(unittest.TestCase):
 			self.assertEqual(manifest.path, expected_path)
 			self.assertEqual(manifest.byte_size, len(b"PK\x03\x04fake-document"))
 			self.assertEqual(manifest.sha256, hashlib.sha256(b"PK\x03\x04fake-document").hexdigest())
+
+	def _symlink_or_skip(self, target, link):
+		try:
+			os.symlink(target, link)
+		except OSError as e:
+			self.skipTest(f"symlinks unavailable: {e}")
+
+	def test_document_swapped_for_symlink_before_open_is_rejected(self):
+		resolved = check_path(self.doc, self.config)
+		with tempfile.TemporaryDirectory() as outside:
+			outside_doc = os.path.join(outside, "outside.FCStd")
+			with open(outside_doc, "wb") as f:
+				f.write(b"outside-document")
+			os.unlink(self.doc)
+			self._symlink_or_skip(outside_doc, self.doc)
+			with (
+				self.assertRaises(InspectError) as ctx,
+				inspect_mod._snapshot_document(resolved, self.config),
+			):
+				self.fail("a swapped document must not be copied")
+			self.assertIn(ctx.exception.code, ("path_rejected", "document_unreadable"))
+
+	@unittest.skipUnless(hasattr(os, "mkfifo") and hasattr(signal, "SIGALRM"), "POSIX FIFOs")
+	def test_document_swapped_for_fifo_before_open_is_rejected_without_blocking(self):
+		resolved = check_path(self.doc, self.config)
+		os.unlink(self.doc)
+		os.mkfifo(self.doc)
+
+		def blocked(signum, frame):
+			raise AssertionError("opening a FIFO document blocked")
+
+		previous = signal.signal(signal.SIGALRM, blocked)
+		signal.alarm(10)
+		try:
+			with (
+				self.assertRaises(InspectError) as ctx,
+				inspect_mod._snapshot_document(resolved, self.config),
+			):
+				self.fail("a FIFO must not be copied")
+			self.assertIn(ctx.exception.code, ("path_rejected", "document_unreadable"))
+			with self.assertRaises(InspectError) as ctx:
+				inspect_mod._open_verified(resolved, [os.path.realpath(self.tmp.name)])
+			self.assertEqual(ctx.exception.code, "path_rejected")
+		finally:
+			signal.alarm(0)
+			signal.signal(signal.SIGALRM, previous)
+
+	def test_verified_open_refuses_links_and_unconfirmed_handles(self):
+		roots = [os.path.realpath(self.tmp.name)]
+		resolved = check_path(self.doc, self.config)
+		link = os.path.join(roots[0], "link.FCStd")
+		self._symlink_or_skip(resolved, link)
+		with self.assertRaises(InspectError) as ctx:
+			inspect_mod._open_verified(link, roots)
+		self.assertEqual(ctx.exception.code, "path_rejected")
+		original = inspect_mod._descriptor_path
+		try:
+			inspect_mod._descriptor_path = lambda fd: None
+			with self.assertRaises(InspectError):
+				inspect_mod._open_verified(resolved, roots)
+			inspect_mod._descriptor_path = lambda fd: resolved
+			fd = inspect_mod._open_verified(resolved, roots)
+			os.close(fd)
+			inspect_mod._descriptor_path = lambda fd: os.path.realpath(tempfile.gettempdir())
+			with self.assertRaises(InspectError):
+				inspect_mod._open_verified(resolved, roots)
+		finally:
+			inspect_mod._descriptor_path = original
+
+	def test_snapshot_name_stays_inside_the_private_directory(self):
+		with tempfile.TemporaryDirectory() as directory:
+			root = os.path.realpath(directory)
+			self.assertEqual(
+				inspect_mod._snapshot_path(directory, self.doc), os.path.join(root, "part.FCStd")
+			)
+			for odd in ("", "..", "notes.txt"):
+				with self.subTest(odd=odd):
+					self.assertEqual(
+						inspect_mod._snapshot_path(directory, os.path.join(self.tmp.name, odd)),
+						os.path.join(root, inspect_mod.SNAPSHOT_FALLBACK_NAME),
+					)
+
+	def test_private_snapshot_never_reuses_or_follows_an_existing_entry(self):
+		with tempfile.TemporaryDirectory() as directory:
+			existing = os.path.join(directory, "existing.FCStd")
+			with open(existing, "wb") as f:
+				f.write(b"keep")
+			with self.assertRaises(FileExistsError):
+				inspect_mod._create_private(existing)
+			link = os.path.join(directory, "link.FCStd")
+			self._symlink_or_skip(existing, link)
+			with self.assertRaises(OSError):
+				inspect_mod._create_private(link)
+			with open(existing, "rb") as f:
+				self.assertEqual(f.read(), b"keep")
 
 	def test_probe_failure_maps_to_error(self):
 		with self.assertRaises(InspectError) as ctx:

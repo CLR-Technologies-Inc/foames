@@ -29,6 +29,8 @@ import json
 from foames.foames_process_mining.eventlog import COMPLETE, Event, EventLog, parse_timestamp
 
 CASE_OBJECT_TYPE = "case"
+RAW_ID_ATTRIBUTE = "foames:raw_id"
+STATIC_TIME = "1970-01-01T00:00:00Z"  # OCEL 2.0 convention for attributes that never change
 
 
 def to_ocel(log: EventLog, case_object_type: str = CASE_OBJECT_TYPE) -> dict:
@@ -37,18 +39,23 @@ def to_ocel(log: EventLog, case_object_type: str = CASE_OBJECT_TYPE) -> dict:
 	object_types: dict[str, dict] = {}
 	event_types: dict[str, dict] = {}
 	objects: dict[tuple[str, str], dict] = {}
-	taken: dict[str, str] = {}  # OCEL object id -> type, since ids are unique across types
+	taken: dict[str, tuple[str, str]] = {}  # OCEL object id -> (type, raw id); ids span types
+	assigned: dict[tuple[str, str], str] = {}
 	events = []
 
 	def unique_id(object_type: str, raw_id: str) -> str:
-		# The first type to use an id keeps it; a later type with the same id is qualified, so a
-		# work order that is both the case and a work_order object stays two distinct objects.
-		owner = taken.setdefault(raw_id, object_type)
-		if owner == object_type:
-			return raw_id
-		qualified = f"{object_type}:{raw_id}"
-		taken.setdefault(qualified, object_type)
-		return qualified
+		# The first object to use an id keeps it; a later object with the same id is qualified
+		# with its type (and a counter if that is taken too), so a work order that is both the
+		# case and a work_order object stays two distinct objects with two distinct ids.
+		key = (object_type, raw_id)
+		if key in assigned:
+			return assigned[key]
+		candidate, n = raw_id, 1
+		while taken.setdefault(candidate, key) != key:
+			n += 1
+			candidate = f"{object_type}:{raw_id}" if n == 2 else f"{object_type}:{raw_id}:{n - 1}"
+		assigned[key] = candidate
+		return candidate
 
 	for index, event in enumerate(log, start=1):
 		touched = {case_object_type: [event.case_id]}
@@ -56,10 +63,11 @@ def to_ocel(log: EventLog, case_object_type: str = CASE_OBJECT_TYPE) -> dict:
 			touched.setdefault(object_type, []).extend(ids)
 		relationships = []
 		for object_type, ids in touched.items():
-			object_types.setdefault(object_type, {"name": object_type, "attributes": []})
+			type_entry = object_types.setdefault(object_type, {"name": object_type, "attributes": []})
 			for raw_id in dict.fromkeys(ids):
 				oid = unique_id(object_type, raw_id)
-				objects.setdefault((object_type, raw_id), {"id": oid, "type": object_type, "attributes": []})
+				if (object_type, raw_id) not in objects:
+					objects[(object_type, raw_id)] = _object(type_entry, oid, raw_id)
 				relationships.append({"objectId": oid, "qualifier": object_type})
 		activity_type = event_types.setdefault(event.activity, {"name": event.activity, "attributes": []})
 		attributes: list[dict[str, object]] = [{"name": "lifecycle", "value": event.lifecycle or COMPLETE}]
@@ -97,18 +105,23 @@ def to_ocel_json(log: EventLog, **kwargs) -> str:
 def from_ocel(data: dict | str | bytes, case_object_type: str = CASE_OBJECT_TYPE, name: str = "") -> EventLog:
 	"""Flatten an OCEL 2.0 log on `case_object_type`. An event related to several objects of
 	that type appears once per object, which is the standard flattening."""
-	if isinstance(data, str | bytes):
-		data = json.loads(data)
-	type_of = {obj["id"]: obj["type"] for obj in data.get("objects", [])}
+	document: dict = json.loads(data) if isinstance(data, str | bytes) else data
+	type_of = {obj["id"]: obj["type"] for obj in document.get("objects", [])}
+	raw_of = {
+		obj["id"]: str(a["value"])
+		for obj in document.get("objects", [])
+		for a in obj.get("attributes", [])
+		if a.get("name") == RAW_ID_ATTRIBUTE
+	}
 	events: list[Event] = []
-	for raw in data.get("events", []):
+	for raw in document.get("events", []):
 		attributes = {a["name"]: a["value"] for a in raw.get("attributes", [])}
 		lifecycle = attributes.pop("lifecycle", COMPLETE)
 		resource = attributes.pop("resource", None)
 		objects: dict[str, list[str]] = {}
 		for rel in raw.get("relationships", []):
 			object_type = type_of.get(rel["objectId"], rel.get("qualifier", "object"))
-			objects.setdefault(object_type, []).append(rel["objectId"].removeprefix(f"{object_type}:"))
+			objects.setdefault(object_type, []).append(raw_of.get(rel["objectId"], rel["objectId"]))
 		cases = objects.pop(case_object_type, None) or [raw["id"]]
 		for case_id in cases:
 			events.append(
@@ -123,6 +136,19 @@ def from_ocel(data: dict | str | bytes, case_object_type: str = CASE_OBJECT_TYPE
 				)
 			)
 	return EventLog(events, name=name)
+
+
+def _object(type_entry: dict, oid: str, raw_id: str) -> dict:
+	"""An OCEL object. A qualified id records the FoaMES id it stands for, so import restores it."""
+	if oid == raw_id:
+		return {"id": oid, "type": type_entry["name"], "attributes": []}
+	if not any(a["name"] == RAW_ID_ATTRIBUTE for a in type_entry["attributes"]):
+		type_entry["attributes"].append({"name": RAW_ID_ATTRIBUTE, "type": "string"})
+	return {
+		"id": oid,
+		"type": type_entry["name"],
+		"attributes": [{"name": RAW_ID_ATTRIBUTE, "time": STATIC_TIME, "value": raw_id}],
+	}
 
 
 def _register_attributes(event_type: dict, attributes: list[dict]):

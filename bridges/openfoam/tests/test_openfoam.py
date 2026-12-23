@@ -36,9 +36,11 @@ from foames_openfoam.lifecycle import (
 from foames_openfoam.manifest import ManifestError, config_hash, validate_manifest
 from foames_openfoam.runner import Cancelled, _run_command, request_cancel, residual_summary, stop_all
 from foames_openfoam.service import (
+	CancelError,
 	CapacityError,
 	Provider,
 	bearer_token_matches,
+	make_handler,
 	validate_server_security,
 )
 
@@ -218,8 +220,214 @@ class ProviderWorkDirTests(unittest.TestCase):
 		with tempfile.TemporaryDirectory() as root:
 			provider = Provider(root, root)
 			run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k", work_dir="/etc")
-			self.assertEqual(provider.work_dir(run), os.path.join(os.path.abspath(root), "work", run.run_id))
+			self.assertEqual(provider.work_dir(run), os.path.join(os.path.realpath(root), "work", run.run_id))
 			run.run_id = "../escape"
+			with self.assertRaises(RunnerError):
+				provider.work_dir(run)
+
+	@unittest.skipIf(os.name == "nt", "POSIX symlinks")
+	def test_same_name_redirect_inside_the_work_root_is_refused(self):
+		from foames_openfoam.runner import RunnerError
+
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k", work_dir="")
+			elsewhere = os.path.join(root, "work", "other", run.run_id)
+			os.makedirs(elsewhere)
+			os.symlink(elsewhere, os.path.join(root, "work", run.run_id))
+			with self.assertRaises(RunnerError):
+				provider.work_dir(run)
+			self.assertEqual(provider.artifact_names(run), [])
+			self.assertIsNone(provider.artifact_path(run, "00-blockMesh.log"))
+
+	@staticmethod
+	def _running(provider: Provider) -> Run:
+		run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k", work_dir="")
+		run.set_status("running")
+		provider.store.save(run)
+		return run
+
+	def test_cancel_that_cannot_be_recorded_is_reported(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run = self._running(provider)
+			with (
+				mock.patch(
+					"foames_openfoam.service.request_cancel", side_effect=PermissionError("read-only")
+				),
+				self.assertRaises(CancelError),
+			):
+				provider.cancel(run.run_id)
+			self.assertEqual(provider.store.load(run.run_id).status, "running")
+			provider.cancel(run.run_id)
+			self.assertTrue(os.path.lexists(os.path.join(provider.work_dir(run), "CANCEL")))
+
+	def test_cancel_counts_once_the_flag_exists(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run = self._running(provider)
+			directory = provider.work_dir(run)
+
+			def flag_then_fail(work_dir):
+				os.makedirs(work_dir, exist_ok=True)
+				with open(os.path.join(work_dir, "CANCEL"), "w", encoding="utf-8") as target:
+					target.write("cancel")
+				raise OSError("close failed")
+
+			with mock.patch("foames_openfoam.service.request_cancel", side_effect=flag_then_fail):
+				self.assertEqual(provider.cancel(run.run_id).status, "running")
+			self.assertTrue(os.path.lexists(os.path.join(directory, "CANCEL")))
+
+	def test_http_cancel_failure_returns_an_error(self):
+		import http.client
+		from http.server import ThreadingHTTPServer
+
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			provider._allow_unauthenticated = True
+			run = self._running(provider)
+			server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(provider))
+			thread = threading.Thread(target=server.serve_forever, daemon=True)
+			thread.start()
+			try:
+				with mock.patch(
+					"foames_openfoam.service.request_cancel", side_effect=PermissionError("read-only")
+				):
+					connection = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)
+					connection.request("POST", f"/runs/{run.run_id}/cancel")
+					response = connection.getresponse()
+					body = json.load(response)
+					connection.close()
+			finally:
+				server.shutdown()
+				server.server_close()
+			self.assertEqual(response.status, 500)
+			self.assertFalse(body["ok"])
+			self.assertNotIn(root, body["error"])
+
+	@staticmethod
+	def _with_log(provider: Provider, text: str = "log") -> tuple:
+		run = ProviderWorkDirTests._running(provider)
+		directory = os.path.join(provider.work_root, "work", run.run_id)
+		os.makedirs(directory)
+		with open(os.path.join(directory, "00-blockMesh.log"), "w") as f:
+			f.write(text)
+		return run, directory
+
+	def test_running_log_is_served_from_the_run_directory(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run, _ = self._with_log(provider, "mesh ok")
+			artifact = provider.open_artifact(run, "00-blockMesh.log")
+			self.assertIsNotNone(artifact)
+			with artifact:
+				self.assertEqual(artifact.read(), b"mesh ok")
+
+	@unittest.skipIf(os.name == "nt", "POSIX symlinks")
+	def test_link_planted_under_an_artifact_name_is_not_served(self):
+		import http.client
+		from http.server import ThreadingHTTPServer
+
+		with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:
+			provider = Provider(root, root)
+			provider._allow_unauthenticated = True
+			run, directory = self._with_log(provider)
+			secret = os.path.join(outside, "secret.txt")
+			with open(secret, "w") as f:
+				f.write("outside")
+			os.symlink(secret, os.path.join(directory, "01-simpleFoam.log"))
+			run.result = {"artifacts": ["00-blockMesh.log", "01-simpleFoam.log"]}
+			self.assertEqual(provider.artifact_names(run), ["00-blockMesh.log"])
+			self.assertIsNone(provider.artifact_path(run, "01-simpleFoam.log"))
+			self.assertIsNone(provider.open_artifact(run, "01-simpleFoam.log"))
+			server = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(provider))
+			thread = threading.Thread(target=server.serve_forever, daemon=True)
+			thread.start()
+			try:
+				connection = http.client.HTTPConnection("127.0.0.1", server.server_address[1], timeout=10)
+				connection.request("GET", f"/runs/{run.run_id}/artifacts/01-simpleFoam.log")
+				response = connection.getresponse()
+				body = response.read()
+				connection.close()
+			finally:
+				server.shutdown()
+				server.server_close()
+			self.assertEqual(response.status, 404)
+			self.assertNotIn(b"outside", body)
+
+	def test_artifact_swapped_after_the_check_is_refused(self):
+		from foames_openfoam import service
+
+		with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:
+			provider = Provider(root, root)
+			run, _ = self._with_log(provider)
+			other = os.path.join(outside, "other.log")
+			with open(other, "w") as f:
+				f.write("other")
+			checked = os.lstat(other)
+			with mock.patch.object(service, "_regular_entry", return_value=checked):
+				self.assertIsNone(provider.open_artifact(run, "00-blockMesh.log"))
+
+	def test_artifact_without_a_file_identity_is_refused(self):
+		from foames_openfoam import service
+
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run, directory = self._with_log(provider)
+			real = os.lstat(os.path.join(directory, "00-blockMesh.log"))
+			anonymous = os.stat_result((real.st_mode, 0, 0, 1, 0, 0, real.st_size, 0, 0, 0))
+			with mock.patch.object(service, "_regular_entry", return_value=anonymous):
+				self.assertIsNone(provider.open_artifact(run, "00-blockMesh.log"))
+
+	def test_hard_link_to_a_file_elsewhere_is_not_served(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run, directory = self._with_log(provider)
+			secret = os.path.join(root, "secret.txt")
+			with open(secret, "w") as f:
+				f.write("outside")
+			try:
+				os.link(secret, os.path.join(directory, "01-simpleFoam.log"))
+			except OSError as e:
+				self.skipTest(f"hard links unavailable: {e}")
+			self.assertIsNone(provider.open_artifact(run, "01-simpleFoam.log"))
+
+	def test_malformed_artifact_names_are_not_found(self):
+		with tempfile.TemporaryDirectory() as root:
+			provider = Provider(root, root)
+			run, _ = self._with_log(provider)
+			self.assertIsNone(provider.artifact_path(run, "00-blockMesh.log\x00"))
+			self.assertIsNone(provider.open_artifact(run, "00-blockMesh.log\x00"))
+			self.assertIsNone(provider.artifact_path(run, "\udcff.log"))
+
+	@unittest.skipIf(os.name == "nt", "POSIX symlinks")
+	def test_pruning_removes_a_planted_link_and_keeps_its_target(self):
+		with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:
+			provider = Provider(root, root)
+			provider.max_retained_runs = 0
+			run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k", work_dir="")
+			run.set_status("cancelled")
+			provider.store.save(run)
+			kept = os.path.join(outside, "keep.txt")
+			with open(kept, "w") as f:
+				f.write("keep")
+			os.makedirs(os.path.join(root, "work"), exist_ok=True)
+			link = os.path.join(root, "work", run.run_id)
+			os.symlink(outside, link)
+			provider._prune_retained()
+			self.assertFalse(os.path.lexists(link))
+			self.assertTrue(os.path.exists(kept))
+			self.assertIsNone(provider.store.load(run.run_id))
+
+	@unittest.skipIf(os.name == "nt", "POSIX symlinks")
+	def test_symlinked_run_directory_is_refused(self):
+		from foames_openfoam.runner import RunnerError
+
+		with tempfile.TemporaryDirectory() as root, tempfile.TemporaryDirectory() as outside:
+			provider = Provider(root, root)
+			run = Run(run_id=new_run_id(), case="pitzdaily", idempotency_key="k", work_dir="")
+			os.makedirs(os.path.join(root, "work"))
+			os.symlink(outside, os.path.join(root, "work", run.run_id))
 			with self.assertRaises(RunnerError):
 				provider.work_dir(run)
 
@@ -337,6 +545,196 @@ class CancellationTests(unittest.TestCase):
 		with self.assertRaises(Cancelled):
 			self._run()
 		self.assertFalse(os.path.exists(self.pids))
+
+
+class RunDirectoryJunctionTests(unittest.TestCase):
+	"""Windows reports a directory junction as a reparse point, never through os.path.islink."""
+
+	def setUp(self):
+		self.tmp = tempfile.TemporaryDirectory()
+		self.addCleanup(self.tmp.cleanup)
+		self.target = os.path.join(self.tmp.name, "target")
+		os.mkdir(self.target)
+
+	def test_reparse_point_run_directory_is_refused(self):
+		from foames_openfoam.runner import RunnerError, _confined_work_dir
+
+		real_lstat = os.lstat
+		junction = os.path.join(self.tmp.name, "junction")
+		os.mkdir(junction)
+
+		def lstat(path, *args, **kwargs):
+			info = real_lstat(path, *args, **kwargs)
+			if os.path.normcase(os.fspath(path)) != os.path.normcase(os.path.abspath(junction)):
+				return info
+			return mock.Mock(st_mode=info.st_mode, st_file_attributes=runner._REPARSE_POINT)
+
+		with mock.patch.object(runner.os, "lstat", side_effect=lstat), self.assertRaises(RunnerError):
+			_confined_work_dir(junction)
+		self.assertEqual(_confined_work_dir(self.target), os.path.realpath(self.target))
+
+	@unittest.skipUnless(os.name == "nt", "Windows directory junctions")
+	def test_windows_junction_run_directory_is_refused(self):
+		import _winapi
+
+		from foames_openfoam.runner import RunnerError
+
+		junction = os.path.join(self.tmp.name, "junction")
+		_winapi.CreateJunction(self.target, junction)
+		self.addCleanup(os.rmdir, junction)
+		with self.assertRaises(RunnerError):
+			request_cancel(junction)
+		self.assertFalse(os.path.lexists(os.path.join(self.target, "CANCEL")))
+
+
+@unittest.skipIf(os.name == "nt", "POSIX symlinks")
+class RunnerPathTests(unittest.TestCase):
+	"""A case's own commands can plant links in the run directory; the runner never follows them."""
+
+	def setUp(self):
+		self.tmp = tempfile.TemporaryDirectory()
+		self.addCleanup(self.tmp.cleanup)
+		self.work = os.path.join(self.tmp.name, "run")
+		os.mkdir(self.work)
+		self.victim = os.path.join(self.tmp.name, "victim.txt")
+		with open(self.victim, "w") as f:
+			f.write("untouched")
+
+	def _victim(self):
+		with open(self.victim) as f:
+			return f.read()
+
+	def test_cancel_never_writes_through_a_planted_link(self):
+		os.symlink(self.victim, os.path.join(self.work, "CANCEL"))
+		request_cancel(self.work)
+		self.assertEqual(self._victim(), "untouched")
+		with self.assertRaises(Cancelled):
+			_run_command(
+				[sys.executable, "-c", "pass"], self.work, os.path.join(self.work, "a.log"), 5, self.work
+			)
+
+	def test_write_replaces_a_dangling_link_without_creating_its_target(self):
+		path = os.path.join(self.work, "CANCEL")
+		missing = os.path.join(self.tmp.name, "created-through-link.txt")
+		os.symlink(missing, path)
+		with runner._open_for_write(path) as target:
+			target.write("cancel")
+		self.assertFalse(os.path.lexists(missing))
+		self.assertFalse(os.path.islink(path))
+		with open(path) as f:
+			self.assertEqual(f.read(), "cancel")
+
+	def test_write_gives_up_when_an_entry_keeps_reappearing(self):
+		path = os.path.join(self.work, "00-blockMesh.log")
+		with (
+			mock.patch.object(runner.os, "open", side_effect=FileExistsError(path)),
+			self.assertRaises(runner.RunnerError),
+		):
+			runner._create_fresh(path)
+		self.assertEqual(self._victim(), "untouched")
+
+	def _leftovers(self):
+		return [n for n in os.listdir(self.work) if n.startswith(".write-")]
+
+	def test_windows_write_publishes_after_the_handle_closes(self):
+		path = os.path.join(self.work, "00-blockMesh.log")
+		missing = os.path.join(self.tmp.name, "created-through-link.txt")
+		os.symlink(missing, path)
+		with mock.patch.object(runner, "_EXCLUSIVE_CREATE_REFUSES_LINKS", False):
+			with runner._open_for_write(path) as target:
+				self.assertTrue(os.path.islink(path))
+				target.write("log")
+			with self.assertRaises(RuntimeError), runner._open_for_write(path) as target:
+				target.write("partial")
+				raise RuntimeError("command failed")
+		self.assertFalse(os.path.lexists(missing))
+		self.assertFalse(os.path.islink(path))
+		with open(path) as f:
+			self.assertEqual(f.read(), "partial")
+		self.assertEqual(self._leftovers(), [])
+
+	def test_windows_write_waits_for_inherited_handles_to_close(self):
+		path = os.path.join(self.work, "CANCEL")
+		real_replace = os.replace
+		calls = []
+
+		def held_twice(source, destination):
+			calls.append(source)
+			if len(calls) <= 2:
+				raise PermissionError("in use")
+			real_replace(source, destination)
+
+		with (
+			mock.patch.object(runner, "_EXCLUSIVE_CREATE_REFUSES_LINKS", False),
+			mock.patch.object(runner, "_PUBLISH_DELAY_SECONDS", 0),
+			mock.patch.object(runner.os, "replace", side_effect=held_twice),
+			runner._open_for_write(path) as target,
+		):
+			target.write("cancel")
+		self.assertEqual(len(calls), 3)
+		with open(path) as f:
+			self.assertEqual(f.read(), "cancel")
+
+	def test_windows_write_reports_a_handle_that_stays_open(self):
+		path = os.path.join(self.work, "00-blockMesh.log")
+		with (
+			mock.patch.object(runner, "_EXCLUSIVE_CREATE_REFUSES_LINKS", False),
+			mock.patch.object(runner, "_PUBLISH_DELAY_SECONDS", 0),
+			mock.patch.object(runner.os, "replace", side_effect=PermissionError("in use")),
+			self.assertRaises(runner.RunnerError),
+			runner._open_for_write(path) as target,
+		):
+			target.write("log")
+		self.assertEqual(len(self._leftovers()), 1)
+
+	def test_cancel_and_command_log_work_with_the_windows_writer(self):
+		log = os.path.join(self.work, "00-blockMesh.log")
+		with mock.patch.object(runner, "_EXCLUSIVE_CREATE_REFUSES_LINKS", False):
+			code, _ = _run_command([sys.executable, "-c", "print('x')"], self.work, log, 5, self.work)
+			self.assertEqual(code, 0)
+			request_cancel(self.work)
+		with open(log) as f:
+			self.assertEqual(f.read().strip(), "x")
+		self.assertTrue(os.path.isfile(os.path.join(self.work, "CANCEL")))
+		self.assertEqual(self._leftovers(), [])
+
+	def test_command_log_replaces_a_planted_link_instead_of_following_it(self):
+		log = os.path.join(self.work, "00-blockMesh.log")
+		os.symlink(self.victim, log)
+		code, _ = _run_command([sys.executable, "-c", "print('x')"], self.work, log, 5, self.work)
+		self.assertEqual(code, 0)
+		self.assertEqual(self._victim(), "untouched")
+		self.assertFalse(os.path.islink(log))
+		with open(log) as f:
+			self.assertEqual(f.read().strip(), "x")
+
+	def test_command_log_must_sit_in_the_run_directory(self):
+		from foames_openfoam.runner import RunnerError
+
+		with self.assertRaises(RunnerError):
+			_run_command([sys.executable, "-c", "pass"], self.work, self.victim, 5, self.work)
+		self.assertEqual(self._victim(), "untouched")
+
+	def test_symlinked_run_directory_is_refused(self):
+		from foames_openfoam.runner import RunnerError
+
+		link = os.path.join(self.tmp.name, "linked-run")
+		os.symlink(self.work, link)
+		with self.assertRaises(RunnerError):
+			request_cancel(link)
+		self.assertFalse(os.path.lexists(os.path.join(self.work, "CANCEL")))
+
+	def test_storage_size_ignores_linked_files_outside_the_run(self):
+		from foames_openfoam.runner import _work_size
+
+		big = os.path.join(self.tmp.name, "big.bin")
+		with open(big, "wb") as f:
+			f.write(b"x" * 4096)
+		os.symlink(big, os.path.join(self.work, "big-link"))
+		os.symlink(self.tmp.name, os.path.join(self.work, "dir-link"))
+		with open(os.path.join(self.work, "own.bin"), "wb") as f:
+			f.write(b"y" * 10)
+		self.assertEqual(_work_size(self.work), 10)
 
 
 class WindowsStopTests(unittest.TestCase):

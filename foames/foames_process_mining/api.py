@@ -37,6 +37,7 @@ from foames.foames_process_mining.extractors import (
 	ensure_export_size,
 	event_log_for_user,
 )
+from foames.foames_process_mining.isa95 import VOCABULARIES, to_isa95
 from foames.foames_process_mining.ocel import to_ocel_json
 from foames.foames_process_mining.xes import to_xes
 
@@ -214,9 +215,19 @@ def export(  # skipcq: TYP-003 — ends in frappe.throw, which raises
 	until: str | None = None,
 	sources: str | list | None = None,
 	fmt: str = "xes",
+	vocabulary: str = "foames",
 ) -> str:
-	"""The log as XES XML or OCEL 2.0 JSON text, for any external process-mining tool."""
+	"""The log as XES XML or OCEL 2.0 JSON text, for any external process-mining tool.
+
+	`vocabulary="isa95"` names the event objects by their ISA-95 Part 2 object models
+	(Equipment, MaterialLot, OperationsRequest, Person, ...) instead of FoaMES object types.
+	"""
+	vocabulary = (vocabulary or "foames").lower()
+	if vocabulary not in VOCABULARIES:
+		frappe.throw(_("Unknown vocabulary {0}; use {1}").format(vocabulary, " or ".join(VOCABULARIES)))
 	log = _log(event_log, since, until, sources)
+	if vocabulary == "isa95":
+		log = to_isa95(log)
 	fmt = (fmt or "xes").lower()
 	if fmt == "xes":
 		content = to_xes(log)

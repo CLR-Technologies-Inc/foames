@@ -64,9 +64,11 @@ def load(path: str, *, env=None, opener=None, driver_loader=None):
 	"""(source, tag map) from the file at `path`."""
 	try:
 		# The path is one the operator named on the command line of a local tool, not request input.
-		with open(  # nosemgrep  # skipcq: PTC-W6004 -- the path is one the operator named on the command line
-			path, encoding="utf-8"
-		) as f:
+		with (
+			open(  # nosemgrep  # skipcq: PTC-W6004 -- the path is one the operator named on the command line  # NOSONAR
+				path, encoding="utf-8"
+			) as f
+		):
 			raw = json.load(f)
 	except (OSError, ValueError) as e:
 		raise HistorianError(f"cannot read the configuration {path}: {e}") from e
@@ -101,7 +103,7 @@ def build_source(spec: dict, *, env=None, opener=None, driver_loader=None):
 			return InfluxQLSource(
 				name,
 				http,
-				database=spec.get("database"),
+				database=spec.get("database") or "",  # an empty name is refused by InfluxQLSource
 				retention_policy=spec.get("retention_policy"),  # skipcq: TYP-050
 			)
 		return IgnitionWebDevSource(name, http, endpoint="")

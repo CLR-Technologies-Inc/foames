@@ -38,6 +38,7 @@ import json
 import os
 import queue
 import shutil
+import stat
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -46,7 +47,14 @@ from urllib.parse import unquote, urlsplit
 from foames_openfoam.cases import BUILTIN_CASES, get_case
 from foames_openfoam.lifecycle import RUN_ID, Run, RunStore, idempotency_key, new_run_id
 from foames_openfoam.manifest import ManifestError, config_hash, validate_manifest
-from foames_openfoam.runner import Cancelled, RunnerError, request_cancel, run_case, stop_all
+from foames_openfoam.runner import (
+	Cancelled,
+	RunnerError,
+	cancel_requested,
+	request_cancel,
+	run_case,
+	stop_all,
+)
 
 API_VERSION = 1
 MAX_BODY = 1024 * 1024
@@ -62,6 +70,10 @@ DEFAULT_REQUEST_TIMEOUT = 30.0
 
 class CapacityError(Exception):
 	"""The provider cannot accept another run within its configured budgets."""
+
+
+class CancelError(Exception):
+	"""The provider could not record a cancellation request, so the run keeps going."""
 
 
 class Provider:
@@ -176,7 +188,15 @@ class Provider:
 			if run is None or run.status != "queued":
 				return
 			run.set_status("running")
-			run.work_dir = self.work_dir(run)
+			# The run record is a file; the directory comes from the confined id, never the record.
+			try:
+				work_dir = self.work_dir(run)
+			except (RunnerError, OSError) as e:
+				run.error = str(e)
+				run.set_status("failed")
+				self.store.save(run)
+				return
+			run.work_dir = work_dir
 			self.store.save(run)
 		manifest = (run.result or {}).get("manifest") or {}
 		params = manifest.get("params") or {}
@@ -185,7 +205,7 @@ class Provider:
 			result = run_case(
 				spec,
 				params,
-				run.work_dir,
+				work_dir,
 				tutorials_root=self.tutorials_root,
 				command_timeout=self.command_timeout,
 				run_timeout=self.run_timeout,
@@ -217,7 +237,17 @@ class Provider:
 			if run.status == "queued":
 				run.set_status("cancelled")
 			elif run.status == "running":
-				request_cancel(self.work_dir(run))
+				try:
+					directory = self.work_dir(run)
+				except (RunnerError, OSError) as e:
+					raise CancelError("the cancellation request could not be recorded") from e
+				try:
+					request_cancel(directory)
+				except (RunnerError, OSError) as e:
+					# The flag is renamed into place before its handle is written and closed; once it
+					# exists the runner stops the run, so only a missing flag is a failed request.
+					if not cancel_requested(directory):
+						raise CancelError("the cancellation request could not be recorded") from e
 			else:
 				return run
 			self.store.save(run)
@@ -247,8 +277,12 @@ class Provider:
 		remaining = [run for run in terminal if run not in expired]
 		excess = max(0, len(remaining) - self.max_retained_runs)
 		for run in [*expired, *remaining[:excess]]:
+			entry = self._run_entry(run)
 			try:
-				shutil.rmtree(self.work_dir(run))
+				if entry is not None and os.path.islink(entry):
+					os.unlink(entry)  # a planted link: remove the link, never its target
+				elif entry is not None:
+					shutil.rmtree(entry)
 			except FileNotFoundError:
 				pass
 			except OSError:
@@ -260,25 +294,119 @@ class Provider:
 		stored on a run record is informational: records are files, so it is never trusted."""
 		if not RUN_ID.fullmatch(run.run_id or ""):
 			raise RunnerError(f"not a run id: {run.run_id!r}")
-		return os.path.join(os.path.abspath(self.work_root), "work", run.run_id)
+		root = os.path.realpath(os.path.join(os.path.abspath(self.work_root), "work"))
+		expected = os.path.join(root, run.run_id)
+		directory = os.path.realpath(expected)
+		# realpath follows a link planted at the run id, so a linked run directory resolves
+		# somewhere other than <work root>/work/<run id> and is refused.
+		if directory != expected or not directory.startswith(root.rstrip(os.sep) + os.sep):
+			raise RunnerError(f"run directory for {run.run_id} is not a plain directory under the work root")
+		return directory
+
+	def _run_entry(self, run: Run) -> str | None:
+		"""The run id's entry under the work root, joined without resolving links (for removal)."""
+		if not RUN_ID.fullmatch(run.run_id or ""):
+			return None
+		root = os.path.realpath(os.path.join(os.path.abspath(self.work_root), "work"))
+		return os.path.join(root, run.run_id)
 
 	def artifact_names(self, run: Run) -> list:
-		directory = self.work_dir(run)
+		try:
+			directory = self.work_dir(run)
+		except (RunnerError, OSError):
+			return []
 		return sorted(
 			name
 			for name in (run.result or {}).get("artifacts", [])
-			if os.path.isfile(os.path.join(directory, name))
+			if _regular_entry(os.path.join(directory, name)) is not None
 		)
 
 	def artifact_path(self, run: Run, name: str) -> str | None:
 		"""Confine artifact reads to the run's work directory."""
 		if not name or "/" in name or "\\" in name or name.startswith("."):
 			return None
-		directory = self.work_dir(run)
+		try:
+			directory = self.work_dir(run)
+		except (RunnerError, OSError):
+			return None
 		path = os.path.abspath(os.path.join(directory, name))
-		if os.path.commonpath([directory, path]) != directory or not os.path.isfile(path):
+		if os.path.commonpath([directory, path]) != directory or _regular_entry(path) is None:
 			return None
 		return path
+
+	def open_artifact(self, run: Run, name: str):
+		"""Open an artifact for reading, refusing links and entries swapped after the check.
+
+		A case command can plant a link under an artifact's name, and the provider serves
+		logs while the run is still going. The entry has to be a regular file in the run
+		directory itself, and the opened handle has to be that same file: a nonzero
+		identity that matches the checked entry, a single link (a hard link to a file
+		elsewhere has more), and a path that still resolves to itself after the open.
+		"""
+		path = self.artifact_path(run, name)
+		if path is None:
+			return None
+		expected = _regular_entry(path)
+		if expected is None:
+			return None
+		try:
+			fd = os.open(path, _ARTIFACT_READ_FLAGS)
+		except OSError:
+			return None
+		try:
+			opened = os.fstat(fd)
+			same_file = _same_single_file(expected, opened) and _resolves_to_itself(path)
+		except (OSError, ValueError):
+			same_file = False
+		if not same_file:
+			os.close(fd)
+			return None
+		return os.fdopen(fd, "rb")
+
+
+_ARTIFACT_READ_FLAGS = (
+	os.O_RDONLY
+	| getattr(os, "O_NOFOLLOW", 0)
+	| getattr(os, "O_NONBLOCK", 0)
+	| getattr(os, "O_BINARY", 0)
+	| getattr(os, "O_CLOEXEC", 0)
+)
+
+
+def _copy_prefix(source, sink, size: int) -> None:
+	"""Send the first size bytes, matching Content-Length while a running step's log keeps growing."""
+	remaining = size
+	while remaining > 0:
+		chunk = source.read(min(remaining, 64 * 1024))
+		if not chunk:
+			break
+		sink.write(chunk)
+		remaining -= len(chunk)
+
+
+def _regular_entry(path: str) -> os.stat_result | None:
+	"""The entry's own status when it is a regular file; links, folders and devices give None."""
+	try:
+		info = os.lstat(path)
+	except (OSError, ValueError):
+		# ValueError covers embedded NUL characters and names the file system cannot encode.
+		return None
+	return info if stat.S_ISREG(info.st_mode) else None
+
+
+def _same_single_file(expected: os.stat_result, opened: os.stat_result) -> bool:
+	"""True when the handle is the checked regular file, identified by a real file id, with one link."""
+	return (
+		stat.S_ISREG(opened.st_mode)
+		and bool(expected.st_ino)
+		and (opened.st_dev, opened.st_ino) == (expected.st_dev, expected.st_ino)
+		and opened.st_nlink == 1
+	)
+
+
+def _resolves_to_itself(path: str) -> bool:
+	"""True when no link sits at the path, checked again after the open for systems without O_NOFOLLOW."""
+	return os.path.normcase(os.path.realpath(path)) == os.path.normcase(path)
 
 
 def bearer_token_matches(token: str, authorization: str) -> bool:
@@ -375,15 +503,16 @@ def make_handler(provider: Provider):
 				if run is None:
 					return self._send(404, {"ok": False, "error": "not found"})
 				name = unquote(parts[3])
-				artifact = provider.artifact_path(run, name)
+				artifact = provider.open_artifact(run, name)
 				if artifact is None:
 					return self._send(404, {"ok": False, "error": "artifact not found"})
-				self.send_response(200)
-				self.send_header("Content-Type", "text/plain")
-				self.send_header("Content-Length", str(os.path.getsize(artifact)))
-				self.end_headers()
-				with open(artifact, "rb") as f:  # nosemgrep
-					shutil.copyfileobj(f, self.wfile, length=64 * 1024)
+				with artifact:
+					size = os.fstat(artifact.fileno()).st_size
+					self.send_response(200)
+					self.send_header("Content-Type", "text/plain")
+					self.send_header("Content-Length", str(size))
+					self.end_headers()
+					_copy_prefix(artifact, self.wfile, size)
 				return
 			if len(parts) == 3 and parts[0] == "runs" and parts[2] == "artifacts":
 				run = provider.store.load(unquote(parts[1]))
@@ -411,7 +540,10 @@ def make_handler(provider: Provider):
 				)
 			parts = [p for p in path.split("/") if p]
 			if len(parts) == 3 and parts[0] == "runs" and parts[2] == "cancel":
-				run = provider.cancel(unquote(parts[1]))
+				try:
+					run = provider.cancel(unquote(parts[1]))
+				except CancelError as e:
+					return self._send(500, {"ok": False, "error": str(e)})
 				return (
 					self._send(200, {"ok": True, "run": run.to_dict()})
 					if run

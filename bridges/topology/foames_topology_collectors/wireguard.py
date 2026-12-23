@@ -135,7 +135,7 @@ def read_status(path: str | None = None) -> dict:
 	if path:
 		try:
 			# The operator names the snapshot file on the command line.
-			with open(path, encoding="utf-8") as stream:  # nosemgrep
+			with open(path, encoding="utf-8") as stream:  # nosemgrep  # NOSONAR
 				return clean_status(json.load(stream))
 		except (OSError, ValueError):
 			raise StatusError("Cannot read a valid WireGuard status snapshot; no report was sent") from None
