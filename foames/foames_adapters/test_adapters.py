@@ -85,6 +85,7 @@ class TestAdapterRegistry(IntegrationTestCase):
 		adapters = get_adapters()
 		self.assertEqual(adapters["S4HANA"].label, "SAP S/4HANA")
 		self.assertEqual(adapters["INSIGHTS_HUB"].label, "Siemens Insights Hub")
+		self.assertEqual(adapters["ACUMATICA"].label, "Acumatica")
 		for key in (
 			"PLEX",
 			"FTPC",

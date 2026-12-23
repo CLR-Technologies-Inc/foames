@@ -766,6 +766,24 @@
 			]
 		},
 		{
+			"bom-ref": "crypto:material:acumatica-oauth-token",
+			"type": "cryptographic-asset",
+			"name": "Acumatica OAuth access token",
+			"description": "The bearer token Acumatica's /identity/connect/token endpoint returns for the resource-owner password grant. Held in memory by the REST client for the lifetime Acumatica states in expires_in and sent as a bearer credential; never stored or logged.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "token"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/acumatica/rest.py"
+				}
+			]
+		},
+		{
 			"bom-ref": "crypto:material:deltav-edge-bearer-token",
 			"type": "cryptographic-asset",
 			"name": "DeltaV Edge bearer token",
@@ -960,6 +978,29 @@
 				{
 					"type": "documentation",
 					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/insights_hub/README.md"
+				}
+			]
+		},
+		{
+			"bom-ref": "service:acumatica-erp",
+			"name": "Acumatica ERP contract-based REST API",
+			"description": "Optional. The Acumatica adapter resolves External References against contract entities and exposes read methods over the instance's /entity/{Endpoint}/{Version}/{Entity} API, authenticated by an OAuth 2.0 access token from the same instance's /identity/connect/token endpoint (resource-owner password grant). Read-only: the adapter sends no writes or actions.",
+			"endpoints": [
+				"https://acme.example.com/AcumaticaDB/entity/",
+				"https://acme.example.com/AcumaticaDB/identity/connect/token"
+			],
+			"authenticated": true,
+			"x-trust-boundary": true,
+			"data": [
+				{
+					"flow": "inbound",
+					"classification": "business-transactional"
+				}
+			],
+			"externalReferences": [
+				{
+					"type": "documentation",
+					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/acumatica/README.md"
 				}
 			]
 		},
