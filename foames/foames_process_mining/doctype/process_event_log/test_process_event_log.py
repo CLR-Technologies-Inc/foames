@@ -14,6 +14,7 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+import json
 from unittest.mock import patch
 
 import frappe
@@ -94,6 +95,11 @@ class TestProcessEventLog(IntegrationTestCase):
 		self.assertTrue(url.endswith(".xes"))
 		self.assertTrue(frappe.db.exists("File", {"attached_to_name": doc.name}))
 		self.assertIn("eventTypes", api.export(event_log=doc.name, fmt="ocel"))
+		isa95 = json.loads(api.export(event_log=doc.name, fmt="ocel", vocabulary="isa95"))
+		self.assertIn("Equipment", {t["name"] for t in isa95["objectTypes"]})
+		self.assertNotIn("machine", {t["name"] for t in isa95["objectTypes"]})
+		with self.assertRaises(frappe.ValidationError):
+			api.export(event_log=doc.name, vocabulary="b2mml")
 
 	def test_conformance_against_sequence_via_api(self):
 		doc = self.make_log()

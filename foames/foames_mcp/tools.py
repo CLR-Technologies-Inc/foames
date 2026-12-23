@@ -530,10 +530,17 @@ TOOLS: list[Tool] = [
 	Tool(
 		name="foames_mining_export",
 		title="Export the event log",
-		description="The log as XES XML or OCEL 2.0 JSON text, for an external process-mining tool. Needs read on Process Event Log.",
+		description="The log as XES XML or OCEL 2.0 JSON text, for an external process-mining tool. vocabulary isa95 names event objects by ISA-95 object models. Needs read on Process Event Log.",
 		method=f"{MINING}.export",
 		input_schema=_schema(
-			{**WINDOW_AND_SOURCES, "fmt": _s("xes (default) or ocel", enum=["xes", "ocel"])}
+			{
+				**WINDOW_AND_SOURCES,
+				"fmt": _s("xes (default) or ocel", enum=["xes", "ocel"]),
+				"vocabulary": _s(
+					"foames (default) or isa95: object types as ISA-95 Part 2 object models",
+					enum=["foames", "isa95"],
+				),
+			}
 		),
 	),
 	Tool(
