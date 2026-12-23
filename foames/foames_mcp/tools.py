@@ -55,6 +55,7 @@ ALLOWED_METHOD_PREFIXES = (
 	OEE,
 	MINING,
 	ADAPTERS + ".get_available_erp_systems",
+	ADAPTERS + ".b2mml.api.export_b2mml",
 	READS,
 	CYCLE,
 	LIFESCI,
@@ -586,6 +587,29 @@ TOOLS: list[Tool] = [
 				"until": UNTIL,
 				"days": _i("Window length in days when since is not given (default 30)", minimum=1),
 			}
+		),
+	),
+	# ISA-95 / B2MML ------------------------------------------------------------------------
+	Tool(
+		name="foames_export_b2mml",
+		title="Export ISA-95 objects as B2MML",
+		description="One ISA-95 Part 2 information type as B2MML XML (MESA International): equipment (lines and machines, machine types as equipment classes), material (handling profiles as classes, ERP items, open lots in material queues), personnel (FoaMES roles and their users; System Manager only), process_segment (cycle time standards) or operations_schedule (a Production Schedule: one operations request per job, one segment requirement per operation). Needs read on the records exported.",
+		method=f"{ADAPTERS}.b2mml.api.export_b2mml",
+		input_schema=_schema(
+			{
+				"information": _s(
+					"The information type",
+					enum=["equipment", "material", "personnel", "process_segment", "operations_schedule"],
+				),
+				"verb": _s(
+					"Transaction verb to wrap the data in (default Sync); empty for the bare data element"
+				),
+				"schedule": _s(
+					"Production Schedule name for operations_schedule (default: latest published)"
+				),
+				"line": _s("Only this line's machines, material and process segments"),
+			},
+			["information"],
 		),
 	),
 	# ERP references ------------------------------------------------------------------------

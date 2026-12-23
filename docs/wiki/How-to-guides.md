@@ -30,6 +30,7 @@ How-to guides are recipes for people who already run FoaMES and need to get one 
 | [Run andon calls](How-to-Run-andon-calls) | Let operators call for help and measure how fast help arrives |
 | [Control SOPs](How-to-Control-SOPs) | Keep standard operating procedures under revision control with sign-off and training |
 | [Mine your process](How-to-Mine-your-process) | Build an event log and find the real paths, bottlenecks and deviations |
+| [Exchange ISA-95 data with B2MML](How-to-Exchange-ISA-95-data-with-B2MML) | Import a plant hierarchy and released work orders, and export equipment, material, process segments and schedules |
 
 ## Agents and benchmarking
 
