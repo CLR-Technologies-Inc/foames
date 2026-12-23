@@ -103,7 +103,7 @@ def build_source(spec: dict, *, env=None, opener=None, driver_loader=None):
 			return InfluxQLSource(
 				name,
 				http,
-				database=spec.get("database"),
+				database=spec.get("database") or "",  # an empty name is refused by InfluxQLSource
 				retention_policy=spec.get("retention_policy"),  # skipcq: TYP-050
 			)
 		return IgnitionWebDevSource(name, http, endpoint="")

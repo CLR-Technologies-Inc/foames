@@ -153,15 +153,12 @@ def sync_once(
 	advanced: list[tuple[TagMapping, datetime]] = []
 
 	for mapping in mappings:
-		if replay:
+		if start is not None:  # replay: the same test as `replay`, written so type checkers narrow `start`
 			stop = end or now
 			if mapping.interval is not None:
-				w_start, w_end = (
-					floor_time(start, mapping.interval),
-					floor_time(stop, mapping.interval),
-				)  # skipcq: TYP-050
+				w_start, w_end = floor_time(start, mapping.interval), floor_time(stop, mapping.interval)
 			else:
-				w_start, w_end = start, stop  # skipcq: TYP-060
+				w_start, w_end = start, stop
 			if w_end <= w_start:
 				continue
 		else:
