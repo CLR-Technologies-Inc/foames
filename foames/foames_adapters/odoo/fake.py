@@ -46,25 +46,38 @@ class FakeOdoo:
 
 	def __call__(self, method, url, headers, body, timeout):
 		self.requests.append((method, url, headers, body))
-		parsed = urllib.parse.urlparse(url)
-		match = re.search(r"/json/2/([^/]+)/([^/?]+)", parsed.path)
-		if not match or method != "POST":
-			return Response(404, {}, b'{"message": "not found"}')
-		model, api_method = match.groups()
-		params = json.loads(body.decode() or "{}") if body else {}
+		return self._answer(method, url, body)
+
+	def _answer(self, method, url, body):
+		route = self._route(method, url)
+		if route is None:
+			return self._error(404, "not found")
+		model, api_method = route
 		if api_method in WRITE_METHODS:
-			return Response(403, {}, json.dumps({"message": f"{api_method} is not allowed"}).encode())
+			return self._error(403, f"{api_method} is not allowed")
 		records = self.models.get(model)
 		if records is None:
-			return Response(404, {}, json.dumps({"message": f"Model {model} not found"}).encode())
+			return self._error(404, f"Model {model} not found")
 		handler = {
 			"search_read": self._search_read,
 			"search": self._search,
 			"read": self._read,
 		}.get(api_method)
 		if handler is None:
-			return Response(404, {}, json.dumps({"message": f"Unknown method {api_method}"}).encode())
+			return self._error(404, f"Unknown method {api_method}")
+		params = json.loads(body.decode() or "{}") if body else {}
 		return handler(records, params)
+
+	@staticmethod
+	def _route(method, url):
+		if method != "POST":
+			return None
+		match = re.search(r"/json/2/([^/]+)/([^/?]+)", urllib.parse.urlparse(url).path)
+		return match.groups() if match else None
+
+	@staticmethod
+	def _error(status, message):
+		return Response(status, {}, json.dumps({"message": message}).encode())
 
 	def _search(self, records, params):
 		ids = [rid for rid, record in records.items() if self._matches(record, params.get("domain", []))]

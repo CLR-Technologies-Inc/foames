@@ -71,7 +71,10 @@ USER_AGENT = "foames/1.0 (+https://github.com/CLR-Technologies-Inc/foames)"
 
 def urllib_transport(cafile: str | None = None):
 	"""Default transport: urllib over TLS with the host's CA store, or a given CA file."""
-	context = ssl.create_default_context(cafile=cafile) if cafile else ssl.create_default_context()
+	try:
+		context = ssl.create_default_context(cafile=cafile) if cafile else ssl.create_default_context()
+	except OSError as e:
+		raise OdooError(f"Could not load the CA bundle: {e}")
 	opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context))
 
 	def send(method: str, url: str, headers: dict, body: bytes | None, timeout: float) -> Response:

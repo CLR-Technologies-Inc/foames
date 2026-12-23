@@ -68,12 +68,17 @@ class OdooAdapter(ERPAdapter):
 				spec.model,
 				domain=spec.lookup_domain(external_id),
 				fields=fields,
-				limit=1,
+				limit=2,
 			)
 		except OdooError as e:
 			raise self.adapter_error(e)
 		if not rows:
 			return None
+		if len(rows) > 1:
+			raise AdapterError(
+				f"{self.label}: '{external_id}' matches more than one {spec.model} record; "
+				"the lookup field is not unique"
+			)
 		record = rows[0]
 		return ResolvedReference(
 			reference_type=reference_type,

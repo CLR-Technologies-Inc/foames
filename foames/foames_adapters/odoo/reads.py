@@ -68,8 +68,16 @@ def _domain(domain: str | None) -> list:
 	return parsed
 
 
-def _limit(limit: int | None) -> int | None:
-	return max(1, min(int(limit), MAX_LIMIT)) if limit else None
+def _limit(limit: int | None) -> int:
+	"""Clamp a caller's limit into [1, MAX_LIMIT]; None means the cap itself, so an
+	omitted, zero or empty limit can never read the whole table."""
+	if limit is None:
+		return MAX_LIMIT
+	try:
+		value = int(limit)
+	except (TypeError, ValueError):
+		frappe.throw(_("Limit must be a whole number"))
+	return max(1, min(value, MAX_LIMIT))
 
 
 def _eq(field: str, value: str) -> list:
@@ -87,8 +95,10 @@ def get_product(default_code: str) -> dict | None:
 		_client().search_read,
 		"product.product",
 		domain=_eq("default_code", default_code),
-		limit=1,
+		limit=2,
 	)
+	if len(rows) > 1:
+		frappe.throw(_("More than one Odoo product has Internal Reference {0}").format(default_code))
 	return rows[0] if rows else None
 
 
