@@ -24,8 +24,8 @@ from foames.foames_adapters.deltav_edge.rest import (
 	AUTH_DIRECTORY,
 	Connection,
 	EdgeError,
-	RestClient,
 	Response,
+	RestClient,
 	token_from,
 )
 
@@ -36,11 +36,7 @@ def client(fake=None, **kwargs):
 
 
 def requests_of(fake, method, fragment=None):
-	return [
-		r
-		for r in fake.requests
-		if r["method"] == method and (fragment is None or fragment in r["path"])
-	]
+	return [r for r in fake.requests if r["method"] == method and (fragment is None or fragment in r["path"])]
 
 
 class TestAuth(unittest.TestCase):
@@ -114,7 +110,9 @@ class TestGraph(unittest.TestCase):
 class TestHistory(unittest.TestCase):
 	def test_by_id_uses_p_field(self):
 		fake = FakeEdge().on("GET", "/history/", ok([{"t": 1, "v": 2.5}]))
-		client(fake).history("777", field="CV", start_time="2026-01-01T00:00:00Z", end_time="2026-01-02T00:00:00Z")
+		client(fake).history(
+			"777", field="CV", start_time="2026-01-01T00:00:00Z", end_time="2026-01-02T00:00:00Z"
+		)
 		get = requests_of(fake, "GET", "/history/777")[0]
 		self.assertEqual(get["query"]["p"], "CV")
 		self.assertEqual(get["query"]["StartTime"], "2026-01-01T00:00:00Z")

@@ -59,7 +59,9 @@ class Settings(SimpleNamespace):
 		)
 
 
-def adapter(fake=None, enabled=1, edge_url="https://edge.example.com", overrides=None, system_name="PH-MS-EDGE-PP_S"):
+def adapter(
+	fake=None, enabled=1, edge_url="https://edge.example.com", overrides=None, system_name="PH-MS-EDGE-PP_S"
+):
 	settings = Settings(enabled=enabled, edge_url=edge_url, system_name=system_name)
 	settings.overrides = overrides or {}
 	return DeltaVEdgeAdapter(settings, transport=fake or FakeEdge())

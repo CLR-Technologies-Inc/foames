@@ -27,8 +27,7 @@ API, and nothing here needs the write gate.
 from __future__ import annotations
 
 from foames.foames_adapters.base import AdapterError, AdapterUnavailable, ERPAdapter, ResolvedReference
-from foames.foames_adapters.deltav_edge import ADAPTER_KEY
-from foames.foames_adapters.deltav_edge import entities
+from foames.foames_adapters.deltav_edge import ADAPTER_KEY, entities
 from foames.foames_adapters.deltav_edge.rest import EdgeError
 
 GRAPH = "graph"

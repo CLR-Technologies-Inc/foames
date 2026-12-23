@@ -58,9 +58,7 @@ class DeltaVEdgeSettings(Document):
 		if not url:
 			frappe.throw(_("Set the Edge URL"))
 		if not url.lower().startswith("https://"):
-			frappe.throw(
-				_("The Edge URL must use https://, or the credentials would travel unencrypted")
-			)
+			frappe.throw(_("The Edge URL must use https://, or the credentials would travel unencrypted"))
 		if self.auth_method == AUTH_DIRECTORY and not (self.username or "").strip():
 			frappe.throw(_("Active Directory sign-in needs the user name"))
 

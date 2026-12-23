@@ -43,9 +43,8 @@ Use before enabling **DeltaV Edge Settings** in FoaMES, or when a DeltaV Edge re
 
 ## Read channel
 
-1. **FoaMES's DeltaV Edge read methods**, where the site's FoaMES version has them: `foames_deltav_edge_get_entity`, `foames_deltav_edge_get_parameter_value`, `foames_deltav_edge_get_history`, `foames_deltav_edge_list_alarms`, `foames_deltav_edge_list_batch_events` (methods `foames.foames_adapters.deltav_edge.reads.<method>`). They use the credential from DeltaV Edge Settings, and the agent's FoaMES user needs only read permission on it.
-2. **Test Connection** on DeltaV Edge Settings, which fetches a token and reads the graph root without showing data.
-3. **A direct read client** as in the baseline: `POST /edge/api/v1/Login/GetAuthToken/<method>` with the credentials injected from the secret store, then `GET` with the bearer token. Never put the password on a command line.
+1. **FoaMES:** with the credential in DeltaV Edge Settings (filled by the operator), **Test Connection** fetches a token and reads the graph root; `foames_lookup_erp_record` with `erp_system` `DELTAV_EDGE` and a type from the Entity Mapping rows reads one entity. The whitelisted reads are `foames.foames_adapters.deltav_edge.reads.get_entity`, `get_parameter_value`, `get_history`, `list_alarms` and `list_batch_events`; the agent's FoaMES user needs only read permission on the settings.
+2. **A direct read client** as in the baseline: `POST /edge/api/v1/Login/GetAuthToken/<method>` with the credentials injected from the secret store, then `GET` with the bearer token. Never put the password on a command line.
 
 ## Plan steps
 
@@ -60,6 +59,24 @@ Candidate steps to copy into the dry-run plan.
 | 5 | Sample one parameter's runtime fields | GET | `?path={system}/{path}&p=CV,ST` | Whether runtime values answer for the mapped parameters |
 | 6 | Sample a small alarms window | GET | `/edge/api/v1/ae?PS=10` | Whether cached alarms and events are populated |
 
-## Report
+## Where the answers go in FoaMES
 
-Write the discovery report to the local, git-ignored discovery folder: the Edge address (host only, no credentials), the working sign-in method, the system name, the entity ids and paths confirmed for each planned reference, and anything that answered unexpectedly. Redact tokens and passwords everywhere.
+| Answer | FoaMES record and field |
+| --- | --- |
+| Edge address | DeltaV Edge Settings, Edge URL |
+| Sign-in method | DeltaV Edge Settings, Auth Method |
+| Profile user and password | DeltaV Edge Settings, User Name and Password (the secret goes straight into the Password field) |
+| System name | DeltaV Edge Settings, System Name |
+| Entity ids and paths | DeltaV Edge Entity Mapping rows and External References |
+| Private CA chain | DeltaV Edge Settings, CA Bundle Path |
+
+## Cautions for this system
+
+- Tokens last about a day; the adapter caches and refreshes them — do not log them.
+- `path=` lookups are case-sensitive and need the full `{system}/{path}` form; `graph/{entity_id}` is the more stable key.
+- Alarms and batch events are cached history, not live data; a short window keeps responses small.
+
+## Sources
+
+- Emerson's public DeltaV Edge REST API documentation
+- [The FoaMES guide for this vendor](../../../vendors/deltav_edge/README.md)

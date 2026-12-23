@@ -968,7 +968,7 @@
 			"name": "Emerson DeltaV Edge REST API",
 			"description": "Optional. The DeltaV Edge adapter resolves graph entities as External References and reads parameter values, cached history, alarms, events and batch events, all read-only over HTTPS with a bearer token from the node's Login/GetAuthToken endpoint. The Edge publishes live streams over MQTT/NATS and serves OPC UA, which the site's gateways may consume separately; this service entry covers the REST API only.",
 			"endpoints": [
-				"https://<edge host>/edge/api/v1/"
+				"https://edge.example/edge/api/v1/"
 			],
 			"authenticated": true,
 			"x-trust-boundary": true,

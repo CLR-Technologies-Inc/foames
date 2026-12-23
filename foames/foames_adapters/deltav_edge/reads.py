@@ -187,7 +187,9 @@ def mcp_tools():
 			title="Get DeltaV Edge parameter value",
 			description="Current runtime fields of one DeltaV parameter (default CV, the current value; ST is the status). Reads only.",
 			method=f"{base}.get_parameter_value",
-			input_schema=schema({"target": target, "field": s("Comma-separated fields, default CV")}, ["target"]),
+			input_schema=schema(
+				{"target": target, "field": s("Comma-separated fields, default CV")}, ["target"]
+			),
 		),
 		Tool(
 			name="foames_deltav_edge_get_history",

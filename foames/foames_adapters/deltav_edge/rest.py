@@ -170,9 +170,7 @@ class RestClient:
 			raise error_from_response(response, "DeltaV Edge token request failed")
 		token = token_from(response.json())
 		if not token:
-			raise EdgeError(
-				"DeltaV Edge token response carries no access token", status=response.status
-			)
+			raise EdgeError("DeltaV Edge token response carries no access token", status=response.status)
 		# The Edge issues tokens without a stated lifetime in the body; the documented default is
 		# 24 hours, so refresh well before that.
 		self._token = (token, time.time() + 23 * 3600)
