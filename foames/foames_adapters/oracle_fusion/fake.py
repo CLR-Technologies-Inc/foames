@@ -82,20 +82,21 @@ class FakeFusion:
 			return Response(404, {}, json.dumps({"title": "Resource not found"}).encode())
 		params = urllib.parse.parse_qs(query)
 		q = params.get("q", [""])[0]
-		filtered = [row for row in rows if self._matches(row, q)]
+		matched = [row for row in rows if self._matches(row, q)]
 		offset = int(params.get("offset", ["0"])[0] or 0)
 		limit = params.get("limit", [None])[0]
-		filtered = filtered[offset:]
+		page = matched[offset:]
 		if limit:
-			filtered = filtered[: int(limit)]
+			page = page[: int(limit)]
+		has_more = offset + len(page) < len(matched)
 		fields = params.get("fields", [None])[0]
 		if fields:
 			wanted = {name.strip() for name in fields.split(",") if name.strip()}
-			filtered = [{k: v for k, v in row.items() if k in wanted} for row in filtered]
+			page = [{k: v for k, v in row.items() if k in wanted} for row in page]
 		envelope = {
-			"items": filtered,
-			"count": len(filtered),
-			"hasMore": False,
+			"items": page,
+			"count": len(matched),
+			"hasMore": has_more,
 			"links": [],
 		}
 		return Response(200, {}, json.dumps(envelope).encode())

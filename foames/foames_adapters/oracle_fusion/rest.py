@@ -82,7 +82,9 @@ class Connection:
 	auth_method: str = AUTH_OAUTH2  # AUTH_OAUTH2 or AUTH_BASIC
 	client_id: str = ""  # OAuth2 client application ID (oauth2 only)
 	client_secret: str = ""  # OAuth2 client secret, a Password field value (oauth2 only)
-	token_url: str = ""  # IDCS token endpoint, for example https://idcs-xxx.identity.oraclecloud.com/oauth2/v1/token
+	token_url: str = (
+		""  # IDCS token endpoint, for example https://idcs-xxx.identity.oraclecloud.com/oauth2/v1/token
+	)
 	scope: str = ""  # optional OAuth scope the client application was granted
 	username: str = ""  # integration user (basic auth, or unused under oauth2)
 	password: str = ""  # integration user's password (basic auth only)
@@ -114,7 +116,11 @@ class RestClient:
 			return self._token[0]
 		if not c.token_url.strip():
 			raise FusionError("Set the OAuth token URL (the pod's IDCS /oauth2/v1/token endpoint)")
-		form = {"grant_type": "client_credentials", "client_id": c.client_id, "client_secret": c.client_secret}
+		form = {
+			"grant_type": "client_credentials",
+			"client_id": c.client_id,
+			"client_secret": c.client_secret,
+		}
 		if c.scope:
 			form["scope"] = c.scope
 		response = self.send(
@@ -159,8 +165,10 @@ class RestClient:
 			raise FusionError(f"Could not reach Fusion: {e}", transient=True)
 
 	def get(self, url: str, query: dict | None = None, _retried: bool = False):
-		"""GET a Fusion URL. Returns the decoded JSON, or None on 404. A 401 drops the cached
-		token and retries once; a second 401 is reported."""
+		"""GET a Fusion URL and return the decoded JSON. A 404 is an error, not an empty
+		answer: Fusion returns 200 with an empty `items` list for no match, so a 404 means
+		the resource path itself is wrong. A 401 drops the cached token and retries once;
+		a second 401 is reported."""
 		full = url
 		if query:
 			full += "?" + urllib.parse.urlencode(
@@ -170,15 +178,13 @@ class RestClient:
 		if response.status == 401 and not _retried and self.connection.auth_method == AUTH_OAUTH2:
 			self._token = None
 			return self.get(url, query, _retried=True)
-		if response.status == 404:
-			return None
 		if response.status >= 400:
 			raise error_from_response(response)
 		return response.json()
 
 	# Resources
 
-	def find(
+	def _page(
 		self,
 		resource: str,
 		query: str | None = None,
@@ -186,9 +192,9 @@ class RestClient:
 		expand: str | None = None,
 		limit: int | None = None,
 		offset: int = 0,
-	) -> list:
-		"""One page of `resource` rows matching a `q` finder expression. Always asks for
-		`onlyData=true`, so rows are plain field values."""
+	) -> tuple[list, bool]:
+		"""One page of `resource` rows matching a `q` finder expression, as `(rows, has_more)`.
+		Always asks for `onlyData=true`, so rows are plain field values."""
 		params = {
 			"onlyData": "true",
 			"q": query,
@@ -199,9 +205,23 @@ class RestClient:
 		}
 		data = self.get(self.resource_url(resource), params)
 		if data is None:
-			return []
+			return [], False
 		items = data.get("items") if isinstance(data, dict) else data
-		return items if isinstance(items, list) else []
+		rows = items if isinstance(items, list) else []
+		has_more = bool(data.get("hasMore")) if isinstance(data, dict) else False
+		return rows, has_more
+
+	def find(
+		self,
+		resource: str,
+		query: str | None = None,
+		fields: list | None = None,
+		expand: str | None = None,
+		limit: int | None = None,
+		offset: int = 0,
+	) -> list:
+		"""One page of `resource` rows matching a `q` finder expression."""
+		return self._page(resource, query, fields, expand, limit, offset)[0]
 
 	def collection(
 		self,
@@ -218,7 +238,7 @@ class RestClient:
 		offset = 0
 		while len(rows) < limit:
 			want = min(page_size, limit - len(rows))
-			page = self.find(
+			page, has_more = self._page(
 				resource,
 				query=query,
 				fields=fields,
@@ -230,7 +250,7 @@ class RestClient:
 				break
 			rows.extend(page)
 			offset += len(page)
-			if len(page) < want:
+			if not has_more or len(page) < want:
 				break
 		return rows[:limit]
 

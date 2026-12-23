@@ -33,8 +33,6 @@ from foames.foames_adapters.base import AdapterError, AdapterUnavailable, ERPAda
 from foames.foames_adapters.oracle_fusion import ADAPTER_KEY, entities
 from foames.foames_adapters.oracle_fusion.rest import FusionError
 
-LOOKUP_FIELDS = ("Id",)
-
 
 class OracleFusionAdapter(ERPAdapter):
 	key = ADAPTER_KEY
@@ -70,12 +68,13 @@ class OracleFusionAdapter(ERPAdapter):
 		except ValueError as e:
 			raise AdapterError(f"{self.label}: {e}")
 		client = self.settings.client(self._transport)
-		fields = list(dict.fromkeys([*LOOKUP_FIELDS, *spec.key_fields, *spec.label_fields]))
+		# No `fields` list: field spellings differ between pods and releases, and an
+		# unknown name fails the whole query. The full row lets record_label pick
+		# tolerantly; the `q` finder already restricts to the spec's key fields.
 		try:
 			rows = client.find(
 				spec.entity,
 				query=spec.query_for(key_values),
-				fields=fields,
 				limit=2,
 			)
 		except FusionError as e:

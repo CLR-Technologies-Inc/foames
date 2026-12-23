@@ -27,7 +27,9 @@ from foames.foames_adapters.oracle_fusion.entities import (
 
 class TestDefaults(unittest.TestCase):
 	def test_defaults_cover_the_defensible_types(self):
-		self.assertEqual(DEFAULT_ENTITIES["Item"].entity, "items")
+		item = DEFAULT_ENTITIES["Item"]
+		self.assertEqual(item.entity, "inventoryItems")
+		self.assertEqual(item.key_fields, ("OrganizationCode", "ItemNumber"))
 		self.assertEqual(DEFAULT_ENTITIES["Work Order"].entity, "workOrders")
 		job = DEFAULT_ENTITIES["Job Card"]
 		self.assertEqual(job.entity, "workOrderOperations")
@@ -39,24 +41,26 @@ class TestDefaults(unittest.TestCase):
 
 
 class TestParse(unittest.TestCase):
-	def test_single_key(self):
-		self.assertEqual(parse_external_id(DEFAULT_ENTITIES["Item"], "MTS-1"), ("MTS-1",))
+	def test_item_key_is_organization_and_number(self):
+		self.assertEqual(
+			parse_external_id(DEFAULT_ENTITIES["Item"], "M1|MTS-1"), ("M1", "MTS-1")
+		)
 
 	def test_composite_job_card(self):
-		self.assertEqual(
-			parse_external_id(DEFAULT_ENTITIES["Job Card"], "WO-1|10"), ("WO-1", "10")
-		)
+		self.assertEqual(parse_external_id(DEFAULT_ENTITIES["Job Card"], "WO-1|10"), ("WO-1", "10"))
 
 	def test_wrong_part_count_rejected(self):
 		with self.assertRaises(ValueError):
-			parse_external_id(DEFAULT_ENTITIES["Item"], "A|B")
+			parse_external_id(DEFAULT_ENTITIES["Item"], "MTS-1")
+		with self.assertRaises(ValueError):
+			parse_external_id(DEFAULT_ENTITIES["Item"], "M1|MTS-1|X")
 		with self.assertRaises(ValueError):
 			parse_external_id(DEFAULT_ENTITIES["Job Card"], "WO-1")
 
 	def test_query_quotes_keys(self):
-		spec = DEFAULT_ENTITIES["Item"]
+		spec = EntitySpec(entity="X", key_fields=("ID",))
 		keys = parse_external_id(spec, 'A"B')
-		self.assertEqual(spec.query_for(keys), 'ItemNumber="A\\"B"')
+		self.assertEqual(spec.query_for(keys), 'ID="A\\"B"')
 
 	def test_extra_q_is_anded(self):
 		spec = EntitySpec(entity="X", key_fields=("ID",), extra_q='Status="Open"')

@@ -21,8 +21,8 @@ import urllib.parse
 from foames.foames_adapters.oracle_fusion.fake import FakeFusion
 from foames.foames_adapters.oracle_fusion.rest import (
 	AUTH_BASIC,
-	FusionError,
 	Connection,
+	FusionError,
 	Response,
 	RestClient,
 	q_clause,

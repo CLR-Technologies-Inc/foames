@@ -52,13 +52,12 @@ class Settings:
 
 def resources():
 	return {
-		"items": [
-			{"ItemNumber": "MTS-1", "Description": "A widget"},
-			{"ItemNumber": "MTS-2", "Description": "A sprocket"},
+		"inventoryItems": [
+			{"OrganizationCode": "M1", "ItemNumber": "MTS-1", "Description": "A widget"},
+			{"OrganizationCode": "M1", "ItemNumber": "MTS-2", "Description": "A sprocket"},
+			{"OrganizationCode": "M2", "ItemNumber": "MTS-1", "Description": "A gadget"},
 		],
-		"workOrders": [
-			{"WorkOrderNumber": "WO-100", "Description": "Build widget", "Status": "Released"}
-		],
+		"workOrders": [{"WorkOrderNumber": "WO-100", "Description": "Build widget", "Status": "Released"}],
 		"workOrderOperations": [
 			{"WorkOrderNumber": "WO-100", "OperationSequenceNumber": "10", "Description": "Cut"},
 			{"WorkOrderNumber": "WO-100", "OperationSequenceNumber": "20", "Description": "Weld"},
@@ -74,14 +73,22 @@ def adapter(fake=None, **settings_kwargs):
 
 class TestAdapter(unittest.TestCase):
 	def test_resolves_an_item(self):
-		resolved = adapter().resolve("Item", "MTS-1")
+		resolved = adapter().resolve("Item", "M1|MTS-1")
 		self.assertEqual(resolved.reference_type, "Item")
-		self.assertEqual(resolved.external_id, "MTS-1")
+		self.assertEqual(resolved.external_id, "M1|MTS-1")
 		self.assertEqual(resolved.label, "A widget")
 		self.assertEqual(resolved.data["record"]["ItemNumber"], "MTS-1")
 
+	def test_item_number_alone_is_not_a_valid_id(self):
+		with self.assertRaises(AdapterError):
+			adapter().resolve("Item", "MTS-1")
+
+	def test_same_item_number_in_another_organization(self):
+		resolved = adapter().resolve("Item", "M2|MTS-1")
+		self.assertEqual(resolved.label, "A gadget")
+
 	def test_missing_record_resolves_to_none(self):
-		self.assertIsNone(adapter().resolve("Item", "NOPE"))
+		self.assertIsNone(adapter().resolve("Item", "M1|NOPE"))
 
 	def test_work_order_resolves(self):
 		resolved = adapter().resolve("Work Order", "WO-100")
@@ -99,7 +106,7 @@ class TestAdapter(unittest.TestCase):
 
 	def test_bad_id_shape_is_an_adapter_error(self):
 		with self.assertRaises(AdapterError):
-			adapter().resolve("Item", "A|B")
+			adapter().resolve("Item", "M1|MTS-1|X")
 		with self.assertRaises(AdapterError):
 			adapter().resolve("Job Card", "WO-100")
 
@@ -115,7 +122,7 @@ class TestAdapter(unittest.TestCase):
 		a = adapter(
 			overrides={
 				"Item": {
-					"entity": "items",
+					"entity": "inventoryItems",
 					"key_fields": "Description",
 					"label_fields": "ItemNumber",
 				}

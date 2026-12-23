@@ -39,9 +39,15 @@ defaults are the correspondences that are defensible without knowing your pod:
 
 | Reference Type | Resource | Key fields (`external_id` parts, `\|`-separated) |
 | --- | --- | --- |
-| Item | `items` | `ItemNumber` |
+| Item | `inventoryItems` | `OrganizationCode` \| `ItemNumber` |
 | Work Order | `workOrders` | `WorkOrderNumber` |
 | Job Card | `workOrderOperations` | `WorkOrderNumber` \| `OperationSequenceNumber` |
+
+Fusion keeps one item row per inventory organization, so an Item's External ID is
+`ORGANIZATION_CODE|ITEM_NUMBER` (for example `M1|MTS-100`). If your pod scopes work
+orders or operations per organization too, add an **Entity Mapping** row with the
+organization field first, or an `extra_q` restriction such as
+`OrganizationCode="M1"`.
 
 Everything else is unmapped until you add an **Entity Mapping** row: the reference
 type, the resource name, the comma-separated key fields in `external_id` order,
@@ -53,7 +59,7 @@ check the pod's resource metadata before writing a row.
 
 | Step | Where | Done when |
 | --- | --- | --- |
-| 1. A Fusion integration user or OAuth client application with read access to the SCM REST resources, and the pod's REST base URL | Oracle Cloud console / IDCS | You can sign in and `…/fscmRestApi/resources/11.13.18.05/items?q=ItemNumber="…"` answers |
+| 1. A Fusion integration user or OAuth client application with read access to the SCM REST resources, and the pod's REST base URL | Oracle Cloud console / IDCS | You can sign in and `…/fscmRestApi/resources/11.13.18.05/inventoryItems?q=ItemNumber="…"&onlyData=true` answers |
 | 2. Fill in **Oracle Fusion Settings**: Instance URL, REST Resource Version, Authentication, Token URL (OAuth) or User Name/Password (Basic), Client ID/Secret if OAuth | FoaMES | The form saves |
 | 3. Press **Test Connection** | FoaMES | "Connected to ..." is shown (fetches a token where needed, reads one item) |
 | 4. Add **Entity Mappings** for reference types the defaults do not cover | FoaMES | An External Reference of each type resolves |
@@ -68,7 +74,8 @@ credentials unencrypted.
 The whitelisted methods (desk, API and the MCP tools `foames_fusion_*`) need read
 permission on Oracle Fusion Settings:
 
-- `get_item(item_number)` — one item by Item Number.
+- `get_item(item_number, organization_code)` — one inventory item by Item Number;
+  pass the organization code when the number is not unique across organizations.
 - `list_items(query, fields, limit)` — items matching an optional `q` finder, for
   example `Status="Active"`.
 - `get_work_order(work_order_number)` / `list_work_orders(query, fields, limit)` —

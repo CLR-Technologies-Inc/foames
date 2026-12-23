@@ -22,11 +22,13 @@ record has more than one key field — for example a Job Card is
 `WORK_ORDER_NUMBER|OPERATION_SEQUENCE_NUMBER` on `workOrderOperations`.
 
 The defaults map only where the correspondence is defensible from Fusion's published
-REST surface: an Item is an `items` row keyed by `ItemNumber`, a Work Order is a
-discrete `workOrders` row keyed by `WorkOrderNumber`, and a Job Card is one operation
-of a work order on `workOrderOperations`. Field names follow Oracle's public REST
-reference and the shapes in Oracle's own UPL-licensed `fusion-scm-nodes` samples; a
-site verifies them against its pod's resource metadata and overrides anything that
+REST surface: an Item is an `inventoryItems` row keyed by `OrganizationCode` and
+`ItemNumber` (Fusion keeps one item row per inventory organization, so the number
+alone is not unique), a Work Order is a discrete `workOrders` row keyed by
+`WorkOrderNumber`, and a Job Card is one operation of a work order on
+`workOrderOperations`. Field names follow Oracle's public REST reference, the shapes
+in Oracle's own UPL-licensed `fusion-scm-nodes` samples and public Fusion clients;
+a site verifies them against its pod's resource metadata and overrides anything that
 differs in Oracle Fusion Settings. Everything else — Bill of Materials, Routing,
 Operation, Batch, Serial Number, Stock Movement, Unit of Measure, Location,
 Workstation, Asset — is left for the site to map.
@@ -45,7 +47,7 @@ KEY_SEPARATOR = "|"
 class EntitySpec:
 	"""What one kernel reference type resolves to on a Fusion SCM resource."""
 
-	entity: str  # resource name, for example workOrders or items
+	entity: str  # resource name, for example workOrders or inventoryItems
 	key_fields: tuple[str, ...] = ()  # fields that identify the record, in external_id order
 	label_fields: tuple[str, ...] = ()  # fields tried for the display label, in order
 	extra_q: str = ""  # extra q expression ANDed into every lookup, for example a status restriction
@@ -64,14 +66,14 @@ class EntitySpec:
 
 DEFAULT_ENTITIES: dict[str, EntitySpec] = {
 	"Item": EntitySpec(
-		entity="items",
-		key_fields=("ItemNumber",),
+		entity="inventoryItems",
+		key_fields=("OrganizationCode", "ItemNumber"),
 		label_fields=("Description", "ItemNumber"),
 	),
 	"Work Order": EntitySpec(
 		entity="workOrders",
 		key_fields=("WorkOrderNumber",),
-		label_fields=("Description", "WorkOrderNumber", "Status"),
+		label_fields=("Description", "WorkOrderNumber", "WorkOrderStatusCode"),
 	),
 	# A Job Card is one operation of a discrete work order:
 	# `WORK_ORDER_NUMBER|OPERATION_SEQUENCE_NUMBER` on workOrderOperations.

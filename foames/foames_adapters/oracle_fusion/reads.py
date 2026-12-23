@@ -76,20 +76,27 @@ def _limit(limit: int | None) -> int:
 
 
 @frappe.whitelist()
-def get_item(item_number: str) -> dict | None:
-	"""One item by its Item Number."""
-	rows = _call(_client().find, "items", query=q_clause("ItemNumber", item_number), limit=2)
+def get_item(item_number: str, organization_code: str | None = None) -> dict | None:
+	"""One inventory item by Item Number. Fusion keeps an item row per inventory
+	organization, so pass `organization_code` when the number alone matches several."""
+	query = q_clause("ItemNumber", item_number)
+	if (organization_code or "").strip():
+		query += " and " + q_clause("OrganizationCode", organization_code.strip())
+	rows = _call(_client().find, "inventoryItems", query=query, limit=2)
 	if len(rows) > 1:
-		frappe.throw(_("More than one Fusion item has Item Number {0}").format(item_number))
+		frappe.throw(
+			_("More than one Fusion item has Item Number {0}; pass organization_code").format(item_number)
+		)
 	return rows[0] if rows else None
 
 
 @frappe.whitelist()
 def list_items(query: str | None = None, fields: str | None = None, limit: int | None = 100) -> list:
-	"""Items matching an optional `q` finder, for example `ItemNumber="MTS-100"`."""
+	"""Inventory items matching an optional `q` finder, for example
+	`OrganizationCode="M1" and ItemNumber="MTS-100"`."""
 	return _call(
 		_client().collection,
-		"items",
+		"inventoryItems",
 		query=_query(query),
 		fields=[name.strip() for name in (fields or "").split(",") if name.strip()] or None,
 		limit=_limit(limit),
@@ -99,18 +106,14 @@ def list_items(query: str | None = None, fields: str | None = None, limit: int |
 @frappe.whitelist()
 def get_work_order(work_order_number: str) -> dict | None:
 	"""One discrete manufacturing work order by its Work Order Number."""
-	rows = _call(
-		_client().find, "workOrders", query=q_clause("WorkOrderNumber", work_order_number), limit=2
-	)
+	rows = _call(_client().find, "workOrders", query=q_clause("WorkOrderNumber", work_order_number), limit=2)
 	if len(rows) > 1:
 		frappe.throw(_("More than one Fusion work order has number {0}").format(work_order_number))
 	return rows[0] if rows else None
 
 
 @frappe.whitelist()
-def list_work_orders(
-	query: str | None = None, fields: str | None = None, limit: int | None = 50
-) -> list:
+def list_work_orders(query: str | None = None, fields: str | None = None, limit: int | None = 50) -> list:
 	"""Discrete work orders matching an optional `q` finder, for example
 	`Status="Released"`."""
 	return _call(
@@ -132,8 +135,10 @@ def list_work_order_operations(work_order_number: str, limit: int | None = 100) 
 @frappe.whitelist()
 def get_work_order_operation(work_order_number: str, operation_sequence_number: str) -> dict | None:
 	"""One work order operation by work order number and operation sequence number."""
-	query = q_clause("WorkOrderNumber", work_order_number) + " and " + q_clause(
-		"OperationSequenceNumber", operation_sequence_number
+	query = (
+		q_clause("WorkOrderNumber", work_order_number)
+		+ " and "
+		+ q_clause("OperationSequenceNumber", operation_sequence_number)
 	)
 	rows = _call(_client().find, "workOrderOperations", query=query, limit=2)
 	if len(rows) > 1:
@@ -170,9 +175,15 @@ def mcp_tools():
 		Tool(
 			name="foames_fusion_get_item",
 			title="Get Fusion item",
-			description="One Oracle Fusion item by Item Number. Reads only.",
+			description="One Oracle Fusion inventory item by Item Number; organization_code disambiguates per-organization rows. Reads only.",
 			method=f"{base}.get_item",
-			input_schema=schema({"item_number": s("Fusion Item Number")}, ["item_number"]),
+			input_schema=schema(
+				{
+					"item_number": s("Fusion Item Number"),
+					"organization_code": s("Inventory Organization Code, when the item number is not unique"),
+				},
+				["item_number"],
+			),
 		),
 		Tool(
 			name="foames_fusion_list_items",

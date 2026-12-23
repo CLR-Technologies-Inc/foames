@@ -68,7 +68,7 @@ class TestOracleFusionSettings(IntegrationTestCase):
 		doc = self.settings()
 		doc.append(
 			"entity_mappings",
-			{"reference_type": "Item", "entity": "items", "key_fields": "ItemNumber"},
+			{"reference_type": "Item", "entity": "inventoryItems", "key_fields": "ItemNumber"},
 		)
 		doc.append("entity_mappings", {"reference_type": "Item", "entity": "other", "key_fields": "ID"})
 		with self.assertRaises(frappe.ValidationError):
@@ -86,7 +86,7 @@ class TestOracleFusionSettings(IntegrationTestCase):
 			"entity_mappings",
 			{
 				"reference_type": "Item",
-				"entity": "items",
+				"entity": "inventoryItems",
 				"key_fields": "Description",
 				"label_fields": "ItemNumber",
 			},
