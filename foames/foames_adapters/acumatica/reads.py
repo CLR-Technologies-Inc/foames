@@ -95,7 +95,9 @@ def get_stock_item(inventory_id: str) -> dict | None:
 
 
 @frappe.whitelist()
-def list_stock_items(odata_filter: str | None = None, select: str | None = None, top: int | None = 100) -> list:
+def list_stock_items(
+	odata_filter: str | None = None, select: str | None = None, top: int | None = 100
+) -> list:
 	"""Stock items matching an optional OData `$filter` (for example `InventoryCD eq 'AL-100'`)."""
 	data = _call(_client().entity, "StockItem", odata_filter=odata_filter, select=select, top=_top(top))
 	return _list(data)
