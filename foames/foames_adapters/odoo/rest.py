@@ -35,20 +35,9 @@ database.
 from __future__ import annotations
 
 import json
-import ssl
-import urllib.error
-import urllib.request
 from dataclasses import dataclass
 
-
-@dataclass
-class Response:
-	status: int
-	headers: dict
-	body: bytes = b""
-
-	def json(self):
-		return json.loads(self.body.decode("utf-8")) if self.body else None
+from foames.foames_adapters.rest_transport import HttpResponse as Response, error_detail, urllib_transport
 
 
 class OdooError(Exception):
@@ -69,23 +58,12 @@ TRANSIENT_STATUSES = {408, 429, 500, 502, 503, 504}
 USER_AGENT = "foames/1.0 (+https://github.com/CLR-Technologies-Inc/foames)"
 
 
-def urllib_transport(cafile: str | None = None):
-	"""Default transport: urllib over TLS with the host's CA store, or a given CA file."""
+def default_transport(cafile: str | None = None):
+	"""The shared urllib transport, with a bad CA bundle reported as an OdooError."""
 	try:
-		context = ssl.create_default_context(cafile=cafile) if cafile else ssl.create_default_context()
+		return urllib_transport(cafile)
 	except OSError as e:
 		raise OdooError(f"Could not load the CA bundle: {e}")
-	opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context))
-
-	def send(method: str, url: str, headers: dict, body: bytes | None, timeout: float) -> Response:
-		request = urllib.request.Request(url, data=body, headers=headers, method=method)
-		try:
-			with opener.open(request, timeout=timeout) as response:
-				return Response(response.status, dict(response.headers.items()), response.read())
-		except urllib.error.HTTPError as e:
-			return Response(e.code, dict(e.headers.items()) if e.headers else {}, e.read() or b"")
-
-	return send
 
 
 @dataclass
@@ -102,7 +80,7 @@ class Connection:
 class RestClient:
 	def __init__(self, connection: Connection, transport=None):
 		self.connection = connection
-		self.transport = transport or urllib_transport(connection.cafile)
+		self.transport = transport or default_transport(connection.cafile)
 
 	# URLs and headers
 
@@ -187,20 +165,12 @@ class RestClient:
 def error_from_response(response: Response, prefix: str = "Odoo rejected the request") -> OdooError:
 	"""Turn an HTTP error into an OdooError. Odoo errors carry `message` and `name`."""
 	status = response.status
-	message = ""
 	try:
-		data = response.json()
-		if isinstance(data, dict):
-			for key in ("message", "name", "error", "error_description", "title"):
-				if data.get(key):
-					message = str(data[key])
-					break
-		elif isinstance(data, str) and data.strip():
-			message = data.strip()
-		elif data is not None:
-			message = str(data)
+		message = error_detail(
+			response.json(), ("message", "name", "error", "error_description", "title")
+		)
 	except (ValueError, AttributeError):
-		pass
+		message = ""
 	if not message and response.body:
 		message = response.body[:300].decode("utf-8", "replace").strip()
 	text = f"{prefix} (HTTP {status})"
