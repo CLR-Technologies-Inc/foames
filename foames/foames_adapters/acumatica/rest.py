@@ -39,26 +39,14 @@ instance.
 
 from __future__ import annotations
 
-import json
-import ssl
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from dataclasses import dataclass
+
+from foames.foames_adapters.rest_transport import HttpResponse as Response, error_detail, urllib_transport
 
 DEFAULT_ENDPOINT = "Default"
 DEFAULT_VERSION = "26.200.001"
-
-
-@dataclass
-class Response:
-	status: int
-	headers: dict
-	body: bytes = b""
-
-	def json(self):
-		return json.loads(self.body.decode("utf-8")) if self.body else None
 
 
 class AcumaticaError(Exception):
@@ -79,20 +67,12 @@ TRANSIENT_STATUSES = {408, 429, 500, 502, 503, 504}
 TOKEN_FIELDS = ("access_token", "accessToken", "token", "id_token")
 
 
-def urllib_transport(cafile: str | None = None):
-	"""Default transport: urllib over TLS with the host's CA store, or a given CA file."""
-	context = ssl.create_default_context(cafile=cafile) if cafile else ssl.create_default_context()
-	opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context))
-
-	def send(method: str, url: str, headers: dict, body: bytes | None, timeout: float) -> Response:
-		request = urllib.request.Request(url, data=body, headers=headers, method=method)
-		try:
-			with opener.open(request, timeout=timeout) as response:
-				return Response(response.status, dict(response.headers.items()), response.read())
-		except urllib.error.HTTPError as e:
-			return Response(e.code, dict(e.headers.items()) if e.headers else {}, e.read() or b"")
-
-	return send
+def default_transport(cafile: str | None = None):
+	"""The shared urllib transport, with a bad CA bundle reported as an AcumaticaError."""
+	try:
+		return urllib_transport(cafile)
+	except OSError as e:
+		raise AcumaticaError(f"Could not load the CA bundle: {e}")
 
 
 @dataclass
@@ -115,7 +95,7 @@ class Connection:
 class RestClient:
 	def __init__(self, connection: Connection, transport=None):
 		self.connection = connection
-		self.transport = transport or urllib_transport(connection.cafile)
+		self.transport = transport or default_transport(connection.cafile)
 		self._token: tuple[str, float] | None = None
 
 	# URLs
@@ -321,20 +301,12 @@ def token_from(data) -> str | None:
 def error_from_response(response: Response, prefix: str = "Acumatica rejected the request") -> AcumaticaError:
 	"""Turn an HTTP error into an AcumaticaError. OAuth errors carry `error`/`error_description`."""
 	status = response.status
-	message = ""
 	try:
-		data = response.json()
-		if isinstance(data, dict):
-			for key in ("error_description", "error", "message", "Message", "title"):
-				if data.get(key):
-					message = str(data[key])
-					break
-		elif isinstance(data, str) and data.strip():
-			message = data.strip()
-		elif data is not None:
-			message = str(data)
+		message = error_detail(
+			response.json(), ("error_description", "error", "message", "Message", "title")
+		)
 	except (ValueError, AttributeError):
-		pass
+		message = ""
 	if not message and response.body:
 		message = response.body[:300].decode("utf-8", "replace").strip()
 	text = f"{prefix} (HTTP {status})"
