@@ -33,6 +33,7 @@ import os
 import re
 import shutil
 import signal
+import stat
 import subprocess
 import tempfile
 import threading
@@ -62,11 +63,25 @@ class Cancelled(Exception):
 	pass
 
 
+# FILE_ATTRIBUTE_REPARSE_POINT: Windows symbolic links and directory junctions both carry it.
+_REPARSE_POINT = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+
+
+def _is_link(path: str) -> bool:
+	"""True for a symbolic link and, on Windows, for any reparse point such as a directory
+	junction, which os.path.islink does not report."""
+	try:
+		info = os.lstat(path)  # NOSONAR
+	except OSError:
+		return False
+	return stat.S_ISLNK(info.st_mode) or bool(getattr(info, "st_file_attributes", 0) & _REPARSE_POINT)
+
+
 def _confined_work_dir(work_dir: str) -> str:
-	"""Return the canonical run directory, refusing one that is itself a symbolic link."""
+	"""Return the canonical run directory, refusing one that is itself a link or junction."""
 	absolute = os.path.abspath(work_dir)
-	if os.path.islink(absolute):  # NOSONAR
-		raise RunnerError(f"run directory may not be a symbolic link: {absolute}")
+	if _is_link(absolute):
+		raise RunnerError(f"run directory may not be a symbolic link or junction: {absolute}")
 	return os.path.realpath(absolute)
 
 
