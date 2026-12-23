@@ -52,9 +52,7 @@ class OdooSettings(Document):
 		if not url:
 			frappe.throw(_("Set the instance URL"))
 		if not url.lower().startswith("https://"):
-			frappe.throw(
-				_("The instance URL must use https://, or the API key would travel unencrypted")
-			)
+			frappe.throw(_("The instance URL must use https://, or the API key would travel unencrypted"))
 		if not (self.database or "").strip():
 			frappe.throw(_("Set the Odoo database name"))
 

@@ -28,8 +28,7 @@ are a separate, gated decision — see docs/vendors/odoo/README.md.
 from __future__ import annotations
 
 from foames.foames_adapters.base import AdapterError, AdapterUnavailable, ERPAdapter, ResolvedReference
-from foames.foames_adapters.odoo import ADAPTER_KEY
-from foames.foames_adapters.odoo import entities
+from foames.foames_adapters.odoo import ADAPTER_KEY, entities
 from foames.foames_adapters.odoo.rest import OdooError
 
 LOOKUP_FIELDS = ("id", "display_name")

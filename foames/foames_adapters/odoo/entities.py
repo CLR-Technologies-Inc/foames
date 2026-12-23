@@ -48,7 +48,7 @@ class ModelSpec:
 	def lookup_domain(self, external_id: str) -> list:
 		"""The Odoo domain that finds the record: the lookup field equals the id, plus the
 		spec's own restrictions. `id` lookups compare as integers."""
-		value = external_id
+		value: str | int = external_id
 		if self.lookup_field == "id" and str(external_id).strip().isdigit():
 			value = int(external_id)
 		clauses = [[self.lookup_field, "=", value]]
@@ -98,7 +98,7 @@ def _parse_domain(value) -> list:
 	except ValueError as e:
 		raise ValueError(f"Domain is not valid JSON: {e}")
 	if not isinstance(domain, list):
-		raise ValueError("Domain must be a JSON list of clauses, for example [[\"usage\",\"=\",\"internal\"]]")
+		raise ValueError('Domain must be a JSON list of clauses, for example [["usage","=","internal"]]')
 	for clause in domain:
 		if not (isinstance(clause, (list, tuple)) and len(clause) == 3):
 			raise ValueError("Each domain clause must be [field, operator, value]")

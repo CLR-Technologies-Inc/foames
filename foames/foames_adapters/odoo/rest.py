@@ -37,7 +37,6 @@ from __future__ import annotations
 import json
 import ssl
 import urllib.error
-import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
@@ -140,8 +139,6 @@ class RestClient:
 			self.headers(),
 			json.dumps(params or {}).encode(),
 		)
-		if response.status == 404:
-			return None
 		if response.status >= 400:
 			raise error_from_response(response)
 		return response.json()

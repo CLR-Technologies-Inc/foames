@@ -70,7 +70,9 @@ class TestOdooSettings(IntegrationTestCase):
 
 	def test_mapping_row_needs_valid_domain_json(self):
 		doc = self.settings()
-		doc.append("model_mappings", {"reference_type": "Item", "model": "product.product", "domain": "not json"})
+		doc.append(
+			"model_mappings", {"reference_type": "Item", "model": "product.product", "domain": "not json"}
+		)
 		with self.assertRaises(frappe.ValidationError):
 			doc.save()
 

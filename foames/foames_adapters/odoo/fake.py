@@ -57,27 +57,37 @@ class FakeOdoo:
 		records = self.models.get(model)
 		if records is None:
 			return Response(404, {}, json.dumps({"message": f"Model {model} not found"}).encode())
-		if api_method == "search_read":
-			return self._search_read(records, params)
-		if api_method == "search":
-			ids = [rid for rid, record in records.items() if self._matches(record, params.get("domain", []))]
-			limit = params.get("limit")
-			return Response(200, {}, json.dumps(ids[: int(limit)] if limit else ids).encode())
-		if api_method == "read":
-			ids = params.get("ids", [])
-			fields = params.get("fields") or None
-			out = []
-			for rid in ids:
-				record = records.get(int(rid))
-				if record is None:
-					continue
-				row = {"id": int(rid), **{k: v for k, v in record.items() if fields is None or k in fields}}
-				out.append(row)
-			return Response(200, {}, json.dumps(out).encode())
-		return Response(404, {}, json.dumps({"message": f"Unknown method {api_method}"}).encode())
+		handler = {
+			"search_read": self._search_read,
+			"search": self._search,
+			"read": self._read,
+		}.get(api_method)
+		if handler is None:
+			return Response(404, {}, json.dumps({"message": f"Unknown method {api_method}"}).encode())
+		return handler(records, params)
+
+	def _search(self, records, params):
+		ids = [rid for rid, record in records.items() if self._matches(record, params.get("domain", []))]
+		limit = params.get("limit")
+		return Response(200, {}, json.dumps(ids[: int(limit)] if limit else ids).encode())
+
+	def _read(self, records, params):
+		ids = params.get("ids", [])
+		fields = params.get("fields") or None
+		out = []
+		for rid in ids:
+			record = records.get(int(rid))
+			if record is None:
+				continue
+			out.append({"id": int(rid), **{k: v for k, v in record.items() if fields is None or k in fields}})
+		return Response(200, {}, json.dumps(out).encode())
 
 	def _search_read(self, records, params):
-		matched = [record for record in records.values() if self._matches(record, params.get("domain", []))]
+		matched = [
+			(rid, record)
+			for rid, record in records.items()
+			if self._matches(record, params.get("domain", []))
+		]
 		offset = int(params.get("offset") or 0)
 		limit = params.get("limit")
 		order = params.get("order")
@@ -85,16 +95,18 @@ class FakeOdoo:
 			# "name asc, id desc" style; the fake sorts on the first clause only.
 			first = order.split(",")[0].strip().split()
 			field_name, direction = first[0], (first[1] if len(first) > 1 else "asc")
-			matched.sort(key=lambda r: (r.get(field_name) is None, r.get(field_name)), reverse=direction == "desc")
+			matched.sort(
+				key=lambda pair: (pair[1].get(field_name) is None, pair[1].get(field_name)),
+				reverse=direction == "desc",
+			)
 		matched = matched[offset:]
 		if limit:
 			matched = matched[: int(limit)]
 		fields = params.get("fields") or None
-		out = []
-		for record in matched:
-			rid = next(rid for rid, r in records.items() if r is record)
-			row = {"id": rid, **{k: v for k, v in record.items() if fields is None or k in fields}}
-			out.append(row)
+		out = [
+			{"id": rid, **{k: v for k, v in record.items() if fields is None or k in fields}}
+			for rid, record in matched
+		]
 		return Response(200, {}, json.dumps(out).encode())
 
 	def _matches(self, record: dict, domain: list) -> bool:

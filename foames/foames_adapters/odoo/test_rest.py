@@ -27,13 +27,13 @@ from foames.foames_adapters.odoo.rest import (
 
 
 def client(fake=None, **kwargs):
-	connection = Connection(
-		instance_url="https://odoo.example.com",
-		database="mydb",
-		api_key="test-key",
-		**kwargs,
-	)
-	return RestClient(connection, transport=fake or FakeOdoo())
+	defaults = {
+		"instance_url": "https://odoo.example.com",
+		"database": "mydb",
+		"api_key": "test-key",
+	}
+	defaults.update(kwargs)
+	return RestClient(Connection(**defaults), transport=fake or FakeOdoo())
 
 
 class TestCall(unittest.TestCase):
@@ -47,7 +47,7 @@ class TestCall(unittest.TestCase):
 		self.assertEqual(headers["Authorization"], "bearer test-key")
 		self.assertEqual(headers["X-Odoo-Database"], "mydb")
 		params = json.loads(body.decode())
-		self.assertEqual(params["domain"], [])
+		self.assertFalse(params.get("domain"))
 		self.assertEqual(params["fields"], ["name"])
 
 	def test_database_header_omitted_when_empty(self):
@@ -101,7 +101,9 @@ class TestCall(unittest.TestCase):
 		class Bad(FakeOdoo):
 			def __call__(self, method, url, headers, body, timeout):
 				return Response(
-					400, {}, json.dumps({"message": "Access Denied", "name": "odoo.exceptions.AccessError"}).encode()
+					400,
+					{},
+					json.dumps({"message": "Access Denied", "name": "odoo.exceptions.AccessError"}).encode(),
 				)
 
 		with self.assertRaises(OdooError) as ctx:

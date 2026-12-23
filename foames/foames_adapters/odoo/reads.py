@@ -62,7 +62,7 @@ def _domain(domain: str | None) -> list:
 	try:
 		parsed = json.loads(text)
 	except ValueError:
-		frappe.throw(_("Domain must be a JSON list of clauses, for example [[\"name\",\"ilike\",\"%bolt%\"]]"))
+		frappe.throw(_('Domain must be a JSON list of clauses, for example [["name","ilike","%bolt%"]]'))
 	if not isinstance(parsed, list):
 		frappe.throw(_("Domain must be a JSON list of clauses"))
 	return parsed
@@ -186,7 +186,11 @@ def mcp_tools():
 			description="Odoo manufacturing orders (mrp.production) matching an optional domain. Reads only.",
 			method=f"{base}.list_manufacturing_orders",
 			input_schema=schema(
-				{"domain": domain, "limit": limit, "order": s("Odoo order clause, for example date_start desc")}
+				{
+					"domain": domain,
+					"limit": limit,
+					"order": s("Odoo order clause, for example date_start desc"),
+				}
 			),
 		),
 		Tool(
