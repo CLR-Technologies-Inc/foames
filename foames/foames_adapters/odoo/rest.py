@@ -37,7 +37,8 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 
-from foames.foames_adapters.rest_transport import HttpResponse as Response, error_detail, urllib_transport
+from foames.foames_adapters.rest_transport import HttpResponse as Response
+from foames.foames_adapters.rest_transport import error_detail, urllib_transport
 
 
 class OdooError(Exception):
@@ -166,9 +167,7 @@ def error_from_response(response: Response, prefix: str = "Odoo rejected the req
 	"""Turn an HTTP error into an OdooError. Odoo errors carry `message` and `name`."""
 	status = response.status
 	try:
-		message = error_detail(
-			response.json(), ("message", "name", "error", "error_description", "title")
-		)
+		message = error_detail(response.json(), ("message", "name", "error", "error_description", "title"))
 	except (ValueError, AttributeError):
 		message = ""
 	if not message and response.body:
