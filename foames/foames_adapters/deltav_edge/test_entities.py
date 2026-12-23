@@ -24,7 +24,6 @@ from foames.foames_adapters.deltav_edge.entities import (
 	entity_id,
 	entity_kind,
 	entity_label,
-	entity_path,
 	entity_record,
 	normalize_kind,
 	spec_from_override,

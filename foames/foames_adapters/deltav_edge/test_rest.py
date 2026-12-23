@@ -22,7 +22,6 @@ import unittest
 from foames.foames_adapters.deltav_edge.fake import FakeEdge, entity, ok
 from foames.foames_adapters.deltav_edge.rest import (
 	AUTH_DIRECTORY,
-	AUTH_PROFILE,
 	Connection,
 	EdgeError,
 	RestClient,

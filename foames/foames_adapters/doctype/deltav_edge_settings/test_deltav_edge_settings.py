@@ -22,7 +22,8 @@ from foames.tests_compat import IntegrationTestCase
 
 
 class TestDeltaVEdgeSettings(IntegrationTestCase):
-	def settings(self, **values):
+	@staticmethod
+	def settings(**values):
 		doc = frappe.get_single("DeltaV Edge Settings")
 		doc.update(
 			{
