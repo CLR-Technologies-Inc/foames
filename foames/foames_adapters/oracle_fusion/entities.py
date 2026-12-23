@@ -57,7 +57,9 @@ class EntitySpec:
 	the child row.
 	"""
 
-	entity: str  # resource name, for example workOrders or itemsV2; for a child spec, the child collection name
+	entity: (
+		str  # resource name, for example workOrders or itemsV2; for a child spec, the child collection name
+	)
 	key_fields: tuple[str, ...] = ()  # fields that identify the record, in external_id order
 	label_fields: tuple[str, ...] = ()  # fields tried for the display label, in order
 	extra_q: str = ""  # extra q expression ANDed into every lookup, for example a status restriction
@@ -85,8 +87,7 @@ class EntitySpec:
 	def parent_query_for(self, parent_values: tuple[str, ...]) -> str:
 		"""The `q` finder that finds the parent record of a child spec."""
 		return " and ".join(
-			q_clause(name, value)
-			for name, value in zip(self.parent_key_fields, parent_values, strict=True)
+			q_clause(name, value) for name, value in zip(self.parent_key_fields, parent_values, strict=True)
 		)
 
 	def child_path(self, parent_id) -> str:

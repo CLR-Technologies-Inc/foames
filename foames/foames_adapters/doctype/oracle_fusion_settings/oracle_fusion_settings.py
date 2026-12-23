@@ -28,7 +28,6 @@ from frappe.model.document import Document
 
 from foames.foames_adapters.oracle_fusion.entities import DEFAULT_ENTITIES, EntitySpec, spec_from_override
 from foames.foames_adapters.oracle_fusion.rest import (
-	AUTH_BASIC,
 	AUTH_OAUTH2,
 	DEFAULT_VERSION,
 	Connection,
@@ -60,19 +59,27 @@ class OracleFusionSettings(Document):
 			frappe.throw(_("Set the instance URL"))
 		if not url.lower().startswith("https://"):
 			frappe.throw(_("The instance URL must use https://, or the credentials would travel unencrypted"))
-		if (self.auth_method or AUTH_OAUTH2) == AUTH_OAUTH2:
-			if not (self.client_id or "").strip():
-				frappe.throw(_("Set the OAuth client ID, or switch Authentication to HTTP Basic"))
-			if not (self.token_url or "").strip():
-				frappe.throw(_("Set the OAuth token URL, the pod's IDCS /oauth2/v1/token endpoint"))
-			if not (self.token_url or "").strip().lower().startswith("https://"):
-				frappe.throw(
-					_("The OAuth token URL must use https://, or the credentials would travel unencrypted")
-				)
-		elif not (self.username or "").strip():
-			frappe.throw(_("Set the integration user name for HTTP Basic authentication"))
+		if ((self.auth_method or "").strip() or AUTH_OAUTH2) == AUTH_OAUTH2:
+			self._validate_oauth()
+		else:
+			self._validate_basic()
 		if not (self.api_version or "").strip():
 			frappe.throw(_("Set the REST resource version, for example 11.13.18.05"))
+
+	def _validate_oauth(self):
+		if not (self.client_id or "").strip():
+			frappe.throw(_("Set the OAuth client ID, or switch Authentication to HTTP Basic"))
+		token_url = (self.token_url or "").strip()
+		if not token_url:
+			frappe.throw(_("Set the OAuth token URL, the pod's IDCS /oauth2/v1/token endpoint"))
+		if not token_url.lower().startswith("https://"):
+			frappe.throw(
+				_("The OAuth token URL must use https://, or the credentials would travel unencrypted")
+			)
+
+	def _validate_basic(self):
+		if not (self.username or "").strip():
+			frappe.throw(_("Set the integration user name for HTTP Basic authentication"))
 
 	def connection(self) -> Connection:
 		return Connection(

@@ -87,13 +87,9 @@ def _keyed_rows(spec, values: dict, resource: str | None = None, limit: int = 2)
 	the spec's key fields `values` covers, plus the spec's `extra_q`. Throws when no
 	key field has a value, and the caller checks the count: Fusion keeps a row per
 	organization, so one match is not guaranteed."""
-	clauses = [
-		q_clause(name, values[name]) for name in spec.key_fields if (values.get(name) or "").strip()
-	]
+	clauses = [q_clause(name, values[name]) for name in spec.key_fields if (values.get(name) or "").strip()]
 	if not clauses:
-		frappe.throw(
-			_("The {0} mapping's key fields are not covered by these arguments").format(spec.entity)
-		)
+		frappe.throw(_("The {0} mapping's key fields are not covered by these arguments").format(spec.entity))
 	if spec.extra_q:
 		clauses.append(f"({spec.extra_q})")
 	return _call(_client().find, resource or spec.entity, query=" and ".join(clauses), limit=limit)
@@ -114,9 +110,7 @@ def get_item(item_number: str, organization_code: str | None = None) -> dict | N
 	Fusion keeps an item row per inventory organization, so pass `organization_code`
 	when the number alone matches several."""
 	spec = _spec("Item")
-	rows = _keyed_rows(
-		spec, {"ItemNumber": item_number, "OrganizationCode": organization_code}
-	)
+	rows = _keyed_rows(spec, {"ItemNumber": item_number, "OrganizationCode": organization_code})
 	return _one_row(rows, "item with that Item Number", "pass organization_code")
 
 
@@ -138,16 +132,12 @@ def get_work_order(work_order_number: str, organization_code: str | None = None)
 	"""One discrete manufacturing work order by its Work Order Number on the mapped
 	Work Order resource. Pass `organization_code` when the number is not unique."""
 	spec = _spec("Work Order")
-	rows = _keyed_rows(
-		spec, {"WorkOrderNumber": work_order_number, "OrganizationCode": organization_code}
-	)
+	rows = _keyed_rows(spec, {"WorkOrderNumber": work_order_number, "OrganizationCode": organization_code})
 	return _one_row(rows, "work order with that number", "pass organization_code")
 
 
 @frappe.whitelist()
-def list_work_orders(
-	query: str | None = None, fields: str | None = None, limit: int | None = 50
-) -> list:
+def list_work_orders(query: str | None = None, fields: str | None = None, limit: int | None = 50) -> list:
 	"""Discrete work orders matching an optional `q` finder, for example
 	`WorkOrderStatusCode="Released"`."""
 	return _call(
@@ -167,9 +157,7 @@ def _operation_path(work_order_number: str, organization_code: str | None) -> st
 	spec = _spec("Job Card")
 	values = {"OrganizationCode": organization_code, "WorkOrderNumber": work_order_number}
 	clauses = [
-		q_clause(name, values[name])
-		for name in spec.parent_key_fields
-		if (values.get(name) or "").strip()
+		q_clause(name, values[name]) for name in spec.parent_key_fields if (values.get(name) or "").strip()
 	]
 	if not clauses:
 		frappe.throw(_("The Job Card mapping's parent key fields are not covered by these arguments"))
@@ -212,9 +200,7 @@ def get_work_order_operation(
 		{"OperationSequenceNumber": operation_sequence_number},
 		resource=path,
 	)
-	return _one_row(
-		rows, "operation on that work order", "check the operation sequence number"
-	)
+	return _one_row(rows, "operation on that work order", "check the operation sequence number")
 
 
 def mcp_tools():

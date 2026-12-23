@@ -120,15 +120,13 @@ class TestOverrides(unittest.TestCase):
 		with self.assertRaises(ValueError):
 			spec_from_override({"entity": "X", "key_fields": "ID", "parent_id_field": "ParentId"})
 		with self.assertRaises(ValueError):
-			spec_from_override(
-				{"entity": "X", "key_fields": "ID", "parent_entity": "parents"}
-			)
+			spec_from_override({"entity": "X", "key_fields": "ID", "parent_entity": "parents"})
 
 
 class TestRecord(unittest.TestCase):
 	def test_label_prefers_label_fields(self):
 		spec = DEFAULT_ENTITIES["Item"]
-		record = {"Description": "A bolt", "ItemNumber": "MTS-1"}
+		record = {"ItemDescription": "A bolt", "ItemNumber": "MTS-1"}
 		self.assertEqual(record_label(record, spec), "A bolt")
 
 	def test_label_falls_back_to_keys(self):

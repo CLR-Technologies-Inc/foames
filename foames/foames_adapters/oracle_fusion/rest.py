@@ -234,7 +234,7 @@ class RestClient:
 	) -> list:
 		"""Every row `find` would page through, up to `limit`. Fusion pages with
 		`offset`/`limit` and reports `hasMore`; this walks the pages and stops at the cap."""
-		rows = []
+		rows: list = []
 		offset = 0
 		while len(rows) < limit:
 			want = min(page_size, limit - len(rows))
