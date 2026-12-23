@@ -44,6 +44,7 @@ class FakeOdoo:
 		self.next_id = next_id
 		self.requests = []  # (method, url, headers, body)
 
+	# skipcq: PY-R1000 - the transport entry point; the work lives in the helpers below
 	def __call__(self, method, url, headers, body, timeout):
 		self.requests.append((method, url, headers, body))
 		return self._answer(method, url, body)
@@ -84,7 +85,8 @@ class FakeOdoo:
 		limit = params.get("limit")
 		return Response(200, {}, json.dumps(ids[: int(limit)] if limit else ids).encode())
 
-	def _read(self, records, params):
+	@staticmethod
+	def _read(records, params):
 		ids = params.get("ids", [])
 		fields = params.get("fields") or None
 		out = []
