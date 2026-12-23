@@ -45,6 +45,7 @@ These ship in the app today. They are **alpha**: built against the vendors' publ
 | SAP S/4HANA | ERP, remote (OData, IDoc) | [docs/vendors/s4hana/](docs/vendors/s4hana/README.md) |
 | Acumatica | ERP, customer-hosted (contract REST API, read-only) | [docs/vendors/acumatica/](docs/vendors/acumatica/README.md) |
 | Siemens Insights Hub (Opcenter Intelligence) | Industrial data platform | [docs/vendors/insights_hub/](docs/vendors/insights_hub/README.md) |
+| Emerson DeltaV Edge | DCS edge replica (read-only REST) | [docs/vendors/deltav_edge/](docs/vendors/deltav_edge/README.md) |
 | Rockwell Plex Smart Manufacturing Platform | MES / ERP (REST profile) | [docs/vendors/plex/](docs/vendors/plex/README.md) |
 | Rockwell FactoryTalk ProductionCentre and PharmaSuite | MES (REST profile) | [docs/vendors/factorytalk_productioncentre/](docs/vendors/factorytalk_productioncentre/README.md) |
 | SAP Digital Manufacturing | MES (REST profile) | [docs/vendors/sap_dmc/](docs/vendors/sap_dmc/README.md) |
