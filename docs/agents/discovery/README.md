@@ -20,6 +20,7 @@ They are adoption files for agents that set FoaMES up at a plant. Each skill is 
 | Bluesky and Tiled | Lab and beamline data acquisition | [bluesky/SKILL.md](bluesky/SKILL.md) | `foames-discover-bluesky` |
 | Critical Manufacturing MES | MES / MOM | [critical_manufacturing/SKILL.md](critical_manufacturing/SKILL.md) | `foames-discover-critical-manufacturing` |
 | Dassault Systèmes DELMIA Apriso | MES / MOM | [delmia_apriso/SKILL.md](delmia_apriso/SKILL.md) | `foames-discover-delmia-apriso` |
+| Emerson DeltaV Edge | DCS edge replica | [deltav_edge/SKILL.md](deltav_edge/SKILL.md) | `foames-discover-deltav-edge` |
 | ERPNext | ERP | [erpnext/SKILL.md](erpnext/SKILL.md) | `foames-discover-erpnext` |
 | Rockwell FactoryTalk ProductionCentre and PharmaSuite | MES / MOM | [factorytalk_productioncentre/SKILL.md](factorytalk_productioncentre/SKILL.md) | `foames-discover-factorytalk-productioncentre` |
 | Process historians: AVEVA PI, InfluxDB, Ignition Tag Historian, TimescaleDB and SQL | Historian | [historian/SKILL.md](historian/SKILL.md) | `foames-discover-historian` |

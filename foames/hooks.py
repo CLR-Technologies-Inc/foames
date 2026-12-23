@@ -37,6 +37,8 @@ foames_erp_adapters = [
 	"foames.foames_adapters.erpnext.ERPNextAdapter",
 	"foames.foames_adapters.s4hana.adapter.S4HANAAdapter",
 	"foames.foames_adapters.insights_hub.adapter.InsightsHubAdapter",
+	# Emerson DeltaV Edge: a read-only replica of a DeltaV system over its REST API.
+	"foames.foames_adapters.deltav_edge.adapter.DeltaVEdgeAdapter",
 	# Odoo ERP: External JSON-2 API, read-only reference resolution and reads.
 	"foames.foames_adapters.odoo.adapter.OdooAdapter",
 	# Other MES and MOM systems, each a profile over the shared REST framework in foames_adapters.mes.
@@ -150,6 +152,8 @@ doc_events |= {
 # of foames.foames_mcp.protocol.Tool. Their writes pass the gate like the core's.
 foames_mcp_tools = [
 	"foames.foames_adapters.tulip.reads.mcp_tools",
+	# DeltaV Edge: graph entities, parameter values and history, alarms and batch events.
+	"foames.foames_adapters.deltav_edge.reads.mcp_tools",
 	# Odoo: products, stock locations, work centers, manufacturing and work orders. Reads only.
 	"foames.foames_adapters.odoo.reads.mcp_tools",
 	# Building management: facility assets, building alarms, point history, utility consumption.

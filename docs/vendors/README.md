@@ -8,6 +8,7 @@ Everything specific to one vendor's product lives here, one folder per vendor. T
 | ERPNext | ERP | [erpnext/](erpnext/README.md) | Setup, reads, the ERPNext Outbox, roll-ups to Job Cards, following Job Cards, Workstation status and downtime, Quality Inspections |
 | Odoo | ERP | [odoo/](odoo/README.md) | JSON-2 API resolution and reads, API-key setup, model mappings; read-only |
 | Siemens Insights Hub (Opcenter Intelligence) | Industrial data platform | [insights_hub/](insights_hub/README.md) | Assets as references, machine production as time series, state changes as events, the outbox, setup on both sides |
+| Emerson DeltaV Edge | DCS edge replica, read-only REST | [deltav_edge/](deltav_edge/README.md) | Graph entities as references, parameter values and history, alarms and batch events, entity-kind mappings, setup |
 | Rockwell Plex Smart Manufacturing Platform | MES / MOM, on the [shared REST framework](../mes-adapters.md) | [plex/](plex/README.md) | Key, connection style, what the profile ships, system notes |
 | Rockwell FactoryTalk ProductionCentre and PharmaSuite | MES / MOM, on the [shared REST framework](../mes-adapters.md) | [factorytalk_productioncentre/](factorytalk_productioncentre/README.md) | Key, connection style, what the profile ships, system notes |
 | SAP Digital Manufacturing | MES / MOM, on the [shared REST framework](../mes-adapters.md) | [sap_dmc/](sap_dmc/README.md) | Key, connection style, what the profile ships, system notes |
