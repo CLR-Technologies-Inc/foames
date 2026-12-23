@@ -766,6 +766,24 @@
 			]
 		},
 		{
+			"bom-ref": "crypto:material:odoo-api-key",
+			"type": "cryptographic-asset",
+			"name": "Odoo API key",
+			"description": "The bearer API key of the Odoo integration user, sent as the Authorization header on every JSON-2 API call. Stored in a Password field of Odoo Settings and read with get_password; never logged. Odoo 19 caps key lifetimes at about three months.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "token"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/odoo/rest.py"
+				}
+			]
+		},
+		{
 			"bom-ref": "crypto:material:deltav-edge-bearer-token",
 			"type": "cryptographic-asset",
 			"name": "DeltaV Edge bearer token",
@@ -960,6 +978,28 @@
 				{
 					"type": "documentation",
 					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/insights_hub/README.md"
+				}
+			]
+		},
+		{
+			"bom-ref": "service:odoo-json2-api",
+			"name": "Odoo External JSON-2 API",
+			"description": "Optional. The Odoo adapter resolves External References against Odoo models and exposes read methods over the database's /json/2/{model}/{method} API (Odoo 19+), authenticated by the integration user's bearer API key. Read-only: the adapter sends no create, write or unlink calls.",
+			"endpoints": [
+				"https://odoo.example.com/json/2/"
+			],
+			"authenticated": true,
+			"x-trust-boundary": true,
+			"data": [
+				{
+					"flow": "inbound",
+					"classification": "business-transactional"
+				}
+			],
+			"externalReferences": [
+				{
+					"type": "documentation",
+					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/odoo/README.md"
 				}
 			]
 		},
