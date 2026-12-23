@@ -598,7 +598,7 @@
       "vendor": "IBM",
       "url": "https://www.ibm.com/legal/terms",
       "mode": "manual",
-      "reason": "Reviewed by a person until the reading rule for IBM's data-mining sentence is settled"
+      "reason": "IBM's terms restrict data mining of the site, so a person reviews this page"
     },
     {
       "id": "ibm-maximo-rest-api-guide",
