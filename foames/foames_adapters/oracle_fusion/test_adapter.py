@@ -1,0 +1,130 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+import unittest
+
+from foames.foames_adapters.base import AdapterError
+from foames.foames_adapters.oracle_fusion.adapter import OracleFusionAdapter
+from foames.foames_adapters.oracle_fusion.entities import DEFAULT_ENTITIES, spec_from_override
+from foames.foames_adapters.oracle_fusion.fake import FakeFusion
+from foames.foames_adapters.oracle_fusion.rest import Connection, RestClient
+
+
+class Settings:
+	"""A stand-in for the Oracle Fusion Settings DocType, with injectable rows and transport."""
+
+	def __init__(self, enabled=1, instance_url="https://acme.fa.us2.oraclecloud.com", overrides=None):
+		self.enabled = enabled
+		self.instance_url = instance_url
+		self._overrides = overrides or {}
+
+	def entity_specs(self):
+		specs = dict(DEFAULT_ENTITIES)
+		for reference_type, row_data in self._overrides.items():
+			specs[reference_type] = spec_from_override(row_data)
+		return specs
+
+	def client(self, transport=None):
+		return RestClient(
+			Connection(
+				instance_url=self.instance_url,
+				auth_method="oauth2",
+				client_id="client-id",
+				client_secret="shh",
+				token_url="https://idcs-xxx.identity.oraclecloud.com/oauth2/v1/token",
+			),
+			transport=transport,
+		)
+
+
+def resources():
+	return {
+		"items": [
+			{"ItemNumber": "MTS-1", "Description": "A widget"},
+			{"ItemNumber": "MTS-2", "Description": "A sprocket"},
+		],
+		"workOrders": [
+			{"WorkOrderNumber": "WO-100", "Description": "Build widget", "Status": "Released"}
+		],
+		"workOrderOperations": [
+			{"WorkOrderNumber": "WO-100", "OperationSequenceNumber": "10", "Description": "Cut"},
+			{"WorkOrderNumber": "WO-100", "OperationSequenceNumber": "20", "Description": "Weld"},
+		],
+	}
+
+
+def adapter(fake=None, **settings_kwargs):
+	return OracleFusionAdapter(
+		settings=Settings(**settings_kwargs), transport=fake or FakeFusion(resources())
+	)
+
+
+class TestAdapter(unittest.TestCase):
+	def test_resolves_an_item(self):
+		resolved = adapter().resolve("Item", "MTS-1")
+		self.assertEqual(resolved.reference_type, "Item")
+		self.assertEqual(resolved.external_id, "MTS-1")
+		self.assertEqual(resolved.label, "A widget")
+		self.assertEqual(resolved.data["record"]["ItemNumber"], "MTS-1")
+
+	def test_missing_record_resolves_to_none(self):
+		self.assertIsNone(adapter().resolve("Item", "NOPE"))
+
+	def test_work_order_resolves(self):
+		resolved = adapter().resolve("Work Order", "WO-100")
+		self.assertEqual(resolved.label, "Build widget")
+		self.assertEqual(resolved.data["resource"], "workOrders")
+
+	def test_job_card_resolves_an_operation(self):
+		resolved = adapter().resolve("Job Card", "WO-100|20")
+		self.assertEqual(resolved.external_id, "WO-100|20")
+		self.assertEqual(resolved.label, "Weld")
+		self.assertEqual(resolved.data["record"]["Description"], "Weld")
+
+	def test_job_card_with_unknown_operation_resolves_to_none(self):
+		self.assertIsNone(adapter().resolve("Job Card", "WO-100|99"))
+
+	def test_bad_id_shape_is_an_adapter_error(self):
+		with self.assertRaises(AdapterError):
+			adapter().resolve("Item", "A|B")
+		with self.assertRaises(AdapterError):
+			adapter().resolve("Job Card", "WO-100")
+
+	def test_unavailable_without_instance_url(self):
+		self.assertFalse(adapter(instance_url="").is_available())
+		self.assertFalse(adapter(enabled=0).is_available())
+
+	def test_unsupported_type_is_rejected(self):
+		with self.assertRaises(AdapterError):
+			adapter().resolve("Batch", "X")
+
+	def test_site_mapping_overrides_a_default(self):
+		a = adapter(
+			overrides={
+				"Item": {
+					"entity": "items",
+					"key_fields": "Description",
+					"label_fields": "ItemNumber",
+				}
+			}
+		)
+		resolved = a.resolve("Item", "A widget")
+		self.assertEqual(resolved.external_id, "A widget")
+		self.assertEqual(resolved.label, "MTS-1")
+
+
+if __name__ == "__main__":
+	unittest.main()

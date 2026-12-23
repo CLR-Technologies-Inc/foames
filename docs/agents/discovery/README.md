@@ -28,6 +28,7 @@ They are adoption files for agents that set FoaMES up at a plant. Each skill is 
 | Körber Werum PAS-X MES | MES / MOM | [koerber_pasx/SKILL.md](koerber_pasx/SKILL.md) | `foames-discover-koerber-pasx` |
 | MTConnect agents (CNC machine tools) | Machine data | [mtconnect/SKILL.md](mtconnect/SKILL.md) | `foames-discover-mtconnect` |
 | Open Industry Project simulator (OPC UA server or MQTT publisher) | Simulator, virtual plant | [open_industry/SKILL.md](open_industry/SKILL.md) | `foames-discover-open-industry` |
+| Oracle Fusion Cloud SCM | ERP | [oracle_fusion/SKILL.md](oracle_fusion/SKILL.md) | `foames-discover-oracle-fusion` |
 | Rockwell Plex Smart Manufacturing Platform | MES / MOM | [plex/SKILL.md](plex/SKILL.md) | `foames-discover-plex` |
 | Proficy Smart Factory MES (Velotic) | MES / MOM | [proficy/SKILL.md](proficy/SKILL.md) | `foames-discover-proficy` |
 | SAP S/4HANA | ERP | [s4hana/SKILL.md](s4hana/SKILL.md) | `foames-discover-s4hana` |
