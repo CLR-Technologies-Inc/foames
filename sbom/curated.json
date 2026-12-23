@@ -764,6 +764,24 @@
 					"value": "foames/foames_adapters/mes/rest.py"
 				}
 			]
+		},
+		{
+			"bom-ref": "crypto:material:deltav-edge-bearer-token",
+			"type": "cryptographic-asset",
+			"name": "DeltaV Edge bearer token",
+			"description": "The access token the Edge's Login/GetAuthToken endpoint returns to a profile or Active Directory sign-in. Held in memory by the REST client for its lifetime (about 24 hours) and sent as a bearer credential; never stored or logged.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "token"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/deltav_edge/rest.py"
+				}
+			]
 		}
 	],
 	"provided_services": [
@@ -942,6 +960,28 @@
 				{
 					"type": "documentation",
 					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/insights_hub/README.md"
+				}
+			]
+		},
+		{
+			"bom-ref": "service:emerson-deltav-edge",
+			"name": "Emerson DeltaV Edge REST API",
+			"description": "Optional. The DeltaV Edge adapter resolves graph entities as External References and reads parameter values, cached history, alarms, events and batch events, all read-only over HTTPS with a bearer token from the node's Login/GetAuthToken endpoint. The Edge publishes live streams over MQTT/NATS and serves OPC UA, which the site's gateways may consume separately; this service entry covers the REST API only.",
+			"endpoints": [
+				"https://edge.example/edge/api/v1/"
+			],
+			"authenticated": true,
+			"x-trust-boundary": true,
+			"data": [
+				{
+					"flow": "inbound",
+					"classification": "machine-operational"
+				}
+			],
+			"externalReferences": [
+				{
+					"type": "documentation",
+					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/deltav_edge/README.md"
 				}
 			]
 		},
