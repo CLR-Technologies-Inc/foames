@@ -19,6 +19,7 @@ Everything specific to one vendor's product lives here, one folder per vendor. T
 | Körber Werum PAS-X MES | MES / MOM, on the [shared REST framework](../mes-adapters.md) | [koerber_pasx/](koerber_pasx/README.md) | Key, connection style, what the profile ships, system notes |
 | Proficy Smart Factory MES (Velotic) | MES / MOM, on the [shared REST framework](../mes-adapters.md) | [proficy/](proficy/README.md) | Key, connection style, what the profile ships, system notes |
 | Ignition | SCADA | [ignition/](ignition/README.md) | Connecting an Ignition gateway through Sparkplug B, OPC UA or a gateway script |
+| Kepware (PTC / Velotic) | Connectivity platform, read-only Configuration API | [kepware/](kepware/README.md) | Listing channels, devices, tag groups and tags to map onto machines and node maps; live data still via the gateways |
 | WireGuard | Native VPN transport and read-only topology collector | [wireguard/](wireguard/README.md) | OS-managed tunnels alongside existing data paths, interface and peer observations, handshake limits |
 | Bluesky and Tiled | Lab and beamline data acquisition, through a bridge | [bluesky/](bluesky/README.md) | Bluesky runs, live or from a Tiled catalog, as Measurement events with run provenance, for SPC |
 | FreeCAD | CAD, read-only document inspection, through a bridge | [freecad/](freecad/README.md) | `.FCStd` object tree, placements and bounding boxes as a versioned manifest, isolated from Frappe |
