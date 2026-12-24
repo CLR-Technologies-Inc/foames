@@ -21,7 +21,7 @@
 
 Finds the newest .eval or .json Inspect logs under the directories in $HAWK_LOG_ROOTS (separated by
 the path separator; default: the working directory) and requires the no-op control: every expected
-task present once, every sample scored by the FoaMES grader as a failure, and no sample error.
+task present once, every sample graded by the FoaMES grader (its scores in the metadata) as a failure, and no sample error.
 Prints a summary line per sample and exits non-zero when any requirement is unmet.
 """
 
@@ -63,7 +63,12 @@ def main() -> int:
 			seen.add(str(sample.id))
 			scores = list((sample.scores or {}).values())
 			answer = scores[0].answer if scores else None
+			graded = bool(scores) and "success" in (scores[0].metadata or {})
 			print(f"  {sample.id}: answer {answer}, value {scores[0].value if scores else None}")
+			if scores and scores[0].explanation:
+				print(f"    {scores[0].explanation[:2000]}")
+			if not graded:
+				problems.append(f"{sample.id}: the FoaMES grader never ran (see the explanation above)")
 			if sample.error:
 				problems.append(f"{sample.id}: error {sample.error.message}")
 			if answer != "fail":
