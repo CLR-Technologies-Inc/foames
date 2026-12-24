@@ -82,11 +82,11 @@ class FakeKepware:
 		for index, segment in enumerate(segments):
 			if not isinstance(node, dict) or segment not in node:
 				return Response(404, {}, json.dumps({"message": "Not Found"}).encode())
-			next = node[segment]
+			child = node[segment]
 			last = index == len(segments) - 1
 			if last:
-				return self._leaf(next, segment in COLLECTION_SEGMENTS)
-			node = next
+				return self._leaf(child, segment in COLLECTION_SEGMENTS)
+			node = child
 		return Response(404, {}, json.dumps({"message": "Not Found"}).encode())
 
 	@staticmethod
