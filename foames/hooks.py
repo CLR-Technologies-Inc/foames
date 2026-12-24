@@ -154,6 +154,8 @@ foames_mcp_tools = [
 	"foames.foames_adapters.deltav_edge.reads.mcp_tools",
 	# Building management: facility assets, building alarms, point history, utility consumption.
 	"foames.foames_bms.api.mcp_tools",
+	# Kepware: the Configuration API's channels, devices, tag groups and tags.
+	"foames.foames_adapters.kepware.reads.mcp_tools",
 	# Unit trace: a produced unit's machine visits, AI calls (tokens, cost, traces) and measurements.
 	"foames.foames_unit_trace.api.mcp_tools",
 	# ISO 23247: what each record twins, and which ones lack a data path, fresh data or an ERP link.

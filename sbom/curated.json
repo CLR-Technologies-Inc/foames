@@ -782,6 +782,42 @@
 					"value": "foames/foames_adapters/deltav_edge/rest.py"
 				}
 			]
+		},
+		{
+			"bom-ref": "crypto:material:kepware-basic-password",
+			"type": "cryptographic-asset",
+			"name": "Kepware Configuration API password",
+			"description": "The password of the Kepware user the Configuration API client signs in with over HTTP Basic. Held in a Password field on Kepware Settings and sent only in the Authorization header; never stored elsewhere or logged.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "password"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/kepware/client.py"
+				}
+			]
+		},
+		{
+			"bom-ref": "crypto:material:kepware-bearer-token",
+			"type": "cryptographic-asset",
+			"name": "Kepware Configuration API bearer token",
+			"description": "The bearer token used when the Kepware server's Configuration API is configured for token-based (Active Directory) authentication. Held in a Password field on Kepware Settings and sent only in the Authorization header; never stored elsewhere or logged.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "token"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/kepware/client.py"
+				}
+			]
 		}
 	],
 	"provided_services": [
@@ -982,6 +1018,28 @@
 				{
 					"type": "documentation",
 					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/deltav_edge/README.md"
+				}
+			]
+		},
+		{
+			"bom-ref": "service:kepware-configuration-api",
+			"name": "Kepware Configuration API",
+			"description": "Optional. The Kepware adapter reads a Kepware server's project configuration — channels, devices, tag groups and tags — read-only over HTTPS with HTTP Basic or a bearer token, so a site can map Kepware tags onto FoaMES machines and node maps. Live tag data still arrives through the existing gateways (Sparkplug B over MQTT, OPC UA, signed webhook); this entry covers the Configuration API only.",
+			"endpoints": [
+				"https://kepware.example:57512/config/v1/"
+			],
+			"authenticated": true,
+			"x-trust-boundary": true,
+			"data": [
+				{
+					"flow": "inbound",
+					"classification": "machine-operational"
+				}
+			],
+			"externalReferences": [
+				{
+					"type": "documentation",
+					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/kepware/README.md"
 				}
 			]
 		},

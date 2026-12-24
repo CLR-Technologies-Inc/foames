@@ -1,0 +1,133 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-23 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "connection_section",
+  "base_url",
+  "api_version",
+  "column_break_connection",
+  "timeout",
+  "ca_bundle",
+  "auth_section",
+  "auth_method",
+  "username",
+  "password",
+  "token",
+  "column_break_auth",
+  "auth_note"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "0",
+   "description": "Turns on the Kepware read methods. The Configuration API client only reads; project changes are not made from FoaMES."
+  },
+  {
+   "fieldname": "connection_section",
+   "fieldtype": "Section Break",
+   "label": "Connection"
+  },
+  {
+   "fieldname": "base_url",
+   "fieldtype": "Data",
+   "label": "Base URL",
+   "options": "URL",
+   "mandatory_depends_on": "enabled",
+   "description": "The Kepware server's Configuration API address including the HTTPS port, for example https://192.168.1.10:57512 (57513 on Kepware Edge). The API is reached as <Base URL>/config/v1/."
+  },
+  {
+   "fieldname": "api_version",
+   "fieldtype": "Data",
+   "label": "API Version",
+   "default": "v1",
+   "description": "The Configuration API version path segment; v1 on current Kepware Server and Kepware Edge releases."
+  },
+  {
+   "fieldname": "column_break_connection",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "timeout",
+   "fieldtype": "Int",
+   "label": "Timeout (seconds)",
+   "default": "30"
+  },
+  {
+   "fieldname": "ca_bundle",
+   "fieldtype": "Data",
+   "label": "CA Bundle Path",
+   "description": "Path on this server to a PEM file, when the Kepware certificate is issued by a private CA."
+  },
+  {
+   "fieldname": "auth_section",
+   "fieldtype": "Section Break",
+   "label": "Authentication"
+  },
+  {
+   "fieldname": "auth_method",
+   "fieldtype": "Select",
+   "label": "Method",
+   "options": "Basic\nBearer Token",
+   "default": "Basic",
+   "description": "Basic: a Kepware user name and password (a dedicated read-only user is the documented recommendation). Bearer Token: a token for servers joined to Active Directory."
+  },
+  {
+   "fieldname": "username",
+   "fieldtype": "Data",
+   "label": "User Name",
+   "mandatory_depends_on": "eval:doc.enabled && doc.auth_method=='Basic'"
+  },
+  {
+   "fieldname": "password",
+   "fieldtype": "Password",
+   "label": "Password"
+  },
+  {
+   "fieldname": "token",
+   "fieldtype": "Password",
+   "label": "Bearer Token",
+   "mandatory_depends_on": "eval:doc.enabled && doc.auth_method=='Bearer Token'"
+  },
+  {
+   "fieldname": "column_break_auth",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "auth_note",
+   "fieldtype": "HTML",
+   "options": "<p class=\"text-muted\">The Configuration API must be enabled on the Kepware server (Kepware Configuration Client, Administration, Settings, Configuration API Service) and its HTTPS port opened in the Windows firewall for this host.</p>"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Adapters",
+ "name": "Kepware Settings",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1,
+ "track_changes": 1,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ]
+}
