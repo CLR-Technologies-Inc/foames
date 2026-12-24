@@ -27,8 +27,8 @@ from frappe import _
 from frappe.model.document import Document
 
 from foames.foames_adapters.kepware.client import (
-	AUTH_BEARER,
 	AUTH_BASIC,
+	AUTH_BEARER,
 	ConfigClient,
 	KepwareError,
 )
