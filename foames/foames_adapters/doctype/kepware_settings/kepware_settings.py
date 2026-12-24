@@ -78,7 +78,8 @@ class KepwareSettings(Document):
 		except KepwareError as e:
 			frappe.throw(str(e), title=_("Kepware connection failed"))
 		name = (project or {}).get("common.ALLTYPES_NAME") if isinstance(project, dict) else None
-		return _("Connected to {0}{1}").format(self.base_url, _(" ({0})").format(name) if name else "")
+		message = _("Connected to {0}").format(self.base_url)
+		return message + " " + str(name) if name else message
 
 
 def get_settings() -> KepwareSettings:
