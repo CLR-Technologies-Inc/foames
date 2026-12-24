@@ -19,10 +19,25 @@
 import os
 from pathlib import Path
 
-BENCH_ROOT = Path(__file__).resolve().parent.parent
+
+def _bench_root() -> Path:
+	"""benchmarks/ in a FoaMES checkout. An installed copy of the package (for example one that Hawk
+	or pip installed from Git) carries no tasks, so it uses benchmarks/ under $FOAMES_REPO."""
+	here = Path(__file__).resolve().parent.parent
+	if (here / "tasks").is_dir():
+		return here
+	repo = os.environ.get("FOAMES_REPO")
+	if repo:
+		candidate = Path(repo).expanduser().resolve() / "benchmarks"
+		if (candidate / "tasks").is_dir():
+			return candidate
+	return here
+
+
+BENCH_ROOT = _bench_root()
 TASKS_DIR = BENCH_ROOT / "tasks"
 DATA_DIR = BENCH_ROOT / "data"
-STUBS_DIR = Path(__file__).resolve().parent / "stubs"
+STUBS_DIR = BENCH_ROOT / "foames_bench" / "stubs"
 
 
 def repo_root(override: str | None = None) -> Path:

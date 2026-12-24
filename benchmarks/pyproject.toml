@@ -25,9 +25,15 @@ dependencies = []
 
 [project.optional-dependencies]
 inspect = ["inspect-ai", "inspect-swe"]
+# METR's Hawk (MIT) runs Inspect eval sets; `hawk local` needs the runner extra and Python 3.13+.
+hawk = ["inspect-ai", "inspect-swe", "hawk[cli,runner]; python_version >= '3.13'"]
 
 [project.scripts]
 foames-bench = "foames_bench.cli:main"
+
+# Inspect AI and Hawk find the task as foames_bench/foames_bench through this entry point.
+[project.entry-points.inspect_ai]
+foames_bench = "foames_bench._registry"
 
 [build-system]
 requires = ["setuptools>=64"]

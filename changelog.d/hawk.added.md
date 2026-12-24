@@ -1,0 +1,2 @@
+The agent benchmark runs under METR's Hawk: `hawk local eval-set` runs the YAML eval sets in benchmarks/hawk/ (a zero-cost smoke run and OpenRouter free models), and a Hawk benchmark workflow runs the smoke set on pull requests.
+The Inspect AI task foames_bench/foames_bench prepares and grades each workspace on the host and gives the agent's sandbox only the workspace, so hidden tests stay out of the agent's reach.

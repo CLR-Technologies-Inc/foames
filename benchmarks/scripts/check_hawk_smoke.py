@@ -1,0 +1,82 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+
+"""Check the Inspect logs of a Hawk smoke run of the FoaMES benchmark.
+
+  HAWK_LOG_ROOTS="$RUNNER_TEMP/hawk-logs:$HOME" python benchmarks/scripts/check_hawk_smoke.py
+
+Finds the newest .eval or .json Inspect logs under the directories in $HAWK_LOG_ROOTS (separated by
+the path separator; default: the working directory) and requires the no-op control: every expected
+task present once, every sample scored by the FoaMES grader as a failure, and no sample error.
+Prints a summary line per sample and exits non-zero when any requirement is unmet.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+EXPECTED = {"counter-reset", "oee-unknown-time"}
+
+
+def _logs() -> list[Path]:
+	roots = [Path(p) for p in os.environ.get("HAWK_LOG_ROOTS", ".").split(os.pathsep) if p]
+	found = []
+	for root in roots:
+		if root.is_dir():
+			for pattern in ("*.eval", "*.json"):
+				found.extend(
+					p for p in root.rglob(pattern) if "foames-bench" in p.name or "foames_bench" in p.name
+				)
+	return sorted(set(found), key=lambda p: p.stat().st_mtime)
+
+
+def main() -> int:
+	from inspect_ai.log import read_eval_log
+
+	logs = _logs()
+	if not logs:
+		print("no foames_bench Inspect log found under HAWK_LOG_ROOTS")
+		return 1
+	seen, problems = set(), []
+	for log_path in logs:
+		log = read_eval_log(str(log_path))
+		print(f"{log_path}: status {log.status}")
+		if log.status != "success":
+			problems.append(f"{log_path.name}: status {log.status}")
+		for sample in log.samples or []:
+			seen.add(str(sample.id))
+			scores = list((sample.scores or {}).values())
+			answer = scores[0].answer if scores else None
+			print(f"  {sample.id}: answer {answer}, value {scores[0].value if scores else None}")
+			if sample.error:
+				problems.append(f"{sample.id}: error {sample.error.message}")
+			if answer != "fail":
+				problems.append(f"{sample.id}: the no-op attempt scored {answer!r}, expected 'fail'")
+	missing = EXPECTED - seen
+	if missing:
+		problems.append(f"tasks missing from the logs: {', '.join(sorted(missing))}")
+	for problem in problems:
+		print(f"FAIL {problem}")
+	if not problems:
+		print(f"Hawk smoke run passed: {len(seen)} samples, all scored as no-op failures")
+	return 1 if problems else 0
+
+
+if __name__ == "__main__":
+	sys.exit(main())

@@ -1,0 +1,52 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The core FoaMES tasks with open-source agents on free model tiers. Inspect proxies every model call
+# from the agent back to the model named here, so one agent runs against each listed model.
+#
+#   export OPENROUTER_API_KEY=...          # a free OpenRouter account covers the ":free" models
+#   FOAMES_REPO=$PWD hawk local eval-set benchmarks/hawk/free-models.eval-set.yaml \
+#       --secret OPENROUTER_API_KEY
+#
+# Add an Ollama model (see docs/hawk.md) to run entirely on your own hardware. Free tiers carry rate
+# limits; max_samples and the per-sample limits below keep a run inside them.
+name: foames-bench-free-models
+tags: [foames-bench, free-tier]
+tasks:
+  - package: git+https://github.com/CLR-Technologies-Inc/foames@main#subdirectory=benchmarks
+    name: foames_bench
+    items:
+      - name: foames_bench
+        args:
+          agent: ""
+          suite: core
+          sandbox_type: docker
+agents:
+  - package: inspect-swe
+    name: inspect_swe
+    items:
+      - name: opencode
+models:
+  - package: openai
+    name: openai
+    items:
+      # Free coding models listed on openrouter.ai/collections/free-models on 2026-12-24. The free
+      # list changes often: check it before a run and edit these names to match.
+      - name: openrouter/z-ai/glm-5.3:free
+      - name: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+max_samples: 1
+time_limit: 1800
+message_limit: 200

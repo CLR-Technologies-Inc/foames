@@ -14,61 +14,139 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
-"""Optional Inspect AI front end. EXPERIMENTAL: written against the Inspect AI and inspect_swe
-documentation, not yet run end to end. The standard-library runner (`foames-bench run`) is the
-supported path; use this when you want Inspect's logs, viewer, model routing and sandboxes.
 
-    pip install inspect-ai inspect-swe
-    pip install -e benchmarks            # so `python -m foames_bench` works in the sandbox
-    FOAMES_REPO=/path/to/foames inspect eval benchmarks/foames_bench/inspect_eval.py \\
-        -T agent=claude_code -T tasks=counter-reset,oee-unknown-time --model anthropic/<model>
+"""Inspect AI front end, also the task that METR's Hawk runs (see docs/hawk.md).
 
-Each sample prepares a FoaMES workspace in the sandbox's working directory, hands it to an agent
-from inspect_swe (claude_code, codex_cli, gemini_cli, opencode, ...) and grades it with the same
-grader as the standard runner. Inspect records tokens and cost per sample itself. With the
-"local" sandbox the agent runs on your machine; use a Docker sandbox for isolation, with FoaMES
-and this package installed in the image.
+    pip install -e "benchmarks[inspect]"
+    inspect eval foames_bench/foames_bench -T tasks=counter-reset,oee-unknown-time \\
+        --model anthropic/<model>
+    hawk local eval-set benchmarks/hawk/smoke.eval-set.yaml --direct
+
+The host prepares each sample's FoaMES workspace from the checkout, packs it into the sample's
+sandbox, and keeps its own copy. The agent (by default one from inspect_swe, or any agent or solver
+that Inspect or a Hawk eval set substitutes) works inside the sandbox. When it stops, the scorer
+copies the working tree back, restores the host's Git directory and harness files, and grades it
+on the host with the same grader and isolation as `foames-bench run`. The hidden tests, reference
+solutions and the checkout stay on the host throughout. Inspect records tokens, cost and time.
+
+Task parameters (-T on the command line, `args` in a Hawk eval set):
+    agent          inspect_swe agent used when no solver is substituted (default claude_code)
+    tasks          comma-separated task ids; empty selects the tier and suite
+    tier, suite    as for `foames-bench run`
+    sandbox_type   docker (default, benchmarks/sandbox/compose.yaml) or local
+    grade_sandbox  isolation for grading on the host: auto, docker or unshare
+    repo           FoaMES checkout; default $FOAMES_REPO or the checkout that holds benchmarks/
 """
 
+import functools
 import json
+import shutil
+import tempfile
+import uuid
+from pathlib import Path
 
+import anyio
 from inspect_ai import Task, task
 from inspect_ai.dataset import Sample
 from inspect_ai.scorer import Score, Target, mean, scorer
-from inspect_ai.solver import Generate, TaskState, chain, solver
+from inspect_ai.solver import Generate, TaskState, solver
 from inspect_ai.util import sandbox
 
+from foames_bench import grading, scoring, transfer, workspace
+from foames_bench import sandbox as bench_sandbox
 from foames_bench import tasks as tasks_mod
+from foames_bench.paths import BENCH_ROOT, repo_root
+
+COMPOSE_FILE = BENCH_ROOT / "sandbox" / "compose.yaml"
+START_ARCHIVE = ".foames-bench-start.tar.gz"
+STORE_KEY = "foames_bench:host_dir"
+
+
+def _prepare_on_host(repo: Path, task_id: str) -> tuple[Path, bytes]:
+	host_dir = Path(tempfile.mkdtemp(prefix="foames-bench-inspect-"))
+	try:
+		task_obj = tasks_mod.select([task_id])[0]
+		ws = workspace.create(repo, host_dir / "workspace", task_obj)
+		return host_dir, transfer.pack(ws)
+	except BaseException:
+		shutil.rmtree(host_dir, ignore_errors=True)
+		raise
+
+
+def _grade_on_host(repo: Path, task_id: str, host_dir: Path, returned: bytes, grade_sandbox: str) -> dict:
+	task_obj = tasks_mod.select([task_id])[0]
+	graded_ws = transfer.rebuild(host_dir / "workspace", returned, host_dir / "graded")
+	change = workspace.collect(graded_ws)
+	box = bench_sandbox.make(grade_sandbox, repo)
+	graded = grading.grade(task_obj, graded_ws, repo, change, sandbox=box)
+	return {"scores": scoring.score(task_obj, graded, 0.0, None), "sandbox": box.name}
+
+
+def _discard(host_dir: Path) -> None:
+	for name in ("workspace", "graded"):
+		if (host_dir / name).exists():
+			workspace.discard(host_dir / name)
+	shutil.rmtree(host_dir, ignore_errors=True)
 
 
 @solver
-def prepare_workspace():
-	async def solve(
-		state: TaskState, generate: Generate
-	) -> TaskState:  # skipcq: PYL-W0613 — inspect_ai solver signature
-		result = await sandbox().exec(
-			["python", "-m", "foames_bench", "prepare", "--task", state.metadata["task"], "--dest", "."]
-		)
+def prepare_workspace(repo: str = ""):
+	"""Setup step: prepare the workspace on the host and unpack it in the sandbox's working directory.
+	Inspect runs it before any substituted agent or solver."""
+
+	async def solve(state: TaskState, generate: Generate) -> TaskState:  # skipcq: PYL-W0613
+		checkout = repo_root(repo or None)
+		host_dir, packed = await anyio.to_thread.run_sync(_prepare_on_host, checkout, state.metadata["task"])
+		state.store.set(STORE_KEY, str(host_dir))
+		box = sandbox()
+		await box.write_file(START_ARCHIVE, packed)
+		result = await box.exec(["tar", "-xzf", START_ARCHIVE])
+		await box.exec(["rm", "-f", START_ARCHIVE])
 		if not result.success:
-			raise RuntimeError(f"could not prepare the workspace: {result.stderr}")
+			raise RuntimeError(f"could not unpack the workspace in the sandbox: {result.stderr[-1000:]}")
 		return state
 
 	return solve
 
 
 @scorer(metrics=[mean()])
-def foames_grader():
-	async def score(
-		state: TaskState, target: Target
-	) -> Score:  # skipcq: PYL-W0613 — inspect_ai scorer signature
-		result = await sandbox().exec(
-			["python", "-m", "foames_bench", "grade", "--task", state.metadata["task"], "--workspace", "."]
-		)
-		if not result.success:
-			return Score(value=0.0, explanation=f"grader failed: {result.stderr[-1000:]}")
-		scores = json.loads(result.stdout)["scores"]
+def foames_grader(repo: str = "", grade_sandbox: str = "auto"):
+	"""Copy the agent's working tree back to the host and grade it there."""
+
+	async def score(state: TaskState, target: Target) -> Score:  # skipcq: PYL-W0613
+		host_value = state.store.get(STORE_KEY)
+		if not host_value:
+			return Score(value=0.0, answer="fail", explanation="the workspace was never prepared")
+		host_dir = Path(host_value)
+		try:
+			box = sandbox()
+			out = f"/tmp/foames-bench-return-{uuid.uuid4().hex}.tar.gz"
+			excludes = [f"--exclude=./{name}" for name in transfer.HOST_OWNED]
+			packed = await box.exec(["tar", *excludes, "-czf", out, "."])
+			if not packed.success:
+				why = f"could not pack the workspace: {packed.stderr[-1000:]}"
+				return Score(value=0.0, answer="fail", explanation=why)
+			returned = await box.read_file(out, text=False)
+			await box.exec(["rm", "-f", out])
+			grade = functools.partial(
+				_grade_on_host,
+				repo_root(repo or None),
+				state.metadata["task"],
+				host_dir,
+				returned,
+				grade_sandbox,
+			)
+			result = await anyio.to_thread.run_sync(grade)
+		except transfer.TransferError as error:
+			return Score(value=0.0, answer="fail", explanation=f"returned workspace refused: {error}")
+		finally:
+			await anyio.to_thread.run_sync(_discard, host_dir)
+		scores = result["scores"]
 		return Score(
-			value=scores["quality"], answer="success" if scores["success"] else "fail", metadata=scores
+			value=scores["quality"],
+			answer="success" if scores["success"] else "fail",
+			explanation=json.dumps({"grade_sandbox": result["sandbox"]}),
+			metadata=scores,
 		)
 
 	return score
@@ -82,21 +160,35 @@ def _agent(name: str):
 	return getattr(inspect_swe, name)()
 
 
+def _sandbox(sandbox_type: str):
+	if sandbox_type == "docker":
+		return ("docker", str(COMPOSE_FILE))
+	if sandbox_type == "local":
+		return "local"
+	raise ValueError(f"unknown sandbox_type {sandbox_type!r}; use docker or local")
+
+
 @task
 def foames_bench(
 	agent: str = "claude_code",
 	tasks: str = "",
 	tier: str = "pure",
-	sandbox_type: str = "local",
+	sandbox_type: str = "docker",
 	suite: str = "core",
+	grade_sandbox: str = "auto",
+	repo: str = "",
 ):
 	selected = tasks_mod.select([t for t in tasks.split(",") if t] or None, tier, suite)
 	dataset = [
 		Sample(id=t.id, input=t.prompt, metadata={"task": t.id, "complexity": t.complexity}) for t in selected
 	]
+	# agent="" leaves the solver to Inspect's --solver or a Hawk eval set's agents and solvers, so
+	# those runs need no inspect_swe.
+	solver = {"solver": _agent(agent)} if agent else {}
 	return Task(
 		dataset=dataset,
-		solver=chain(prepare_workspace(), _agent(agent)),
-		scorer=foames_grader(),
-		sandbox=sandbox_type,
+		setup=prepare_workspace(repo),
+		scorer=foames_grader(repo, grade_sandbox),
+		sandbox=_sandbox(sandbox_type),
+		**solver,
 	)
