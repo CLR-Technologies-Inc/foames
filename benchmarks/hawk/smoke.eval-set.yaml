@@ -32,14 +32,14 @@ tasks:
           agent: ""
           tasks: counter-reset,oee-unknown-time
           sandbox_type: docker
+# Inspect's own solvers and models are Hawk builtins: package inspect-ai with no name, and full
+# registry or model names in the items.
 solvers:
   - package: inspect-ai
-    name: inspect_ai
     items:
       - name: empty_attempt
 models:
   - package: inspect-ai
-    name: mockllm
     items:
-      - name: model
+      - name: mockllm/model
 max_samples: 2

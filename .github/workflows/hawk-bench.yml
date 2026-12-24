@@ -81,9 +81,11 @@ jobs:
         run: docker build ${BENCHMARK_PYTHON_DIGEST:+--build-arg PYTHON_DIGEST=$BENCHMARK_PYTHON_DIGEST} -t foames-bench-agent benchmarks/sandbox
       - name: Install Hawk, Inspect AI and the benchmark
         run: |
-          python -m pip install --upgrade pip uv
-          python -m pip install "hawk[cli,runner]==${HAWK_VERSION}" inspect-ai inspect-swe openai
-          python -m pip install -e benchmarks
+          # Wheels only for third-party packages, so no package runs a setup script on the runner.
+          python -m pip install --only-binary :all: --upgrade pip uv
+          python -m pip install --only-binary :all: "hawk[cli,runner]==${HAWK_VERSION}" inspect-ai inspect-swe openai
+          # The benchmark itself is this checkout's own source, installed without dependencies.
+          python -m pip install --no-deps -e benchmarks
           hawk --version || true
           python -c "import inspect_ai; print('inspect-ai', inspect_ai.__version__)"
       - name: Point the eval set at this checkout
