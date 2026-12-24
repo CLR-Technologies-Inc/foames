@@ -93,6 +93,9 @@ def unpack(data: bytes, destination: Path, *, skip: tuple[str, ...] = HOST_OWNED
 		raise TransferError(f"the returned workspace is not a tar archive: {error}") from error
 	with archive:
 		for member in archive:
+			# GNU tar run on "." stores the root itself as "./"; it carries nothing to unpack.
+			if member.isdir() and member.name.rstrip("/") in ("", "."):
+				continue
 			parts = _member_parts(member.name)
 			if parts[0] in skip:
 				dropped.add(parts[0])

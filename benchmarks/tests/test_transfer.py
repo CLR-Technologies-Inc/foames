@@ -19,6 +19,7 @@
 
 import io
 import os
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -68,6 +69,32 @@ class TestTransfer(unittest.TestCase):
 		self.assertEqual(transfer.unpack(data, dest), [])
 		self.assertEqual((dest / "pkg" / "mod.py").read_text(encoding="utf-8"), "X = 1\n")
 		self.assertFalse((dest / "skip-me").exists())
+
+	def test_gnu_tar_root_entry_is_skipped(self):
+		dest = self.root / "dest"
+		transfer.unpack(
+			_tar([("./", "dir", None), ("./pkg", "dir", None), ("./pkg/a.py", "file", "A = 1\n")]), dest
+		)
+		self.assertEqual((dest / "pkg" / "a.py").read_text(encoding="utf-8"), "A = 1\n")
+
+	@unittest.skipUnless(shutil.which("tar") and sys.platform != "win32", "needs a POSIX tar")
+	def test_archive_from_tar_command_unpacks(self):
+		"""The scorer packs the sandbox with `tar -czf <out> .`, the same command as here."""
+		ws = self.root / "ws"
+		(ws / "pkg").mkdir(parents=True)
+		(ws / ".git").mkdir()
+		(ws / "pkg" / "a.py").write_text("A = 1\n", encoding="utf-8")
+		out = self.root / "out.tar.gz"
+		excludes = [f"--exclude=./{name}" for name in transfer.HOST_OWNED]
+		subprocess.run(["tar", *excludes, "-czf", str(out), "."], cwd=ws, check=True)
+		dest = self.root / "dest"
+		self.assertEqual(transfer.unpack(out.read_bytes(), dest), [])
+		self.assertEqual((dest / "pkg" / "a.py").read_text(encoding="utf-8"), "A = 1\n")
+		self.assertFalse((dest / ".git").exists())
+
+	def test_root_file_entry_is_refused(self):
+		with self.assertRaises(transfer.TransferError):
+			transfer.unpack(_tar([(".", "file", "x")]), self.root / "dest")
 
 	def test_host_owned_names_are_dropped(self):
 		data = _tar([(".git/config", "file", "[core]\n\tfsmonitor = evil\n"), ("./a.py", "file", "A = 1\n")])
