@@ -95,7 +95,9 @@ class FakeKepware:
 			rows = []
 			for name, value in node.items():
 				if isinstance(value, dict):
-					rows.append(dict(value, **{"common.ALLTYPES_NAME": value.get("common.ALLTYPES_NAME", name)}))
+					rows.append(
+						dict(value, **{"common.ALLTYPES_NAME": value.get("common.ALLTYPES_NAME", name)})
+					)
 				else:
 					rows.append({"common.ALLTYPES_NAME": name})
 			return Response(200, {}, json.dumps(rows).encode())

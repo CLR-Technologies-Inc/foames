@@ -156,7 +156,9 @@ def mcp_tools():
 			title="List Kepware devices",
 			description="The devices under one Kepware channel. Reads only.",
 			method=f"{base}.list_devices",
-			input_schema=schema({"channel_name": s("Kepware channel name"), "limit": limit}, ["channel_name"]),
+			input_schema=schema(
+				{"channel_name": s("Kepware channel name"), "limit": limit}, ["channel_name"]
+			),
 		),
 		Tool(
 			name="foames_kepware_list_tags",

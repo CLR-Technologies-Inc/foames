@@ -76,9 +76,18 @@ def default_transport(cafile: str | None = None):
 class ConfigClient:
 	"""GET access to one Kepware server's project configuration."""
 
-	def __init__(self, base_url: str, auth_method: str = AUTH_BASIC, username: str = "",
-				 password: str = "", token: str = "", api_version: str = DEFAULT_VERSION,
-				 timeout: float = 30.0, cafile: str | None = None, transport=None):
+	def __init__(
+		self,
+		base_url: str,
+		auth_method: str = AUTH_BASIC,
+		username: str = "",
+		password: str = "",
+		token: str = "",
+		api_version: str = DEFAULT_VERSION,
+		timeout: float = 30.0,
+		cafile: str | None = None,
+		transport=None,
+	):
 		self.base_url = base_url.strip().rstrip("/")
 		self.auth_method = (auth_method or AUTH_BASIC).strip() or AUTH_BASIC
 		self.username = username
@@ -166,16 +175,18 @@ def _rows(data) -> list:
 		for key in ("items", "values", "data", "tags", "devices", "channels", "tag_groups"):
 			if isinstance(data.get(key), list):
 				return [row for row in data[key] if isinstance(row, dict)]
-		rows = [dict(row, _name=name) if isinstance(row, dict) else {"_name": name}
-				for name, row in data.items()]
+		rows = [
+			dict(row, _name=name) if isinstance(row, dict) else {"_name": name} for name, row in data.items()
+		]
 		return rows
 	return []
 
 
 def name_of(row: dict, *candidates: str) -> str:
 	"""The display name of a configuration object: the first candidate property that
-	has a value, then `_name` (a dict-keyed answer), then an empty string."""
-	for key in candidates:
+	has a value (NAME_KEYS by default), then `_name` (a dict-keyed answer), then an
+	empty string."""
+	for key in candidates or NAME_KEYS:
 		value = row.get(key)
 		if value not in (None, ""):
 			return str(value)

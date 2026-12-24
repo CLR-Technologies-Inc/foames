@@ -27,13 +27,19 @@ from frappe import _
 from frappe.model.document import Document
 
 from foames.foames_adapters.kepware.client import (
+	AUTH_BEARER,
 	AUTH_BASIC,
 	ConfigClient,
 	KepwareError,
 )
 
+AUTH_BEARER_TOKEN = "Bearer Token"  # the Select option; the client constant is AUTH_BEARER
+
 
 class KepwareSettings(Document):
+	def auth_method_key(self) -> str:
+		return AUTH_BEARER if (self.auth_method or "") == AUTH_BEARER_TOKEN else AUTH_BASIC
+
 	def validate_connection(self):
 		if not self.enabled:
 			return
@@ -42,7 +48,7 @@ class KepwareSettings(Document):
 			frappe.throw(_("Set the base URL"))
 		if not url.lower().startswith("https://"):
 			frappe.throw(_("The base URL must use https://, or the credentials would travel unencrypted"))
-		if (self.auth_method or AUTH_BASIC) == AUTH_BASIC and not (self.username or "").strip():
+		if self.auth_method_key() == AUTH_BASIC and not (self.username or "").strip():
 			frappe.throw(_("Set the user name for Basic authentication"))
 		if not (self.api_version or "").strip():
 			frappe.throw(_("Set the API version, for example v1"))
@@ -53,7 +59,7 @@ class KepwareSettings(Document):
 	def client(self, transport=None) -> ConfigClient:
 		return ConfigClient(
 			base_url=(self.base_url or "").strip(),
-			auth_method=self.auth_method or AUTH_BASIC,
+			auth_method=self.auth_method_key(),
 			username=(self.username or "").strip(),
 			password=self.get_password("password", raise_exception=False) or "",
 			token=self.get_password("token", raise_exception=False) or "",
@@ -72,9 +78,7 @@ class KepwareSettings(Document):
 		except KepwareError as e:
 			frappe.throw(str(e), title=_("Kepware connection failed"))
 		name = (project or {}).get("common.ALLTYPES_NAME") if isinstance(project, dict) else None
-		return _("Connected to {0}{1}").format(
-			self.base_url, _(" ({0})").format(name) if name else ""
-		)
+		return _("Connected to {0}{1}").format(self.base_url, _(" ({0})").format(name) if name else "")
 
 
 def get_settings() -> KepwareSettings:

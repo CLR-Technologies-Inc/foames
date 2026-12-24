@@ -37,9 +37,7 @@ def tree():
 							"State": {"servermain.TAG_ADDRESS": "R0001", "servermain.TAG_DATA_TYPE": 5},
 							"Count": {"servermain.TAG_ADDRESS": "R0002"},
 						},
-						"tag_groups": {
-							"Motors": {"tags": {"Speed": {"servermain.TAG_ADDRESS": "R0010"}}}
-						},
+						"tag_groups": {"Motors": {"tags": {"Speed": {"servermain.TAG_ADDRESS": "R0010"}}}},
 					}
 				}
 			}
@@ -113,9 +111,7 @@ class TestCollections(unittest.TestCase):
 
 	def test_write_verbs_refused(self):
 		fake = FakeKepware(tree())
-		response = fake(
-			"POST", "https://kep.example.com:57512/config/v1/project/channels", {}, b"{}", 30
-		)
+		response = fake("POST", "https://kep.example.com:57512/config/v1/project/channels", {}, b"{}", 30)
 		self.assertEqual(response.status, 405)
 
 
@@ -123,7 +119,9 @@ class TestRows(unittest.TestCase):
 	def test_list_envelope_dict_and_bare(self):
 		self.assertEqual(_rows([{"a": 1}]), [{"a": 1}])
 		self.assertEqual(_rows({"items": [{"a": 1}]}), [{"a": 1}])
-		self.assertEqual(_rows({"X": {"a": 1}, "Y": {"b": 2}}), [{"a": 1, "_name": "X"}, {"b": 2, "_name": "Y"}])
+		self.assertEqual(
+			_rows({"X": {"a": 1}, "Y": {"b": 2}}), [{"a": 1, "_name": "X"}, {"b": 2, "_name": "Y"}]
+		)
 		self.assertEqual(_rows(None), [])
 
 	def test_name_of(self):
