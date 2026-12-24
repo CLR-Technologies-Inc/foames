@@ -88,9 +88,8 @@ class TestTransfer(unittest.TestCase):
 			"write through link": [("d", "dir", None), ("ln", "symlink", "d"), ("ln/x.py", "file", "x")],
 		}
 		for label, members in cases.items():
-			with self.subTest(label):
-				with self.assertRaises(transfer.TransferError):
-					transfer.unpack(_tar(members), self.root / label.replace(" ", "-"))
+			with self.subTest(label), self.assertRaises(transfer.TransferError):
+				transfer.unpack(_tar(members), self.root / label.replace(" ", "-"))
 		self.assertFalse((self.root / "escape.py").exists())
 
 	@unittest.skipIf(sys.platform == "win32", "symbolic links need extra privileges on Windows")

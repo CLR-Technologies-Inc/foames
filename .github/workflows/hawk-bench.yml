@@ -69,7 +69,6 @@ jobs:
     env:
       CONFIG: ${{ inputs.config || 'smoke' }}
       FOAMES_REPO: ${{ github.workspace }}
-      INSPECT_LOG_DIR: ${{ runner.temp }}/hawk-logs
       PYTHONUTF8: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,7 +88,8 @@ jobs:
           python -c "import inspect_ai; print('inspect-ai', inspect_ai.__version__)"
       - name: Point the eval set at this checkout
         run: |
-          mkdir -p "$INSPECT_LOG_DIR"
+          echo "INSPECT_LOG_DIR=$RUNNER_TEMP/hawk-logs" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/hawk-logs"
           sed "s|git+https://github.com/CLR-Technologies-Inc/foames@main#subdirectory=benchmarks|foames-agent-bench @ file://${GITHUB_WORKSPACE}/benchmarks|" \
             "benchmarks/hawk/${CONFIG}.eval-set.yaml" > "$RUNNER_TEMP/${CONFIG}.eval-set.yaml"
           grep -n "package:" "$RUNNER_TEMP/${CONFIG}.eval-set.yaml"

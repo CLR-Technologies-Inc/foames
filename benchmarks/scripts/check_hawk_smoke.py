@@ -36,7 +36,7 @@ EXPECTED = {"counter-reset", "oee-unknown-time"}
 
 def _logs() -> list[Path]:
 	roots = [Path(p) for p in os.environ.get("HAWK_LOG_ROOTS", ".").split(os.pathsep) if p]
-	found = []
+	found: list[Path] = []
 	for root in roots:
 		if root.is_dir():
 			for pattern in ("*.eval", "*.json"):

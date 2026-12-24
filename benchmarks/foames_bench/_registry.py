@@ -19,3 +19,5 @@
 which is how Inspect's command line and Hawk eval sets name it. Loaded only when Inspect is installed."""
 
 from foames_bench.inspect_eval import foames_bench
+
+__all__ = ["foames_bench"]

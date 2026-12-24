@@ -42,7 +42,6 @@ import functools
 import json
 import shutil
 import tempfile
-import uuid
 from pathlib import Path
 
 import anyio
@@ -120,12 +119,14 @@ def foames_grader(repo: str = "", grade_sandbox: str = "auto"):
 		host_dir = Path(host_value)
 		try:
 			box = sandbox()
-			out = f"/tmp/foames-bench-return-{uuid.uuid4().hex}.tar.gz"
 			excludes = [f"--exclude=./{name}" for name in transfer.HOST_OWNED]
-			packed = await box.exec(["tar", *excludes, "-czf", out, "."])
+			# mktemp inside the sandbox picks the archive path, outside the working tree being packed.
+			pack_script = 'out=$(mktemp) && tar "$@" -czf "$out" . && printf %s "$out"'
+			packed = await box.exec(["sh", "-c", pack_script, "sh", *excludes])
 			if not packed.success:
 				why = f"could not pack the workspace: {packed.stderr[-1000:]}"
 				return Score(value=0.0, answer="fail", explanation=why)
+			out = packed.stdout.strip()
 			returned = await box.read_file(out, text=False)
 			await box.exec(["rm", "-f", out])
 			grade = functools.partial(
@@ -184,11 +185,11 @@ def foames_bench(
 	]
 	# agent="" leaves the solver to Inspect's --solver or a Hawk eval set's agents and solvers, so
 	# those runs need no inspect_swe.
-	solver = {"solver": _agent(agent)} if agent else {}
+	solver_kwargs = {"solver": _agent(agent)} if agent else {}
 	return Task(
 		dataset=dataset,
 		setup=prepare_workspace(repo),
 		scorer=foames_grader(repo, grade_sandbox),
 		sandbox=_sandbox(sandbox_type),
-		**solver,
+		**solver_kwargs,
 	)

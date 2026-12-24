@@ -102,30 +102,36 @@ def unpack(data: bytes, destination: Path, *, skip: tuple[str, ...] = HOST_OWNED
 			for depth in range(1, len(parts)):
 				if destination.joinpath(*parts[:depth]).is_symlink():
 					raise TransferError(f"{member.name!r} would be written through a link")
-			if member.isdir():
-				target.mkdir(parents=True, exist_ok=True)
-			elif member.isfile():
-				total += member.size
-				if total > MAX_RETURN_BYTES:
-					raise TransferError(f"the returned workspace unpacks to over {MAX_RETURN_BYTES} bytes")
-				target.parent.mkdir(parents=True, exist_ok=True)
-				if target.is_symlink() or target.is_dir():
-					raise TransferError(f"{member.name!r} would replace a link or a directory")
-				source = archive.extractfile(member)
-				if source is None:
-					raise TransferError(f"cannot read {member.name!r} from the returned workspace")
-				with source, target.open("wb") as output:
-					shutil.copyfileobj(source, output)
-				os.chmod(target, (member.mode & 0o755) | 0o600)
-			elif member.issym():
-				_check_link(parts, member.linkname)
-				if target.exists() or target.is_symlink():
-					raise TransferError(f"{member.name!r} would replace an existing path with a link")
-				target.parent.mkdir(parents=True, exist_ok=True)
-				target.symlink_to(member.linkname)
-			else:
-				raise TransferError(f"unsupported entry in the returned workspace: {member.name!r}")
+			total += _write_member(archive, member, parts, target, total)
 	return sorted(dropped)
+
+
+def _write_member(archive: tarfile.TarFile, member: tarfile.TarInfo, parts, target: Path, total: int) -> int:
+	"""Write one checked member at target; returns the bytes written, which count toward the cap."""
+	if member.isdir():
+		target.mkdir(parents=True, exist_ok=True)
+		return 0
+	if member.issym():
+		_check_link(parts, member.linkname)
+		if target.exists() or target.is_symlink():
+			raise TransferError(f"{member.name!r} would replace an existing path with a link")
+		target.parent.mkdir(parents=True, exist_ok=True)
+		target.symlink_to(member.linkname)
+		return 0
+	if not member.isfile():
+		raise TransferError(f"unsupported entry in the returned workspace: {member.name!r}")
+	if total + member.size > MAX_RETURN_BYTES:
+		raise TransferError(f"the returned workspace unpacks to over {MAX_RETURN_BYTES} bytes")
+	target.parent.mkdir(parents=True, exist_ok=True)
+	if target.is_symlink() or target.is_dir():
+		raise TransferError(f"{member.name!r} would replace a link or a directory")
+	source = archive.extractfile(member)
+	if source is None:
+		raise TransferError(f"cannot read {member.name!r} from the returned workspace")
+	with source, target.open("wb") as output:
+		shutil.copyfileobj(source, output)
+	os.chmod(target, (member.mode & 0o755) | 0o600)
+	return member.size
 
 
 def rebuild(host_workspace: Path, returned: bytes, destination: Path) -> Path:
