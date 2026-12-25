@@ -44,6 +44,7 @@ READS = "foames.foames_mcp.reads"
 CYCLE = "foames.foames_mes.cycle_time_api"
 LIFESCI = "foames.foames_life_sciences.api"
 GATE = "foames.foames_kernel.write_gate"
+PROVENANCE = "foames.foames_kernel.write_provenance"
 PID = "foames.foames_pid.api"
 VALIDATION = "foames.foames_validation.api"
 IMPLICIT = "foames.foames_validation.implicit_api"
@@ -62,6 +63,7 @@ ALLOWED_METHOD_PREFIXES = (
 	GATE + ".get_write_mode",
 	GATE + ".list_pending_writes",
 	GATE + ".get_write_audit_trail",
+	PROVENANCE + ".get_write_provenance",
 	# The P&ID reads only; importing a register and applying links stay with people on the desk.
 	*(
 		f"{PID}.{method}"
@@ -775,6 +777,19 @@ TOOLS: list[Tool] = [
 				"connector": _s("Connector key"),
 				"limit": LIMIT,
 			}
+		),
+	),
+	Tool(
+		name="foames_get_write_provenance",
+		title="Get a write's provenance",
+		description="One Pending Write as a W3C PROV document: who asked for it, through which connector, who signed it with what meaning and reason, and what ran, with the payload, signature and audit entry hashes to check it against the Write Audit Log. PROV-JSON by default, PROV-N on request. Needs read on Pending Write; the audit entries are included when you may read the Write Audit Log.",
+		method=f"{PROVENANCE}.get_write_provenance",
+		input_schema=_schema(
+			{
+				"pending_write": _s("Name of a Pending Write"),
+				"fmt": _s("Serialisation", enum=["prov-json", "prov-n"]),
+			},
+			["pending_write"],
 		),
 	),
 	Tool(
