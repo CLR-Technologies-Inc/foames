@@ -268,6 +268,7 @@ class TestOtherOutcomes(unittest.TestCase):
 		doc = build(pending, audit).to_json()
 		self.assertEqual(doc["activity"][PW + "#execution"]["foames:error"], "Setpoint out of range")
 		self.assertNotIn(PW + "#result", doc["entity"])
+		self.assertFalse(has(doc, "actedOnBehalfOf", activity=PW + "#execution"))
 
 	def test_mcp_tool_call_request_is_marked_as_an_agent_tool_call(self):
 		doc = build({**PENDING, "kind": "MCP Tool Call", "connector": "mcp"}).to_json()

@@ -39,7 +39,6 @@ from foames.foames_kernel.access import NOT_FOUND, require_read
 
 PENDING = "Pending Write"
 AUDIT = "Write Audit Log"
-MAX_ENTRIES = 1000
 
 PENDING_FIELDS = (
 	"name",
@@ -102,7 +101,7 @@ def _audit_entries(pending_write: str) -> tuple[list[dict] | None, int]:
 		filters={"pending_write": pending_write},
 		fields=list(AUDIT_FIELDS),
 		order_by="creation asc, name asc",
-		limit_page_length=MAX_ENTRIES,
+		limit_page_length=0,  # every entry: a partial page would drop the sign-off and outcome
 	)
 	machines = {row.machine for row in rows if row.machine}
 	if not machines:

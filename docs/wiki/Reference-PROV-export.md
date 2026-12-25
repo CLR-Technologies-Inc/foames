@@ -1,4 +1,4 @@
-FoaMES exports the history of any write held by [read-only mode](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/read-only-mode.md) as a [W3C PROV](https://www.w3.org/TR/prov-overview/) document: who asked for the write, through which connector, who signed it with what meaning and reason, and what ran. Any PROV tool (ProvToolbox, the Python `prov` package, a triple store after conversion) can read the chain, and every activity in it names the Write Audit Log entry and hash it was read from.
+FoaMES exports the history of any write held by [read-only mode](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/read-only-mode.md) as a [W3C PROV](https://www.w3.org/TR/prov-overview/) document: who asked for the write, through which connector, who signed it with what meaning and reason, and what ran. Any PROV tool (ProvToolbox, the Python `prov` package, a triple store after conversion) can read the chain. For readers of the Write Audit Log, every activity names the audit entry and hash it was read from; other readers get the chain as the Pending Write records it, without failed signature attempts or audit hashes (`foames:auditIncluded` is `false`).
 
 The export is a view of two records that stay the authority: the **Pending Write** and the hash-chained **Write Audit Log**. It reads them and changes nothing.
 
@@ -23,7 +23,7 @@ The export follows the permissions of the records it reads, so a chain never sho
 | Read on the write's machine | Required when the write names a machine; otherwise the write is treated as not found |
 | Read on Write Audit Log | The audit entries, failed signature attempts and per-entry hashes are included. Without it, the chain is built from what the Pending Write itself records |
 | Read on the record the write concerns (an outbox posting) | The record appears as an entity. Without it, the record is left out |
-| Anything left out | Counted in `foames:withheld` on the Pending Write entity |
+| A linked record, or an audit entry about a machine the reader may not read | Left out and counted in `foames:withheld` on the Pending Write entity. A reader without read on Write Audit Log sees `foames:auditIncluded` `false` instead, and no count of entries they may not read |
 
 Payloads and results appear only as SHA-256 hashes. Their content stays on the Pending Write.
 
@@ -49,7 +49,7 @@ Local names are percent-encoded where PROV-N needs it (a space is `%20`). Times 
 | Electronic signature | entity, `foames:ElectronicSignature` | `wasGeneratedBy` the sign-off; `wasDerivedFrom` the Pending Write; `wasAttributedTo` the signer |
 | Rejection | | the Pending Write `wasInvalidatedBy` the sign-off |
 | Release to send (outbox) | activity, `foames:Release` | `used` the Pending Write and the posting; `wasAssociatedWith` the connector with the signature as `prov:plan`; `wasInformedBy` the sign-off |
-| Execution (tool call or registered action) | activity, `foames:Execution` | `used` the Pending Write; `wasAssociatedWith` the write gate with the signature as `prov:plan`; the write gate `actedOnBehalfOf` the requester, since it runs the write as them; `wasInformedBy` the sign-off |
+| Execution (tool call or registered action) | activity, `foames:Execution` | `used` the Pending Write; `wasAssociatedWith` the write gate with the signature as `prov:plan`; on success, the write gate `actedOnBehalfOf` the requester, since it ran the write as them; `wasInformedBy` the sign-off |
 | Result | entity, `foames:WriteResult` | `wasGeneratedBy` the execution; `wasDerivedFrom` the Pending Write |
 | Withdrawal | activity, `foames:Withdrawal` | the Pending Write `wasInvalidatedBy` it |
 | User | agent, `prov:Person` | `prov:label` is the full name |

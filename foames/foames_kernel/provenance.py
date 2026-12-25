@@ -568,13 +568,15 @@ class _WriteMapping:
 		)
 		self.doc.relate("used", activity=execution, entity=self.pending_id, time=step.time)
 		self.associate(execution, gate, "executor", plan=self.signature)
-		if self.requester:
-			self.doc.relate("actedOnBehalfOf", delegate=gate, responsible=self.requester, activity=execution)
 		if self.sign_off:
 			self.doc.relate("wasInformedBy", informed=execution, informant=self.sign_off)
 		if step.event == "Execution Failed":
+			# A failed execution may have stopped before the gate switched to the requester (an
+			# action no longer registered), so no delegation is claimed for it.
 			self.doc.activities[execution]["foames:error"] = self.pending.get("error") or step.reason
 			return
+		if self.requester:
+			self.doc.relate("actedOnBehalfOf", delegate=gate, responsible=self.requester, activity=execution)
 		if not self.pending.get("result"):
 			return
 		result = self.doc.entity(
