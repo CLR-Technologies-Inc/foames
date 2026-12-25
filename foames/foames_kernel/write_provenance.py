@@ -92,48 +92,54 @@ def _reference_visible(doctype: str | None, name: str | None) -> bool:
 	return bool(frappe.db.exists(doctype, name) and frappe.has_permission(doctype, "read", name))
 
 
+def _audit_entries(pending_write: str) -> tuple[list[dict] | None, int]:
+	"""The write's audit entries the session user may read, and how many were dropped; None when
+	the user may not read the Write Audit Log at all."""
+	if not frappe.has_permission(AUDIT, "read"):
+		return None, 0
+	rows = frappe.get_list(
+		AUDIT,
+		filters={"pending_write": pending_write},
+		fields=list(AUDIT_FIELDS),
+		order_by="creation asc, name asc",
+		limit_page_length=MAX_ENTRIES,
+	)
+	machines = {row.machine for row in rows if row.machine}
+	if not machines:
+		return [dict(row) for row in rows], 0
+	allowed = {m for m in machines if frappe.has_permission("Machine", "read", m)}
+	kept = record_scope.filter_rows(rows, allowed)
+	return [dict(row) for row in kept], len(rows) - len(kept)
+
+
+def _full_names(pending: dict, entries: list[dict] | None) -> dict[str, str]:
+	names = {}
+	if pending.get("requested_by"):
+		names[pending["requested_by"]] = get_fullname(pending["requested_by"])
+	if pending.get("signed_by"):
+		names[pending["signed_by"]] = pending.get("signed_by_name") or get_fullname(pending["signed_by"])
+	for row in entries or []:
+		user = row.get("user")
+		if user and user not in names:
+			names[user] = row.get("full_name") or user
+	return names
+
+
 def collect(pending_write: str) -> dict:
 	"""The records the export is built from, already narrowed to what the session user may read."""
 	require_read(PENDING, pending_write)
 	pending = frappe.db.get_value(PENDING, pending_write, list(PENDING_FIELDS), as_dict=True)
-	if not pending:
+	if not pending or (pending.machine and not frappe.has_permission("Machine", "read", pending.machine)):
 		_not_found(pending_write)
-	if pending.machine and not frappe.has_permission("Machine", "read", pending.machine):
-		_not_found(pending_write)
-
-	entries = None
-	dropped = 0
-	if frappe.has_permission(AUDIT, "read"):
-		rows = frappe.get_list(
-			AUDIT,
-			filters={"pending_write": pending_write},
-			fields=list(AUDIT_FIELDS),
-			order_by="creation asc, name asc",
-			limit_page_length=MAX_ENTRIES,
-		)
-		machines = {row.machine for row in rows if row.machine}
-		allowed = {m for m in machines if frappe.has_permission("Machine", "read", m)}
-		entries = record_scope.filter_rows(rows, allowed if machines else None)
-		dropped = len(rows) - len(entries)
-
+	entries, dropped = _audit_entries(pending_write)
 	reference_visible = _reference_visible(pending.reference_doctype, pending.reference_name)
-	withheld = dropped + (1 if pending.reference_name and not reference_visible else 0)
-
-	names = {}
-	if pending.requested_by:
-		names[pending.requested_by] = get_fullname(pending.requested_by)
-	if pending.signed_by:
-		names[pending.signed_by] = pending.signed_by_name or get_fullname(pending.signed_by)
-	for row in entries or []:
-		if row.user and row.user not in names:
-			names[row.user] = row.full_name or row.user
-
+	hidden_reference = 1 if pending.reference_name and not reference_visible else 0
 	return {
 		"pending": dict(pending),
-		"entries": [dict(row) for row in entries] if entries is not None else None,
-		"names": names,
+		"entries": entries,
+		"names": _full_names(pending, entries),
 		"reference_visible": reference_visible,
-		"withheld": withheld,
+		"withheld": dropped + hidden_reference,
 	}
 
 

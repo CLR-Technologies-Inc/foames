@@ -241,22 +241,11 @@ class ProvDocument:
 		lines = ["document"]
 		lines.extend(f"  prefix {prefix} <{iri}>" for prefix, iri in self.prefixes.items())
 		lines.append("")
-		for name, attrs in self.entities.items():
-			lines.append(f"  entity({name}{_provn_attributes(attrs)})")
-		for name, attrs in self.activities.items():
-			rest = {k: v for k, v in attrs.items() if k not in ("prov:startTime", "prov:endTime")}
-			start, end = attrs.get("prov:startTime"), attrs.get("prov:endTime")
-			times = f", {start or '-'}, {end or '-'}" if start or end else ""
-			lines.append(f"  activity({name}{times}{_provn_attributes(rest)})")
-		for name, attrs in self.agents.items():
-			lines.append(f"  agent({name}{_provn_attributes(attrs)})")
+		lines.extend(f"  entity({name}{_provn_attributes(attrs)})" for name, attrs in self.entities.items())
+		lines.extend(_provn_activity(name, attrs) for name, attrs in self.activities.items())
+		lines.extend(f"  agent({name}{_provn_attributes(attrs)})" for name, attrs in self.agents.items())
 		lines.append("")
-		for kind, args, attributes in self.relations:
-			required, optional = RELATION_ARGS[kind]
-			terms = [args[key] for key in required]
-			if any(args.get(key) for key in optional):
-				terms.extend(args.get(key) or "-" for key in optional)
-			lines.append(f"  {kind}({', '.join(terms)}{_provn_attributes(attributes)})")
+		lines.extend(_provn_relation(kind, args, attributes) for kind, args, attributes in self.relations)
 		lines.append("endDocument")
 		return "\n".join(lines) + "\n"
 
@@ -306,6 +295,21 @@ def _provn_attributes(attributes: dict) -> str:
 	return f", [{', '.join(pairs)}]" if pairs else ""
 
 
+def _provn_activity(name: str, attrs: dict) -> str:
+	rest = {k: v for k, v in attrs.items() if k not in ("prov:startTime", "prov:endTime")}
+	start, end = attrs.get("prov:startTime"), attrs.get("prov:endTime")
+	times = f", {start or '-'}, {end or '-'}" if start or end else ""
+	return f"  activity({name}{times}{_provn_attributes(rest)})"
+
+
+def _provn_relation(kind: str, args: dict, attributes: dict) -> str:
+	required, optional = RELATION_ARGS[kind]
+	terms = [args[key] for key in required]
+	if any(args.get(key) for key in optional):
+		terms.extend(args.get(key) or "-" for key in optional)
+	return f"  {kind}({', '.join(terms)}{_provn_attributes(attributes)})"
+
+
 # The steps of one write -------------------------------------------------------------------------
 
 
@@ -314,7 +318,7 @@ class Step:
 	"""One thing that happened to a write: from an audit entry, or read off the Pending Write when
 	the reader may not read the Write Audit Log."""
 
-	step: str
+	kind: str
 	event: str
 	time: str | None = None
 	user: str = ""
@@ -329,12 +333,12 @@ def steps_from_audit(entries: list[dict], tz: str | None = None) -> list[Step]:
 	a write (policy and settings changes) are left out."""
 	steps = []
 	for entry in entries:
-		step = STEP_OF_EVENT.get(entry.get("event") or "")
-		if not step:
+		kind = STEP_OF_EVENT.get(entry.get("event") or "")
+		if not kind:
 			continue
 		steps.append(
 			Step(
-				step=step,
+				kind=kind,
 				event=entry.get("event") or "",
 				time=xsd_datetime(entry.get("timestamp"), tz),
 				user=entry.get("user") or "",
@@ -345,6 +349,14 @@ def steps_from_audit(entries: list[dict], tz: str | None = None) -> list[Step]:
 			)
 		)
 	return steps
+
+
+FINAL_STEP_OF_STATUS = {
+	"Released": ("release", "Released to Send"),
+	"Executed": ("execution", "Executed"),
+	"Failed": ("execution", "Execution Failed"),
+	"Withdrawn": ("withdrawal", "Withdrawn"),
+}
 
 
 def steps_from_record(pending: dict, tz: str | None = None) -> list[Step]:
@@ -358,27 +370,239 @@ def steps_from_record(pending: dict, tz: str | None = None) -> list[Step]:
 		)
 	]
 	if pending.get("signed_by"):
-		meaning = pending.get("signature_meaning") or ""
 		steps.append(
 			Step(
 				"sign-off",
-				"Rejected" if meaning == REJECTED else "Signed",
+				"Rejected" if pending.get("signature_meaning") == REJECTED else "Signed",
 				xsd_datetime(pending.get("signed_at"), tz),
 				pending.get("signed_by") or "",
 				pending.get("signature_reason") or "",
 			)
 		)
-	status = pending.get("status") or ""
-	if status == "Released":
-		steps.append(Step("release", "Released to Send"))
-	elif status in ("Executed", "Failed"):
-		steps.append(Step("execution", "Executed" if status == "Executed" else "Execution Failed"))
-	elif status == "Withdrawn":
-		steps.append(Step("withdrawal", "Withdrawn"))
+	final = FINAL_STEP_OF_STATUS.get(pending.get("status") or "")
+	if final:
+		steps.append(Step(*final))
 	return steps
 
 
 # The mapping ------------------------------------------------------------------------------------
+
+
+def _role(name: str) -> dict:
+	return {"prov:role": QName(f"foames:{name}")}
+
+
+class _WriteMapping:
+	"""Builds the PROV document of one Pending Write, one step at a time."""
+
+	def __init__(self, pending: dict, *, site_url: str, tz: str | None, names: dict[str, str]):
+		self.pending = pending
+		self.tz = tz
+		self.names = names
+		self.name = pending["name"]
+		self.doc = ProvDocument(prefixes={FOAMES: FOAMES_NS, SITE: site_url.rstrip("/") + "/app/"})
+		self.pending_id = record_id("Pending Write", self.name)
+		self.counts: dict[str, int] = {}
+		self.request: str | None = None
+		self.sign_off: str | None = None
+		self.signature: str | None = None
+		self.reference: str | None = None
+		self.connector: str | None = None
+		self.requester: str | None = None
+
+	# Elements ------------------------------------------------------------------------------------
+
+	def person(self, user: str) -> str | None:
+		if not user:
+			return None
+		return self.doc.agent(
+			record_id("User", user),
+			{"prov:type": QName("prov:Person"), "prov:label": self.names.get(user) or user},
+		)
+
+	def associate(self, activity: str, agent: str | None, role: str, plan: str | None = None):
+		if agent:
+			self.doc.relate("wasAssociatedWith", _role(role), activity=activity, agent=agent, plan=plan)
+
+	def activity(self, step: Step) -> str:
+		self.counts[step.kind] = self.counts.get(step.kind, 0) + 1
+		count = self.counts[step.kind]
+		types = [QName(ACTIVITY_TYPE[step.kind])]
+		if step.kind == "request" and self.pending.get("kind") == KIND_TOOL:
+			types.append(QName("foames:AgentToolCall"))
+		entry = QName(record_id("Write Audit Log", step.audit_entry)) if step.audit_entry else None
+		return self.doc.activity(
+			record_id("Pending Write", self.name, step.kind if count == 1 else f"{step.kind}-{count}"),
+			step.time,
+			step.time,
+			{
+				"prov:type": types,
+				"prov:label": step.event,
+				"foames:auditEvent": step.event,
+				"foames:reason": step.reason,
+				"foames:auditEntry": entry,
+				"foames:entryHash": step.entry_hash,
+				"foames:previousHash": step.previous_hash,
+			},
+		)
+
+	def subject(self, audit_included: bool, withheld: int, reference_visible: bool):
+		"""The Pending Write, its requester, its connector and the record it concerns."""
+		pending = self.pending
+		connector = pending.get("connector") or ""
+		if connector:
+			self.connector = self.doc.agent(
+				record_id("Connector Write Policy", connector),
+				{
+					"prov:type": [QName("prov:SoftwareAgent"), QName("foames:Connector")],
+					"prov:label": connector,
+				},
+			)
+		self.requester = self.person(pending.get("requested_by") or "")
+		machine = pending.get("machine")
+		self.doc.entity(
+			self.pending_id,
+			{
+				"prov:type": QName("foames:PendingWrite"),
+				"prov:label": pending.get("summary") or self.name,
+				"foames:connector": connector,
+				"foames:kind": pending.get("kind"),
+				"foames:action": pending.get("action"),
+				"foames:status": pending.get("status"),
+				"foames:payloadHash": pending.get("payload_hash"),
+				"foames:requestSource": pending.get("request_source"),
+				"foames:workOrder": pending.get("work_order"),
+				"foames:jobCard": pending.get("job_card"),
+				"foames:processRun": pending.get("process_run"),
+				"foames:machine": QName(record_id("Machine", machine)) if machine else None,
+				"foames:sequenceGroup": pending.get("sequence_group"),
+				"foames:auditIncluded": audit_included,
+				"foames:withheld": int(withheld or 0),
+			},
+		)
+		if self.requester:
+			self.doc.relate("wasAttributedTo", entity=self.pending_id, agent=self.requester)
+		doctype, name = pending.get("reference_doctype"), pending.get("reference_name")
+		if reference_visible and doctype and name:
+			kind = "foames:OutboxPosting" if pending.get("kind") == KIND_OUTBOX else "foames:Record"
+			self.reference = self.doc.entity(
+				record_id(doctype, name), {"prov:type": QName(kind), "prov:label": f"{doctype} {name}"}
+			)
+
+	# Steps ---------------------------------------------------------------------------------------
+
+	def on_request(self, step: Step):
+		if self.request:  # a write is requested once; a repeated event adds nothing new
+			return
+		request = self.request = self.activity(step)
+		self.doc.relate("wasGeneratedBy", entity=self.pending_id, activity=request, time=step.time)
+		self.associate(request, self.requester, "requester")
+		self.associate(request, self.connector, "connector")
+		if not self.reference:
+			return
+		if self.pending.get("kind") == KIND_OUTBOX:
+			self.doc.relate(
+				"wasDerivedFrom", generatedEntity=self.pending_id, usedEntity=self.reference, activity=request
+			)
+		else:
+			self.doc.relate("used", _role("subject"), activity=request, entity=self.reference)
+
+	def on_attempt(self, step: Step):
+		attempt = self.activity(step)
+		self.doc.relate(
+			"used", _role("signedPayload"), activity=attempt, entity=self.pending_id, time=step.time
+		)
+		self.associate(attempt, self.person(step.user), "signer")
+
+	def on_sign_off(self, step: Step):
+		pending = self.pending
+		sign_off = self.sign_off = self.activity(step)
+		signer_user = pending.get("signed_by") or step.user
+		signer = self.person(signer_user)
+		meaning = pending.get("signature_meaning") or (REJECTED if step.event == "Rejected" else APPROVED)
+		signer_name = self.names.get(signer_user) or pending.get("signed_by_name") or signer_user
+		signed_at = xsd_datetime(pending.get("signed_at"), self.tz)
+		signature = self.signature = self.doc.entity(
+			record_id("Pending Write", self.name, "signature"),
+			{
+				"prov:type": QName("foames:ElectronicSignature"),
+				"prov:label": f"{meaning} by {signer_name}",
+				"foames:meaning": meaning,
+				"foames:reason": pending.get("signature_reason") or step.reason,
+				"foames:signedAt": DateTime(signed_at) if signed_at else None,
+				"foames:signatureHash": pending.get("signature_hash"),
+			},
+		)
+		self.doc.relate(
+			"used", _role("signedPayload"), activity=sign_off, entity=self.pending_id, time=step.time
+		)
+		self.doc.relate("wasGeneratedBy", entity=signature, activity=sign_off, time=step.time)
+		self.doc.relate(
+			"wasDerivedFrom", generatedEntity=signature, usedEntity=self.pending_id, activity=sign_off
+		)
+		self.associate(sign_off, signer, "signer")
+		if signer:
+			self.doc.relate("wasAttributedTo", entity=signature, agent=signer)
+		if self.request:
+			self.doc.relate("wasInformedBy", informed=sign_off, informant=self.request)
+		if meaning == REJECTED:
+			self.doc.relate("wasInvalidatedBy", entity=self.pending_id, activity=sign_off, time=step.time)
+
+	def on_release(self, step: Step):
+		release = self.activity(step)
+		self.doc.relate("used", activity=release, entity=self.pending_id, time=step.time)
+		if self.reference:
+			self.doc.relate("used", _role("subject"), activity=release, entity=self.reference, time=step.time)
+		self.associate(release, self.connector, "connector", plan=self.signature)
+		if self.sign_off:
+			self.doc.relate("wasInformedBy", informed=release, informant=self.sign_off)
+
+	def on_execution(self, step: Step):
+		execution = self.activity(step)
+		gate = self.doc.agent(
+			f"{FOAMES}:write-gate",
+			{
+				"prov:type": [QName("prov:SoftwareAgent"), QName("foames:WriteGate")],
+				"prov:label": "FoaMES write gate",
+			},
+		)
+		self.doc.relate("used", activity=execution, entity=self.pending_id, time=step.time)
+		self.associate(execution, gate, "executor", plan=self.signature)
+		if self.requester:
+			self.doc.relate("actedOnBehalfOf", delegate=gate, responsible=self.requester, activity=execution)
+		if self.sign_off:
+			self.doc.relate("wasInformedBy", informed=execution, informant=self.sign_off)
+		if step.event == "Execution Failed":
+			self.doc.activities[execution]["foames:error"] = self.pending.get("error") or step.reason
+			return
+		if not self.pending.get("result"):
+			return
+		result = self.doc.entity(
+			record_id("Pending Write", self.name, "result"),
+			{
+				"prov:type": QName("foames:WriteResult"),
+				"prov:label": f"Result of {self.pending.get('action') or self.name}",
+				"foames:resultHash": sha256_text(self.pending.get("result")),
+			},
+		)
+		self.doc.relate("wasGeneratedBy", entity=result, activity=execution, time=step.time)
+		self.doc.relate(
+			"wasDerivedFrom", generatedEntity=result, usedEntity=self.pending_id, activity=execution
+		)
+
+	def on_withdrawal(self, step: Step):
+		withdrawal = self.activity(step)
+		self.doc.relate("wasInvalidatedBy", entity=self.pending_id, activity=withdrawal, time=step.time)
+
+	def add(self, step: Step):
+		{
+			"request": self.on_request,
+			"attempt": self.on_attempt,
+			"sign-off": self.on_sign_off,
+			"release": self.on_release,
+			"execution": self.on_execution,
+			"withdrawal": self.on_withdrawal,
+		}[step.kind](step)
 
 
 def write_provenance(
@@ -398,241 +622,16 @@ def write_provenance(
 	Write). `names` maps user ids to full names. `reference_visible` says whether the reader may read
 	the record the write concerns (an outbox posting); when they may not, it is left out and counted
 	in `withheld` with any audit entries the caller dropped."""
-	names = names or {}
-	name = pending["name"]
-	doc = ProvDocument(prefixes={FOAMES: FOAMES_NS, SITE: site_url.rstrip("/") + "/app/"})
+	mapping = _WriteMapping(pending, site_url=site_url, tz=tz, names=names or {})
 	audit_included = audit_entries is not None
-	steps = steps_from_audit(audit_entries, tz) if audit_included else steps_from_record(pending, tz)
-
-	def person(user: str) -> str | None:
-		if not user:
-			return None
-		return doc.agent(
-			record_id("User", user),
-			{"prov:type": QName("prov:Person"), "prov:label": names.get(user) or user},
-		)
-
-	connector = pending.get("connector") or ""
-	connector_agent = None
-	if connector:
-		connector_agent = doc.agent(
-			record_id("Connector Write Policy", connector),
-			{
-				"prov:type": [QName("prov:SoftwareAgent"), QName("foames:Connector")],
-				"prov:label": connector,
-			},
-		)
-	requester = person(pending.get("requested_by") or "")
-
-	# The Pending Write: what was asked, sealed by its payload hash.
-	pending_id = record_id("Pending Write", name)
-	machine = pending.get("machine")
-	doc.entity(
-		pending_id,
-		{
-			"prov:type": QName("foames:PendingWrite"),
-			"prov:label": pending.get("summary") or name,
-			"foames:connector": connector,
-			"foames:kind": pending.get("kind"),
-			"foames:action": pending.get("action"),
-			"foames:status": pending.get("status"),
-			"foames:payloadHash": pending.get("payload_hash"),
-			"foames:requestSource": pending.get("request_source"),
-			"foames:workOrder": pending.get("work_order"),
-			"foames:jobCard": pending.get("job_card"),
-			"foames:processRun": pending.get("process_run"),
-			"foames:machine": QName(record_id("Machine", machine)) if machine else None,
-			"foames:sequenceGroup": pending.get("sequence_group"),
-			"foames:auditIncluded": audit_included,
-			"foames:withheld": int(withheld or 0),
-		},
-	)
-	if requester:
-		doc.relate("wasAttributedTo", entity=pending_id, agent=requester)
-
-	reference = None
-	if reference_visible and pending.get("reference_doctype") and pending.get("reference_name"):
-		reference = doc.entity(
-			record_id(pending["reference_doctype"], pending["reference_name"]),
-			{
-				"prov:type": QName(
-					"foames:OutboxPosting" if pending.get("kind") == KIND_OUTBOX else "foames:Record"
-				),
-				"prov:label": f"{pending['reference_doctype']} {pending['reference_name']}",
-			},
-		)
-
-	counts: dict[str, int] = {}
-	signature = None
-	sign_off = None
-
-	def activity_for(step: Step) -> str:
-		counts[step.step] = counts.get(step.step, 0) + 1
-		part = step.step if counts[step.step] == 1 else f"{step.step}-{counts[step.step]}"
-		types = [QName(ACTIVITY_TYPE[step.step])]
-		if step.step == "request" and pending.get("kind") == KIND_TOOL:
-			types.append(QName("foames:AgentToolCall"))
-		return doc.activity(
-			record_id("Pending Write", name, part),
-			step.time,
-			step.time,
-			{
-				"prov:type": types,
-				"prov:label": step.event,
-				"foames:auditEvent": step.event,
-				"foames:reason": step.reason,
-				"foames:auditEntry": QName(record_id("Write Audit Log", step.audit_entry))
-				if step.audit_entry
-				else None,
-				"foames:entryHash": step.entry_hash,
-				"foames:previousHash": step.previous_hash,
-			},
-		)
-
-	request = None
+	mapping.subject(audit_included, withheld, reference_visible)
+	if audit_entries is None:
+		steps = steps_from_record(pending, tz)
+	else:
+		steps = steps_from_audit(audit_entries, tz)
 	for step in steps:
-		if step.step == "request":
-			if request:  # a write is requested once; a repeated event only adds nothing new
-				continue
-			request = activity_for(step)
-			doc.relate("wasGeneratedBy", entity=pending_id, activity=request, time=step.time)
-			if requester:
-				doc.relate(
-					"wasAssociatedWith",
-					{"prov:role": QName("foames:requester")},
-					activity=request,
-					agent=requester,
-				)
-			if connector_agent:
-				doc.relate(
-					"wasAssociatedWith",
-					{"prov:role": QName("foames:connector")},
-					activity=request,
-					agent=connector_agent,
-				)
-			if reference:
-				if pending.get("kind") == KIND_OUTBOX:
-					doc.relate(
-						"wasDerivedFrom", generatedEntity=pending_id, usedEntity=reference, activity=request
-					)
-				else:
-					doc.relate(
-						"used", {"prov:role": QName("foames:subject")}, activity=request, entity=reference
-					)
-		elif step.step == "attempt":
-			attempt = activity_for(step)
-			doc.relate(
-				"used",
-				{"prov:role": QName("foames:signedPayload")},
-				activity=attempt,
-				entity=pending_id,
-				time=step.time,
-			)
-			signer = person(step.user)
-			if signer:
-				doc.relate(
-					"wasAssociatedWith", {"prov:role": QName("foames:signer")}, activity=attempt, agent=signer
-				)
-		elif step.step == "sign-off":
-			sign_off = activity_for(step)
-			signer_user = pending.get("signed_by") or step.user
-			signer = person(signer_user)
-			meaning = pending.get("signature_meaning") or (REJECTED if step.event == "Rejected" else APPROVED)
-			signature = doc.entity(
-				record_id("Pending Write", name, "signature"),
-				{
-					"prov:type": QName("foames:ElectronicSignature"),
-					"prov:label": f"{meaning} by {names.get(signer_user) or pending.get('signed_by_name') or signer_user}",
-					"foames:meaning": meaning,
-					"foames:reason": pending.get("signature_reason") or step.reason,
-					"foames:signedAt": DateTime(xsd_datetime(pending.get("signed_at"), tz))
-					if pending.get("signed_at")
-					else None,
-					"foames:signatureHash": pending.get("signature_hash"),
-				},
-			)
-			doc.relate(
-				"used",
-				{"prov:role": QName("foames:signedPayload")},
-				activity=sign_off,
-				entity=pending_id,
-				time=step.time,
-			)
-			doc.relate("wasGeneratedBy", entity=signature, activity=sign_off, time=step.time)
-			doc.relate("wasDerivedFrom", generatedEntity=signature, usedEntity=pending_id, activity=sign_off)
-			if signer:
-				doc.relate(
-					"wasAssociatedWith",
-					{"prov:role": QName("foames:signer")},
-					activity=sign_off,
-					agent=signer,
-				)
-				doc.relate("wasAttributedTo", entity=signature, agent=signer)
-			if request:
-				doc.relate("wasInformedBy", informed=sign_off, informant=request)
-			if meaning == REJECTED:
-				doc.relate("wasInvalidatedBy", entity=pending_id, activity=sign_off, time=step.time)
-		elif step.step == "release":
-			release = activity_for(step)
-			doc.relate("used", activity=release, entity=pending_id, time=step.time)
-			if reference:
-				doc.relate(
-					"used",
-					{"prov:role": QName("foames:subject")},
-					activity=release,
-					entity=reference,
-					time=step.time,
-				)
-			if connector_agent:
-				doc.relate(
-					"wasAssociatedWith",
-					{"prov:role": QName("foames:connector")},
-					activity=release,
-					agent=connector_agent,
-					plan=signature,
-				)
-			if sign_off:
-				doc.relate("wasInformedBy", informed=release, informant=sign_off)
-		elif step.step == "execution":
-			execution = activity_for(step)
-			gate = doc.agent(
-				f"{FOAMES}:write-gate",
-				{
-					"prov:type": [QName("prov:SoftwareAgent"), QName("foames:WriteGate")],
-					"prov:label": "FoaMES write gate",
-				},
-			)
-			doc.relate("used", activity=execution, entity=pending_id, time=step.time)
-			doc.relate(
-				"wasAssociatedWith",
-				{"prov:role": QName("foames:executor")},
-				activity=execution,
-				agent=gate,
-				plan=signature,
-			)
-			if requester:
-				doc.relate("actedOnBehalfOf", delegate=gate, responsible=requester, activity=execution)
-			if sign_off:
-				doc.relate("wasInformedBy", informed=execution, informant=sign_off)
-			if step.event == "Executed" and pending.get("result"):
-				result = doc.entity(
-					record_id("Pending Write", name, "result"),
-					{
-						"prov:type": QName("foames:WriteResult"),
-						"prov:label": f"Result of {pending.get('action') or name}",
-						"foames:resultHash": sha256_text(pending.get("result")),
-					},
-				)
-				doc.relate("wasGeneratedBy", entity=result, activity=execution, time=step.time)
-				doc.relate(
-					"wasDerivedFrom", generatedEntity=result, usedEntity=pending_id, activity=execution
-				)
-			elif step.event == "Execution Failed":
-				doc.activities[execution]["foames:error"] = pending.get("error") or step.reason
-		elif step.step == "withdrawal":
-			withdrawal = activity_for(step)
-			doc.relate("wasInvalidatedBy", entity=pending_id, activity=withdrawal, time=step.time)
-	return doc
+		mapping.add(step)
+	return mapping.doc
 
 
 def render(document: ProvDocument, fmt: str = PROV_JSON):

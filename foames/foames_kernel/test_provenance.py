@@ -91,10 +91,14 @@ def has(doc, kind, **args):
 	return any(all(rel.get(k) == v for k, v in wanted.items()) for rel in relations(doc, kind))
 
 
-def build(pending=None, audit=AUDIT, **kwargs):
+FULL = object()  # build() without an audit argument uses the full AUDIT trail
+
+
+def build(pending=None, audit=FULL, **kwargs):
 	kwargs.setdefault("names", NAMES)
 	kwargs.setdefault("tz", "UTC")
-	return prov.write_provenance(pending or PENDING, audit, site_url=SITE, **kwargs)
+	entries = list(AUDIT) if audit is FULL else audit
+	return prov.write_provenance(pending or PENDING, entries, site_url=SITE, **kwargs)
 
 
 class TestSignedWriteChain(unittest.TestCase):
@@ -186,7 +190,7 @@ class TestSignedWriteChain(unittest.TestCase):
 		self.assertEqual(agent["prov:label"], "Sam Signer")
 
 	def test_serialises_as_json(self):
-		json.loads(build().to_json_text())
+		self.assertEqual(json.loads(build().to_json_text()), self.doc)
 
 
 class TestOtherOutcomes(unittest.TestCase):

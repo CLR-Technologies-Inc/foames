@@ -41,6 +41,14 @@ def record_setpoint(value: str):
 ACTIONS = {"test.prov": f"{__name__}.record_setpoint"}
 
 
+def export_as(user, name, fmt="prov-json"):
+	frappe.set_user(user)
+	try:
+		return get_write_provenance(name, fmt)
+	finally:
+		frappe.set_user("Administrator")
+
+
 class TestWriteProvenance(IntegrationTestCase):
 	def setUp(self):
 		super().setUp()
@@ -84,13 +92,6 @@ class TestWriteProvenance(IntegrationTestCase):
 				frappe.set_user("Administrator")
 		self.assertEqual(result["status"], policy.EXECUTED)
 		return answer["pending_write"]
-
-	def export_as(self, user, name, fmt="prov-json"):
-		frappe.set_user(user)
-		try:
-			return get_write_provenance(name, fmt)
-		finally:
-			frappe.set_user("Administrator")
 
 	def test_chain_from_request_to_signature_to_result(self):
 		name = self.signed_write()
@@ -136,7 +137,7 @@ class TestWriteProvenance(IntegrationTestCase):
 
 	def test_reader_without_the_audit_log_gets_the_record_only(self):
 		name = self.signed_write()
-		doc = self.export_as(OPERATOR, name)
+		doc = export_as(OPERATOR, name)
 		pending = f"site:pending-write/{name}"
 		self.assertFalse(doc["entity"][pending]["foames:auditIncluded"])
 		self.assertIn(pending + "#sign-off", doc["activity"])
@@ -145,7 +146,7 @@ class TestWriteProvenance(IntegrationTestCase):
 	def test_reader_without_read_on_pending_write_is_refused(self):
 		name = self.signed_write()
 		with self.assertRaises(frappe.PermissionError):
-			self.export_as(OUTSIDER, name)
+			export_as(OUTSIDER, name)
 
 	def test_missing_write_looks_like_an_unreadable_one(self):
 		with self.assertRaises(frappe.PermissionError):
@@ -159,7 +160,7 @@ class TestWriteProvenance(IntegrationTestCase):
 			{"doctype": "User Permission", "user": OPERATOR, "allow": "Machine", "for_value": allowed}
 		).insert(ignore_permissions=True)
 		with self.assertRaises(frappe.PermissionError):
-			self.export_as(OPERATOR, name)
+			export_as(OPERATOR, name)
 
 	def test_unknown_format_is_refused(self):
 		name = self.signed_write()
