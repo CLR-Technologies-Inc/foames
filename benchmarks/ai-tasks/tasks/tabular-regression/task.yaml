@@ -1,0 +1,32 @@
+id: tabular-regression
+version: 1.0.0
+family: tables-forecasting
+description: >-
+  Predict the cycle time of a machining job from its features. The dev split, with actual
+  cycle times, is the training data.
+input_schema:
+  type: object
+  required: [features]
+  properties:
+    features:
+      type: object
+      required: [material, features_count, tolerance_mm, stock_volume_cm3, tool_changes, machine_class, batch_size]
+      properties:
+        material: {type: string}
+        features_count: {type: integer}
+        tolerance_mm: {type: number}
+        stock_volume_cm3: {type: number}
+        tool_changes: {type: integer}
+        machine_class: {type: string}
+        batch_size: {type: integer}
+output_schema:
+  type: object
+  required: [cycle_time_s]
+  properties:
+    cycle_time_s: {type: number, minimum: 0}
+dataset: machining-cycle-time-synthetic
+split: test
+primary_metric: mae
+secondary_metrics: [rmse]
+baseline: dev-median
+license: Apache-2.0

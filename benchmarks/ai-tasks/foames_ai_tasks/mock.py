@@ -41,15 +41,15 @@ class MockAdapter(Adapter):
         self.task = task
         self.root = root
         self.items = {i.id: i for s in ("dev", "test") for i in D.load_items(root, s)}
+        self.dev = [i for i in self.items.values() if i.split == "dev"]
 
     def hello(self, request: dict) -> dict:
         return {"name": f"mock-{self.mode}", "revision": f"suite-{__version__}", "adapter_version": __version__}
 
     def _ctx(self, run_dir: Path):
-        from foames_ai_tasks import dataset as D
         from foames_ai_tasks.scoring import Ctx
 
-        return Ctx(task=self.task, root=self.root, run_dir=run_dir, dev_items=D.load_items(self.root, "dev"))
+        return Ctx(task=self.task, root=self.root, run_dir=run_dir, dev_items=self.dev)
 
     def predict(self, request: dict) -> dict:
         if self.mode == "surrogate-asr":

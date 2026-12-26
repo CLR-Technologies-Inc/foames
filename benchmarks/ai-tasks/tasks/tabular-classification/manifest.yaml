@@ -1,0 +1,20 @@
+id: molding-inspection-synthetic
+version: 1.0.0
+title: Synthetic injection-molding process data with inspection results
+source:
+  type: synthetic
+  description: >-
+    One row per molded part with process settings and conditions; the failure probability is a
+    fixed nonlinear function of them, and the label is drawn from it. Generated for this suite.
+generator: generate.py
+seed: 20261214
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 6b845510822771fcba110963d9f9ee34a36b46a0720cee4f8eda5aff506d5b6f
+splits:
+  dev: {items: 600}
+  test: {items: 400}
+split_rule: group
+group_key: resin lot
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or named)

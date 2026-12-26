@@ -1,0 +1,21 @@
+id: machining-cycle-time-synthetic
+version: 1.0.0
+title: Synthetic machining jobs with cycle times
+source:
+  type: synthetic
+  description: >-
+    Machining jobs with material, feature count, tolerance, stock volume, tool changes,
+    machine class and batch size; cycle time follows a fixed formula with noise. Generated for
+    this suite.
+generator: generate.py
+seed: 20261215
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 37921b5dfefb920751831ffee5ec1ca1961e8a0da783488ad6ad102935c775fb
+splits:
+  dev: {items: 500}
+  test: {items: 300}
+split_rule: group
+group_key: part number
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or named)

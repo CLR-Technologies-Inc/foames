@@ -1,0 +1,33 @@
+id: tabular-classification
+version: 1.0.0
+family: tables-forecasting
+description: >-
+  Predict whether a part will fail final inspection from its process data. The model returns
+  a probability of failure; the dev split, with labels, is the training data.
+input_schema:
+  type: object
+  required: [features]
+  properties:
+    features:
+      type: object
+      required: [barrel_temp_c, hold_pressure_bar, cycle_time_s, mold_temp_c, ambient_humidity_pct, resin_moisture_pct, cavity, shift]
+      properties:
+        barrel_temp_c: {type: number}
+        hold_pressure_bar: {type: number}
+        cycle_time_s: {type: number}
+        mold_temp_c: {type: number}
+        ambient_humidity_pct: {type: number}
+        resin_moisture_pct: {type: number}
+        cavity: {type: integer}
+        shift: {type: string}
+output_schema:
+  type: object
+  required: [fail_probability]
+  properties:
+    fail_probability: {type: number, minimum: 0, maximum: 1}
+dataset: molding-inspection-synthetic
+split: test
+primary_metric: pr_auc
+secondary_metrics: [roc_auc, brier]
+baseline: dev-prevalence
+license: Apache-2.0
