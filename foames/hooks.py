@@ -50,6 +50,8 @@ foames_erp_adapters = [
 	"foames.foames_adapters.aegis_factorylogix.adapter.AegisFactoryLogixAdapter",
 	"foames.foames_adapters.koerber_pasx.adapter.KoerberPASXAdapter",
 	"foames.foames_adapters.proficy.adapter.ProficyAdapter",
+	# IBM Maximo Manage: a read-only client over its REST/JSON (OSLC) API.
+	"foames.foames_adapters.maximo.adapter.MaximoAdapter",
 ]
 
 # IDocs received from S/4HANA, by message type. Each handler is called with the S4HANA Inbound IDoc
@@ -152,6 +154,8 @@ foames_mcp_tools = [
 	"foames.foames_adapters.tulip.reads.mcp_tools",
 	# DeltaV Edge: graph entities, parameter values and history, alarms and batch events.
 	"foames.foames_adapters.deltav_edge.reads.mcp_tools",
+	# Maximo: object-structure listings and filtered collections.
+	"foames.foames_adapters.maximo.reads.mcp_tools",
 	# Building management: facility assets, building alarms, point history, utility consumption.
 	"foames.foames_bms.api.mcp_tools",
 	# Unit trace: a produced unit's machine visits, AI calls (tokens, cost, traces) and measurements.

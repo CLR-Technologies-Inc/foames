@@ -782,6 +782,24 @@
 					"value": "foames/foames_adapters/deltav_edge/rest.py"
 				}
 			]
+		},
+		{
+			"bom-ref": "crypto:material:maximo-api-credential",
+			"type": "cryptographic-asset",
+			"name": "Maximo API key and MAXAUTH credential",
+			"description": "The API key of the Maximo integration user, sent as the apikey header, or the base64 user:password pair sent as the maxauth header on MAXAUTH deployments. Held in Password fields of Maximo Settings and read with get_password; never logged.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "token"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/maximo/client.py"
+				}
+			]
 		}
 	],
 	"provided_services": [
@@ -1007,6 +1025,28 @@
 				{
 					"type": "documentation",
 					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/mes-adapters.md"
+				}
+			]
+		},
+		{
+			"bom-ref": "service:ibm-maximo-oslc",
+			"name": "IBM Maximo Manage OSLC REST API",
+			"description": "Optional. The Maximo adapter resolves External References against Maximo object structures and reads records over the instance's /maximo/oslc OSLC REST API with an apikey, maxauth or basic credential. Read-only: the adapter sends GET requests only.",
+			"endpoints": [
+				"https://maximo.example.com/maximo/oslc/"
+			],
+			"authenticated": true,
+			"x-trust-boundary": true,
+			"data": [
+				{
+					"flow": "inbound",
+					"classification": "business-transactional"
+				}
+			],
+			"externalReferences": [
+				{
+					"type": "documentation",
+					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/maximo/README.md"
 				}
 			]
 		}
