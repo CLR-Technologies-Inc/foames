@@ -1,0 +1,20 @@
+id: line-throughput-synthetic
+version: 1.0.0
+title: Synthetic daily throughput of production lines
+source:
+  type: synthetic
+  description: >-
+    Sixteen series of daily good units with a weekly pattern, slow trend, noise and occasional
+    lost days, generated for this suite.
+generator: generate.py
+seed: 20261203
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 7aecbf26106b6192b600aa77fbd6926dfe5bc78f2ec1791c0f6368eb45bf891e
+splits:
+  dev: {items: 32}
+  test: {items: 32}
+split_rule: time
+time_unit: day index from the start of the series
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or named)

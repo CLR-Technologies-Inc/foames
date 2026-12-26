@@ -1,0 +1,26 @@
+id: time-series-forecasting
+version: 1.0.0
+family: tables-forecasting
+description: >-
+  Forecast daily throughput for the next 14 days from a line's history. Each item is one series
+  and one forecast origin.
+input_schema:
+  type: object
+  required: [series_id, history, horizon, frequency]
+  properties:
+    series_id: {type: string}
+    history: {type: array, items: {type: number}, description: "Daily good units, oldest first."}
+    horizon: {type: integer, minimum: 1}
+    frequency: {type: string, enum: [daily]}
+    first_weekday: {type: integer, minimum: 0, maximum: 6, description: "Weekday of history[0], 0 = Monday."}
+output_schema:
+  type: object
+  required: [forecast]
+  properties:
+    forecast: {type: array, items: {type: number}, description: One value per day of the horizon.}
+dataset: line-throughput-synthetic
+split: test
+primary_metric: mase
+secondary_metrics: [mae]
+baseline: seasonal-naive
+license: Apache-2.0

@@ -1,0 +1,23 @@
+id: question-answering
+version: 1.0.0
+family: text
+description: >-
+  Find a setting in a given procedure. The model reads a work procedure and answers a question
+  about one of its settings with the span of text that states it.
+input_schema:
+  type: object
+  required: [procedure, question]
+  properties:
+    procedure: {type: string, description: "Numbered procedure steps, one per line."}
+    question: {type: string}
+output_schema:
+  type: object
+  required: [answer]
+  properties:
+    answer: {type: string, description: The value and unit as written in the procedure.}
+dataset: procedure-settings-synthetic
+split: test
+primary_metric: token_f1
+secondary_metrics: [exact_match]
+baseline: first-setting
+license: Apache-2.0

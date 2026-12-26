@@ -1,0 +1,21 @@
+id: downtime-notes-synthetic
+version: 1.0.0
+title: Synthetic operator downtime notes with downtime reasons
+source:
+  type: synthetic
+  description: >-
+    Template-generated notes in the style of operator entries, written for this suite. Each
+    note is built from a reason-specific phrase bank, a machine identifier and optional
+    shorthand and noise.
+generator: generate.py
+seed: 20261201
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 07f2401cebde149c4f044a9ae30c38c1a995dd05b0ee5f45c72b51ee2aa6c187
+splits:
+  dev: {items: 64}
+  test: {items: 96}
+split_rule: group
+group_key: machine
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or named)
