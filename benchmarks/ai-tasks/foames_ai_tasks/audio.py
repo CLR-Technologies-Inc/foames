@@ -78,3 +78,36 @@ def mix_at_snr(signal: list[float], noise: list[float], snr_db: float) -> list[f
 
 def clip(samples: list[float], limit: float = 0.99) -> list[float]:
     return [max(-limit, min(limit, v)) for v in samples]
+
+
+MACHINES = ["press", "lathe", "mold", "pack line", "robot cell", "oven"]
+REASONS = ["jam", "tool change", "material shortage", "quality hold", "drive fault", "changeover"]
+NOTE_FORMS = [
+    "{machine} {n} stopped at {hh} {mm} for a {reason}",
+    "{machine} {n} down {minutes} minutes {reason}",
+    "{reason} on {machine} {n} back up after {minutes} minutes",
+    "{machine} {n} {reason} part {part} on hold",
+    "start {machine} {n} after {reason} check {part}",
+]
+
+
+def operator_note(rng) -> tuple[str, dict]:
+    """A short spoken operator note and the facts in it (all lower case, digits as numerals)."""
+    facts = {
+        "machine": rng.choice(MACHINES),
+        "n": str(rng.randint(1, 12)),
+        "reason": rng.choice(REASONS),
+        "minutes": str(rng.choice([5, 10, 15, 20, 25, 30, 40, 45, 60, 90])),
+        "hh": str(rng.randint(6, 22)),
+        "mm": f"{rng.choice([0, 15, 30, 45]):02d}",
+        "part": f"{rng.randint(1000, 9899)}",
+    }
+    form = rng.choice(NOTE_FORMS)
+    text = form.format(**facts)
+    used = {k: v for k, v in facts.items() if "{" + k + "}" in form}
+    return text, used
+
+
+def shop_noise(rng, n: int, rate: int = RATE) -> list[float]:
+    """Background for speech: motor hum plus occasional rattles."""
+    return add(hum(rng, n, rate, level=0.2), bursts(rng, n, rate, per_s=rng.uniform(0.5, 3), level=0.15))

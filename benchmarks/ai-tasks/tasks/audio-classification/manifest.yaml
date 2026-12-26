@@ -1,0 +1,21 @@
+id: machine-sounds-synthetic
+version: 1.0.0
+title: Synthetic pump and fan sounds, normal and with three fault types
+source:
+  type: synthetic
+  description: >-
+    Motor hum with harmonics, plus periodic decaying rings (bearing fault), amplitude
+    modulation at about half the running frequency (imbalance) or random rattles (loose part),
+    over light plant background. Written for this suite.
+generator: generate.py
+seed: 20261229
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 46dff955b17c4c2cb05bac655863b38b3f3309890b3980c359a7b72b8bf4b8ce
+splits:
+  dev: {items: 32}
+  test: {items: 48}
+split_rule: group
+group_key: machine
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (machine sounds only)

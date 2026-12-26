@@ -1,0 +1,22 @@
+id: shop-floor-speech-activity-synthetic
+version: 1.0.0
+title: Synthetic shop-floor recordings with timed speech segments
+source:
+  type: synthetic
+  description: >-
+    Synthetic motor hum and rattles with zero to two short spoken phrases (from the voice
+    chosen at generation time) at random times and 0 to 15 dB SNR; each segment runs from the
+    first to the last sample of its phrase. Written for this suite.
+generator: generate.py
+seed: 20261230
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256:
+  surrogate: 271e8a25aec5381eec8a5899cd5b95f57fb5acdc31a60f54e57b80a98342df88
+splits:
+  dev: {items: 24}
+  test: {items: 36}
+split_rule: group
+group_key: recording
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (synthetic voices only; no person is recorded)
