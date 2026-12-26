@@ -1,0 +1,24 @@
+id: video-text-to-text
+version: 1.0.0
+family: mixed-input
+description: >-
+  Watch a clip of a board being assembled and say which step of the given work instruction was
+  skipped, or none. Each frame shows the board after one step.
+input_schema:
+  type: object
+  required: [video, steps, question]
+  properties:
+    video: {type: string, format: path, description: "Folder of 64 x 64 PNG frames, one per completed step, with video.json."}
+    steps: {type: array, items: {type: string}, description: The work instruction steps in order.}
+    question: {type: string}
+output_schema:
+  type: object
+  required: [answer]
+  properties:
+    answer: {type: string, description: "One step exactly as written in steps, or none."}
+dataset: assembly-steps-synthetic
+split: test
+primary_metric: answer_accuracy
+secondary_metrics: [skip_detection_f1]
+baseline: dev-majority-answer
+license: Apache-2.0

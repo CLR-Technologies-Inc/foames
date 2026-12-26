@@ -1,0 +1,20 @@
+id: tray-part-masks-synthetic
+version: 1.0.0
+title: Synthetic tray photos with a point prompt and the prompted part's mask
+source:
+  type: synthetic
+  description: >-
+    Two to four procedurally drawn parts per photo without overlap; the prompt is the mask
+    pixel nearest the target part's centroid. Written for this suite.
+generator: generate.py
+seed: 20261217
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 0e1227c50c22d1eda3cf7c5a7150613015488fb8c94db15b9a9ba74dd7888344
+splits:
+  dev: {items: 30}
+  test: {items: 45}
+split_rule: group
+group_key: tray (one photo per tray)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

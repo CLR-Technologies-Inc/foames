@@ -1,0 +1,22 @@
+id: image-segmentation
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Mark the defect area in a photo of a machined surface. The model returns a mask the size of
+  the photo with defect pixels non-zero and good surface zero.
+input_schema:
+  type: object
+  required: [image]
+  properties:
+    image: {type: string, format: path, description: "48 x 48 greyscale PNG."}
+output_schema:
+  type: object
+  required: [mask]
+  properties:
+    mask: {type: string, format: path, description: "PNG the size of the input; non-zero = defect, 0 = good surface."}
+dataset: surface-defect-masks-synthetic
+split: test
+primary_metric: mean_iou
+secondary_metrics: [defect_iou]
+baseline: all-background
+license: Apache-2.0

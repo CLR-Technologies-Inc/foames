@@ -1,0 +1,23 @@
+id: video-classification
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Classify the state of a conveyor cell from a two-second clip: running, idle (belt moving
+  with no parts), jammed or stopped.
+input_schema:
+  type: object
+  required: [video, labels]
+  properties:
+    video: {type: string, format: path, description: "Folder of 32 x 32 PNG frames (000000.png ...) with video.json giving the frame rate."}
+    labels: {type: array, items: {type: string}}
+output_schema:
+  type: object
+  required: [label]
+  properties:
+    label: {type: string, description: One of the input labels.}
+dataset: conveyor-cell-states-synthetic
+split: test
+primary_metric: macro_f1
+secondary_metrics: [accuracy]
+baseline: majority-class
+license: Apache-2.0

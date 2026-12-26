@@ -1,0 +1,23 @@
+id: document-question-answering
+version: 1.0.0
+family: mixed-input
+description: >-
+  Answer a question about one value on a scanned material test certificate, such as the heat
+  number or the tensile strength. The answer is the value as printed.
+input_schema:
+  type: object
+  required: [image, question]
+  properties:
+    image: {type: string, format: path, description: "Greyscale PNG of the certificate, 170 px wide."}
+    question: {type: string}
+output_schema:
+  type: object
+  required: [answer]
+  properties:
+    answer: {type: string, description: The value as printed on the certificate.}
+dataset: material-certificates-synthetic
+split: test
+primary_metric: anls
+secondary_metrics: [exact_match]
+baseline: dev-most-common-answer
+license: Apache-2.0

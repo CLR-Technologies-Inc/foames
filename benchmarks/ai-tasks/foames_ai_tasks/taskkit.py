@@ -37,3 +37,95 @@ def mean(values: list[float]) -> float:
 
 def items_from(rows: list[dict], split: str) -> list[Item]:
     return [Item(r["id"], split, r["group"], r["input"], r["reference"], r.get("meta") or {}) for r in rows]
+
+
+def check_detections(pred: dict, labels: list[str], limit: int = 100) -> dict:
+    """Shared check for object detection outputs: known labels, finite boxes, at most ``limit``."""
+    import math
+
+    from foames_ai_tasks.scoring import Malformed
+
+    dets = pred["detections"]
+    if len(dets) > limit:
+        raise Malformed(f"{len(dets)} detections; at most {limit} are allowed per image")
+    for d in dets:
+        if d["label"] not in labels:
+            raise Malformed(f"label {d['label']!r} is not one of {labels}")
+        box = d["box"]
+        if len(box) != 4 or not all(math.isfinite(v) for v in box) or box[2] < 0 or box[3] < 0:
+            raise Malformed(f"box {box!r} is not [x, y, width, height] with width, height >= 0")
+        if not math.isfinite(d["score"]):
+            raise Malformed("score is not finite")
+    return pred
+
+
+def detection_metrics(stats: list[dict]) -> dict:
+    """mAP@[.50:.95] and AP@.50 from per-image :func:`metrics.coco_image_stats` results."""
+    full = M.coco_map_from_stats(stats)
+    at50 = M.coco_map_from_stats([{"n_truth": s["n_truth"], "rows": s["rows"][:1]} for s in stats])
+    return {"map_50_95": full, "ap_50": at50}
+
+
+DETECTION_OUTPUT = {
+    "type": "object",
+    "required": ["detections"],
+    "properties": {
+        "detections": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": ["label", "box", "score"],
+                "properties": {"label": {"type": "string"}, "box": {"type": "array", "items": {"type": "number"}}, "score": {"type": "number"}},
+            },
+        }
+    },
+}
+
+
+def read_mask(path, width: int | None = None, height: int | None = None) -> list[int]:
+    """A mask PNG as 0/1 values (any non-zero sample is 1); checks the size when given."""
+    from foames_ai_tasks import media
+    from foames_ai_tasks.scoring import Malformed
+
+    try:
+        img = media.read_png(path)
+    except (media.MediaError, OSError) as exc:
+        raise Malformed(f"mask is not a readable PNG: {exc}") from None
+    if width is not None and (img.width, img.height) != (width, height):
+        raise Malformed(f"mask is {img.width} x {img.height}; the image is {width} x {height}")
+    g = img.gray()
+    return [1 if v > 0 else 0 for v in g]
+
+
+def write_mask(path, bits: list[int], width: int, height: int) -> str:
+    from foames_ai_tasks import media
+
+    img = media.Image(width, height, 1, bytearray(255 if b else 0 for b in bits))
+    media.write_png(path, img)
+    return str(path)
+
+
+def iou_counts(pred: list[int] | None, ref: list[int]) -> dict:
+    """Intersection and union counts for class 0 (background) and class 1 (foreground)."""
+    if pred is None:
+        pred = [0] * len(ref)
+    i1 = sum(1 for p, r in zip(pred, ref) if p and r)
+    u1 = sum(1 for p, r in zip(pred, ref) if p or r)
+    n = len(ref)
+    i0 = n - u1
+    u0 = n - i1
+    return {"i0": i0, "u0": u0, "i1": i1, "u1": u1}
+
+
+def read_gray(path, width: int | None = None, height: int | None = None) -> list[float]:
+    """A PNG as luma samples; raises Malformed when unreadable or of the wrong size."""
+    from foames_ai_tasks import media
+    from foames_ai_tasks.scoring import Malformed
+
+    try:
+        img = media.read_png(path)
+    except (media.MediaError, OSError) as exc:
+        raise Malformed(f"not a readable PNG: {exc}") from None
+    if width is not None and (img.width, img.height) != (width, height):
+        raise Malformed(f"image is {img.width} x {img.height}; expected {width} x {height}")
+    return img.gray()

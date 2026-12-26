@@ -1,0 +1,21 @@
+id: fixture-datums-synthetic
+version: 1.0.0
+title: Synthetic fixture plate photos with four datum keypoints
+source:
+  type: synthetic
+  description: >-
+    A drawn fixture plate at random position, size and rotation (up to about 29 degrees) with
+    four distinct datum markers; keypoints are the exact marker centres. Written for this
+    suite.
+generator: generate.py
+seed: 20261219
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 8b28b754d6189fb89092af30d3073a4067d7a0af2b5c1e6e7103d6f4bd180692
+splits:
+  dev: {items: 30}
+  test: {items: 45}
+split_rule: group
+group_key: fixture photo (one photo per fixture pose)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

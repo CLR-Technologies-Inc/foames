@@ -1,0 +1,32 @@
+id: object-detection
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Find every surface defect in a photo of a machined surface: draw a box around each scratch,
+  pit and stain, with a label and a confidence score.
+input_schema:
+  type: object
+  required: [image, labels]
+  properties:
+    image: {type: string, format: path, description: "64 x 64 greyscale PNG."}
+    labels: {type: array, items: {type: string}, description: "Defect classes: scratch, pit, stain."}
+output_schema:
+  type: object
+  required: [detections]
+  properties:
+    detections:
+      type: array
+      description: "At most 100 detections. box is [x, y, width, height] in pixels from the top-left corner."
+      items:
+        type: object
+        required: [label, box, score]
+        properties:
+          label: {type: string}
+          box: {type: array, items: {type: number}}
+          score: {type: number, description: Higher means more confident.}
+dataset: surface-defect-boxes-synthetic
+split: test
+primary_metric: map_50_95
+secondary_metrics: [ap_50]
+baseline: dev-mean-boxes
+license: Apache-2.0

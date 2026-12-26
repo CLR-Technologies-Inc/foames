@@ -1,0 +1,21 @@
+id: assembly-check-synthetic
+version: 1.0.0
+title: Synthetic circuit assembly photos with fitted-component questions
+source:
+  type: synthetic
+  description: >-
+    A drawn board with five component footprints (capacitor, relay, fuse, connector, heat
+    sink); zero to two components are left off and their footprints show as outlines. Written
+    for this suite.
+generator: generate.py
+seed: 20261223
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: bcb05310e6f6fed8ca234813cb0aa4ee0ddb8a68cd3e8274067d79e5b9d6a71c
+splits:
+  dev: {items: 40}
+  test: {items: 60}
+split_rule: group
+group_key: board (one photo per board)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

@@ -1,0 +1,20 @@
+id: labels-nameplates-synthetic
+version: 1.0.0
+title: Synthetic part labels and equipment nameplates rendered as images
+source:
+  type: synthetic
+  description: >-
+    Invented part numbers, serial numbers, lots and ratings in six label layouts, rendered
+    with the suite's own 5 x 7 bitmap font and pixel noise. Written for this suite.
+generator: generate.py
+seed: 20261215
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: fe3c0e6b5df65ce69221fb8e11e59481364e35d1076e0c336eac35b61b4347bc
+splits:
+  dev: {items: 30}
+  test: {items: 45}
+split_rule: group
+group_key: label layout (dev and test layouts are disjoint)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

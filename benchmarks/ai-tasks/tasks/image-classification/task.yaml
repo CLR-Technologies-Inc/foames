@@ -1,0 +1,23 @@
+id: image-classification
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Classify a greyscale photo of a machined metal surface as good or defective. Defects are
+  scratches, pits and stains.
+input_schema:
+  type: object
+  required: [image, labels]
+  properties:
+    image: {type: string, format: path, description: "48 x 48 greyscale PNG of the surface."}
+    labels: {type: array, items: {type: string}, description: "The allowed labels: good, defective."}
+output_schema:
+  type: object
+  required: [label]
+  properties:
+    label: {type: string, description: One of the input labels.}
+dataset: surface-inspection-synthetic
+split: test
+primary_metric: macro_f1
+secondary_metrics: [accuracy, defective_recall]
+baseline: majority-class
+license: Apache-2.0

@@ -1,0 +1,20 @@
+id: surface-inspection-synthetic
+version: 1.0.0
+title: Synthetic brushed-metal surface patches, good or defective
+source:
+  type: synthetic
+  description: >-
+    Procedurally drawn brushed-metal texture with scratches, pits and stains added at random
+    positions, written for this suite.
+generator: generate.py
+seed: 20261210
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 2be1b001f8e3f299974d8192517ace4d8402239cbdd3a1d00ef2e600c771e711
+splits:
+  dev: {items: 40}
+  test: {items: 60}
+split_rule: group
+group_key: coil lot
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

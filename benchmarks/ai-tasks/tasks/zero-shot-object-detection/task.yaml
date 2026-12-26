@@ -1,0 +1,32 @@
+id: zero-shot-object-detection
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Box every part of the queried types on a bench photo. The query names come with each item,
+  and the test split asks for part types that never appear in dev.
+input_schema:
+  type: object
+  required: [image, labels]
+  properties:
+    image: {type: string, format: path, description: "64 x 64 colour PNG."}
+    labels: {type: array, items: {type: string}, description: Part types to find. Some may be absent from the photo.}
+output_schema:
+  type: object
+  required: [detections]
+  properties:
+    detections:
+      type: array
+      description: "At most 100 detections. box is [x, y, width, height] in pixels from the top-left corner."
+      items:
+        type: object
+        required: [label, box, score]
+        properties:
+          label: {type: string}
+          box: {type: array, items: {type: number}}
+          score: {type: number}
+dataset: bench-parts-unseen-synthetic
+split: test
+primary_metric: map_50_95
+secondary_metrics: [ap_50]
+baseline: whole-image-box
+license: Apache-2.0

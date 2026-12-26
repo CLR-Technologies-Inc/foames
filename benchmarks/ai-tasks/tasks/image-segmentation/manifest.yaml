@@ -1,0 +1,20 @@
+id: surface-defect-masks-synthetic
+version: 1.0.0
+title: Synthetic machined-surface photos with pixel masks of the defect area
+source:
+  type: synthetic
+  description: >-
+    Procedurally drawn brushed-metal texture with one or two scratches, pits or stains; the
+    mask holds exactly the pixels each defect was drawn on. Written for this suite.
+generator: generate.py
+seed: 20261216
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: e07a3899c14c7c5350c1e979e7282aa8a37f56fc6076e8e03d0d7ae4bdff9b88
+splits:
+  dev: {items: 30}
+  test: {items: 45}
+split_rule: group
+group_key: coil lot
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

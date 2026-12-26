@@ -1,0 +1,21 @@
+id: bench-parts-unseen-synthetic
+version: 1.0.0
+title: Synthetic bench photos with boxed parts, five part types per split
+source:
+  type: synthetic
+  description: >-
+    One to three procedurally drawn parts per photo at random colour, size, position and
+    rotation; each box is the tight bounding box of the part's drawn pixels. Written for this
+    suite.
+generator: generate.py
+seed: 20261214
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 900551fcabe27ab956f0ec31af1f6846eeed76098821c23ecd9456408d5cf8d5
+splits:
+  dev: {items: 30}
+  test: {items: 45}
+split_rule: group
+group_key: part type set (dev and test types are disjoint)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

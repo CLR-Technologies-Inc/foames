@@ -1,0 +1,22 @@
+id: video-to-video
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Stabilise a shaky clip from a line camera on a vibrating mount. The output keeps the frame
+  count and size and removes the camera jitter, leaving the part's own motion.
+input_schema:
+  type: object
+  required: [video]
+  properties:
+    video: {type: string, format: path, description: "Folder of eight 32 x 32 PNG frames with video.json."}
+output_schema:
+  type: object
+  required: [video]
+  properties:
+    video: {type: string, format: path, description: "Folder of eight 32 x 32 PNG frames (000000.png ...)."}
+dataset: shaky-line-camera-synthetic
+split: test
+primary_metric: ssim
+secondary_metrics: [mae_grey]
+baseline: identity
+license: Apache-2.0

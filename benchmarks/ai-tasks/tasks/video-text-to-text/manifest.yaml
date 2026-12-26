@@ -1,0 +1,21 @@
+id: assembly-steps-synthetic
+version: 1.0.0
+title: Synthetic assembly clips with one skipped step in most clips
+source:
+  type: synthetic
+  description: >-
+    A drawn board gaining one of five components per frame in a per-clip instruction order; in
+    three of four clips one step leaves no frame and its component never appears. Written for
+    this suite.
+generator: generate.py
+seed: 20261225
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 1afa4f463b6a440b49f59ab467805d5f32201ad61bfb4f6c2a1812ab16402887
+splits:
+  dev: {items: 30}
+  test: {items: 45}
+split_rule: group
+group_key: board (one clip per board)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

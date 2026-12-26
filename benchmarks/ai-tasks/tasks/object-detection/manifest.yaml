@@ -1,0 +1,20 @@
+id: surface-defect-boxes-synthetic
+version: 1.0.0
+title: Synthetic machined-surface photos with boxed scratches, pits and stains
+source:
+  type: synthetic
+  description: >-
+    Procedurally drawn brushed-metal texture with zero to three defects; each box is the
+    tight bounding box of the defect's drawn pixels. Written for this suite.
+generator: generate.py
+seed: 20261213
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 637e52d6ea8c3bf87c12606fe43cb276a699cd238b008e636289f6eb1c5bdd8c
+splits:
+  dev: {items: 40}
+  test: {items: 60}
+split_rule: group
+group_key: coil lot
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

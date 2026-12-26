@@ -83,7 +83,7 @@ def tree_hash(root: Path) -> str:
     return hashlib.sha256("".join(lines).encode()).hexdigest()
 
 
-_GENERATOR_MODULES = ("synth.py", "corpora.py", "shiftlog.py", "draw.py", "media.py", "voice.py", "dataset.py")
+_GENERATOR_MODULES = ("synth.py", "corpora.py", "shiftlog.py", "draw.py", "scenes.py", "audio.py", "media.py", "voice.py", "dataset.py")
 
 
 def generator_fingerprint(task: Task) -> str:

@@ -424,6 +424,62 @@ def coco_map(
     return sum(per_threshold) / len(per_threshold)
 
 
+def coco_image_stats(detections: Sequence[dict] | None, truths: Sequence[dict], thresholds: Sequence[float] | None = None) -> dict:
+    """Per-image matching for :func:`coco_map_from_stats`, so a bootstrap does not redo it.
+
+    Matching in COCO happens inside one image, so each detection's hit or miss depends only on
+    that image. Returns the truth count per class and, per IoU threshold, one
+    ``(label, score, k, hit)`` row per detection.
+    """
+    if thresholds is None:
+        thresholds = [0.5 + 0.05 * i for i in range(10)]
+    dets = sorted(enumerate(detections or []), key=lambda kd: (-float(kd[1].get("score", 0.0)), kd[0]))
+    n_truth = Counter(t["label"] for t in truths)
+    per_thr = []
+    for thr in thresholds:
+        used: set[int] = set()
+        rows = []
+        for k, d in dets:
+            best, best_j = thr, None
+            for j, t in enumerate(truths):
+                if t["label"] != d["label"] or j in used:
+                    continue
+                iou = box_iou(d["box"], t["box"])
+                if iou >= best:
+                    best, best_j = iou, j
+            if best_j is not None:
+                used.add(best_j)
+            rows.append((d["label"], float(d.get("score", 0.0)), k, 0 if best_j is None else 1))
+        per_thr.append(rows)
+    return {"n_truth": dict(n_truth), "rows": per_thr}
+
+
+def coco_map_from_stats(stats: Sequence[dict]) -> float:
+    """COCO mAP@[.50:.95] from :func:`coco_image_stats` results; equals :func:`coco_map`."""
+    n_truth = Counter()
+    for s in stats:
+        n_truth.update(s["n_truth"])
+    classes = sorted(c for c, n in n_truth.items() if n > 0)
+    if not classes or not stats:
+        return 0.0
+    n_thr = len(stats[0]["rows"])
+    per_threshold = []
+    for t in range(n_thr):
+        buckets: dict = {cls: [] for cls in classes}
+        for s in stats:  # rows inside an image are already in (-score, k) order
+            for label, score, _k, hit in s["rows"][t]:
+                b = buckets.get(label)
+                if b is not None:
+                    b.append((score, hit))
+        aps = []
+        for cls in classes:
+            dets = buckets[cls]
+            dets.sort(key=lambda d: -d[0])  # stable: ties keep image order, as in coco_map
+            aps.append(_ap101([d[1] for d in dets], n_truth[cls]))
+        per_threshold.append(sum(aps) / len(aps))
+    return sum(per_threshold) / len(per_threshold)
+
+
 def _ap101(tps: list[int], n_truth: int) -> float:
     if n_truth == 0:
         return 0.0
@@ -435,15 +491,16 @@ def _ap101(tps: list[int], n_truth: int) -> float:
         recalls.append(tp / n_truth)
     for i in range(len(precisions) - 2, -1, -1):
         precisions[i] = max(precisions[i], precisions[i + 1])
+    # Recalls never decrease, so one forward pointer finds the first rank reaching each level.
     total = 0.0
+    j, n = 0, len(recalls)
     for k in range(101):
-        r = k / 100
-        p = 0.0
-        for prec, rec in zip(precisions, recalls):
-            if rec >= r - 1e-12:
-                p = prec
-                break
-        total += p
+        r = k / 100 - 1e-12
+        while j < n and recalls[j] < r:
+            j += 1
+        if j == n:
+            break
+        total += precisions[j]
     return total / 101
 
 

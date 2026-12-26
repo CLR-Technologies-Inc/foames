@@ -1,0 +1,21 @@
+id: scanned-instruction-pages-synthetic
+version: 1.0.0
+title: Synthetic scanned work-instruction pages with graded search queries
+source:
+  type: synthetic
+  description: >-
+    The suite's template work-instruction passages (12 components, 5 actions, 6 machines)
+    rendered as noisy page images with the suite's bitmap font. Queries use synonyms of the
+    page wording. Written for this suite.
+generator: generate.py
+seed: 20261221
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 064fab5cdf38b1725403db0a10b5a1ce4de4cc73a40b3e32d3176bd1774e66d2
+splits:
+  dev: {items: 30}
+  test: {items: 48}
+split_rule: group
+group_key: component named in the query
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

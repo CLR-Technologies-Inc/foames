@@ -1,0 +1,21 @@
+id: inspection-lighting-synthetic
+version: 1.0.0
+title: Synthetic inspection photos under uneven lighting with evenly lit targets
+source:
+  type: synthetic
+  description: >-
+    Brushed-metal surfaces with zero to two defects at a fixed mean brightness (the target),
+    re-lit with a random side-light gradient, vignetting and gamma (the input). Written for
+    this suite.
+generator: generate.py
+seed: 20261226
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: ac90c72156ced32ce6b3ab931efb8baa7c299d8623136734c8027e11a61c51ee
+splits:
+  dev: {items: 24}
+  test: {items: 36}
+split_rule: group
+group_key: coil lot
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

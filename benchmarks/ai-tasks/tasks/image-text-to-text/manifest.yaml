@@ -1,0 +1,20 @@
+id: workstation-questions-synthetic
+version: 1.0.0
+title: Synthetic workstation photos with questions about tools and parts bins
+source:
+  type: synthetic
+  description: >-
+    A drawn bench with one to four of four hand tools and a shelf with one to four coloured
+    parts bins; one question per photo. Written for this suite.
+generator: generate.py
+seed: 20261224
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: a73b77dfd65f84139f243db3d9d031cdd4e3d265f9342f5880c559fc35eb64ee
+splits:
+  dev: {items: 40}
+  test: {items: 60}
+split_rule: group
+group_key: workstation (one photo per station)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

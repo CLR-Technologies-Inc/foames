@@ -1,0 +1,33 @@
+id: keypoint-detection
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Locate the four datum features on a fixture plate in a photo: a solid circle (datum-a), a
+  cross (datum-b), a square (datum-c) and a ring (datum-d). Their positions give the fixture's
+  alignment.
+input_schema:
+  type: object
+  required: [image, names]
+  properties:
+    image: {type: string, format: path, description: "64 x 64 colour PNG."}
+    names: {type: array, items: {type: string}, description: The keypoints to locate.}
+output_schema:
+  type: object
+  required: [keypoints]
+  properties:
+    keypoints:
+      type: array
+      description: "One entry per name; x and y in pixels from the top-left corner."
+      items:
+        type: object
+        required: [name, x, y]
+        properties:
+          name: {type: string}
+          x: {type: number}
+          y: {type: number}
+dataset: fixture-datums-synthetic
+split: test
+primary_metric: pck_10
+secondary_metrics: [mean_error_px]
+baseline: dev-mean-positions
+license: Apache-2.0

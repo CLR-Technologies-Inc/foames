@@ -1,0 +1,23 @@
+id: image-to-image
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Correct the lighting of an inspection photo taken under an uneven lamp (side light,
+  vignetting, gamma shift) so it matches the station's evenly lit reference look, keeping
+  every defect visible.
+input_schema:
+  type: object
+  required: [image]
+  properties:
+    image: {type: string, format: path, description: "48 x 48 greyscale PNG under uneven light."}
+output_schema:
+  type: object
+  required: [image]
+  properties:
+    image: {type: string, format: path, description: "48 x 48 PNG with even lighting."}
+dataset: inspection-lighting-synthetic
+split: test
+primary_metric: ssim
+secondary_metrics: [mae_grey]
+baseline: identity
+license: Apache-2.0

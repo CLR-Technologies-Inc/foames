@@ -1,0 +1,25 @@
+id: visual-question-answering
+version: 1.0.0
+family: mixed-input
+description: >-
+  Answer a question about a photo of a circuit assembly: whether a named component is fitted
+  (yes or no) or how many components are missing (a number). An empty footprint shows as a
+  white outline.
+input_schema:
+  type: object
+  required: [image, question]
+  properties:
+    image: {type: string, format: path, description: "64 x 64 colour PNG of the board."}
+    question: {type: string}
+    components: {type: array, items: {type: string}, description: The components the board should carry.}
+output_schema:
+  type: object
+  required: [answer]
+  properties:
+    answer: {type: string, description: "yes, no, or a number written in digits."}
+dataset: assembly-check-synthetic
+split: test
+primary_metric: answer_accuracy
+secondary_metrics: [yes_no_accuracy, count_accuracy]
+baseline: dev-majority-answer
+license: Apache-2.0

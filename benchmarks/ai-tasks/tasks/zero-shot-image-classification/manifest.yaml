@@ -1,0 +1,20 @@
+id: unseen-part-types-synthetic
+version: 1.0.0
+title: Synthetic photos of ten machine part types, five per split
+source:
+  type: synthetic
+  description: >-
+    Procedurally drawn washers, nuts, brackets, gears, shafts, plates, clips, flanges, T-slot
+    blocks and pulleys at random colour, size and rotation, written for this suite.
+generator: generate.py
+seed: 20261211
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 4b2ae16f432de50f839c6dc580f426e711a27ac2eb3a9d2a9b121e71cd3bc4e4
+splits:
+  dev: {items: 40}
+  test: {items: 60}
+split_rule: group
+group_key: part type (dev and test types are disjoint)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

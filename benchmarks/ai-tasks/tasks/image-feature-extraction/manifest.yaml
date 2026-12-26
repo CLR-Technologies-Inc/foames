@@ -1,0 +1,21 @@
+id: defect-similarity-synthetic
+version: 1.0.0
+title: Synthetic defect photos in six visual families with a search gallery per split
+source:
+  type: synthetic
+  description: >-
+    Brushed-metal texture with horizontal or vertical scratches, single pits or pit clusters,
+    and light or dark stains. Each split has its own 36-photo gallery (six per family) and its
+    own query photos. Written for this suite.
+generator: generate.py
+seed: 20261220
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: b8df1ccd9caf8806f9d724a261c5c675b61461163321e7ea5a5d7293cc973190
+splits:
+  dev: {items: 24}
+  test: {items: 36}
+split_rule: group
+group_key: gallery (each split has its own)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

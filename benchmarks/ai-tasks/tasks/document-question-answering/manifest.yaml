@@ -1,0 +1,21 @@
+id: material-certificates-synthetic
+version: 1.0.0
+title: Synthetic scanned material test certificates with value questions
+source:
+  type: synthetic
+  description: >-
+    Invented certificate numbers, heat numbers, grades and mechanical properties in four
+    certificate layouts, rendered as noisy scans with the suite's bitmap font. Written for this
+    suite; no real certificate or supplier format is copied.
+generator: generate.py
+seed: 20261222
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 2d94fa603f77624cbc9af742b4d50e3044fe32d516529135266500d42a821a57
+splits:
+  dev: {items: 32}
+  test: {items: 48}
+split_rule: group
+group_key: certificate layout (dev and test layouts are disjoint)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

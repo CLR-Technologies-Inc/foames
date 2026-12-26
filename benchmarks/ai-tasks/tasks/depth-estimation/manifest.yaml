@@ -1,0 +1,21 @@
+id: bin-fill-depth-synthetic
+version: 1.0.0
+title: Synthetic top-down bin photos with per-pixel depth
+source:
+  type: synthetic
+  description: >-
+    Height fields of a bulk-material heap (a fill level plus one to three smooth mounds) inside
+    a bin rim, rendered with surface shading, inverse-square ring-light falloff and grain
+    texture. Written for this suite.
+generator: generate.py
+seed: 20261218
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 93be714f1cb755c9184404c9576b3cca92f112cc16b35f02de47fb8d308aa126
+splits:
+  dev: {items: 30}
+  test: {items: 45}
+split_rule: group
+group_key: bin scene (one photo per scene)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

@@ -1,0 +1,24 @@
+id: image-text-to-text
+version: 1.0.0
+family: mixed-input
+description: >-
+  Answer a short question about a workstation photo: how many tools are on the bench, whether
+  a given tool is there, how many parts bins are on the shelf, or the colour of the leftmost
+  bin.
+input_schema:
+  type: object
+  required: [image, question]
+  properties:
+    image: {type: string, format: path, description: "64 x 64 colour PNG of the workstation."}
+    question: {type: string}
+output_schema:
+  type: object
+  required: [answer]
+  properties:
+    answer: {type: string, description: "A number in digits, yes or no, or a colour name."}
+dataset: workstation-questions-synthetic
+split: test
+primary_metric: answer_accuracy
+secondary_metrics: [count_accuracy]
+baseline: dev-majority-answer
+license: Apache-2.0

@@ -1,0 +1,20 @@
+id: conveyor-cell-states-synthetic
+version: 1.0.0
+title: Synthetic eight-frame clips of a conveyor cell in four states
+source:
+  type: synthetic
+  description: >-
+    Procedurally drawn conveyor, parts and stack light. Belt and part motion and the stack
+    light colour depend on the state. Written for this suite.
+generator: generate.py
+seed: 20261212
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: d6dd38c5a4a4d093d94a8f68e17eba786275e494431daa70383889f9e6245122
+splits:
+  dev: {items: 32}
+  test: {items: 48}
+split_rule: group
+group_key: cell
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

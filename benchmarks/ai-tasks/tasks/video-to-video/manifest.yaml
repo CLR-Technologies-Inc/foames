@@ -1,0 +1,21 @@
+id: shaky-line-camera-synthetic
+version: 1.0.0
+title: Synthetic shaky line-camera clips with steady targets
+source:
+  type: synthetic
+  description: >-
+    A drawn textured scene with a conveyor and a moving part, cropped at a fixed window (the
+    target) and at a window shifted by up to 3 px per frame (the input). Written for this
+    suite.
+generator: generate.py
+seed: 20261227
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 2de129a1e8e30961dff3fc51399ff7e9391d8c787c64c04da194040f83a3060f
+splits:
+  dev: {items: 16}
+  test: {items: 24}
+split_rule: group
+group_key: camera clip (one clip per scene)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

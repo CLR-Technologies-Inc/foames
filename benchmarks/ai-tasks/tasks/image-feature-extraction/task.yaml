@@ -1,0 +1,35 @@
+id: image-feature-extraction
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Embed defect photos for visual search. For each query photo the model returns one vector for
+  the query and one for each gallery photo; the gallery is ranked by cosine similarity, and
+  photos of the same defect family should come first.
+input_schema:
+  type: object
+  required: [query, gallery]
+  properties:
+    query: {type: string, format: path, description: "40 x 40 greyscale PNG."}
+    gallery:
+      type: array
+      items:
+        type: object
+        required: [id, image]
+        properties:
+          id: {type: string}
+          image: {type: string, format: path}
+output_schema:
+  type: object
+  required: [query_embedding, gallery_embeddings]
+  properties:
+    query_embedding: {type: array, items: {type: number}, minItems: 1}
+    gallery_embeddings:
+      type: array
+      description: "One vector per gallery photo, in input order, of the query vector's length."
+      items: {type: array, items: {type: number}}
+dataset: defect-similarity-synthetic
+split: test
+primary_metric: recall_at_10
+secondary_metrics: [mrr]
+baseline: random-vectors
+license: Apache-2.0

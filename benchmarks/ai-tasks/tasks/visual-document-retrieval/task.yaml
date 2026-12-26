@@ -1,0 +1,31 @@
+id: visual-document-retrieval
+version: 1.0.0
+family: mixed-input
+description: >-
+  Find the right page in scanned maintenance manuals. The model receives a text query and 20
+  scanned page images and returns the page ids from most to least relevant.
+input_schema:
+  type: object
+  required: [query, pages]
+  properties:
+    query: {type: string}
+    pages:
+      type: array
+      description: Candidate pages in manual order.
+      items:
+        type: object
+        required: [id, image]
+        properties:
+          id: {type: string}
+          image: {type: string, format: path, description: "Greyscale PNG of the scanned page, 200 px wide."}
+output_schema:
+  type: object
+  required: [ranking]
+  properties:
+    ranking: {type: array, items: {type: string}, description: "Every page id once, most relevant first."}
+dataset: scanned-instruction-pages-synthetic
+split: test
+primary_metric: ndcg_at_10
+secondary_metrics: [mrr]
+baseline: manual-order
+license: Apache-2.0

@@ -1,0 +1,22 @@
+id: mask-generation
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Given a photo of parts on a tray and one point on a part, return a mask of that whole part.
+input_schema:
+  type: object
+  required: [image, point]
+  properties:
+    image: {type: string, format: path, description: "48 x 48 colour PNG."}
+    point: {type: array, items: {type: integer}, description: "[x, y] pixel on the part, from the top-left corner."}
+output_schema:
+  type: object
+  required: [mask]
+  properties:
+    mask: {type: string, format: path, description: "PNG the size of the input; non-zero = the prompted part."}
+dataset: tray-part-masks-synthetic
+split: test
+primary_metric: mean_iou
+secondary_metrics: [iou_over_50]
+baseline: fixed-disk
+license: Apache-2.0

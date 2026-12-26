@@ -1,0 +1,22 @@
+id: image-to-text
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Read the text on a photographed part label or nameplate. The model returns all the text,
+  one line per printed line.
+input_schema:
+  type: object
+  required: [image]
+  properties:
+    image: {type: string, format: path, description: "110 x 34 greyscale PNG of the label."}
+output_schema:
+  type: object
+  required: [text]
+  properties:
+    text: {type: string, description: "The label text; lines separated by newlines."}
+dataset: labels-nameplates-synthetic
+split: test
+primary_metric: cer
+secondary_metrics: [line_accuracy]
+baseline: dev-most-common-text
+license: Apache-2.0
