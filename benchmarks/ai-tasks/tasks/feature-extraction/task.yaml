@@ -1,0 +1,34 @@
+id: feature-extraction
+version: 1.0.0
+family: text
+description: >-
+  Embed work instructions for search. For each query the model returns one vector for the
+  query and one for each candidate passage; passages are ranked by cosine similarity.
+input_schema:
+  type: object
+  required: [query, passages]
+  properties:
+    query: {type: string}
+    passages:
+      type: array
+      items:
+        type: object
+        required: [id, text]
+        properties:
+          id: {type: string}
+          text: {type: string}
+output_schema:
+  type: object
+  required: [query_embedding, passage_embeddings]
+  properties:
+    query_embedding: {type: array, items: {type: number}, minItems: 1}
+    passage_embeddings:
+      type: array
+      description: "One vector per input passage, in input order, of the query vector's length."
+      items: {type: array, items: {type: number}}
+dataset: work-instruction-search-synthetic
+split: test
+primary_metric: recall_at_10
+secondary_metrics: [mrr]
+baseline: random-vectors
+license: Apache-2.0

@@ -1,0 +1,20 @@
+id: shift-records-synthetic
+version: 1.0.0
+title: Synthetic shift records for handover drafting
+source:
+  type: synthetic
+  description: >-
+    Production counts, downtime events and open issues (machines down, quality holds, andon
+    calls, overdue maintenance) for invented lines and shifts, generated for this suite.
+generator: generate.py
+seed: 20261213
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: b9670eefe20493edd52bfa2b28fa47c6c65cf85dcca3ef094a9ab2e805f88329
+splits:
+  dev: {items: 20}
+  test: {items: 30}
+split_rule: group
+group_key: line
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or named)

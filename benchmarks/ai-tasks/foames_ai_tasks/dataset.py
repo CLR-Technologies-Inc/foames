@@ -83,6 +83,18 @@ def tree_hash(root: Path) -> str:
     return hashlib.sha256("".join(lines).encode()).hexdigest()
 
 
+_GENERATOR_MODULES = ("synth.py", "corpora.py", "shiftlog.py", "draw.py", "media.py", "voice.py", "dataset.py")
+
+
+def generator_fingerprint(task: Task) -> str:
+    """Hash of the code a dataset is generated from; a change regenerates the cached copy."""
+    h = hashlib.sha256()
+    pkg = Path(__file__).resolve().parent
+    for p in [task.folder / "generate.py", *(pkg / n for n in _GENERATOR_MODULES)]:
+        h.update(p.name.encode() + b"\0" + p.read_bytes())
+    return h.hexdigest()
+
+
 def expected_hash(task: Task, voice: str) -> str | None:
     sha = task.manifest.get("sha256")
     if isinstance(sha, dict):
@@ -148,6 +160,7 @@ def generate_into(task: Task, root: Path, voice: str = DEFAULT_VOICE) -> dict:
         "voice": voice if uses_voice(task) else None,
         "sha256": sha,
         "items": {s: len(p["inputs"]) for s, p in sorted(by_split.items())},
+        "generator_sha256": generator_fingerprint(task),
     }
     (root / "dataset.json").write_text(json.dumps(info, indent=1, sort_keys=True) + "\n")
     return info
@@ -159,7 +172,7 @@ def materialize(task: Task, voice: str = DEFAULT_VOICE, force: bool = False) -> 
     info_path = root / "dataset.json"
     if info_path.is_file() and not force:
         info = json.loads(info_path.read_text())
-        if info.get("sha256") == tree_hash(root):
+        if info.get("sha256") == tree_hash(root) and info.get("generator_sha256") == generator_fingerprint(task):
             return root, info
     tmp = Path(tempfile.mkdtemp(prefix=f".{task.id}-", dir=_ensure(root.parent)))
     try:

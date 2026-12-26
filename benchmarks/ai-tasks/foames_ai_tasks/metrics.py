@@ -231,6 +231,39 @@ def _word_ngrams(text: str, n: int) -> Counter:
     return Counter(tuple(words[i : i + n]) for i in range(len(words) - n + 1))
 
 
+def chrf_stats(hyp: str | None, ref: str, char_order: int = 6) -> list[list[int]]:
+    """Per-sentence chrF statistics: [matches, hypothesis n-grams, reference n-grams] per n."""
+    hyp = hyp or ""
+    out = []
+    for n in range(1, char_order + 1):
+        h = _char_ngrams(hyp, n)
+        r = _char_ngrams(ref, n)
+        out.append([sum((h & r).values()), sum(h.values()), sum(r.values())])
+    return out
+
+
+def chrf_from_stats(per_sentence: Sequence[list[list[int]]], beta: float = 2.0) -> float:
+    """Corpus chrF from summed ``chrf_stats``; identical to ``chrf`` on the same sentences."""
+    if not per_sentence:
+        return 0.0
+    order = len(per_sentence[0])
+    stats = [[sum(s[n][k] for s in per_sentence) for k in range(3)] for n in range(order)]
+    precs, recs = [], []
+    for match, hyp_total, ref_total in stats:
+        if ref_total == 0:
+            continue
+        precs.append(match / hyp_total if hyp_total else 0.0)
+        recs.append(match / ref_total)
+    if not recs:
+        return 0.0
+    p = sum(precs) / len(precs)
+    r = sum(recs) / len(recs)
+    if p + r == 0:
+        return 0.0
+    b2 = beta * beta
+    return 100 * (1 + b2) * p * r / (b2 * p + r)
+
+
 def chrf(hyps: Sequence[str | None], refs: Sequence[str], char_order: int = 6, beta: float = 2.0) -> float:
     """Corpus chrF (Popovic 2015) on a 0-100 scale, as sacreBLEU computes it.
 

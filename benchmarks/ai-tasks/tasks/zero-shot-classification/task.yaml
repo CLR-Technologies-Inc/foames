@@ -1,0 +1,31 @@
+id: zero-shot-classification
+version: 1.0.0
+family: text
+description: >-
+  Assign defect categories the model has not seen examples of. Each item gives a defect
+  description and a list of candidate categories with one-line definitions; test categories
+  never occur in the dev split.
+input_schema:
+  type: object
+  required: [description, categories]
+  properties:
+    description: {type: string}
+    categories:
+      type: array
+      items:
+        type: object
+        required: [name, definition]
+        properties:
+          name: {type: string}
+          definition: {type: string}
+output_schema:
+  type: object
+  required: [category]
+  properties:
+    category: {type: string, description: One of the candidate category names.}
+dataset: defect-categories-zero-shot-synthetic
+split: test
+primary_metric: macro_f1
+secondary_metrics: [accuracy]
+baseline: first-category
+license: Apache-2.0

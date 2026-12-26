@@ -1,0 +1,20 @@
+id: downtime-logs-synthetic
+version: 1.0.0
+title: Synthetic shift downtime logs with key facts
+source:
+  type: synthetic
+  description: >-
+    Downtime logs of 6 to 14 stops per shift on invented machines, with the facts a summary
+    must carry computed from each log, generated for this suite.
+generator: generate.py
+seed: 20261212
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: d1b68273cdde5ad1f75200505505b09406ffd536de73d9fd2fcc9800653ec382
+splits:
+  dev: {items: 30}
+  test: {items: 50}
+split_rule: group
+group_key: line
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or named)

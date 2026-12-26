@@ -1,0 +1,20 @@
+id: procedure-rerank-synthetic
+version: 1.0.0
+title: Synthetic procedure search results with graded relevance
+source:
+  type: synthetic
+  description: >-
+    Queries over the suite's work-instruction corpus, each with 20 results in a keyword-search
+    order and relevance grades 0-3, written for this suite.
+generator: generate.py
+seed: 20261205
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 188394c6b2108e69b5a0f609d7b24a108287b17a6c9127c7436fec4a711f7e50
+splits:
+  dev: {items: 48}
+  test: {items: 72}
+split_rule: group
+group_key: component
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or named)

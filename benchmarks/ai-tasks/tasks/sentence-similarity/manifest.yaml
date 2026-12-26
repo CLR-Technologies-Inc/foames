@@ -1,0 +1,20 @@
+id: defect-report-pairs-synthetic
+version: 1.0.0
+title: Synthetic pairs of defect reports with graded similarity
+source:
+  type: synthetic
+  description: >-
+    Pairs of defect reports built from a defect, a location, a part and paraphrase banks,
+    written for this suite. The similarity grade (0-5) follows from what the two reports share.
+generator: generate.py
+seed: 20261206
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 7bae56fba22e0d871d3bd29948cc4d22a2cad250e0b1464cbaf85b1e17a2bb2d
+splits:
+  dev: {items: 80}
+  test: {items: 120}
+split_rule: group
+group_key: part family
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or named)

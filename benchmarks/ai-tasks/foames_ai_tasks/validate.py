@@ -110,7 +110,7 @@ def validate_task(task_id: str, workdir: Path) -> dict:
     problems += T.check_task(task)
     if problems:
         return {"task": task_id, "ok": False, "problems": problems}
-    root, info = D.materialize(task)
+    root, info = D.materialize(task, force=True)  # regenerate: the generator must reproduce the hash
     want = D.expected_hash(task, D.DEFAULT_VOICE)
     if want != info["sha256"]:
         problems.append(f"{task_id}: dataset hash {info['sha256']} differs from the manifest ({want})")

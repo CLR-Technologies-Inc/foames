@@ -95,9 +95,9 @@ def make_packet(task: Task, runs: list[Path], out: Path, seed: int = 0) -> dict:
         folder = out / "items" / blind
         folder.mkdir(parents=True, exist_ok=True)
         root = Path(json.loads((run / "run.json").read_text())["dataset_root"])
-        payload = {"input": _copy_files(rec.get("input"), root, folder, "input"), "output": None, "status": rec["status"]}
+        payload = {"input": _copy_files(rec.get("input"), root, folder, "input", task.spec["input_schema"]), "output": None, "status": rec["status"]}
         if rec["status"] == "ok":
-            payload["output"] = _copy_files(rec["output"], run, folder, "output")
+            payload["output"] = _copy_files(rec["output"], run, folder, "output", task.spec["output_schema"])
         (folder / "item.json").write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n")
         keys[run][blind] = rec["key"]
     for run, key in keys.items():
@@ -111,28 +111,31 @@ def make_packet(task: Task, runs: list[Path], out: Path, seed: int = 0) -> dict:
     return {"items": len(entries), "packet": str(out)}
 
 
-def _copy_files(output, run: Path, folder: Path, label: str):
-    """Copy files a value names (inside ``run``) into the packet under neutral names."""
+def _copy_files(value, base: Path, folder: Path, label: str, schema: dict):
+    """Copy the files a value names at its ``format: path`` locations into the packet under
+    neutral names, and return the value with those names."""
+    from foames_ai_tasks.schema import map_paths, path_fields
+
     counter = [0]
 
-    def walk(v):
-        if isinstance(v, dict):
-            return {k: walk(x) for k, x in v.items()}
-        if isinstance(v, list):
-            return [walk(x) for x in v]
-        if isinstance(v, str):
-            p = (run / v) if not Path(v).is_absolute() else Path(v)
-            if p.exists() and run.resolve() in p.resolve().parents:
-                counter[0] += 1
-                name = f"{label}-{counter[0]}{p.suffix}"
-                if p.is_dir():
-                    shutil.copytree(p, folder / name, dirs_exist_ok=True)
-                else:
-                    shutil.copy2(p, folder / name)
-                return name
-        return v
+    def copy(v: str) -> str:
+        p = (base / v) if not Path(v).is_absolute() else Path(v)
+        try:
+            if not p.exists() or base.resolve() not in p.resolve().parents:
+                return v
+        except OSError:
+            return v
+        counter[0] += 1
+        name = f"{label}-{counter[0]}{p.suffix}"
+        if p.is_dir():
+            shutil.copytree(p, folder / name, dirs_exist_ok=True)
+        else:
+            shutil.copy2(p, folder / name)
+        return name
 
-    return walk(output)
+    if value is None:
+        return None
+    return map_paths(value, path_fields(schema), copy)
 
 
 def load_ratings(task: Task, run: Path, files: list[Path]) -> dict:

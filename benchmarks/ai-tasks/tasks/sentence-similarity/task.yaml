@@ -1,0 +1,23 @@
+id: sentence-similarity
+version: 1.0.0
+family: text
+description: >-
+  Match duplicate defect descriptions. The model scores how similar two defect reports are,
+  so duplicates of one problem can be merged.
+input_schema:
+  type: object
+  required: [text_a, text_b]
+  properties:
+    text_a: {type: string}
+    text_b: {type: string}
+output_schema:
+  type: object
+  required: [score]
+  properties:
+    score: {type: number, description: "Any scale; higher means more similar. Only the order matters."}
+dataset: defect-report-pairs-synthetic
+split: test
+primary_metric: spearman
+secondary_metrics: [pearson]
+baseline: token-jaccard
+license: Apache-2.0

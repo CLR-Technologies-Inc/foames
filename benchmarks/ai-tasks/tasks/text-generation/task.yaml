@@ -1,0 +1,54 @@
+id: text-generation
+version: 1.0.0
+family: text
+kind: predict
+scoring: rated
+description: >-
+  Draft a shift handover from the shift's event records. Blinded raters score the draft against
+  a published rubric; the scorer also checks that open issues are mentioned and counts claims
+  the records do not support.
+input_schema:
+  type: object
+  required: [shift, production, downtime, open_issues]
+  properties:
+    shift: {type: string}
+    production:
+      type: array
+      items:
+        type: object
+        required: [machine, good, scrap]
+        properties:
+          machine: {type: string}
+          good: {type: integer}
+          scrap: {type: integer}
+    downtime:
+      type: array
+      items:
+        type: object
+        required: [start, machine, reason, minutes]
+        properties:
+          start: {type: string}
+          machine: {type: string}
+          reason: {type: string}
+          minutes: {type: integer}
+    open_issues:
+      type: array
+      items:
+        type: object
+        required: [kind, id, machine, detail]
+        properties:
+          kind: {type: string, enum: [machine down, quality hold, andon call, maintenance overdue]}
+          id: {type: string}
+          machine: {type: string}
+          detail: {type: string}
+output_schema:
+  type: object
+  required: [handover]
+  properties:
+    handover: {type: string, maxLength: 3000}
+dataset: shift-records-synthetic
+split: test
+primary_metric: rubric_score
+secondary_metrics: [open_issue_coverage, unsupported_claims]
+baseline: event-list
+license: Apache-2.0

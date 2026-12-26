@@ -1,0 +1,20 @@
+id: defect-categories-zero-shot-synthetic
+version: 1.0.0
+title: Synthetic defect descriptions for zero-shot categorisation
+source:
+  type: synthetic
+  description: >-
+    Defect descriptions that describe symptoms without naming the category, for 12
+    categories, written for this suite. Dev and test use disjoint category sets.
+generator: generate.py
+seed: 20261210
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 981a4424b38a6fdf031a4bd28b5b34560182fef9dbd7e57ab6250543873c1d04
+splits:
+  dev: {items: 60}
+  test: {items: 105}
+split_rule: group
+group_key: category set
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or named)

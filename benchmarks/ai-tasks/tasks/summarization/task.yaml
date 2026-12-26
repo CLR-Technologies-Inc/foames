@@ -1,0 +1,32 @@
+id: summarization
+version: 1.0.0
+family: text
+description: >-
+  Summarize a shift's downtime log: how much time was lost, to what, on which machine, and the
+  longest stop. Claims that the log does not support are counted.
+input_schema:
+  type: object
+  required: [shift, events]
+  properties:
+    shift: {type: string}
+    events:
+      type: array
+      items:
+        type: object
+        required: [start, machine, reason, minutes]
+        properties:
+          start: {type: string}
+          machine: {type: string}
+          reason: {type: string}
+          minutes: {type: integer}
+output_schema:
+  type: object
+  required: [summary]
+  properties:
+    summary: {type: string, maxLength: 1500}
+dataset: downtime-logs-synthetic
+split: test
+primary_metric: fact_coverage
+secondary_metrics: [unsupported_claims]
+baseline: lead-3
+license: Apache-2.0

@@ -1,0 +1,30 @@
+id: text-ranking
+version: 1.0.0
+family: text
+description: >-
+  Reorder procedure search results. The model receives a query and 20 results in the order a
+  keyword search returned them, and returns the result ids from most to least relevant.
+input_schema:
+  type: object
+  required: [query, results]
+  properties:
+    query: {type: string}
+    results:
+      type: array
+      items:
+        type: object
+        required: [id, text]
+        properties:
+          id: {type: string}
+          text: {type: string}
+output_schema:
+  type: object
+  required: [ranking]
+  properties:
+    ranking: {type: array, items: {type: string}, description: "Every result id once, most relevant first."}
+dataset: procedure-rerank-synthetic
+split: test
+primary_metric: ndcg_at_10
+secondary_metrics: [mrr]
+baseline: keep-search-order
+license: Apache-2.0

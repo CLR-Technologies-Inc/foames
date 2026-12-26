@@ -1,0 +1,20 @@
+id: shop-notes-ner-synthetic
+version: 1.0.0
+title: Synthetic shop-floor notes with part, machine and date entities
+source:
+  type: synthetic
+  description: >-
+    Template notes with part numbers, machine identifiers and dates in several formats,
+    pre-tokenised, with BIO tags, written for this suite.
+generator: generate.py
+seed: 20261209
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: cf7b1215d8eaa4ea48112b2ebf719c9db92d54accb3d0d8f31494465a4ea46fc
+splits:
+  dev: {items: 60}
+  test: {items: 90}
+split_rule: group
+group_key: template
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or named)

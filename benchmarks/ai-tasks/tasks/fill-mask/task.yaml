@@ -1,0 +1,22 @@
+id: fill-mask
+version: 1.0.0
+family: text
+description: >-
+  Predict a missing process term. One word of a process sentence is replaced by [MASK]; the
+  model proposes up to five words for it, best first.
+input_schema:
+  type: object
+  required: [text]
+  properties:
+    text: {type: string, description: "A sentence with exactly one [MASK]."}
+output_schema:
+  type: object
+  required: [candidates]
+  properties:
+    candidates: {type: array, items: {type: string}, minItems: 1, maxItems: 5}
+dataset: process-term-cloze-synthetic
+split: test
+primary_metric: top5_accuracy
+secondary_metrics: [top1_accuracy]
+baseline: frequent-terms
+license: Apache-2.0

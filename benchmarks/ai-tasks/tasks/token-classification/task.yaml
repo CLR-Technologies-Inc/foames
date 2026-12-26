@@ -1,0 +1,23 @@
+id: token-classification
+version: 1.0.0
+family: text
+description: >-
+  Tag parts, machines and dates in maintenance and production notes. The model labels every
+  token with a BIO tag of type PART, MACHINE or DATE.
+input_schema:
+  type: object
+  required: [tokens]
+  properties:
+    tokens: {type: array, items: {type: string}}
+    tag_set: {type: array, items: {type: string}}
+output_schema:
+  type: object
+  required: [tags]
+  properties:
+    tags: {type: array, items: {type: string, enum: [O, B-PART, I-PART, B-MACHINE, I-MACHINE, B-DATE, I-DATE]}}
+dataset: shop-notes-ner-synthetic
+split: test
+primary_metric: entity_f1
+secondary_metrics: [entity_precision, entity_recall]
+baseline: all-outside
+license: Apache-2.0

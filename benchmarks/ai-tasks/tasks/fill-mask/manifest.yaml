@@ -1,0 +1,20 @@
+id: process-term-cloze-synthetic
+version: 1.0.0
+title: Synthetic process sentences with one masked term
+source:
+  type: synthetic
+  description: >-
+    Sentences about molding, machining, welding, coating and assembly with one process term
+    masked, written for this suite. Each sentence has one intended answer.
+generator: generate.py
+seed: 20261208
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 0e1186d7c9b3a445890216f5a9bec028f8d606119e9b7a38179d67f351915561
+splits:
+  dev: {items: 60}
+  test: {items: 90}
+split_rule: group
+group_key: process
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or named)

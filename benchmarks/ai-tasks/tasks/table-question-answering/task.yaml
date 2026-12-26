@@ -1,0 +1,24 @@
+id: table-question-answering
+version: 1.0.0
+family: text
+description: >-
+  Answer a question from a production table: lookups, sums, counts, comparisons and arg-max
+  questions over one shift report per item.
+input_schema:
+  type: object
+  required: [columns, rows, question]
+  properties:
+    columns: {type: array, items: {type: string}}
+    rows: {type: array, items: {type: array, items: {type: [string, number]}}}
+    question: {type: string}
+output_schema:
+  type: object
+  required: [answer]
+  properties:
+    answer: {type: [string, number], description: "A machine id, a shift, or a number."}
+dataset: shift-tables-synthetic
+split: test
+primary_metric: answer_accuracy
+secondary_metrics: []
+baseline: first-cell
+license: Apache-2.0
