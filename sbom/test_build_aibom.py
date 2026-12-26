@@ -72,6 +72,10 @@ def ollama_notes(model: str) -> dict:
 	}
 
 
+def build(run: dict) -> dict:
+	return build_aibom.build_aibom(run, REGISTRY, tool_version="0.0.1")
+
+
 def by_ref(bom: dict) -> dict:
 	return {c["bom-ref"]: c for c in bom["components"]}
 
@@ -221,6 +225,37 @@ class HostedAndUnknownModels(unittest.TestCase):
 		self.assertEqual(
 			(revision["kind"], revision["certainty"], revision["sha256"]), ("unknown", "unknown", None)
 		)
+
+	def test_a_multi_agent_run_keeps_each_models_details_and_revision_apart(self):
+		notes = ollama_notes("olmo-3:7b-instruct")
+		run = write_run(self.root, "pair", "ollama_chat/olmo-3:7b-instruct", notes=notes)
+		manifest = json.loads((run / "manifest.json").read_text())
+		manifest["agents"] = [
+			{"name": "olmo", "model": "ollama_chat/olmo-3:7b-instruct", "harness": "aider"},
+			{"name": "granite", "model": "ollama_chat/ibm/granite4:tiny-h", "harness": "aider"},
+		]
+		(run / "manifest.json").write_text(json.dumps(manifest))
+		olmo, granite = build_aibom.read_bench_runs(run)
+		self.assertEqual(olmo["model_details"]["family"], "olmo3")
+		self.assertEqual(olmo["revision"]["certainty"], "pinned")
+		self.assertEqual(granite["model_details"], {})
+		self.assertEqual(granite["revision"]["certainty"], "unknown")
+		granite_props = props(by_ref(build(granite))[f"model:{build_aibom.slug(granite['model'])}"])
+		self.assertNotIn("model.details.family", granite_props)
+
+	def test_a_hosted_note_for_another_model_is_ignored(self):
+		note = "API model id gemini/gemini-3.8-flash, called 2026-11-16 (the provider may update it)"
+		other = build_aibom.parse_revision("nvidia_nim/openai/gpt-oss-20b", note, None)
+		self.assertEqual((other["certainty"], other["date"]), ("unknown", None))
+		own = build_aibom.parse_revision("gemini/gemini-3.8-flash", note, None)
+		self.assertEqual((own["certainty"], own["date"]), ("provider-controlled", "2026-11-16"))
+
+	def test_runs_with_one_folder_name_get_different_serial_numbers(self):
+		first = build_aibom.read_bench_run(
+			write_run(self.root / "a", "trial", "ollama_chat/olmo-3:7b-instruct")
+		)
+		second = dict(first, started_at="2026-12-27T10:00:00Z")
+		self.assertNotEqual(build(first)["serialNumber"], build(second)["serialNumber"])
 
 	def test_short_digest_alone_is_a_digest_prefix(self):
 		revision = build_aibom.parse_revision(

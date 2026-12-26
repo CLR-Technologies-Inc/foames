@@ -147,6 +147,26 @@ def ollama_tag(model: str) -> str:
 	return model.split("/", 1)[1] if model.startswith("ollama") and "/" in model else model
 
 
+# The model each kind of model-digest.txt headline names: the Ollama pull step, the hosted-model
+# picker and the workflow fallback ("API model id"), and the Claude Code step.
+NOTE_MODEL = re.compile(
+	r"\s*(?:Ollama (\S+) digest|API model id (\S+?),|Claude Code \S+ \(CLI\), model (\S+?),)"
+)
+
+
+def note_model(note: str | None) -> str | None:
+	"""The model a run note names, or None for a note that names none."""
+	found = NOTE_MODEL.match(note or "")
+	return next((g for g in found.groups() if g), None) if found else None
+
+
+def own_manifest(model: str, manifest_note: dict | None) -> dict:
+	"""The Ollama manifest note when it describes this model, else an empty dict."""
+	if manifest_note and manifest_note.get("name", ollama_tag(model)) == ollama_tag(model):
+		return manifest_note
+	return {}
+
+
 def parse_revision(model: str, digest_note: str | None, manifest_note: dict | None) -> dict:
 	"""What the run says about the exact model revision: kind, value, full hash and certainty.
 
@@ -155,12 +175,12 @@ def parse_revision(model: str, digest_note: str | None, manifest_note: dict | No
 	that name another model are ignored.
 	"""
 	revision = {"kind": "unknown", "value": None, "sha256": None, "date": None, "certainty": "unknown"}
-	tag = ollama_tag(model)
-	if manifest_note and manifest_note.get("digest") and manifest_note.get("name", tag) == tag:
-		full = str(manifest_note["digest"]).removeprefix("sha256:")
+	manifest = own_manifest(model, manifest_note)
+	if manifest.get("digest"):
+		full = str(manifest["digest"]).removeprefix("sha256:")
 		revision.update(kind="ollama-manifest", value=full[:12], sha256=full, certainty="pinned")
-	named = re.match(r"\s*Ollama (\S+) digest", digest_note or "")
-	if not digest_note or (named and named.group(1) != tag):
+	named = note_model(digest_note)
+	if not digest_note or named not in (None, model, ollama_tag(model)):
 		return revision
 	date = re.search(r"(\d{4}-\d{2}-\d{2})", digest_note)
 	revision["date"] = date.group(1) if date else None
@@ -175,7 +195,7 @@ def parse_revision(model: str, digest_note: str | None, manifest_note: dict | No
 			sha256=short.group(1) if is_full else None,
 			certainty="pinned" if is_full else "digest-prefix",
 		)
-	elif not named:
+	elif not (digest_note or "").lstrip().startswith("Ollama"):
 		# A hosted model: the id is all the run has, and the provider may change what is behind it.
 		revision.update(kind="api-model-id", value=model, certainty="provider-controlled")
 	return revision
@@ -267,7 +287,7 @@ def _bench_record(
 		"sandbox_image_sha256": _first(r"sha256:([0-9a-f]{64})", notes.get("image-id")),
 		"runtime_version": _first(r"(\d+\.\d+\.\d+)", notes.get("ollama-version")),
 		"revision": parse_revision(model, notes.get("model-digest"), model_manifest),
-		"model_details": (model_manifest or {}).get("details") or {},
+		"model_details": own_manifest(model, model_manifest).get("details") or {},
 		"environment": notes.get("environment"),
 	}
 	return {
@@ -872,7 +892,9 @@ def _run_component(run: dict) -> dict:
 
 
 def _envelope(run: dict, tool_version: str, timestamp: str, unknown: list[str]) -> dict:
-	seed = "#".join([REPO_URL, run["kind"], run["id"], run["model"], str(run["revision"].get("value"))])
+	# The start time and commit tell apart two runs that share a folder name and a model.
+	parts = [run["kind"], run["id"], run["model"], run["revision"].get("value"), run.get("started_at")]
+	seed = "#".join([REPO_URL, *(str(p) for p in [*parts, run.get("foames_commit")])])
 	metadata = {
 		"timestamp": timestamp,
 		"lifecycles": [{"name": "evaluation", "description": "A benchmark run of an AI model."}],
