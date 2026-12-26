@@ -147,6 +147,29 @@ class Catalogs(unittest.TestCase):
 		errors = check.check(self.locale)
 		self.assertTrue(any("fr.po:6:" in e and "fuzzy" in e for e in errors), errors)
 
+	def test_a_fuzzy_translation_is_caught(self):
+		body = BODY.format(text="Machine {0} arrêtée").replace(
+			'msgid "Machine', '#, fuzzy\nmsgid "Machine', 1
+		)
+		self.write("fr.po", HEADER.format(lang="fr") + body)
+		self.assertTrue(any("marked fuzzy" in e for e in check.check(self.locale)))
+
+	def test_a_fuzzy_header_or_empty_entry_passes(self):
+		header = "#, fuzzy\n" + HEADER.format(lang="fr")
+		body = BODY.format(text="").replace('msgid "Machine', '#, fuzzy\nmsgid "Machine', 1)
+		self.write("fr.po", header + body)
+		self.assertEqual(check.check(self.locale), [])
+
+	def test_the_charset_may_be_lower_case(self):
+		header = HEADER.format(lang="fr").replace("charset=UTF-8", "charset=utf-8")
+		self.write("fr.po", header + BODY.format(text=""))
+		self.assertEqual(check.check(self.locale), [])
+
+	def test_a_language_without_the_template_is_caught(self):
+		(self.locale / check.TEMPLATE).unlink()
+		self.write("fr.po", HEADER.format(lang="fr") + BODY.format(text=""))
+		self.assertTrue(any("main.pot: missing" in e for e in check.check(self.locale)))
+
 	def test_the_template_holds_no_translations(self):
 		self.write(check.TEMPLATE, TEMPLATE + BODY.format(text="Machine {0}"))
 		self.assertTrue(any("holds a translation" in e for e in check.check(self.locale)))

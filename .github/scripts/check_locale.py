@@ -21,8 +21,10 @@ Frappe reads an app's translations from `foames/locale/<language>.po`, compiled 
 so drops it, when it names a format field the source text lacks. This check keeps every
 catalog loadable and every translation in use:
 
-- `main.pot` and each `<language>.po` parse, with a UTF-8 header that names the language;
-- no message (msgid and msgctxt) appears twice in one file;
+- `main.pot` and each `<language>.po` parse, with a UTF-8 header that names the language, and
+  every `.po` has `main.pot` beside it;
+- no message (msgid and msgctxt) appears twice in one file, and no translation is marked fuzzy
+  (Frappe skips fuzzy entries when it compiles);
 - every `.po` holds exactly the messages of `main.pot`, so the languages stay in step;
 - a translation keeps the source text's format fields (`{0}`, `{site}`), markup tags
   (`<br>`, `<b>`) and angle-bracket placeholders (`<path>`), and its leading and trailing
@@ -178,7 +180,7 @@ def check_file(path: Path, template: set[tuple[str | None, str]] | None) -> list
 		return [f"{path}: {exc}"]
 
 	header = header_fields(messages)
-	if "charset=UTF-8" not in header.get("Content-Type", ""):
+	if "charset=utf-8" not in header.get("Content-Type", "").lower().replace(" ", ""):
 		errors.append(f"{path}: the header must declare Content-Type: text/plain; charset=UTF-8")
 	if path.suffix == ".po" and header.get("Language", "").replace("_", "-") != path.stem.replace("_", "-"):
 		errors.append(f"{path}: the header's Language must be {path.stem}")
@@ -194,6 +196,11 @@ def check_file(path: Path, template: set[tuple[str | None, str]] | None) -> list
 		seen[key] = message.line
 		if path.suffix == ".pot" and message.msgstr:
 			errors.append(f"{path}:{message.line}: the template holds a translation")
+		if message.msgstr and "fuzzy" in message.flags:
+			errors.append(
+				f"{path}:{message.line}: the translation of {message.msgid!r} is marked fuzzy, so Frappe "
+				"skips it: review it and remove the flag, or empty the msgstr"
+			)
 		for problem in translation_problems(message.msgid, message.msgstr):
 			errors.append(f"{path}:{message.line}: the translation of {message.msgid!r} {problem}")
 
@@ -219,11 +226,14 @@ def check(locale: Path = LOCALE) -> list[str]:
 	pot = locale / TEMPLATE
 	errors: list[str] = []
 	keys = None
+	languages = sorted(locale.glob("*.po"))
 	if pot.exists():
 		errors += check_file(pot, None)
 		if not errors:
 			keys = template_keys(pot)
-	for po in sorted(locale.glob("*.po")):
+	elif languages:
+		errors.append(f"{pot}: missing, so the languages cannot be compared with it")
+	for po in languages:
 		errors += check_file(po, keys)
 	return errors
 
