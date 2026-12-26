@@ -180,12 +180,14 @@ jobs:
           DIGEST=$(ollama list | awk -v m="$MODEL" '$1==m{print $2}')
           echo "Ollama $MODEL digest $DIGEST, pulled $(date -u +%Y-%m-%d)" | tee notes/model-digest.txt
           # The full manifest digest and the model's details, for the run's AI SBOM (sbom/build_aibom.py).
-          curl -fsS http://127.0.0.1:11434/api/tags | MODEL="$MODEL" python3 -c '
-          import json, os, sys
-          tags = json.load(sys.stdin)["models"]
+          curl -fsS -o notes/ollama-tags.json http://127.0.0.1:11434/api/tags
+          MODEL="$MODEL" python3 -c '
+          import json, os
+          tags = json.load(open("notes/ollama-tags.json"))["models"]
           m = next((t for t in tags if t["name"] == os.environ["MODEL"]), None)
           print(json.dumps({"name": m["name"], "digest": m["digest"], "size": m.get("size"), "details": m.get("details") or {}} if m else {}, indent=1))
           ' | tee notes/model-manifest.json
+          rm notes/ollama-tags.json
           free -g
       - name: Pick the model, with its id and date (hosted)
         if: "!startsWith(matrix.agent, 'aider-ollama-')"

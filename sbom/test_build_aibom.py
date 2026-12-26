@@ -192,6 +192,34 @@ class HostedAndUnknownModels(unittest.TestCase):
 		run = write_run(self.root, "calibration", "")
 		self.assertIsNone(build_aibom.read_bench_run(run))
 
+	def test_each_agent_of_a_multi_agent_run_gets_its_own_record(self):
+		run = write_run(self.root, "pair", "ollama_chat/olmo-3:7b-instruct")
+		manifest = json.loads((run / "manifest.json").read_text())
+		manifest["agents"] = [
+			{"name": "noop", "model": ""},
+			{"name": "olmo", "model": "ollama_chat/olmo-3:7b-instruct", "harness": "aider"},
+			{"name": "granite", "model": "ollama_chat/ibm/granite4:tiny-h", "harness": "aider"},
+		]
+		(run / "manifest.json").write_text(json.dumps(manifest))
+		rows = [
+			{"agent": "noop", "task": "counter-reset", "scores": {"success": False}},
+			{"agent": "olmo", "task": "counter-reset", "scores": {"success": True}},
+			{"agent": "granite", "task": "counter-reset", "scores": {"success": False}},
+			{"agent": "granite", "task": "oee-unknown-time", "scores": {"success": False}},
+		]
+		(run / "results.jsonl").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+		records = build_aibom.read_bench_runs(run)
+		self.assertEqual([r["id"] for r in records], ["pair-olmo", "pair-granite"])
+		self.assertEqual([r["metrics"][0]["value"] for r in records], ["1/1", "0/2"])
+		self.assertEqual(build_aibom.read_bench_run(run)["model"], "ollama_chat/olmo-3:7b-instruct")
+
+	def test_ollama_note_without_a_digest_leaves_the_revision_unknown(self):
+		revision = build_aibom.parse_revision(
+			"ollama_chat/olmo-3:7b-instruct", "Ollama olmo-3:7b-instruct digest , pulled 2026-12-26", None
+		)
+		self.assertEqual((revision["kind"], revision["certainty"]), ("unknown", "unknown"))
+		self.assertEqual(revision["date"], "2026-12-26")
+
 	def test_ai_task_result(self):
 		path = self.root / "result.json"
 		path.write_text(
@@ -218,6 +246,12 @@ class HostedAndUnknownModels(unittest.TestCase):
 		)
 		found = build_aibom.discover([self.root])
 		self.assertEqual(found, [("foames-ai-tasks", path)])
+		# A second result of the same task, model and date gets its own SBOM name.
+		twin = self.root / "rerun" / "result.json"
+		twin.parent.mkdir()
+		twin.write_text(path.read_text().replace('"items": 200', '"items": 199'))
+		ids = {build_aibom.read_ai_task_result(p)["id"] for p in (path, twin)}
+		self.assertEqual(len(ids), 2)
 		bom = build_aibom.build_aibom(build_aibom.read_ai_task_result(path), REGISTRY, tool_version="0")
 		model = bom["components"][0]
 		self.assertEqual(model["hashes"][0]["content"], DIGEST)

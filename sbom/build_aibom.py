@@ -42,6 +42,7 @@ from __future__ import annotations
 import argparse
 import copy
 import datetime as dt
+import hashlib
 import json
 import re
 import sys
@@ -154,6 +155,9 @@ def parse_revision(model: str, digest_note: str | None, manifest_note: dict | No
 			revision.update(kind="ollama-digest", value=short.group(1), certainty="pinned")
 			if len(short.group(1)) == 64:
 				revision["sha256"] = short.group(1)
+		elif revision["kind"] == "unknown" and digest_note.lstrip().startswith("Ollama"):
+			# A local Ollama model whose digest the run could not read: the revision stays unknown.
+			pass
 		elif revision["kind"] == "unknown":
 			# A hosted model: the id is all the run has, and the provider may change what is behind it.
 			revision.update(kind="api-model-id", value=model, certainty="provider-controlled")
@@ -170,13 +174,16 @@ def harness_version(harness: str, notes: dict) -> str | None:
 	return None
 
 
-def read_bench_run(run_dir: Path) -> dict | None:
-	"""A foames_bench run folder as a neutral record."""
+def read_bench_runs(run_dir: Path) -> list[dict]:
+	"""A foames_bench run folder as neutral records, one for each agent that used a model.
+
+	The calibration agents (reference and no-op) use no model, so they get no record. A run of
+	several agents gets one record per agent, scored on that agent's rows only.
+	"""
 	manifest = load_json(run_dir / "manifest.json")
-	agent = (manifest.get("agents") or [{}])[0]
-	if not agent.get("model"):
-		# The calibration agents (reference and no-op) use no model, so there is nothing to describe.
-		return None
+	agents = [a for a in manifest.get("agents") or [] if a.get("model")]
+	if not agents:
+		return []
 	notes = {
 		name: read_text(run_dir / f"{name}.txt")
 		for name in ("model-digest", "aider-version", "ollama-version", "image-id", "environment")
@@ -184,12 +191,29 @@ def read_bench_run(run_dir: Path) -> dict | None:
 	model_manifest = None
 	if (run_dir / "model-manifest.json").exists():
 		model_manifest = load_json(run_dir / "model-manifest.json")
-	results = []
+	rows = []
 	results_path = run_dir / "results.jsonl"
 	if results_path.exists():
 		for line in results_path.read_text(encoding="utf-8").splitlines():  # NOSONAR
 			if line.strip():
-				results.append(json.loads(line))
+				rows.append(json.loads(line))
+	records = []
+	for agent in agents:
+		results = [r for r in rows if r.get("agent") in (None, agent.get("name"))]
+		run_id = run_dir.name if len(agents) == 1 else f"{run_dir.name}-{agent.get('name')}"
+		records.append(_bench_record(run_id, manifest, agent, results, notes, model_manifest))
+	return records
+
+
+def read_bench_run(run_dir: Path) -> dict | None:
+	"""The first record of a foames_bench run folder, or None when no agent in it used a model."""
+	records = read_bench_runs(run_dir)
+	return records[0] if records else None
+
+
+def _bench_record(
+	run_id: str, manifest: dict, agent: dict, results: list[dict], notes: dict, model_manifest: dict | None
+) -> dict:
 	tasks = sorted({r.get("task") for r in results if r.get("task")} or set(manifest.get("tasks") or []))
 	successes = sum(1 for r in results if (r.get("scores") or {}).get("success"))
 	composites = [(r.get("scores") or {}).get("composite") for r in results]
@@ -200,7 +224,7 @@ def read_bench_run(run_dir: Path) -> dict | None:
 	harness = agent.get("harness") or "unknown"
 	return {
 		"kind": "foames-bench",
-		"id": run_dir.name,
+		"id": run_id,
 		"agent": agent.get("name"),
 		"tier": agent.get("tier"),
 		"model": model,
@@ -282,9 +306,11 @@ def read_ai_task_result(path: Path) -> dict:
 				entry["slice"] = f"{task.get('id')} {dataset.get('split') or ''}".strip()
 				metrics.append(entry)
 	source = dataset.get("source") or {}
+	# Task, model and date name the result; the file's own hash keeps two such results apart.
+	digest = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
 	return {
 		"kind": "foames-ai-tasks",
-		"id": f"{task.get('id', 'task')}-{slug(model.get('name', 'model'))}-{slug(result.get('date', ''))}",
+		"id": f"{task.get('id', 'task')}-{slug(model.get('name', 'model'))}-{slug(result.get('date', ''))}-{digest}",
 		"agent": adapter.get("spec"),
 		"tier": None,
 		"model": model.get("name") or "unknown",
@@ -916,11 +942,13 @@ def main(argv: list[str] | None = None) -> int:
 	args.out_dir.mkdir(parents=True, exist_ok=True)
 	boms, missing = [], set()
 	skipped = 0
+	records = []
 	for kind, path in runs:
-		run = read_bench_run(path) if kind == "foames-bench" else read_ai_task_result(path)
-		if run is None:
+		found = read_bench_runs(path) if kind == "foames-bench" else [read_ai_task_result(path)]
+		if not found:
 			skipped += 1
-			continue
+		records.extend(found)
+	for run in records:
 		if run["model"] not in registry["_by_id"]:
 			missing.add(run["model"])
 		bom = build_aibom(run, registry, tool_version=tool_version)
@@ -934,7 +962,12 @@ def main(argv: list[str] | None = None) -> int:
 		args.coverage.write_text(coverage_report(boms), encoding="utf-8")  # NOSONAR
 	print(f"wrote {len(boms)} AI SBOMs to {args.out_dir} (skipped {skipped} runs without a model)")
 	if missing:
-		print("models missing from the registry: " + ", ".join(sorted(missing)), file=sys.stderr)
+		print(
+			"models missing from the registry: "
+			+ ", ".join(sorted(missing))
+			+ f" (add an entry for each to {args.registry.name}; a hosted agent may pick a new model id)",
+			file=sys.stderr,
+		)
 		if args.strict:
 			return 1
 	return 0
