@@ -21,6 +21,7 @@ They are adoption files for agents that set FoaMES up at a plant. Each skill is 
 | Dassault Systèmes DELMIA Apriso | MES / MOM | [delmia_apriso/SKILL.md](delmia_apriso/SKILL.md) | `foames-discover-delmia-apriso` |
 | Emerson DeltaV Edge | DCS edge replica | [deltav_edge/SKILL.md](deltav_edge/SKILL.md) | `foames-discover-deltav-edge` |
 | ERPNext | ERP | [erpnext/SKILL.md](erpnext/SKILL.md) | `foames-discover-erpnext` |
+| IBM Maximo Manage | EAM/CMMS | [maximo/SKILL.md](maximo/SKILL.md) | `foames-discover-maximo` |
 | Rockwell FactoryTalk ProductionCentre and PharmaSuite | MES / MOM | [factorytalk_productioncentre/SKILL.md](factorytalk_productioncentre/SKILL.md) | `foames-discover-factorytalk-productioncentre` |
 | Process historians: AVEVA PI, InfluxDB, Ignition Tag Historian, TimescaleDB and SQL | Historian | [historian/SKILL.md](historian/SKILL.md) | `foames-discover-historian` |
 | Ignition | SCADA | [ignition/SKILL.md](ignition/SKILL.md) | `foames-discover-ignition` |
