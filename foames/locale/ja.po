@@ -2817,7 +2817,7 @@ msgstr "重大"
 #: foames/foames_validation/doctype/deviation/deviation.json
 msgctxt "Deviation"
 msgid "Critical"
-msgstr "重大"
+msgstr "致命的"
 
 #. Label of the category (Select) field in DocType 'Deviation'
 #: foames/foames_validation/doctype/deviation/deviation.json
@@ -16830,7 +16830,7 @@ msgstr "エネルギー"
 #: foames/foames_bms/doctype/building_point/building_point.json
 msgctxt "Building Point"
 msgid "Current"
-msgstr "有効"
+msgstr "電流"
 
 #. Option for the 'Quantity' (Select) field in DocType 'Building Point'
 #: foames/foames_bms/doctype/building_point/building_point.json
@@ -17951,7 +17951,7 @@ msgstr "建物"
 #: foames/foames_bms/doctype/facility_zone/facility_zone.json
 msgctxt "Facility Zone"
 msgid "Floor"
-msgstr "現場"
+msgstr "フロア"
 
 #. Option for the 'Zone Type' (Select) field in DocType 'Facility Zone'
 #: foames/foames_bms/doctype/facility_zone/facility_zone.json
@@ -18608,7 +18608,7 @@ msgstr "送信した本文。イベントの correlationId に冪等マーカー
 #: foames/foames_adapters/doctype/insights_hub_outbox/insights_hub_outbox.json
 msgctxt "Insights Hub Outbox"
 msgid "Response"
-msgstr "対応"
+msgstr "応答"
 
 #: foames/foames_adapters/doctype/insights_hub_outbox/insights_hub_outbox.py:52
 #: foames/foames_adapters/doctype/mes_outbox/mes_outbox.py:67
@@ -19573,7 +19573,7 @@ msgstr "送信されたペイロード。参照フィールドに冪等性マー
 #: foames/foames_adapters/doctype/mes_outbox/mes_outbox.json
 msgctxt "MES Outbox"
 msgid "Response"
-msgstr "対応"
+msgstr "応答"
 
 #: foames/foames_adapters/doctype/mes_outbox/mes_outbox.py:131
 msgid "Only failed postings, or postings that need a check, can be requeued"
@@ -20266,7 +20266,7 @@ msgstr "登録の引数：在庫エントリーは work_order と qty、時間�
 #: foames/foames_adapters/doctype/erpnext_outbox/erpnext_outbox.json
 msgctxt "ERPNext Outbox"
 msgid "Response"
-msgstr "対応"
+msgstr "応答"
 
 #: foames/foames_adapters/doctype/erpnext_outbox/erpnext_outbox.py:43
 #: foames/foames_adapters/erpnext/api.py:118
@@ -20492,7 +20492,7 @@ msgstr "送信された本文（冪等性マーカー付き）。"
 #: foames/foames_adapters/doctype/s4hana_outbox/s4hana_outbox.json
 msgctxt "S4HANA Outbox"
 msgid "Response"
-msgstr "対応"
+msgstr "応答"
 
 #: foames/foames_adapters/doctype/s4hana_outbox/s4hana_outbox.py:39
 msgid "{0} is not an S/4HANA outbox operation"
@@ -22641,7 +22641,7 @@ msgstr "タスク"
 #: foames/foames_agriculture/doctype/crop_plan/crop_plan.json
 msgctxt "Crop Plan"
 msgid "Each task runs from its start day to its end day of the season, carried out with its work instruction"
-msgstr "各タスクは作期の開始日から終了日まで行われ、その作業手順書に従って実施されます"
+msgstr "各タスクは作期の中で、そのタスク自身の開始日から終了日まで、その作業手順書に従って実施されます"
 
 #. Label of the sb_notes (Section Break) field in DocType 'Crop Plan'
 #: foames/foames_agriculture/doctype/crop_plan/crop_plan.json
@@ -24526,13 +24526,13 @@ msgstr "サイト"
 #: foames/foames_life_sciences/doctype/comparability_result/comparability_result.json
 msgctxt "Comparability Result"
 msgid "Sending"
-msgstr "送信中"
+msgstr "移転元"
 
 #. Option for the 'Site' (Select) field in DocType 'Comparability Result'
 #: foames/foames_life_sciences/doctype/comparability_result/comparability_result.json
 msgctxt "Comparability Result"
 msgid "Receiving"
-msgstr "受入側"
+msgstr "移転先"
 
 #. Label of the batch (Data) field in DocType 'Comparability Result'
 #: foames/foames_life_sciences/doctype/comparability_result/comparability_result.json
@@ -25954,7 +25954,7 @@ msgstr "固定"
 #: foames/foames_life_sciences/doctype/pd_factor/pd_factor.json
 msgctxt "PD Factor"
 msgid "Normal"
-msgstr "正常"
+msgstr "正規"
 
 #. Option for the 'Distribution' (Select) field in DocType 'PD Factor'
 #: foames/foames_life_sciences/doctype/pd_factor/pd_factor.json
@@ -26175,7 +26175,7 @@ msgstr "議事録とアクション"
 #: foames/foames_life_sciences/doctype/phase_review/phase_review.json
 msgctxt "Phase Review"
 msgid "Minutes"
-msgstr "分"
+msgstr "議事録"
 
 #. Label of the actions (Table) field in DocType 'Phase Review'
 #: foames/foames_life_sciences/doctype/phase_review/phase_review.json
@@ -26277,7 +26277,7 @@ msgstr "PD 応答"
 #: foames/foames_life_sciences/doctype/pd_response/pd_response.json
 msgctxt "PD Response"
 msgid "Response"
-msgstr "対応"
+msgstr "応答"
 
 #. Label of the symbol (Data) field in DocType 'PD Response'
 #: foames/foames_life_sciences/doctype/pd_response/pd_response.json
@@ -28772,7 +28772,7 @@ msgstr "プロンプト"
 #: foames/foames_unit_trace/doctype/ai_call_record/ai_call_record.json
 msgctxt "AI Call Record"
 msgid "Response"
-msgstr "対応"
+msgstr "応答"
 
 #. Name of a DocType
 #: foames/foames_unit_trace/doctype/ai_session_link/ai_session_link.json
@@ -29692,7 +29692,7 @@ msgstr "ハザード管理策"
 #: foames/foames_ehs/doctype/hazard_control/hazard_control.json
 msgctxt "Hazard Control"
 msgid "Control"
-msgstr "制御"
+msgstr "管理策"
 
 #. Label of the control_level (Select) field in DocType 'Hazard Control'
 #: foames/foames_ehs/doctype/hazard_control/hazard_control.json
@@ -31085,7 +31085,7 @@ msgstr "起票元の種類"
 #: foames/foames_commissioning/doctype/punch_item/punch_item.json
 msgctxt "Punch Item"
 msgid "Raised From"
-msgstr "起票日（開始）"
+msgstr "起票元"
 
 #. Label of the source_step (Int) field in DocType 'Punch Item'
 #: foames/foames_commissioning/doctype/punch_item/punch_item.json
@@ -32729,7 +32729,7 @@ msgstr "試運転中のパッケージ"
 msgid "Packages Ready for Handover"
 msgstr "引き渡し準備完了のパッケージ"
 
-#: foames/foames_risk/register.py:195
+#: foames/foames_risk/register.py:201
 msgid "FoaMES does not know how to make a risk from a {0}"
 msgstr "FoaMES は {0} からリスクを作成する方法を知りません"
 
@@ -32745,23 +32745,27 @@ msgstr "空の種類"
 msgid "{0} {1} not found"
 msgstr "{0} {1} が見つかりません"
 
-#: foames/foames_risk/register.py:169
-msgid "If the {0} hazard{1} is not controlled, then people may be harmed. Details: {2} {3}"
-msgstr "{0}{1} のハザードが管理されていない場合、人が危害を受ける可能性があります。詳細：{2} {3}"
+#: foames/foames_risk/register.py:170
+msgid "If the {0} hazard at {1} is not controlled, then people may be harmed. Details: {2} {3}"
+msgstr "{1} における {0} のハザードが管理されていない場合、人が危害を受ける可能性があります。詳細：{2} {3}"
 
-#: foames/foames_risk/register.py:177
+#: foames/foames_risk/register.py:174
+msgid "If the {0} hazard is not controlled, then people may be harmed. Details: {1} {2}"
+msgstr "{0} のハザードが管理されていない場合、人が危害を受ける可能性があります。詳細：{1} {2}"
+
+#: foames/foames_risk/register.py:183
 msgid "Controls are kept on {0} {1}"
 msgstr "管理策は {0} {1} で管理されています"
 
-#: foames/foames_risk/register.py:184
+#: foames/foames_risk/register.py:190
 msgid "Process failure modes: {0}"
 msgstr "工程故障モード：{0}"
 
-#: foames/foames_risk/register.py:187
+#: foames/foames_risk/register.py:193
 msgid "If the failure modes analysed in {0} {1} occur, then product may be defective, scrapped or recalled."
 msgstr "{0} {1} で分析した故障モードが発生した場合、製品が不良、廃棄、またはリコールとなる可能性があります。"
 
-#: foames/foames_risk/register.py:193
+#: foames/foames_risk/register.py:199
 msgid "Failure modes and controls are kept on {0} {1}"
 msgstr "故障モードと管理策は {0} {1} で管理されています"
 
@@ -33429,7 +33433,7 @@ msgstr "リスクテンプレートの管理策"
 #: foames/foames_risk/doctype/risk_template_control/risk_template_control.json
 msgctxt "Risk Template Control"
 msgid "Control"
-msgstr "制御"
+msgstr "管理策"
 
 #. Label of the control_level (Select) field in DocType 'Risk Template Control'
 #: foames/foames_risk/doctype/risk_template_control/risk_template_control.json
@@ -33710,7 +33714,7 @@ msgstr "リスク管理策"
 #: foames/foames_risk/doctype/risk_control/risk_control.json
 msgctxt "Risk Control"
 msgid "Control"
-msgstr "制御"
+msgstr "管理策"
 
 #. Label of the control_level (Select) field in DocType 'Risk Control'
 #: foames/foames_risk/doctype/risk_control/risk_control.json
@@ -34004,7 +34008,7 @@ msgstr "単位"
 #: foames/foames_risk/doctype/risk_indicator/risk_indicator.json
 msgctxt "Risk Indicator"
 msgid "Breached When"
-msgstr "超過条件"
+msgstr "逸脱条件"
 
 #. Option for the 'Breached When' (Select) field in DocType 'Risk Indicator'
 #: foames/foames_risk/doctype/risk_indicator/risk_indicator.json
@@ -34040,7 +34044,7 @@ msgstr "時点"
 #: foames/foames_risk/doctype/risk_indicator/risk_indicator.json
 msgctxt "Risk Indicator"
 msgid "Breached"
-msgstr "超過"
+msgstr "逸脱"
 
 #: foames/foames_risk/doctype/risk_template/risk_template.js:21
 msgid "Create Risk"

@@ -4774,7 +4774,7 @@ msgstr ""
 
 #: foames/foames_mes/page/floor_view/floor_view.js:394
 msgid "On Hold"
-msgstr "En espera"
+msgstr "En pausa"
 
 #: foames/foames_mes/page/floor_view/floor_view.js:402
 msgid "Start a Work Instruction"
@@ -5384,7 +5384,7 @@ msgstr "Ciclo"
 #: foames/foames_mes/doctype/cycle_time_element/cycle_time_element.json
 msgctxt "Cycle Time Element"
 msgid "Batch"
-msgstr "Lote"
+msgstr "Lote de fabricación"
 
 #. Label of the every_n_cycles (Float) field in DocType 'Cycle Time Element'
 #: foames/foames_mes/doctype/cycle_time_element/cycle_time_element.json
@@ -9861,7 +9861,7 @@ msgstr "En curso"
 #: foames/foames_mes/doctype/work_instruction_run/work_instruction_run.json
 msgctxt "Work Instruction Run"
 msgid "On Hold"
-msgstr "En espera"
+msgstr "En pausa"
 
 #. Option for the 'Status' (Select) field in DocType 'Work Instruction Run'
 #: foames/foames_mes/doctype/work_instruction_run/work_instruction_run.json
@@ -11120,7 +11120,7 @@ msgstr "En proceso"
 #: foames/foames_mes/doctype/material_queue_entry/material_queue_entry.json
 msgctxt "Material Queue Entry"
 msgid "On Hold"
-msgstr "En espera"
+msgstr "En pausa"
 
 #. Option for the 'Status' (Select) field in DocType 'Material Queue Entry'
 #: foames/foames_mes/doctype/material_queue_entry/material_queue_entry.json
@@ -12097,7 +12097,7 @@ msgstr "Serie"
 #: foames/foames_mes/doctype/machine_event/machine_event.json
 msgctxt "Machine Event"
 msgid "Batch"
-msgstr "Lote"
+msgstr "Lote de fabricación"
 
 #. Option for the 'Unit Type' (Select) field in DocType 'Machine Event'
 #: foames/foames_mes/doctype/machine_event/machine_event.json
@@ -15795,7 +15795,7 @@ msgstr "Unidad de medida"
 #: foames/foames_kernel/doctype/external_reference/external_reference.json
 msgctxt "External Reference"
 msgid "Batch"
-msgstr "Lote"
+msgstr "Lote de fabricación"
 
 #. Option for the 'Reference Type' (Select) field in DocType 'External Reference'
 #: foames/foames_kernel/doctype/external_reference/external_reference.json
@@ -16830,7 +16830,7 @@ msgstr "Energía"
 #: foames/foames_bms/doctype/building_point/building_point.json
 msgctxt "Building Point"
 msgid "Current"
-msgstr "Vigente"
+msgstr "Corriente"
 
 #. Option for the 'Quantity' (Select) field in DocType 'Building Point'
 #: foames/foames_bms/doctype/building_point/building_point.json
@@ -18679,7 +18679,7 @@ msgstr "Unidad de medida"
 #: foames/foames_adapters/doctype/mes_entity_mapping/mes_entity_mapping.json
 msgctxt "MES Entity Mapping"
 msgid "Batch"
-msgstr "Lote"
+msgstr "Lote de fabricación"
 
 #. Option for the 'Reference Type' (Select) field in DocType 'MES Entity Mapping'
 #: foames/foames_adapters/doctype/mes_entity_mapping/mes_entity_mapping.json
@@ -18847,7 +18847,7 @@ msgstr "Unidad de medida"
 #: foames/foames_adapters/doctype/deltav_edge_entity_mapping/deltav_edge_entity_mapping.json
 msgctxt "DeltaV Edge Entity Mapping"
 msgid "Batch"
-msgstr "Lote"
+msgstr "Lote de fabricación"
 
 #. Option for the 'Reference Type' (Select) field in DocType 'DeltaV Edge Entity Mapping'
 #: foames/foames_adapters/doctype/deltav_edge_entity_mapping/deltav_edge_entity_mapping.json
@@ -19181,7 +19181,7 @@ msgstr "Unidad de medida"
 #: foames/foames_adapters/doctype/fiix_entity_mapping/fiix_entity_mapping.json
 msgctxt "Fiix Entity Mapping"
 msgid "Batch"
-msgstr "Lote"
+msgstr "Lote de fabricación"
 
 #. Option for the 'Reference Type' (Select) field in DocType 'Fiix Entity Mapping'
 #: foames/foames_adapters/doctype/fiix_entity_mapping/fiix_entity_mapping.json
@@ -20533,7 +20533,7 @@ msgstr "Unidad de medida"
 #: foames/foames_adapters/doctype/insights_hub_entity_mapping/insights_hub_entity_mapping.json
 msgctxt "Insights Hub Entity Mapping"
 msgid "Batch"
-msgstr "Lote"
+msgstr "Lote de fabricación"
 
 #. Option for the 'Reference Type' (Select) field in DocType 'Insights Hub Entity Mapping'
 #: foames/foames_adapters/doctype/insights_hub_entity_mapping/insights_hub_entity_mapping.json
@@ -20968,7 +20968,7 @@ msgstr "Unidad de medida"
 #: foames/foames_adapters/doctype/s4hana_entity_mapping/s4hana_entity_mapping.json
 msgctxt "S4HANA Entity Mapping"
 msgid "Batch"
-msgstr "Lote"
+msgstr "Lote de fabricación"
 
 #. Option for the 'Reference Type' (Select) field in DocType 'S4HANA Entity Mapping'
 #: foames/foames_adapters/doctype/s4hana_entity_mapping/s4hana_entity_mapping.json
@@ -24163,7 +24163,7 @@ msgstr "Activa"
 #: foames/foames_life_sciences/doctype/npi_program/npi_program.json
 msgctxt "NPI Program"
 msgid "On Hold"
-msgstr "En espera"
+msgstr "En pausa"
 
 #. Option for the 'Status' (Select) field in DocType 'NPI Program'
 #: foames/foames_life_sciences/doctype/npi_program/npi_program.json
@@ -24526,7 +24526,7 @@ msgstr "Sitio"
 #: foames/foames_life_sciences/doctype/comparability_result/comparability_result.json
 msgctxt "Comparability Result"
 msgid "Sending"
-msgstr "Enviando"
+msgstr "Emisor"
 
 #. Option for the 'Site' (Select) field in DocType 'Comparability Result'
 #: foames/foames_life_sciences/doctype/comparability_result/comparability_result.json
@@ -26175,7 +26175,7 @@ msgstr "Acta y acciones"
 #: foames/foames_life_sciences/doctype/phase_review/phase_review.json
 msgctxt "Phase Review"
 msgid "Minutes"
-msgstr "Minutos"
+msgstr "Acta"
 
 #. Label of the actions (Table) field in DocType 'Phase Review'
 #: foames/foames_life_sciences/doctype/phase_review/phase_review.json
@@ -28572,7 +28572,7 @@ msgstr "Serie"
 #: foames/foames_unit_trace/doctype/ai_call_record/ai_call_record.json
 msgctxt "AI Call Record"
 msgid "Batch"
-msgstr "Lote"
+msgstr "Lote de fabricación"
 
 #. Option for the 'Unit Type' (Select) field in DocType 'AI Call Record'
 #: foames/foames_unit_trace/doctype/ai_call_record/ai_call_record.json
@@ -28812,7 +28812,7 @@ msgstr "Serie"
 #: foames/foames_unit_trace/doctype/ai_session_link/ai_session_link.json
 msgctxt "AI Session Link"
 msgid "Batch"
-msgstr "Lote"
+msgstr "Lote de fabricación"
 
 #. Option for the 'Unit Type' (Select) field in DocType 'AI Session Link'
 #: foames/foames_unit_trace/doctype/ai_session_link/ai_session_link.json
@@ -28978,7 +28978,7 @@ msgstr "Serie"
 #: foames/foames_unit_trace/doctype/unit_visit/unit_visit.json
 msgctxt "Unit Visit"
 msgid "Batch"
-msgstr "Lote"
+msgstr "Lote de fabricación"
 
 #. Option for the 'Unit Type' (Select) field in DocType 'Unit Visit'
 #: foames/foames_unit_trace/doctype/unit_visit/unit_visit.json
@@ -29639,7 +29639,7 @@ msgstr "Administrativa"
 #: foames/foames_ehs/doctype/ehs_action/ehs_action.json
 msgctxt "EHS Action"
 msgid "PPE"
-msgstr ""
+msgstr "EPP"
 
 #. Label of the action_owner (Link) field in DocType 'EHS Action'
 #: foames/foames_ehs/doctype/ehs_action/ehs_action.json
@@ -29728,7 +29728,7 @@ msgstr "Administrativa"
 #: foames/foames_ehs/doctype/hazard_control/hazard_control.json
 msgctxt "Hazard Control"
 msgid "PPE"
-msgstr ""
+msgstr "EPP"
 
 #. Label of the in_place (Check) field in DocType 'Hazard Control'
 #: foames/foames_ehs/doctype/hazard_control/hazard_control.json
@@ -31085,7 +31085,7 @@ msgstr "Registrado desde el tipo"
 #: foames/foames_commissioning/doctype/punch_item/punch_item.json
 msgctxt "Punch Item"
 msgid "Raised From"
-msgstr "Generadas desde"
+msgstr "Origen"
 
 #. Label of the source_step (Int) field in DocType 'Punch Item'
 #: foames/foames_commissioning/doctype/punch_item/punch_item.json
@@ -32729,7 +32729,7 @@ msgstr "Paquetes en puesta en marcha"
 msgid "Packages Ready for Handover"
 msgstr "Paquetes listos para entrega"
 
-#: foames/foames_risk/register.py:195
+#: foames/foames_risk/register.py:201
 msgid "FoaMES does not know how to make a risk from a {0}"
 msgstr "FoaMES no sabe crear un riesgo a partir de un {0}"
 
@@ -32745,23 +32745,27 @@ msgstr "un tipo vacío"
 msgid "{0} {1} not found"
 msgstr "No se encontró {0} {1}"
 
-#: foames/foames_risk/register.py:169
-msgid "If the {0} hazard{1} is not controlled, then people may be harmed. Details: {2} {3}"
-msgstr "Si el peligro {0}{1} no se controla, las personas pueden resultar dañadas. Detalles: {2} {3}"
+#: foames/foames_risk/register.py:170
+msgid "If the {0} hazard at {1} is not controlled, then people may be harmed. Details: {2} {3}"
+msgstr "Si el peligro {0} en {1} no se controla, las personas pueden resultar dañadas. Detalles: {2} {3}"
 
-#: foames/foames_risk/register.py:177
+#: foames/foames_risk/register.py:174
+msgid "If the {0} hazard is not controlled, then people may be harmed. Details: {1} {2}"
+msgstr "Si el peligro {0} no se controla, las personas pueden resultar dañadas. Detalles: {1} {2}"
+
+#: foames/foames_risk/register.py:183
 msgid "Controls are kept on {0} {1}"
 msgstr "Los controles se mantienen en {0} {1}"
 
-#: foames/foames_risk/register.py:184
+#: foames/foames_risk/register.py:190
 msgid "Process failure modes: {0}"
 msgstr "Modos de falla del proceso: {0}"
 
-#: foames/foames_risk/register.py:187
+#: foames/foames_risk/register.py:193
 msgid "If the failure modes analysed in {0} {1} occur, then product may be defective, scrapped or recalled."
 msgstr "Si ocurren los modos de falla analizados en {0} {1}, el producto puede resultar defectuoso, desechado o retirado del mercado."
 
-#: foames/foames_risk/register.py:193
+#: foames/foames_risk/register.py:199
 msgid "Failure modes and controls are kept on {0} {1}"
 msgstr "Los modos de falla y los controles se mantienen en {0} {1}"
 
@@ -33471,7 +33475,7 @@ msgstr "Prácticas de trabajo"
 #: foames/foames_risk/doctype/risk_template_control/risk_template_control.json
 msgctxt "Risk Template Control"
 msgid "PPE"
-msgstr ""
+msgstr "EPP"
 
 #. Option for the 'Level' (Select) field in DocType 'Risk Template Control'
 #: foames/foames_risk/doctype/risk_template_control/risk_template_control.json
@@ -33495,7 +33499,7 @@ msgstr "Preventiva"
 #: foames/foames_risk/doctype/risk_template_control/risk_template_control.json
 msgctxt "Risk Template Control"
 msgid "Detective"
-msgstr "Detectivo"
+msgstr "De detección"
 
 #. Option for the 'Function' (Select) field in DocType 'Risk Template Control'
 #: foames/foames_risk/doctype/risk_template_control/risk_template_control.json
@@ -33758,7 +33762,7 @@ msgstr "Prácticas de trabajo"
 #: foames/foames_risk/doctype/risk_control/risk_control.json
 msgctxt "Risk Control"
 msgid "PPE"
-msgstr ""
+msgstr "EPP"
 
 #. Option for the 'Level' (Select) field in DocType 'Risk Control'
 #: foames/foames_risk/doctype/risk_control/risk_control.json
@@ -33782,7 +33786,7 @@ msgstr "Preventiva"
 #: foames/foames_risk/doctype/risk_control/risk_control.json
 msgctxt "Risk Control"
 msgid "Detective"
-msgstr "Detectivo"
+msgstr "De detección"
 
 #. Option for the 'Function' (Select) field in DocType 'Risk Control'
 #: foames/foames_risk/doctype/risk_control/risk_control.json
@@ -34004,7 +34008,7 @@ msgstr "Unidad"
 #: foames/foames_risk/doctype/risk_indicator/risk_indicator.json
 msgctxt "Risk Indicator"
 msgid "Breached When"
-msgstr "Superado cuando"
+msgstr "Umbral rebasado cuando"
 
 #. Option for the 'Breached When' (Select) field in DocType 'Risk Indicator'
 #: foames/foames_risk/doctype/risk_indicator/risk_indicator.json
@@ -34040,7 +34044,7 @@ msgstr "Al"
 #: foames/foames_risk/doctype/risk_indicator/risk_indicator.json
 msgctxt "Risk Indicator"
 msgid "Breached"
-msgstr "Superado"
+msgstr "Umbral rebasado"
 
 #: foames/foames_risk/doctype/risk_template/risk_template.js:21
 msgid "Create Risk"

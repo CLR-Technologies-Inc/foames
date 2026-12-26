@@ -32726,7 +32726,7 @@ msgstr ""
 msgid "Packages Ready for Handover"
 msgstr ""
 
-#: foames/foames_risk/register.py:195
+#: foames/foames_risk/register.py:201
 msgid "FoaMES does not know how to make a risk from a {0}"
 msgstr ""
 
@@ -32742,23 +32742,27 @@ msgstr ""
 msgid "{0} {1} not found"
 msgstr ""
 
-#: foames/foames_risk/register.py:169
-msgid "If the {0} hazard{1} is not controlled, then people may be harmed. Details: {2} {3}"
+#: foames/foames_risk/register.py:170
+msgid "If the {0} hazard at {1} is not controlled, then people may be harmed. Details: {2} {3}"
 msgstr ""
 
-#: foames/foames_risk/register.py:177
+#: foames/foames_risk/register.py:174
+msgid "If the {0} hazard is not controlled, then people may be harmed. Details: {1} {2}"
+msgstr ""
+
+#: foames/foames_risk/register.py:183
 msgid "Controls are kept on {0} {1}"
 msgstr ""
 
-#: foames/foames_risk/register.py:184
+#: foames/foames_risk/register.py:190
 msgid "Process failure modes: {0}"
 msgstr ""
 
-#: foames/foames_risk/register.py:187
+#: foames/foames_risk/register.py:193
 msgid "If the failure modes analysed in {0} {1} occur, then product may be defective, scrapped or recalled."
 msgstr ""
 
-#: foames/foames_risk/register.py:193
+#: foames/foames_risk/register.py:199
 msgid "Failure modes and controls are kept on {0} {1}"
 msgstr ""
 
