@@ -217,8 +217,17 @@ def generate_into(task: Task, root: Path, voice: str = DEFAULT_VOICE) -> dict:
 def root_for_run(task: Task, run: dict) -> Path:
 	"""The dataset a run used, found from its task and voice (so a run folder can move between
 	machines). Raises when the dataset no longer matches the hash the run recorded."""
-	root, info = materialize(task, voice=run.get("voice") or DEFAULT_VOICE)
+	voice = run.get("voice") or DEFAULT_VOICE
 	recorded = (run.get("dataset") or {}).get("sha256")
+	root = dataset_root(task, voice)
+	info_path = root / "dataset.json"
+	if recorded and info_path.is_file():
+		# The cached copy the run used is kept as it is, even when the generator code has changed
+		# since, so rescoring never regenerates or replaces it.
+		info = json.loads(info_path.read_text(encoding="utf-8"))
+		if info.get("sha256") == recorded and tree_hash(root) == recorded:
+			return root
+	root, info = materialize(task, voice=voice)
 	if recorded and info.get("sha256") != recorded:
 		raise RuntimeError(
 			f"{task.id}: the dataset has changed since this run (hash {recorded[:12]} -> {info.get('sha256', '')[:12]})"

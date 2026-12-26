@@ -236,6 +236,24 @@ class RunnerTests(unittest.TestCase):
 		self.assertEqual(opened, [])  # no judge is called again
 		self.assertEqual(_scores(first), _scores(again))
 
+	def test_rescoring_keeps_the_dataset_a_run_used(self):
+		from foames_ai_tasks import dataset as D
+
+		self.run_task("mock:baseline", "kept")
+		first = json.loads((self.tmp / "kept" / "result.json").read_text())
+		from foames_ai_tasks import task as T
+
+		stamp = D.dataset_root(T.load(TASK)) / "dataset.json"
+		before = stamp.stat().st_mtime_ns
+		real = D.generator_fingerprint
+		D.generator_fingerprint = lambda task: "code changed since the run"
+		try:
+			again = runner.score_run(self.tmp / "kept")  # must not regenerate the cached dataset
+		finally:
+			D.generator_fingerprint = real
+		self.assertEqual(_scores(first), _scores(again))
+		self.assertEqual(stamp.stat().st_mtime_ns, before)
+
 	def test_episodic_task(self):
 		r = self.run_task("mock:oracle", "robot", task="robotics", limit=2)
 		self.assertEqual(r["scores"]["primary"]["metric"], "success_rate")

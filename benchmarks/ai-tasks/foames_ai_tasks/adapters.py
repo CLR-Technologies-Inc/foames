@@ -121,7 +121,8 @@ class SubprocessAdapter(Adapter):
 	def _call(self, request: dict) -> dict:
 		if self.proc.poll() is not None:
 			raise AdapterError(f"adapter exited with code {self.proc.returncode}")
-		assert self.proc.stdin is not None and self.proc.stdout is not None
+		if self.proc.stdin is None or self.proc.stdout is None:
+			raise AdapterError("adapter has no stdio pipes")
 		self.proc.stdin.write(json.dumps(request) + "\n")
 		self.proc.stdin.flush()
 		result: dict[str, Any] = {}

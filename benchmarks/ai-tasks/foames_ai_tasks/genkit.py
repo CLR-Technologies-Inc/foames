@@ -45,7 +45,7 @@ def read_clip(
 ) -> list[media.Image]:
 	try:
 		frames, _ = media.read_frames(path)
-	except (media.MediaError, OSError, ValueError) as exc:
+	except (OSError, ValueError) as exc:  # MediaError is a ValueError
 		raise Malformed(f"not a readable frame folder: {exc}") from None
 	if not min_frames <= len(frames) <= max_frames:
 		raise Malformed(f"{len(frames)} frames; {min_frames} to {max_frames} are allowed")
@@ -62,7 +62,7 @@ def read_clip(
 def read_sound(path, min_s: float = 0.2, max_s: float = 10.0) -> tuple[list[float], int]:
 	try:
 		samples, rate = media.read_wav(path)
-	except (media.MediaError, OSError, ValueError) as exc:
+	except (OSError, ValueError) as exc:  # MediaError is a ValueError
 		raise Malformed(f"not a readable WAV: {exc}") from None
 	if not min_s <= len(samples) / rate <= max_s:
 		raise Malformed(f"sound is {len(samples) / rate:.2f} s; it must be {min_s} to {max_s} s")

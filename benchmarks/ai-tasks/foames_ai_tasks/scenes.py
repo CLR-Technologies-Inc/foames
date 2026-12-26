@@ -459,8 +459,6 @@ MACHINE_COLOURS = {
 def panel(state: dict, size: int = 64) -> Image:
 	"""A machine with a stack light, a rotary isolator, an optional padlock and tag, and a guard
 	door. ``state`` keys: running, isolator_on, locked, tagged, door_open."""
-	from foames_ai_tasks import draw
-
 	img = Image.new(size, size, 3, (215, 215, 210))
 	draw.fill_rect(img, 4, 14, 34, 44, MACHINE_COLOURS[state.get("colour", "grey")])  # machine body
 	door = (40, 40, 45) if state.get("door_open") else (150, 170, 190)
