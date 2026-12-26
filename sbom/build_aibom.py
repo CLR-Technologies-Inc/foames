@@ -227,17 +227,34 @@ def read_bench_run(run_dir: Path) -> dict | None:
 	return records[0] if records else None
 
 
+def _first(pattern: str, text: str | None) -> str | None:
+	found = re.search(pattern, text or "")
+	return found.group(1) if found else None
+
+
+def _manifest_fields(manifest: dict) -> dict:
+	"""What the run manifest says about where and when the run happened."""
+	return {
+		"platform": manifest.get("platform"),
+		"started_at": iso(manifest.get("started_at")),
+		"bench_version": manifest.get("bench_version"),
+		"foames_commit": manifest.get("foames_commit"),
+		"source_dirty": (manifest.get("source") or {}).get("dirty"),
+	}
+
+
+def _run_tasks(results: list[dict], manifest: dict) -> list[str]:
+	tasks = {str(r["task"]) for r in results if r.get("task")}
+	return sorted(tasks or {str(t) for t in manifest.get("tasks") or []})
+
+
 def _bench_record(
 	run_id: str, manifest: dict, agent: dict, results: list[dict], notes: dict, model_manifest: dict | None
 ) -> dict:
-	tasks = sorted(
-		{str(r["task"]) for r in results if r.get("task")} or {str(t) for t in manifest.get("tasks") or []}
-	)
-	ollama = re.search(r"(\d+\.\d+\.\d+)", notes.get("ollama-version") or "")
-	image = re.search(r"sha256:([0-9a-f]{64})", notes.get("image-id") or "")
+	tasks = _run_tasks(results, manifest)
 	model = agent.get("model") or "unknown"
 	harness = agent.get("harness") or "unknown"
-	return {
+	record = {
 		"kind": "foames-bench",
 		"id": run_id,
 		"agent": agent.get("name"),
@@ -246,16 +263,15 @@ def _bench_record(
 		"harness": harness,
 		"harness_version": harness_version(harness, notes),
 		"sandbox": agent.get("sandbox"),
-		"sandbox_image_sha256": image.group(1) if image else None,
-		"runtime_version": ollama.group(1) if ollama else None,
+		"sandbox_image_sha256": _first(r"sha256:([0-9a-f]{64})", notes.get("image-id")),
+		"runtime_version": _first(r"(\d+\.\d+\.\d+)", notes.get("ollama-version")),
 		"revision": parse_revision(model, notes.get("model-digest"), model_manifest),
 		"model_details": (model_manifest or {}).get("details") or {},
 		"environment": notes.get("environment"),
-		"platform": manifest.get("platform"),
-		"started_at": iso(manifest.get("started_at")),
-		"bench_version": manifest.get("bench_version"),
-		"foames_commit": manifest.get("foames_commit"),
-		"source_dirty": (manifest.get("source") or {}).get("dirty"),
+	}
+	return {
+		**record,
+		**_manifest_fields(manifest),
 		"tasks": tasks,
 		"evaluation_data": _bench_evaluation_data(tasks, manifest.get("foames_commit")),
 		"metrics": _bench_metrics(results),
@@ -334,6 +350,38 @@ def _ai_task_metrics(result: dict, slice_name: str) -> list[dict]:
 	return metrics
 
 
+def _ai_task_evaluation(dataset: dict) -> list[dict]:
+	"""The task's evaluation dataset, as the result file describes it."""
+	if not dataset:
+		return []
+	source = dataset.get("source") or {}
+	return [
+		{
+			"id": f"{dataset.get('id')}@{dataset.get('version')}",
+			"name": str(dataset.get("id") or "dataset"),
+			"description": source.get("description") or "Evaluation dataset of a manufacturing AI task.",
+			"license": dataset.get("license"),
+			"sha256": dataset.get("sha256"),
+			"source_url": source.get("url"),
+			"synthetic": source.get("type") == "synthetic",
+			"split": dataset.get("split"),
+			"items": dataset.get("items"),
+		}
+	]
+
+
+def _ai_task_id(path: Path, result: dict, task: dict, model: dict) -> str:
+	"""Task, model and date name the result; the file's own hash keeps two such results apart."""
+	digest = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+	return (
+		f"{task.get('id', 'task')}-{slug(model.get('name', 'model'))}-{slug(result.get('date', ''))}-{digest}"
+	)
+
+
+def _hardware_text(hardware: dict) -> str:
+	return ", ".join(f"{k}={v}" for k, v in sorted(hardware.items()) if not isinstance(v, (dict, list)))
+
+
 def read_ai_task_result(path: Path) -> dict:
 	"""A foames-ai-tasks result file (format foames-ai-tasks/result/1) as a neutral record."""
 	result = load_json(path)
@@ -342,49 +390,24 @@ def read_ai_task_result(path: Path) -> dict:
 	dataset = result.get("dataset") or {}
 	task = result.get("task") or {}
 	hardware = result.get("hardware") or {}
-	revision = _ai_task_revision(model.get("revision"))
-	metrics = _ai_task_metrics(result, f"{task.get('id')} {dataset.get('split') or ''}".strip())
-	source = dataset.get("source") or {}
-	# Task, model and date name the result; the file's own hash keeps two such results apart.
-	digest = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
+	no_bench = dict.fromkeys(("tier", "sandbox", "sandbox_image_sha256", "runtime_version"))
 	return {
 		"kind": "foames-ai-tasks",
-		"id": f"{task.get('id', 'task')}-{slug(model.get('name', 'model'))}-{slug(result.get('date', ''))}-{digest}",
+		"id": _ai_task_id(path, result, task, model),
 		"agent": adapter.get("spec"),
-		"tier": None,
 		"model": model.get("name") or "unknown",
 		"harness": adapter.get("spec") or "adapter",
 		"harness_version": adapter.get("version"),
-		"sandbox": None,
-		"sandbox_image_sha256": None,
-		"runtime_version": None,
-		"revision": revision,
+		**no_bench,
+		"revision": _ai_task_revision(model.get("revision")),
 		"model_details": {},
-		"environment": ", ".join(
-			f"{k}={v}" for k, v in sorted(hardware.items()) if not isinstance(v, (dict, list))
-		),
+		"environment": _hardware_text(hardware),
 		"platform": hardware.get("platform"),
 		"started_at": iso(result.get("date")),
-		"bench_version": None,
-		"foames_commit": None,
-		"source_dirty": None,
+		**dict.fromkeys(("bench_version", "foames_commit", "source_dirty")),
 		"tasks": [task.get("id")] if task.get("id") else [],
-		"evaluation_data": [
-			{
-				"id": f"{dataset.get('id')}@{dataset.get('version')}",
-				"name": str(dataset.get("id") or "dataset"),
-				"description": source.get("description") or "Evaluation dataset of a manufacturing AI task.",
-				"license": dataset.get("license"),
-				"sha256": dataset.get("sha256"),
-				"source_url": source.get("url"),
-				"synthetic": source.get("type") == "synthetic",
-				"split": dataset.get("split"),
-				"items": dataset.get("items"),
-			}
-		]
-		if dataset
-		else [],
-		"metrics": metrics,
+		"evaluation_data": _ai_task_evaluation(dataset),
+		"metrics": _ai_task_metrics(result, f"{task.get('id')} {dataset.get('split') or ''}".strip()),
 	}
 
 
