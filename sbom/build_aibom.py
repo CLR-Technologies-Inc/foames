@@ -214,10 +214,9 @@ def read_bench_run(run_dir: Path) -> dict | None:
 def _bench_record(
 	run_id: str, manifest: dict, agent: dict, results: list[dict], notes: dict, model_manifest: dict | None
 ) -> dict:
-	tasks = sorted({r.get("task") for r in results if r.get("task")} or set(manifest.get("tasks") or []))
-	successes = sum(1 for r in results if (r.get("scores") or {}).get("success"))
-	composites = [(r.get("scores") or {}).get("composite") for r in results]
-	composites = [c for c in composites if isinstance(c, (int, float))]
+	tasks = sorted(
+		{str(r["task"]) for r in results if r.get("task")} or {str(t) for t in manifest.get("tasks") or []}
+	)
 	ollama = re.search(r"(\d+\.\d+\.\d+)", notes.get("ollama-version") or "")
 	image = re.search(r"sha256:([0-9a-f]{64})", notes.get("image-id") or "")
 	model = agent.get("model") or "unknown"
@@ -242,37 +241,81 @@ def _bench_record(
 		"foames_commit": manifest.get("foames_commit"),
 		"source_dirty": (manifest.get("source") or {}).get("dirty"),
 		"tasks": tasks,
-		"evaluation_data": [
-			{
-				"id": f"foames-bench/{task}",
-				"name": f"foames-bench task {task}",
-				"description": "Benchmark task with invented data and hidden tests, from the FoaMES repository.",
-				"license": "Apache-2.0",
-				"sha256": None,
-				"source_url": f"{REPO_URL}/tree/{manifest.get('foames_commit') or 'main'}/benchmarks/tasks",
-				"synthetic": True,
-			}
-			for task in tasks
-		],
-		"metrics": [
-			{
-				"type": "task success rate",
-				"value": f"{successes}/{len(results)}",
-				"slice": "all tasks in run",
-			},
-			*(
-				[
-					{
-						"type": "mean composite score",
-						"value": f"{sum(composites) / len(composites):.3f}",
-						"slice": "all tasks in run",
-					}
-				]
-				if composites
-				else []
-			),
-		],
+		"evaluation_data": _bench_evaluation_data(tasks, manifest.get("foames_commit")),
+		"metrics": _bench_metrics(results),
 	}
+
+
+def _bench_evaluation_data(tasks: list[str], commit: str | None) -> list[dict]:
+	return [
+		{
+			"id": f"foames-bench/{task}",
+			"name": f"foames-bench task {task}",
+			"description": "Benchmark task with invented data and hidden tests, from the FoaMES repository.",
+			"license": "Apache-2.0",
+			"sha256": None,
+			"source_url": f"{REPO_URL}/tree/{commit or 'main'}/benchmarks/tasks",
+			"synthetic": True,
+		}
+		for task in tasks
+	]
+
+
+def _bench_metrics(results: list[dict]) -> list[dict]:
+	scores = [r.get("scores") or {} for r in results]
+	successes = sum(1 for score in scores if score.get("success"))
+	composites = [
+		float(c) for c in (score.get("composite") for score in scores) if isinstance(c, (int, float))
+	]
+	metrics = [
+		{"type": "task success rate", "value": f"{successes}/{len(results)}", "slice": "all tasks in run"}
+	]
+	if composites:
+		metrics.append(
+			{
+				"type": "mean composite score",
+				"value": f"{sum(composites) / len(composites):.3f}",
+				"slice": "all tasks in run",
+			}
+		)
+	return metrics
+
+
+def _ai_task_revision(value) -> dict:
+	"""The revision an adapter reported: pinned when it is a SHA-256 digest."""
+	if value and re.fullmatch(r"(sha256:)?[0-9a-f]{64}", str(value)):
+		sha256, certainty = str(value).removeprefix("sha256:"), "pinned"
+	else:
+		sha256, certainty = None, "reported" if value else "unknown"
+	return {
+		"kind": "adapter-reported",
+		"value": value,
+		"sha256": sha256,
+		"date": None,
+		"certainty": certainty,
+	}
+
+
+def _ai_task_metric(score: dict, key: str, slice_name: str) -> dict:
+	metric: dict[str, object] = {
+		"type": str(score.get("metric") or score.get("name") or key),
+		"value": str(score["value"]),
+	}
+	ci = score.get("ci95") or score.get("ci")
+	if isinstance(ci, (list, tuple)) and len(ci) == 2:
+		metric["confidenceInterval"] = {"lowerBound": str(ci[0]), "upperBound": str(ci[1])}
+	metric["slice"] = slice_name
+	return metric
+
+
+def _ai_task_metrics(result: dict, slice_name: str) -> list[dict]:
+	metrics = []
+	for key in ("primary", "secondary"):
+		scores = result.get(key) or result.get(f"{key}_scores") or []
+		for score in [scores] if isinstance(scores, dict) else scores:
+			if isinstance(score, dict) and score.get("value") is not None:
+				metrics.append(_ai_task_metric(score, key, slice_name))
+	return metrics
 
 
 def read_ai_task_result(path: Path) -> dict:
@@ -283,28 +326,8 @@ def read_ai_task_result(path: Path) -> dict:
 	dataset = result.get("dataset") or {}
 	task = result.get("task") or {}
 	hardware = result.get("hardware") or {}
-	revision_value = model.get("revision")
-	revision = {"kind": "adapter-reported", "value": revision_value, "sha256": None, "date": None}
-	revision["certainty"] = "reported" if revision_value else "unknown"
-	if revision_value and re.fullmatch(r"(sha256:)?[0-9a-f]{64}", str(revision_value)):
-		revision["sha256"] = str(revision_value).removeprefix("sha256:")
-		revision["certainty"] = "pinned"
-	metrics = []
-	for key in ("primary", "secondary"):
-		scores = result.get(key) or result.get(f"{key}_scores") or []
-		if isinstance(scores, dict):
-			scores = [scores]
-		for score in scores:
-			if isinstance(score, dict) and score.get("value") is not None:
-				entry = {
-					"type": str(score.get("metric") or score.get("name") or key),
-					"value": str(score["value"]),
-				}
-				ci = score.get("ci95") or score.get("ci")
-				if isinstance(ci, (list, tuple)) and len(ci) == 2:
-					entry["confidenceInterval"] = {"lowerBound": str(ci[0]), "upperBound": str(ci[1])}
-				entry["slice"] = f"{task.get('id')} {dataset.get('split') or ''}".strip()
-				metrics.append(entry)
+	revision = _ai_task_revision(model.get("revision"))
+	metrics = _ai_task_metrics(result, f"{task.get('id')} {dataset.get('split') or ''}".strip())
 	source = dataset.get("source") or {}
 	# Task, model and date name the result; the file's own hash keeps two such results apart.
 	digest = hashlib.sha256(path.read_bytes()).hexdigest()[:12]
@@ -405,14 +428,88 @@ def model_entry(run: dict, registry: dict) -> dict:
 	return entry
 
 
-def build_aibom(run: dict, registry: dict, *, tool_version: str) -> dict:
-	entry = model_entry(run, registry)
-	model_ref = f"model:{slug(run['model'])}"
-	revision = run["revision"]
-	timestamp = run["started_at"] or build_sbom.build_timestamp()
-	unknown: list[str] = []
+def _model_references(entry: dict) -> list[dict]:
+	refs = []
+	if entry.get("model_card"):
+		refs.append({"type": "model-card", "url": entry["model_card"]})
+	for source in entry.get("sources") or []:
+		if source != entry.get("model_card"):
+			refs.append({"type": "documentation", "url": source})
+	return refs
 
-	producer = org_entity(registry, entry.get("producer"))
+
+def _with_supplier(
+	node: dict, supplier: dict | None, suffix: str = "supplier", key: str = "supplier"
+) -> dict:
+	"""Attach an organization to a node under its own bom-ref."""
+	if supplier:
+		supplier["bom-ref"] = f"{node['bom-ref']}:{suffix}"
+		node[key] = supplier
+	return node
+
+
+def _ancestor_components(entry: dict, registry: dict, model_ref: str) -> list[dict]:
+	return [
+		_with_supplier(
+			{
+				"type": "machine-learning-model",
+				"bom-ref": f"{model_ref}:ancestor:{i}",
+				"name": ancestor["name"],
+				"description": ancestor.get("relation") or "ancestor",
+			},
+			org_entity(registry, ancestor.get("producer"), "org"),
+		)
+		for i, ancestor in enumerate(entry.get("ancestors") or [])
+	]
+
+
+def _optional_model_properties(run: dict, entry: dict) -> list[dict]:
+	optional = [
+		("model.revision.date", run["revision"].get("date")),
+		("model.parameters", entry.get("parameters")),
+		("model.released", entry.get("released")),
+	]
+	return [prop(name, value) for name, value in optional if value]
+
+
+def _lineage_properties(entry: dict, registry: dict) -> list[dict]:
+	properties = [
+		prop("model.co-producer", org_label(registry, co)) for co in entry.get("co_producers") or []
+	]
+	for role in ("ancestor", "teacher"):
+		properties += [
+			prop(f"model.{role}", f"{item['name']}, {org_label(registry, item.get('producer'))}")
+			for item in entry.get(f"{role}s") or []
+		]
+	if entry.get("teachers_note"):
+		properties.append(prop("model.teachers.note", entry["teachers_note"]))
+	return properties
+
+
+def _model_properties(run: dict, entry: dict, registry: dict, producer: dict | None) -> list[dict]:
+	revision = run["revision"]
+	properties = [
+		prop("model.id", run["model"]),
+		prop("model.revision.kind", revision["kind"]),
+		prop("model.revision.certainty", revision["certainty"]),
+		prop("model.weights", entry.get("weights") or "unknown"),
+		prop("model.producer.country", (producer or {}).get("address", {}).get("country", "unknown")),
+		prop("training-data.disclosure", (entry.get("training_data") or {}).get("disclosure", "unknown")),
+		prop("registry.verified", str(bool(entry.get("verified"))).lower()),
+		*_optional_model_properties(run, entry),
+		*_lineage_properties(entry, registry),
+		prop("training.compute", entry.get("compute") or "unknown"),
+	]
+	if entry.get("_unregistered"):
+		properties.append(prop("registry.missing", "true"))
+	for key, value in sorted((run.get("model_details") or {}).items()):
+		if isinstance(value, (str, int, float)):
+			properties.append(prop(f"model.details.{key}", value))
+	return properties
+
+
+def _model_component(run: dict, entry: dict, registry: dict, model_ref: str, producer: dict | None) -> dict:
+	revision = run["revision"]
 	model = {
 		"type": "machine-learning-model",
 		"bom-ref": model_ref,
@@ -428,137 +525,97 @@ def build_aibom(run: dict, registry: dict, *, tool_version: str) -> dict:
 		model["licenses"] = license_entry(entry.get("license"))
 	if revision.get("sha256"):
 		model["hashes"] = [{"alg": "SHA-256", "content": revision["sha256"]}]
-	refs = []
-	if entry.get("model_card"):
-		refs.append({"type": "model-card", "url": entry["model_card"]})
-	for source in entry.get("sources") or []:
-		if source != entry.get("model_card"):
-			refs.append({"type": "documentation", "url": source})
+	refs = _model_references(entry)
 	if refs:
 		model["externalReferences"] = refs
-
-	ancestors = []
-	for i, ancestor in enumerate(entry.get("ancestors") or []):
-		node = {
-			"type": "machine-learning-model",
-			"bom-ref": f"{model_ref}:ancestor:{i}",
-			"name": ancestor["name"],
-			"description": ancestor.get("relation") or "ancestor",
-		}
-		supplier = org_entity(registry, ancestor.get("producer"), "org")
-		if supplier:
-			supplier["bom-ref"] = f"{node['bom-ref']}:supplier"
-			node["supplier"] = supplier
-		ancestors.append(node)
+	ancestors = _ancestor_components(entry, registry, model_ref)
 	if ancestors:
 		model["pedigree"] = {"ancestors": ancestors}
+	model["properties"] = _model_properties(run, entry, registry, producer)
+	return model
 
-	properties = [
-		prop("model.id", run["model"]),
-		prop("model.revision.kind", revision["kind"]),
-		prop("model.revision.certainty", revision["certainty"]),
-		prop("model.weights", entry.get("weights") or "unknown"),
-		prop("model.producer.country", (producer or {}).get("address", {}).get("country", "unknown")),
-		prop("training-data.disclosure", (entry.get("training_data") or {}).get("disclosure", "unknown")),
-		prop("registry.verified", str(bool(entry.get("verified"))).lower()),
-	]
-	if revision.get("date"):
-		properties.append(prop("model.revision.date", revision["date"]))
-	if entry.get("parameters"):
-		properties.append(prop("model.parameters", entry["parameters"]))
-	if entry.get("released"):
-		properties.append(prop("model.released", entry["released"]))
-	for co in entry.get("co_producers") or []:
-		properties.append(prop("model.co-producer", org_label(registry, co)))
-	for ancestor in entry.get("ancestors") or []:
-		properties.append(
-			prop("model.ancestor", f"{ancestor['name']}, {org_label(registry, ancestor.get('producer'))}")
-		)
-	for teacher in entry.get("teachers") or []:
-		properties.append(
-			prop("model.teacher", f"{teacher['name']}, {org_label(registry, teacher.get('producer'))}")
-		)
-	if entry.get("teachers_note"):
-		properties.append(prop("model.teachers.note", entry["teachers_note"]))
-	properties.append(prop("training.compute", entry.get("compute") or "unknown"))
-	if entry.get("_unregistered"):
-		properties.append(prop("registry.missing", "true"))
-	for key, value in sorted((run.get("model_details") or {}).items()):
-		if isinstance(value, (str, int, float)):
-			properties.append(prop(f"model.details.{key}", value))
-	model["properties"] = properties
 
-	# Training data: published datasets, or one component that states the disclosure.
+def _published_dataset(dataset: dict, ref: str, producer: dict | None) -> dict:
+	component = {
+		"type": "data",
+		"bom-ref": ref,
+		"name": dataset["name"],
+		"data": [
+			{
+				"type": "dataset",
+				"name": dataset["name"],
+				"description": "Training data published by the model producer.",
+			}
+		],
+	}
+	if producer:
+		owner = copy.deepcopy(producer)
+		owner["bom-ref"] = f"{ref}:owner"
+		component["data"][0]["governance"] = {"owners": [{"organization": owner}]}
+	if dataset.get("url"):
+		component["externalReferences"] = [{"type": "distribution", "url": dataset["url"]}]
+	if license_entry(dataset.get("license")):
+		component["licenses"] = license_entry(dataset.get("license"))
+	return component
+
+
+def _training_components(entry: dict, model_ref: str, model_name: str, producer: dict | None) -> list[dict]:
+	"""Published datasets, after one component that states the disclosure."""
 	training = entry.get("training_data") or {}
-	data_components = []
-	for i, dataset in enumerate(training.get("datasets") or []):
-		component = {
-			"type": "data",
-			"bom-ref": f"{model_ref}:training:{i}",
-			"name": dataset["name"],
-			"data": [
-				{
-					"type": "dataset",
-					"name": dataset["name"],
-					"description": "Training data published by the model producer.",
-				}
-			],
-		}
-		if producer:
-			component["data"][0]["governance"] = {"owners": [{"organization": copy.deepcopy(producer)}]}
-			component["data"][0]["governance"]["owners"][0]["organization"]["bom-ref"] = (
-				f"{component['bom-ref']}:owner"
-			)
-		if dataset.get("url"):
-			component["externalReferences"] = [{"type": "distribution", "url": dataset["url"]}]
-		if license_entry(dataset.get("license")):
-			component["licenses"] = license_entry(dataset.get("license"))
-		data_components.append(component)
 	disclosure = training.get("disclosure", "unknown")
 	summary = training.get("summary") or "The producer has not described the training data."
 	overall = {
 		"type": "data",
 		"bom-ref": f"{model_ref}:training",
-		"name": f"Training data of {model['name']}",
+		"name": f"Training data of {model_name}",
 		"description": f"Disclosure: {disclosure}. {summary}",
-		"data": [{"type": "dataset", "name": f"Training data of {model['name']}", "description": summary}],
+		"data": [{"type": "dataset", "name": f"Training data of {model_name}", "description": summary}],
 		"properties": [prop("training-data.disclosure", disclosure)],
 	}
-	data_components.insert(0, overall)
+	return [
+		overall,
+		*(
+			_published_dataset(dataset, f"{model_ref}:training:{i}", producer)
+			for i, dataset in enumerate(training.get("datasets") or [])
+		),
+	]
 
-	teacher_components = []
-	for i, teacher in enumerate(entry.get("teachers") or []):
-		node = {
-			"type": "machine-learning-model",
-			"bom-ref": f"{model_ref}:teacher:{i}",
-			"name": teacher["name"],
-			"scope": "excluded",
-			"description": "Teacher model: the producer says it trained on data this model generated.",
-			"properties": [prop("role", "teacher")],
-		}
-		supplier = org_entity(registry, teacher.get("producer"))
-		if supplier:
-			supplier["bom-ref"] = f"{node['bom-ref']}:supplier"
-			node["supplier"] = supplier
-		teacher_components.append(node)
-	synthetic = None
-	if teacher_components:
-		synthetic = {
-			"type": "data",
-			"bom-ref": f"{model_ref}:training:synthetic",
-			"name": f"Synthetic training data of {model['name']}",
-			"description": "Training data generated by the teacher models this component depends on.",
-			"data": [
-				{
-					"type": "dataset",
-					"name": f"Synthetic training data of {model['name']}",
-					"description": entry.get("teachers_note") or "Generated by the listed teacher models.",
-				}
-			],
-		}
-		data_components.append(synthetic)
 
-	model["modelCard"] = {
+def _teacher_components(entry: dict, registry: dict, model_ref: str) -> list[dict]:
+	return [
+		_with_supplier(
+			{
+				"type": "machine-learning-model",
+				"bom-ref": f"{model_ref}:teacher:{i}",
+				"name": teacher["name"],
+				"scope": "excluded",
+				"description": "Teacher model: the producer says it trained on data this model generated.",
+				"properties": [prop("role", "teacher")],
+			},
+			org_entity(registry, teacher.get("producer")),
+		)
+		for i, teacher in enumerate(entry.get("teachers") or [])
+	]
+
+
+def _synthetic_component(entry: dict, model_ref: str, model_name: str) -> dict:
+	return {
+		"type": "data",
+		"bom-ref": f"{model_ref}:training:synthetic",
+		"name": f"Synthetic training data of {model_name}",
+		"description": "Training data generated by the teacher models this component depends on.",
+		"data": [
+			{
+				"type": "dataset",
+				"name": f"Synthetic training data of {model_name}",
+				"description": entry.get("teachers_note") or "Generated by the listed teacher models.",
+			}
+		],
+	}
+
+
+def _model_card(run: dict, model_ref: str, data_components: list[dict]) -> dict:
+	card = {
 		"bom-ref": f"{model_ref}:card",
 		"modelParameters": {
 			"datasets": [{"ref": c["bom-ref"]} for c in data_components],
@@ -568,84 +625,88 @@ def build_aibom(run: dict, registry: dict, *, tool_version: str) -> dict:
 		"quantitativeAnalysis": {"performanceMetrics": copy.deepcopy(run["metrics"])},
 	}
 	if run["kind"] == "foames-bench":
-		model["modelCard"]["modelParameters"]["task"] = "code generation in an agent harness"
+		card["modelParameters"]["task"] = "code generation in an agent harness"
+	return card
 
-	# The rest of the run.
-	components = [model, *data_components, *teacher_components]
-	run_depends = [model_ref]
-	harnesses = registry.get("harnesses") or {}
-	harness_info = harnesses.get(run["harness"]) or {}
-	harness = {
-		"type": "application",
-		"bom-ref": f"harness:{slug(run['harness'])}",
-		"name": harness_info.get("name") or run["harness"],
-		"description": "Agent harness or adapter that sent the task to the model.",
+
+def _application(ref: str, info: dict, name: str, description: str, version: str | None) -> dict:
+	"""A tool component (harness or runtime) from its registry entry."""
+	component = {"type": "application", "bom-ref": ref, "name": name, "description": description}
+	if version:
+		component["version"] = version
+	if license_entry(info.get("license")):
+		component["licenses"] = license_entry(info.get("license"))
+	if info.get("url"):
+		component["externalReferences"] = [{"type": "vcs", "url": info["url"]}]
+	return component
+
+
+def _harness_component(run: dict, registry: dict) -> dict:
+	info = (registry.get("harnesses") or {}).get(run["harness"]) or {}
+	harness = _application(
+		f"harness:{slug(run['harness'])}",
+		info,
+		info.get("name") or run["harness"],
+		"Agent harness or adapter that sent the task to the model.",
+		run.get("harness_version"),
+	)
+	_with_supplier(harness, org_entity(registry, info.get("supplier")))
+	if info.get("purl") and run.get("harness_version"):
+		harness["purl"] = f"{info['purl']}@{run['harness_version']}"
+	# Keep the key order of earlier releases: supplier and licenses before purl and references.
+	order = ["type", "bom-ref", "name", "description", "version", "supplier", "licenses", "purl"]
+	return {k: harness[k] for k in [*order, "externalReferences"] if k in harness}
+
+
+def _service(key: str, info: dict, registry: dict) -> dict:
+	service = {
+		"bom-ref": f"service:{key}",
+		"name": info["name"],
+		"description": info.get("description", ""),
+		"trustZone": "external inference provider",
+		"properties": [
+			prop("service.hosting", info.get("hosting")),
+			prop("service.location", info.get("location") or "unknown"),
+		],
 	}
-	if run.get("harness_version"):
-		harness["version"] = run["harness_version"]
-	supplier = org_entity(registry, harness_info.get("supplier"))
-	if supplier:
-		supplier["bom-ref"] = f"{harness['bom-ref']}:supplier"
-		harness["supplier"] = supplier
-	if license_entry(harness_info.get("license")):
-		harness["licenses"] = license_entry(harness_info.get("license"))
-	if harness_info.get("purl") and run.get("harness_version"):
-		harness["purl"] = f"{harness_info['purl']}@{run['harness_version']}"
-	if harness_info.get("url"):
-		harness["externalReferences"] = [{"type": "vcs", "url": harness_info["url"]}]
-	components.append(harness)
-	run_depends.append(harness["bom-ref"])
+	_with_supplier(service, org_entity(registry, info.get("provider")), "provider", "provider")
+	if info.get("endpoint"):
+		service["endpoints"] = [info["endpoint"]]
+	return service
 
-	service = None
+
+def _inference(run: dict, registry: dict) -> tuple[dict | None, dict | None]:
+	"""(external service, local runtime component) for the run; at most one is set."""
 	key = service_key(run)
-	service_info = (registry.get("services") or {}).get(key or "")
-	if service_info and service_info.get("hosting") != "self":
-		provider = org_entity(registry, service_info.get("provider"))
-		service = {
-			"bom-ref": f"service:{key}",
-			"name": service_info["name"],
-			"description": service_info.get("description", ""),
-			"trustZone": "external inference provider",
-			"properties": [
-				prop("service.hosting", service_info.get("hosting")),
-				prop("service.location", service_info.get("location") or "unknown"),
-			],
-		}
-		if provider:
-			provider["bom-ref"] = f"{service['bom-ref']}:provider"
-			service["provider"] = provider
-		if service_info.get("endpoint"):
-			service["endpoints"] = [service_info["endpoint"]]
-		run_depends.append(service["bom-ref"])
-	elif service_info:
-		runtime_info = harnesses.get("ollama") or {}
-		runtime = {
-			"type": "application",
-			"bom-ref": "runtime:ollama",
-			"name": runtime_info.get("name", "ollama"),
-			"description": service_info.get("description", "Local inference runtime."),
-		}
-		if run.get("runtime_version"):
-			runtime["version"] = run["runtime_version"]
-		if license_entry(runtime_info.get("license")):
-			runtime["licenses"] = license_entry(runtime_info.get("license"))
-		if runtime_info.get("url"):
-			runtime["externalReferences"] = [{"type": "vcs", "url": runtime_info["url"]}]
-		components.append(runtime)
-		run_depends.append(runtime["bom-ref"])
+	info = (registry.get("services") or {}).get(key or "")
+	if not info:
+		return None, None
+	if info.get("hosting") != "self":
+		return _service(str(key), info, registry), None
+	runtime_info = (registry.get("harnesses") or {}).get("ollama") or {}
+	runtime = _application(
+		"runtime:ollama",
+		runtime_info,
+		runtime_info.get("name", "ollama"),
+		info.get("description", "Local inference runtime."),
+		run.get("runtime_version"),
+	)
+	return None, runtime
 
-	if run.get("sandbox_image_sha256"):
-		components.append(
-			{
-				"type": "container",
-				"bom-ref": "container:sandbox",
-				"name": "foames-bench-agent",
-				"description": f"Sandbox image the agent ran in ({run.get('sandbox')}).",
-				"hashes": [{"alg": "SHA-256", "content": run["sandbox_image_sha256"]}],
-			}
-		)
-		run_depends.append("container:sandbox")
 
+def _sandbox_component(run: dict) -> dict | None:
+	if not run.get("sandbox_image_sha256"):
+		return None
+	return {
+		"type": "container",
+		"bom-ref": "container:sandbox",
+		"name": "foames-bench-agent",
+		"description": f"Sandbox image the agent ran in ({run.get('sandbox')}).",
+		"hashes": [{"alg": "SHA-256", "content": run["sandbox_image_sha256"]}],
+	}
+
+
+def _runner_component(run: dict) -> dict:
 	hardware = {
 		"type": "device",
 		"bom-ref": "hardware:runner",
@@ -654,72 +715,66 @@ def build_aibom(run: dict, registry: dict, *, tool_version: str) -> dict:
 	}
 	if run.get("platform"):
 		hardware["properties"] = [prop("platform", run["platform"])]
-	components.append(hardware)
-	run_depends.append(hardware["bom-ref"])
-	if service is not None:
-		components.append(
-			{
-				"type": "device",
-				"bom-ref": "hardware:inference",
-				"name": "Inference hardware",
-				"description": "The provider's serving hardware; the provider does not disclose it.",
-			}
-		)
-		unknown.append("Infrastructure hardware (inference)")
+	return hardware
 
-	for i, item in enumerate(run["evaluation_data"]):
-		component = {
-			"type": "data",
-			"bom-ref": f"evaluation:{i}",
-			"name": item["name"],
-			"data": [{"type": "dataset", "name": item["name"], "description": item["description"]}],
-			"properties": [prop("evaluation.synthetic", str(bool(item.get("synthetic"))).lower())],
-		}
-		if item.get("split"):
-			component["properties"].append(prop("evaluation.split", item["split"]))
-		if item.get("items") is not None:
-			component["properties"].append(prop("evaluation.items", item["items"]))
-		if item.get("sha256"):
-			component["hashes"] = [{"alg": "SHA-256", "content": str(item["sha256"]).removeprefix("sha256:")}]
-		if license_entry(item.get("license")):
-			component["licenses"] = license_entry(item.get("license"))
-		if item.get("source_url"):
-			component["externalReferences"] = [{"type": "distribution", "url": item["source_url"]}]
-		components.append(component)
-		run_depends.append(component["bom-ref"])
 
-	if run.get("bench_version"):
-		bench = {
-			"type": "application",
-			"bom-ref": "foames-bench",
-			"name": "foames-bench",
-			"version": run["bench_version"],
-			"supplier": copy.deepcopy(SUPPLIER),
-			"licenses": license_entry("Apache-2.0"),
-		}
-		if run.get("foames_commit"):
-			bench["purl"] = f"pkg:github/clr-technologies-inc/foames@{run['foames_commit']}"
-			bench["properties"] = [prop("source.dirty", str(bool(run.get("source_dirty"))).lower())]
-		components.append(bench)
-		run_depends.append("foames-bench")
+INFERENCE_HARDWARE = {
+	"type": "device",
+	"bom-ref": "hardware:inference",
+	"name": "Inference hardware",
+	"description": "The provider's serving hardware; the provider does not disclose it.",
+}
 
-	# Dependencies: the run uses everything; the model was trained on its data; synthetic data came
-	# from the teachers (G7 "dataset dependency relationship").
-	dependencies = [
-		{"ref": RUN_REF, "dependsOn": sorted(set(run_depends))},
-		{"ref": model_ref, "dependsOn": sorted(c["bom-ref"] for c in data_components)},
-	]
-	if synthetic is not None:
-		dependencies.append(
-			{"ref": synthetic["bom-ref"], "dependsOn": [t["bom-ref"] for t in teacher_components]}
-		)
 
-	unknown += g7_unknowns(model, data_components, entry)
+def _evaluation_component(i: int, item: dict) -> dict:
+	component = {
+		"type": "data",
+		"bom-ref": f"evaluation:{i}",
+		"name": item["name"],
+		"data": [{"type": "dataset", "name": item["name"], "description": item["description"]}],
+		"properties": [prop("evaluation.synthetic", str(bool(item.get("synthetic"))).lower())],
+	}
+	if item.get("split"):
+		component["properties"].append(prop("evaluation.split", item["split"]))
+	if item.get("items") is not None:
+		component["properties"].append(prop("evaluation.items", item["items"]))
+	if item.get("sha256"):
+		component["hashes"] = [{"alg": "SHA-256", "content": str(item["sha256"]).removeprefix("sha256:")}]
+	if license_entry(item.get("license")):
+		component["licenses"] = license_entry(item.get("license"))
+	if item.get("source_url"):
+		component["externalReferences"] = [{"type": "distribution", "url": item["source_url"]}]
+	return component
 
+
+def _bench_component(run: dict) -> dict | None:
+	if not run.get("bench_version"):
+		return None
+	bench = {
+		"type": "application",
+		"bom-ref": "foames-bench",
+		"name": "foames-bench",
+		"version": run["bench_version"],
+		"supplier": copy.deepcopy(SUPPLIER),
+		"licenses": license_entry("Apache-2.0"),
+	}
+	if run.get("foames_commit"):
+		bench["purl"] = f"pkg:github/clr-technologies-inc/foames@{run['foames_commit']}"
+		bench["properties"] = [prop("source.dirty", str(bool(run.get("source_dirty"))).lower())]
+	return bench
+
+
+def _citations(
+	components: list[dict],
+	registry_refs: set[str],
+	registry: dict,
+	entry: dict,
+	timestamp: str,
+	service: bool,
+) -> list[dict]:
 	def pointers(predicate) -> list[str]:
 		return [f"/components/{i}" for i, c in enumerate(components) if predicate(c)]
 
-	registry_refs = {model_ref, *(c["bom-ref"] for c in data_components + teacher_components)}
 	citations = [
 		{
 			"bom-ref": "citation:run",
@@ -741,7 +796,7 @@ def build_aibom(run: dict, registry: dict, *, tool_version: str) -> dict:
 			),
 		},
 	]
-	if service is not None:
+	if service:
 		citations.append(
 			{
 				"bom-ref": "citation:service",
@@ -751,8 +806,11 @@ def build_aibom(run: dict, registry: dict, *, tool_version: str) -> dict:
 				"note": "Inference service, curated in sbom/ai-models.json.",
 			}
 		)
+	return citations
 
-	metadata_component = {
+
+def _run_component(run: dict) -> dict:
+	component = {
 		"type": "application",
 		"bom-ref": RUN_REF,
 		"name": f"benchmark run {run['id']}",
@@ -764,46 +822,104 @@ def build_aibom(run: dict, registry: dict, *, tool_version: str) -> dict:
 		],
 	}
 	if run.get("tier"):
-		metadata_component["properties"].append(prop("run.tier", run["tier"]))
-	metadata_properties = [prop("g7.unknown", element) for element in unknown]
+		component["properties"].append(prop("run.tier", run["tier"]))
+	return component
 
-	seed = "#".join([REPO_URL, run["kind"], run["id"], run["model"], str(revision.get("value"))])
-	bom = {
+
+def _envelope(run: dict, tool_version: str, timestamp: str, unknown: list[str]) -> dict:
+	seed = "#".join([REPO_URL, run["kind"], run["id"], run["model"], str(run["revision"].get("value"))])
+	metadata = {
+		"timestamp": timestamp,
+		"lifecycles": [{"name": "evaluation", "description": "A benchmark run of an AI model."}],
+		"tools": {
+			"components": [
+				{
+					"type": "application",
+					"bom-ref": TOOL_REF,
+					"name": "foames-aibom-builder",
+					"version": tool_version,
+					"supplier": copy.deepcopy(SUPPLIER),
+					"externalReferences": [
+						{"type": "vcs", "url": f"{REPO_URL}/blob/main/sbom/build_aibom.py"}
+					],
+				}
+			]
+		},
+		"supplier": {"bom-ref": SUPPLIER_REF, **copy.deepcopy(SUPPLIER)},
+		"component": _run_component(run),
+		"distributionConstraints": {"tlp": "CLEAR"},
+	}
+	if unknown:
+		metadata["properties"] = [prop("g7.unknown", element) for element in unknown]
+	return {
 		"$schema": build_sbom.SCHEMA_URL,
 		"bomFormat": "CycloneDX",
 		"specVersion": SPEC_VERSION,
 		"serialNumber": f"urn:uuid:{uuid.uuid5(uuid.NAMESPACE_URL, seed)}",
 		"version": 1,
-		"metadata": {
-			"timestamp": timestamp,
-			"lifecycles": [{"name": "evaluation", "description": "A benchmark run of an AI model."}],
-			"tools": {
-				"components": [
-					{
-						"type": "application",
-						"bom-ref": TOOL_REF,
-						"name": "foames-aibom-builder",
-						"version": tool_version,
-						"supplier": copy.deepcopy(SUPPLIER),
-						"externalReferences": [
-							{"type": "vcs", "url": f"{REPO_URL}/blob/main/sbom/build_aibom.py"}
-						],
-					}
-				]
-			},
-			"supplier": {"bom-ref": SUPPLIER_REF, **copy.deepcopy(SUPPLIER)},
-			"component": metadata_component,
-			"distributionConstraints": {"tlp": "CLEAR"},
-			"properties": metadata_properties,
-		},
-		"components": components,
-		"dependencies": dependencies,
-		"citations": citations,
+		"metadata": metadata,
 	}
+
+
+def build_aibom(run: dict, registry: dict, *, tool_version: str) -> dict:
+	entry = model_entry(run, registry)
+	model_ref = f"model:{slug(run['model'])}"
+	timestamp = run["started_at"] or build_sbom.build_timestamp()
+	producer = org_entity(registry, entry.get("producer"))
+
+	model = _model_component(run, entry, registry, model_ref, producer)
+	data_components = _training_components(entry, model_ref, model["name"], producer)
+	teacher_components = _teacher_components(entry, registry, model_ref)
+	synthetic = _synthetic_component(entry, model_ref, model["name"]) if teacher_components else None
+	if synthetic is not None:
+		data_components.append(synthetic)
+	model["modelCard"] = _model_card(run, model_ref, data_components)
+
+	# The rest of the run: harness, inference, sandbox, hardware, evaluation data and the bench.
+	service, runtime = _inference(run, registry)
+	run_parts = [
+		_harness_component(run, registry),
+		runtime,
+		_sandbox_component(run),
+		_runner_component(run),
+	]
+	run_parts = [part for part in run_parts if part is not None]
+	evaluation = [_evaluation_component(i, item) for i, item in enumerate(run["evaluation_data"])]
+	bench = _bench_component(run)
+	components = [
+		model,
+		*data_components,
+		*teacher_components,
+		*run_parts,
+		*([copy.deepcopy(INFERENCE_HARDWARE)] if service is not None else []),
+		*evaluation,
+		*([bench] if bench else []),
+	]
+	run_depends = [model_ref, *(c["bom-ref"] for c in [*run_parts, *evaluation, *([bench] if bench else [])])]
+	if service is not None:
+		run_depends.append(service["bom-ref"])
+
+	# Dependencies: the run uses everything; the model was trained on its data; synthetic data came
+	# from the teachers (G7 "dataset dependency relationship").
+	dependencies = [
+		{"ref": RUN_REF, "dependsOn": sorted(set(run_depends))},
+		{"ref": model_ref, "dependsOn": sorted(c["bom-ref"] for c in data_components)},
+	]
+	if synthetic is not None:
+		dependencies.append(
+			{"ref": synthetic["bom-ref"], "dependsOn": [t["bom-ref"] for t in teacher_components]}
+		)
+
+	unknown = ["Infrastructure hardware (inference)"] if service is not None else []
+	unknown += g7_unknowns(model, data_components, entry)
+	registry_refs = {model_ref, *(c["bom-ref"] for c in data_components + teacher_components)}
+
+	bom = _envelope(run, tool_version, timestamp, unknown)
+	bom["components"] = components
+	bom["dependencies"] = dependencies
+	bom["citations"] = _citations(components, registry_refs, registry, entry, timestamp, service is not None)
 	if service is not None:
 		bom["services"] = [service]
-	if not metadata_properties:
-		bom["metadata"].pop("properties")
 	return bom
 
 

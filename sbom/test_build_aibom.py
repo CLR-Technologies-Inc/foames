@@ -129,7 +129,7 @@ class LocalModelRun(unittest.TestCase):
 		self.assertNotIn("services", self.bom)
 		evaluation = [c for c in self.bom["components"] if c["bom-ref"].startswith("evaluation:")]
 		self.assertEqual(len(evaluation), 2)
-		root_deps = next(d for d in self.bom["dependencies"] if d["ref"] == build_aibom.RUN_REF)["dependsOn"]
+		root_deps = {d["ref"]: d for d in self.bom["dependencies"]}[build_aibom.RUN_REF]["dependsOn"]
 		self.assertIn("runtime:ollama", root_deps)
 
 	def test_scores_come_from_the_run(self):
@@ -300,7 +300,7 @@ class Registry(unittest.TestCase):
 			"aider-ollama-olmo3-7b-think",
 			"aider-ollama-granite4-tiny-h",
 		):
-			agent = next(a for a in agents if a["name"] == name)
+			agent = {a["name"]: a for a in agents}[name]
 			self.assertIn(agent["model"], REGISTRY["_by_id"], name)
 
 
@@ -334,9 +334,8 @@ class Schema(unittest.TestCase):
 			run = write_run(
 				root, "olmo", "ollama_chat/olmo-3:7b-instruct", notes=ollama_notes("olmo-3:7b-instruct")
 			)
-			build_aibom.validate(
-				build_aibom.build_aibom(build_aibom.read_bench_run(run), REGISTRY, tool_version="0")
-			)
+			bom = build_aibom.build_aibom(build_aibom.read_bench_run(run), REGISTRY, tool_version="0")
+			self.assertIsNone(build_aibom.validate(bom))
 
 
 if __name__ == "__main__":
