@@ -1,0 +1,50 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-25 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "reference_type",
+  "class_name",
+  "label_field"
+ ],
+ "fields": [
+  {
+   "fieldname": "reference_type",
+   "fieldtype": "Select",
+   "label": "Reference Type",
+   "options": "Item\nUnit of Measure\nBatch\nSerial Number\nWork Order\nOperation\nLocation\nStock Movement\nJob Card\nBill of Materials\nRouting\nWorkstation\nAsset",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "class_name",
+   "fieldtype": "Data",
+   "label": "Fiix Class",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "The Fiix object class the reference resolves against, for example Asset, WorkOrder or User. Class names are in Fiix's API reference."
+  },
+  {
+   "fieldname": "label_field",
+   "fieldtype": "Data",
+   "label": "Label Field",
+   "default": "strName",
+   "description": "Fiix property shown as the record's label. Defaults to strName."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Adapters",
+ "name": "Fiix Entity Mapping",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "editable_grid": 1,
+ "istable": 1,
+ "permissions": []
+}

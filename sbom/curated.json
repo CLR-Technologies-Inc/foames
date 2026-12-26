@@ -703,7 +703,7 @@
 			"bom-ref": "crypto:material:erp-credentials",
 			"type": "cryptographic-asset",
 			"name": "ERP, broker and integration credentials",
-			"description": "S/4HANA Basic credentials or OAuth 2.0 client ID and secret, the Insights Hub client ID and secret, each MES Connection's password, bearer token, API key or client secret, the Onshape secret key, the MQTT broker password and the OPC UA user password. Stored in Password fields of S4HANA Settings, Insights Hub Settings, Onshape Settings, MES Connection and Machine Data Settings; never in code, hooks or site config.",
+			"description": "S/4HANA Basic credentials or OAuth 2.0 client ID and secret, the Insights Hub client ID and secret, each MES Connection's password, bearer token, API key or client secret, the Onshape secret key, the Fiix API secret key, the MQTT broker password and the OPC UA user password. Stored in Password fields of S4HANA Settings, Insights Hub Settings, Onshape Settings, MES Connection, Fiix Settings and Machine Data Settings; never in code, hooks or site config.",
 			"cryptoProperties": {
 				"assetType": "related-crypto-material",
 				"relatedCryptoMaterialProperties": {
@@ -780,6 +780,24 @@
 				{
 					"name": "foames:crypto:sourceLocation",
 					"value": "foames/foames_adapters/deltav_edge/rest.py"
+				}
+			]
+		},
+		{
+			"bom-ref": "crypto:material:fiix-request-signature",
+			"type": "cryptographic-asset",
+			"name": "Fiix API request signature",
+			"description": "The lowercase hex HMAC-SHA256 of each request URL minus its scheme, keyed with the tenant's API secret key and sent as the Authorization header on every Fiix call. Computed per request and never stored or logged.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "signature"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/fiix/client.py"
 				}
 			]
 		}
@@ -982,6 +1000,28 @@
 				{
 					"type": "documentation",
 					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/deltav_edge/README.md"
+				}
+			]
+		},
+		{
+			"bom-ref": "service:fiix-cmms-api",
+			"name": "Fiix CMMS API",
+			"description": "Optional. The Fiix adapter resolves Fiix object classes as External References and reads objects through FindRequest and FindByIdRequest calls, all read-only over HTTPS with HMAC-SHA256-signed requests. Fiix's Add/Change/Remove requests are not exposed; this service entry covers reads only.",
+			"endpoints": [
+				"https://tenant.macmms.com/api/"
+			],
+			"authenticated": true,
+			"x-trust-boundary": true,
+			"data": [
+				{
+					"flow": "inbound",
+					"classification": "machine-operational"
+				}
+			],
+			"externalReferences": [
+				{
+					"type": "documentation",
+					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/fiix/README.md"
 				}
 			]
 		},
