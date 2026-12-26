@@ -895,7 +895,7 @@ def _envelope(run: dict, tool_version: str, timestamp: str, unknown: list[str]) 
 	# The start time and commit tell apart two runs that share a folder name and a model.
 	parts = [
 		run["kind"],
-		run.get("serial_id", run["id"]),
+		run["id"],
 		run["model"],
 		run["revision"].get("value"),
 		run.get("started_at"),
@@ -1111,26 +1111,29 @@ def discover(paths: list[Path]) -> list[tuple[str, Path]]:
 	return found
 
 
-def unique_ids(records: list[tuple[Path, dict]]) -> list[dict]:
-	"""The records, with run ids that name one output file each.
+def output_names(records: list[tuple[Path, dict]]) -> list[tuple[str, dict]]:
+	"""Each record with the file name its SBOM is written to.
 
-	Two run folders of the same name, such as one task on two days, get the name of the folder above
-	their runs folder (the report date) in front of the id; an id that still repeats stops the build.
-	The serial number keeps the folder name, so a run gets the same one however it is built.
+	The file is named after the run. Two run folders of the same name, such as one task on two
+	days, get the name of the folder above their runs folder (the report date) in front; a name that
+	still repeats stops the build. Only the file name changes, so a run's SBOM is the same document
+	however it is built.
 	"""
 	counts: dict[str, int] = {}
 	for _path, run in records:
 		counts[run["id"]] = counts.get(run["id"], 0) + 1
-	out, seen = [], set()
+	out: list[tuple[str, dict]] = []
+	seen: set[str] = set()
 	for path, run in records:
-		if counts[run["id"]] > 1 and run["kind"] == "foames-bench":
+		stem = run["id"]
+		if counts[stem] > 1 and run["kind"] == "foames-bench":
 			parent = path.parent.parent.name if path.parent.name == "runs" else path.parent.name
-			run = {**run, "id": f"{parent}-{run['id']}", "serial_id": run["id"]}
-		name = slug(run["id"])
+			stem = f"{parent}-{stem}"
+		name = f"{slug(stem)}.aibom.cdx.json"
 		if name in seen:
-			raise SystemExit(f"two runs would write {name}.aibom.cdx.json; rename one run folder")
+			raise SystemExit(f"two runs would write {name}; rename one run folder")
 		seen.add(name)
-		out.append(run)
+		out.append((name, run))
 	return out
 
 
@@ -1166,13 +1169,12 @@ def main(argv: list[str] | None = None) -> int:
 		if not found:
 			skipped += 1
 		records.extend((path, run) for run in found)
-	for run in unique_ids(records):
+	for name, run in output_names(records):
 		if run["model"] not in registry["_by_id"]:
 			missing.add(run["model"])
 		bom = build_aibom(run, registry, tool_version=tool_version)
 		if args.validate:
 			validate(bom)
-		name = f"{slug(run['id'])}.aibom.cdx.json"
 		(args.out_dir / name).write_text(json.dumps(bom, indent=2) + "\n", encoding="utf-8")  # NOSONAR
 		boms.append((name, bom))
 	if args.coverage:

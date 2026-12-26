@@ -266,20 +266,20 @@ class HostedAndUnknownModels(unittest.TestCase):
 			("digest-prefix", "0c96700aaada", None),
 		)
 
-	def test_same_run_name_on_two_days_gets_two_ids(self):
+	def test_same_run_name_on_two_days_gets_two_file_names(self):
 		first = write_run(self.root / "2026-11-16" / "runs", "trial", "ollama_chat/olmo-3:7b-instruct")
 		second = write_run(self.root / "2026-12-27" / "runs", "trial", "ollama_chat/olmo-3:7b-instruct")
 		records = [(p, build_aibom.read_bench_run(p)) for p in (first, second)]
-		ids = [run["id"] for run in build_aibom.unique_ids(records)]
-		self.assertEqual(ids, ["2026-11-16-trial", "2026-12-27-trial"])
+		names = [name for name, _run in build_aibom.output_names(records)]
+		self.assertEqual(names, ["2026-11-16-trial.aibom.cdx.json", "2026-12-27-trial.aibom.cdx.json"])
 
-	def test_a_run_keeps_its_serial_number_when_built_with_a_namesake(self):
+	def test_a_run_gets_the_same_sbom_when_built_with_a_namesake(self):
 		model = "ollama_chat/olmo-3:7b-instruct"
 		first = write_run(self.root / "2026-11-16" / "runs", "trial", model)
 		second = write_run(self.root / "2026-12-27" / "runs", "trial", model)
-		alone = build(build_aibom.read_bench_run(first))["serialNumber"]
-		together = build_aibom.unique_ids([(p, build_aibom.read_bench_run(p)) for p in (first, second)])
-		self.assertEqual(build(together[0])["serialNumber"], alone)
+		alone = build(build_aibom.read_bench_run(first))
+		together = build_aibom.output_names([(p, build_aibom.read_bench_run(p)) for p in (first, second)])
+		self.assertEqual(build(together[0][1]), alone)
 
 	def test_ollama_note_without_a_digest_leaves_the_revision_unknown(self):
 		revision = build_aibom.parse_revision(
