@@ -78,7 +78,8 @@ class FiixAdapter(ERPAdapter):
 			data={"class_name": spec.class_name},
 		)
 
-	def lookup(self, client, class_name: str, external_id: str):
+	@staticmethod
+	def lookup(client, class_name: str, external_id: str):
 		"""One Fiix object: `FindByIdRequest` for a numeric id; otherwise an exact `strCode`
 		match, then an exact `strName` match. More than one match is a configuration error, not
 		a guess."""
@@ -100,8 +101,7 @@ class FiixAdapter(ERPAdapter):
 				return rows[0]
 		return None
 
-	@staticmethod
-	def adapter_error(error: FiixError) -> AdapterError:
+	def adapter_error(self, error: FiixError) -> AdapterError:
 		if error.transient:
 			return AdapterUnavailable(f"{self.label}: {error}")
 		return AdapterError(f"{self.label}: {error}")
