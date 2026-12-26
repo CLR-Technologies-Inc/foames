@@ -49,9 +49,7 @@ class MaximoAdapter(ERPAdapter):
 
 	@property
 	def reference_map(self) -> dict[str, str]:
-		return {
-			reference_type: spec.os_name for reference_type, spec in self.settings.entity_specs().items()
-		}
+		return {reference_type: spec.os_name for reference_type, spec in self.settings.entity_specs().items()}
 
 	def is_available(self) -> bool:
 		settings = self.settings
@@ -82,7 +80,8 @@ class MaximoAdapter(ERPAdapter):
 		if not external_id or not spec.key_fields:
 			return None
 		for field_name in spec.key_fields:
-			where = f"{field_name} = '{external_id.replace("'", "''")}'"
+			escaped = external_id.replace("'", "''")
+			where = f"{field_name} = '{escaped}'"
 			# No oslc.select: attribute names differ per object structure and a wrong one fails
 			# the whole query; the full record comes back through the member href.
 			members, _ = client.find(spec.os_name, where=where, page_size=2)

@@ -45,7 +45,9 @@ class EntitySpec:
 # node in Maximo's location hierarchy. Maximo's WORKORDER is a *maintenance* order, not a
 # production work order, so Work Order and everything else is left for the site to map.
 DEFAULT_ENTITIES: dict[str, EntitySpec] = {
-	"Asset": EntitySpec(os_name="mxapiasset", key_fields=("assetnum",), label_fields=("description", "assetnum")),
+	"Asset": EntitySpec(
+		os_name="mxapiasset", key_fields=("assetnum",), label_fields=("description", "assetnum")
+	),
 	"Item": EntitySpec(os_name="mxapiitem", key_fields=("itemnum",), label_fields=("description", "itemnum")),
 	"Location": EntitySpec(
 		os_name="mxapioperloc", key_fields=("location",), label_fields=("description", "location")
@@ -60,9 +62,7 @@ def spec_from_override(row: dict) -> EntitySpec:
 	if not os_name:
 		raise ValueError("the Maximo object structure is required")
 	key_fields = tuple(f.strip() for f in (row.get("key_fields") or "").split(",") if f.strip())
-	label_fields = tuple(
-		f.strip() for f in (row.get("label_fields") or "").split(",") if f.strip()
-	)
+	label_fields = tuple(f.strip() for f in (row.get("label_fields") or "").split(",") if f.strip())
 	return EntitySpec(os_name=os_name, key_fields=key_fields, label_fields=label_fields)
 
 

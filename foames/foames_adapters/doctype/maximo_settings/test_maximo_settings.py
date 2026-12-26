@@ -62,9 +62,7 @@ class TestMaximoSettings(IntegrationTestCase):
 	def test_maxauth_needs_username_and_password(self):
 		with self.assertRaises(frappe.ValidationError):
 			self.settings(auth_method="MAXAUTH", api_key="", username="", password="").save()
-		self.settings(
-			auth_method="MAXAUTH", api_key="", username="WILSON", password="s3cret"
-		).save()
+		self.settings(auth_method="MAXAUTH", api_key="", username="WILSON", password="s3cret").save()
 
 	def test_mapping_rows_are_checked_for_duplicates(self):
 		doc = self.settings()

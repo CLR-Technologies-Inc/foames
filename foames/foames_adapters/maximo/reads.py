@@ -188,6 +188,8 @@ def mcp_tools():
 			title="Get Maximo object",
 			description="The first record of a Maximo object structure matching an oslc.where clause. Reads only.",
 			method=f"{base}.get_object",
-			input_schema=schema({"object_name": obj, "where": s("oslc.where clause")}, ["object_name", "where"]),
+			input_schema=schema(
+				{"object_name": obj, "where": s("oslc.where clause")}, ["object_name", "where"]
+			),
 		),
 	]
