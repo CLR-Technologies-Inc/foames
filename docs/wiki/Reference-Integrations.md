@@ -45,4 +45,4 @@ What each vendor's published terms allow, and where each integration sits on the
 
 ## Planned
 
-Odoo, Microsoft Dynamics 365, Epicor Kinetic, Infor, Oracle NetSuite and Fusion; Kepware and ThingWorx, HighByte, Litmus Edge, FactoryTalk Optix; IBM Maximo, SAP Plant Maintenance, Fiix and UpKeep. None is built yet. To propose another, open an issue.
+Odoo, Microsoft Dynamics 365, Epicor Kinetic, Infor, Oracle NetSuite and Fusion; Kepware and ThingWorx, HighByte, Litmus Edge, FactoryTalk Optix; IBM Maximo, SAP Plant Maintenance and UpKeep. None is built yet. To propose another, open an issue.

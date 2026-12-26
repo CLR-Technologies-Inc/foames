@@ -39,6 +39,8 @@ foames_erp_adapters = [
 	"foames.foames_adapters.insights_hub.adapter.InsightsHubAdapter",
 	# Emerson DeltaV Edge: a read-only replica of a DeltaV system over its REST API.
 	"foames.foames_adapters.deltav_edge.adapter.DeltaVEdgeAdapter",
+	# Fiix: Rockwell Automation's cloud CMMS, read-only over its signed POST API.
+	"foames.foames_adapters.fiix.adapter.FiixAdapter",
 	# Other MES and MOM systems, each a profile over the shared REST framework in foames_adapters.mes.
 	"foames.foames_adapters.plex.adapter.PlexAdapter",
 	"foames.foames_adapters.factorytalk_productioncentre.adapter.FactoryTalkProductionCentreAdapter",
@@ -152,6 +154,8 @@ foames_mcp_tools = [
 	"foames.foames_adapters.tulip.reads.mcp_tools",
 	# DeltaV Edge: graph entities, parameter values and history, alarms and batch events.
 	"foames.foames_adapters.deltav_edge.reads.mcp_tools",
+	# Fiix: ping, object finds and lookups by id.
+	"foames.foames_adapters.fiix.reads.mcp_tools",
 	# Building management: facility assets, building alarms, point history, utility consumption.
 	"foames.foames_bms.api.mcp_tools",
 	# Unit trace: a produced unit's machine visits, AI calls (tokens, cost, traces) and measurements.
