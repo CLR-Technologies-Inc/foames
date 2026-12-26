@@ -267,6 +267,24 @@ class RunnerTests(unittest.TestCase):
 			os.name = real
 		self.assertEqual(argv, [r"C:\Python\python.exe", r"C:\My Tools\tts.py", "{text}", "{wav}"])
 
+	def test_unjudged_run_still_names_the_mock_judge(self):
+		mod = self.tmp / "no_audio.py"
+		mod.write_text(
+			textwrap.dedent(
+				"""
+                class NoAudio:
+                    def hello(self, request):
+                        return {"name": "no-audio", "revision": "r5", "adapter_version": "0.1"}
+
+                    def predict(self, request):
+                        return {"error": "no speech engine"}
+                """
+			)
+		)
+		r = runner.run_task("text-to-speech", f"py:{mod}:NoAudio", self.tmp / "tts")
+		self.assertFalse(r["publishable"])
+		self.assertTrue(any("judge is the mock adapter" in x for x in r["unpublishable_reasons"]))
+
 	def test_episodic_task(self):
 		r = self.run_task("mock:oracle", "robot", task="robotics", limit=2)
 		self.assertEqual(r["scores"]["primary"]["metric"], "success_rate")

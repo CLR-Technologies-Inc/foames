@@ -305,7 +305,10 @@ def _run_judges(task: T.Task, records: list[dict], out: Path, chosen: dict, time
 			and name not in (rec.get("judges") or {})
 		]
 		if not pending:
-			continue  # every output already has this judge's saved answer
+			# Nothing to judge (no usable output, or every answer is saved). The judge is still
+			# recorded, so publishability sees which judge the task would use.
+			info[name] = {"spec": spec, "name": "not called", "revision": "", "task": role["task"]}
+			continue
 		judge = A.open_adapter(spec, timeout_s=timeout_s)
 		hello = judge.hello(
 			{"type": "hello", "protocol": A.PROTOCOL, "suite": __version__, "task": role["task"]}
@@ -480,9 +483,12 @@ def score_run(run_dir: Path, ratings_files: list[Path] | None = None) -> dict:
 		reasons.append("the adapter did not report an exact model revision")
 	if run.get("limit"):
 		reasons.append("run on a subset of the split (--limit)")
-	for role, j in (run.get("judges") or {}).items():
-		if A.is_mock(j["spec"]):
-			reasons.append(f"{role} judge is the mock adapter")
+	run_judges = run.get("judges") or {}
+	for role in [r["role"] for r in task.spec.get("judges") or []] + [r for r in run_judges]:
+		spec = (run_judges.get(role) or {}).get("spec") or DEFAULT_JUDGES.get(role) or ""
+		reason = f"{role} judge is the mock adapter"
+		if A.is_mock(spec) and reason not in reasons:
+			reasons.append(reason)
 	measured = [b for b in [primary, *secondary] if b["source"] != "not_measured"]
 	if not measured:
 		reasons.append("no metric was measured")
