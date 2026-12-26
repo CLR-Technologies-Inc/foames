@@ -60,7 +60,8 @@ PATTERNS: list[tuple[str, re.Pattern]] = [
 	("US social security number", re.compile(r"(?<![\w-])\d{3}-\d{2}-\d{4}(?![\w-])")),
 	("honorific and name", re.compile(r"\b(?:Mr|Mrs|Ms|Dr|Herr|Frau|Sr|Sra)\.? [A-Z][a-z]+")),
 ]
-_CARD = re.compile(r"(?<!\d)(?:\d[ -]?){13,19}(?!\d)")
+# Digits inside a longer word (a hex digest, an id) are left alone.
+_CARD = re.compile(r"(?<![\w-])(?:\d[ -]?){12,18}\d(?![\w-])")
 # Lines in this file and in its tests describe the patterns themselves.
 ALLOW_FILES = {"scan.py", "test_scan.py"}
 

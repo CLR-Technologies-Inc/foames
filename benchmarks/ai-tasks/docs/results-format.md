@@ -12,7 +12,7 @@ schema, and the suite checks every result it writes or reads against it.
 |---|---|
 | `format` | `foames-ai-tasks/result/1` |
 | `task` | `id`, `version`, `family`, `kind` (`predict` or `episodic`), `scoring` (`automatic` or `rated`) |
-| `dataset` | `id`, `version`, `sha256` (the generated dataset), `manifest_sha256_match`, `license`, `source`, `split`, `items`, `voice` (speech tasks) |
+| `dataset` | `id`, `version`, `sha256` (the generated dataset), `manifest_sha256_match` (`true` or `false`; `null` for a speech task run with a voice the manifest has no hash for), `generator_sha256` (the code the dataset was generated from), `license`, `source`, `split`, `items`, `voice` (speech tasks) |
 | `model` | `name` and `revision`, as the adapter's `hello` answer gave them |
 | `adapter` | `spec` (the `--adapter` value) and `version` |
 | `settings` | the `--setting key=value` pairs, such as temperature or prompt variant |
@@ -47,5 +47,8 @@ count in `dataset.items` always equals the number of items in the split, or the 
 
 A result is publishable only when the adapter is a real one (not the mock), the model
 revision is exact, the whole split ran, the dataset hash matches the manifest, any judge and
-voice are real, and at least one metric was measured. `report` publishes only these, unless
+voice are real, and at least one metric was measured. A speech dataset generated with a real
+voice has a hash of its own, which the manifest cannot hold in advance; the result records that
+hash and `generator_sha256`, so anyone with the same voice command can regenerate the dataset
+and compare. `report` publishes only these, unless
 `--include-unpublishable` is given, and then shows the reasons.

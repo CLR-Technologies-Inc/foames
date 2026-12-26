@@ -131,7 +131,8 @@ def generator_fingerprint(task: Task) -> str:
 	pkg = Path(__file__).resolve().parent
 	local = sorted(p for p in task.folder.glob("*.py"))  # generate.py and any helper it loads
 	for p in [*local, *(pkg / n for n in _GENERATOR_MODULES)]:
-		h.update(p.name.encode() + b"\0" + p.read_bytes())
+		# A Windows checkout may turn LF into CRLF; the code is the same.
+		h.update(p.name.encode() + b"\0" + p.read_bytes().replace(b"\r\n", b"\n"))
 	return h.hexdigest()
 
 
@@ -165,7 +166,12 @@ def dataset_root(task: Task, voice: str = DEFAULT_VOICE) -> Path:
 
 
 def _safe(name: str) -> str:
-	return "".join(c if c.isalnum() or c in "-_." else "_" for c in name)[:64] or "voice"
+	"""Folder name for a voice. Other voices than the surrogate carry a hash of the full voice
+	spec, so two commands that read alike after cleaning never share a cache folder."""
+	clean = "".join(c if c.isalnum() or c in "-_." else "_" for c in name)
+	if name == DEFAULT_VOICE:
+		return clean
+	return f"{clean[:40] or 'voice'}-{hashlib.sha256(name.encode()).hexdigest()[:12]}"
 
 
 def generate_into(task: Task, root: Path, voice: str = DEFAULT_VOICE) -> dict:
@@ -225,9 +231,12 @@ def materialize(task: Task, voice: str = DEFAULT_VOICE, force: bool = False) -> 
 	root = dataset_root(task, voice)
 	info_path = root / "dataset.json"
 	if info_path.is_file() and not force:
-		info = json.loads(info_path.read_text())
-		if info.get("sha256") == tree_hash(root) and info.get("generator_sha256") == generator_fingerprint(
-			task
+		info = json.loads(info_path.read_text(encoding="utf-8"))
+		want_voice = voice if uses_voice(task) else None
+		if (
+			info.get("voice") == want_voice
+			and info.get("sha256") == tree_hash(root)
+			and info.get("generator_sha256") == generator_fingerprint(task)
 		):
 			return root, info
 	tmp = Path(tempfile.mkdtemp(prefix=f".{task.id}-", dir=_ensure(root.parent)))

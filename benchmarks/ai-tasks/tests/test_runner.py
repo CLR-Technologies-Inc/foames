@@ -144,6 +144,98 @@ class RunnerTests(unittest.TestCase):
 		self.assertEqual(r["model"]["name"], "last-label")
 		self.assertEqual(r["failures"]["count"], 0)
 
+	def test_in_process_adapter_exception_is_an_item_error(self):
+		mod = self.tmp / "flaky_adapter.py"
+		mod.write_text(
+			textwrap.dedent(
+				"""
+                class Flaky:
+                    calls = 0
+
+                    def hello(self, request):
+                        return {"name": "flaky", "revision": "r3", "adapter_version": "0.1"}
+
+                    def predict(self, request):
+                        Flaky.calls += 1
+                        if Flaky.calls % 2:
+                            raise ValueError("model server dropped the request")
+                        return {"output": {"label": request["input"]["labels"][0]}}
+
+                    def close(self):
+                        return {}
+                """
+			)
+		)
+		r = self.run_task(f"py:{mod}:Flaky", "flaky")
+		self.assertEqual(r["dataset"]["items"], LIMIT)
+		self.assertEqual(r["failures"]["error"], LIMIT // 2)
+		rows = [json.loads(x) for x in (self.tmp / "flaky" / "predictions.jsonl").read_text().splitlines()]
+		self.assertIn("ValueError: model server dropped the request", {row["error"] for row in rows})
+
+	def test_custom_voice_run_records_its_own_hash_and_can_be_published(self):
+		tts = self.tmp / "tts.py"
+		tts.write_text(
+			textwrap.dedent(
+				"""
+                import math, struct, sys, wave
+                text = open(sys.argv[1], encoding="utf-8").read()
+                with wave.open(sys.argv[2], "wb") as w:
+                    w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000)
+                    n = 80 * max(1, len(text))
+                    w.writeframes(b"".join(
+                        struct.pack("<h", int(8000 * math.sin(i / 3))) for i in range(n)))
+                """
+			)
+		)
+		mod = self.tmp / "silent_asr.py"
+		mod.write_text(
+			textwrap.dedent(
+				"""
+                class SilentAsr:
+                    def hello(self, request):
+                        return {"name": "silent-asr", "revision": "r4", "adapter_version": "0.1"}
+
+                    def predict(self, request):
+                        return {"output": {"text": ""}}
+                """
+			)
+		)
+		data = self.tmp / "data"
+		with helpers.env(FOAMES_AI_TASKS_DATA=str(data)):
+			voice = f"cmd:{sys.executable} {tts} {{text}} {{wav}}"
+			r = runner.run_task(
+				"automatic-speech-recognition", f"py:{mod}:SilentAsr", self.tmp / "voice", voice=voice
+			)
+			self.assertIsNone(r["dataset"]["manifest_sha256_match"])
+			self.assertTrue(r["dataset"]["generator_sha256"])
+			self.assertTrue(r["publishable"], r.get("unpublishable_reasons"))
+			# a second voice that reads the same once cleaned gets a folder of its own
+			from foames_ai_tasks import dataset as D
+			from foames_ai_tasks import task as T
+
+			asr = T.load("automatic-speech-recognition")
+			self.assertNotEqual(D.dataset_root(asr, voice), D.dataset_root(asr, voice.replace(" ", "\t")))
+
+	def test_rescoring_reuses_saved_baseline_judge_answers(self):
+		from foames_ai_tasks import adapters as A
+
+		self.run_task("mock:oracle", "judged", task="text-to-speech", limit=4)
+		rows = [
+			json.loads(x)
+			for x in (self.tmp / "judged" / "baseline-predictions.jsonl").read_text().splitlines()
+		]
+		self.assertTrue(all("judges" in row for row in rows if row["status"] == "ok"))
+		first = json.loads((self.tmp / "judged" / "result.json").read_text())
+		opened = []
+		real = A.open_adapter
+		A.open_adapter = lambda spec, **kw: opened.append(spec) or real(spec, **kw)
+		try:
+			again = runner.score_run(self.tmp / "judged")
+		finally:
+			A.open_adapter = real
+		self.assertEqual(opened, [])  # no judge is called again
+		self.assertEqual(_scores(first), _scores(again))
+
 	def test_episodic_task(self):
 		r = self.run_task("mock:oracle", "robot", task="robotics", limit=2)
 		self.assertEqual(r["scores"]["primary"]["metric"], "success_rate")

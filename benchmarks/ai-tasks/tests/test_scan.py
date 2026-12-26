@@ -45,6 +45,12 @@ class Scan(unittest.TestCase):
 			self.kinds("press 3 down 20 min at 07:15, part 4711, lot 2026-11-03, torque 12.5 Nm"), set()
 		)
 
+	def test_digits_inside_a_digest_are_not_a_card(self):
+		# this digest holds a run of 16 digits that passes the Luhn check
+		digest = "f391b239c2cd14cad802dd1187306940b5e320abf8468af60a4514276688254330b"
+		self.assertNotIn("payment card number", self.kinds(f'"generator_sha256": "{digest}"'))
+		self.assertIn("payment card number", self.kinds('"card": "4514276688254330"'))
+
 	def test_suite_sources_are_clean(self):
 		found = scan.scan_tree(helpers.SUITE / "tasks")
 		self.assertEqual([f"{f.path}:{f.line} {f.kind}" for f in found], [])

@@ -16,9 +16,26 @@
 
 """Shared test setup: make the package importable when the tests run from any directory."""
 
+import contextlib
+import os
 import sys
 from pathlib import Path
 
 SUITE = Path(__file__).resolve().parents[1]
 if str(SUITE) not in sys.path:
 	sys.path.insert(0, str(SUITE))
+
+
+@contextlib.contextmanager
+def env(**values):
+	"""Set environment variables for the length of a ``with`` block."""
+	old = {k: os.environ.get(k) for k in values}
+	os.environ.update(values)
+	try:
+		yield
+	finally:
+		for k, v in old.items():
+			if v is None:
+				os.environ.pop(k, None)
+			else:
+				os.environ[k] = v

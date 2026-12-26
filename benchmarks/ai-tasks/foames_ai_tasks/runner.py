@@ -174,10 +174,12 @@ def run_task(
 					rec["output"] = _normalise_output(task, answer["output"], out_dir, out)
 				if answer.get("cost_usd") is not None:
 					rec["cost_usd"] = answer["cost_usd"]
-		except A.AdapterError as exc:
+		except Exception as exc:  # an in-process adapter may raise anything; the item is an error
 			elapsed = (time.perf_counter() - start) * 1000
 			rec["status"] = "error"
-			rec["error"] = str(exc)[:500]
+			rec["error"] = (str(exc) if isinstance(exc, A.AdapterError) else f"{type(exc).__name__}: {exc}")[
+				:500
+			]
 			if isinstance(adapter, A.SubprocessAdapter) and adapter.proc.poll() is not None:
 				records.append({**rec, "latency_ms": elapsed})
 				for rest in items[len(records) :]:
@@ -194,7 +196,7 @@ def run_task(
 				break
 		rec["latency_ms"] = elapsed
 		records.append(rec)
-	closing = adapter.close() or {}
+	closing = A.close_adapter(adapter)
 	memory = _peak_memory(in_process, closing)
 	if in_process:
 		tracemalloc.stop()
@@ -295,6 +297,15 @@ def _run_judges(task: T.Task, records: list[dict], out: Path, chosen: dict, time
 	for role in roles:
 		name = role["role"]
 		spec = chosen.get(name) or DEFAULT_JUDGES.get(name)
+		pending = [
+			rec
+			for rec in records
+			if rec["status"] == "ok"
+			and isinstance(rec["output"].get(role["field"]), str)
+			and name not in (rec.get("judges") or {})
+		]
+		if not pending:
+			continue  # every output already has this judge's saved answer
 		judge = A.open_adapter(spec, timeout_s=timeout_s)
 		hello = judge.hello(
 			{"type": "hello", "protocol": A.PROTOCOL, "suite": __version__, "task": role["task"]}
@@ -305,13 +316,8 @@ def _run_judges(task: T.Task, records: list[dict], out: Path, chosen: dict, time
 			"revision": str(hello.get("revision") or ""),
 			"task": role["task"],
 		}
-		for rec in records:
-			if rec["status"] != "ok":
-				continue
-			value = rec["output"].get(role["field"])
-			if not isinstance(value, str):
-				continue
-			path = (out / value).resolve()
+		for rec in pending:
+			path = (out / rec["output"][role["field"]]).resolve()
 			try:
 				answer = judge.predict(
 					{
@@ -323,12 +329,14 @@ def _run_judges(task: T.Task, records: list[dict], out: Path, chosen: dict, time
 						"output_dir": str((out / "judges" / S._safe(rec["id"])).resolve()),
 					}
 				)
-			except A.AdapterError as exc:
-				answer = {"error": str(exc)}
+			except Exception as exc:  # a judge that fails leaves this item unjudged, not the run
+				answer = {
+					"error": str(exc) if isinstance(exc, A.AdapterError) else f"{type(exc).__name__}: {exc}"
+				}
 			rec.setdefault("judges", {})[name] = (
 				answer.get("output") if "output" in answer else {"error": str(answer.get("error"))}
 			)
-		judge.close()
+		A.close_adapter(judge)
 	return info
 
 
@@ -427,28 +435,31 @@ def score_run(run_dir: Path, ratings_files: list[Path] | None = None) -> dict:
 	primary, secondary = _score_block(task, scored)
 	bctx = S.Ctx(task=task, root=root, run_dir=run_dir, split=run["split"], dev_items=dev)
 	b_outputs, b_fail = baseline_outputs(task, items, root, bctx)
+	b_path = run_dir / "baseline-predictions.jsonl"
+	b_records = [
+		{
+			"id": it.id,
+			"input": _view(it.input),
+			"status": "ok" if o is not None else "malformed",
+			# scorer scratch keys stay out
+			"output": {k: v for k, v in o.items() if not k.startswith("_")} if isinstance(o, dict) else o,
+		}
+		for it, o in zip(items, b_outputs, strict=False)
+	]
 	if task.spec.get("judges"):
 		# The baseline's outputs go to the same judges as the model's, so both are scored alike.
-		b_records = [
-			{"id": it.id, "status": "ok" if o is not None else "malformed", "output": o}
-			for it, o in zip(items, b_outputs, strict=False)
-		]
+		# Judge answers saved by an earlier scoring are reused while the baseline output is the
+		# same, so rescoring gives the same baseline without calling the judges again.
+		saved = {r["id"]: r for r in D._read_jsonl(b_path)}
+		for rec in b_records:
+			old = saved.get(rec["id"])
+			if old and old.get("output") == rec["output"] and old.get("judges"):
+				rec["judges"] = old["judges"]
 		chosen = {role: j["spec"] for role, j in (run.get("judges") or {}).items()}
 		_run_judges(task, b_records, run_dir, chosen, float(task.spec.get("timeout_s") or 600))
 		bctx.judges = {r["id"]: r["judges"] for r in b_records if r.get("judges")}
-	with (run_dir / "baseline-predictions.jsonl").open("w", encoding="utf-8", newline="\n") as fh:
-		for item, b_out in zip(items, b_outputs, strict=False):
-			shown = (
-				{k: v for k, v in b_out.items() if not k.startswith("_")}
-				if isinstance(b_out, dict)
-				else b_out
-			)  # scorer scratch keys stay out
-			row = {
-				"id": item.id,
-				"input": _view(item.input),
-				"status": "ok" if b_out is not None else "malformed",
-				"output": shown,
-			}
+	with b_path.open("w", encoding="utf-8", newline="\n") as fh:
+		for row in b_records:
 			fh.write(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n")
 	b_scored = S.score(task, items, b_outputs, bctx, ratings=b_ratings)
 	b_primary, b_secondary = _score_block(task, b_scored)
@@ -458,7 +469,10 @@ def score_run(run_dir: Path, ratings_files: list[Path] | None = None) -> dict:
 	reasons = []
 	if A.is_mock(run["adapter"]["spec"]):
 		reasons.append("mock adapter: the suite's own test double, not a model")
-	if expected != sha:
+	# A real synthetic voice makes audio the manifest cannot know in advance. Such a run records
+	# its own dataset hash and generator hash, and anyone with the same voice can reproduce it.
+	hash_match = None if expected is None and D.uses_voice(task) else expected == sha
+	if hash_match is False:
 		reasons.append("dataset hash differs from the manifest")
 	if D.uses_voice(task) and not V.is_publishable(run.get("voice")):
 		reasons.append("surrogate voice: speech tasks need a real synthetic voice (--voice cmd:...)")
@@ -485,7 +499,8 @@ def score_run(run_dir: Path, ratings_files: list[Path] | None = None) -> dict:
 			"id": task.manifest["id"],
 			"version": str(task.manifest["version"]),
 			"sha256": sha,
-			"manifest_sha256_match": expected == sha,
+			"manifest_sha256_match": hash_match,
+			"generator_sha256": run["dataset"].get("generator_sha256"),
 			"split": run["split"],
 			"items": len(items),
 			"voice": run.get("voice"),

@@ -15,7 +15,9 @@ python -m foames_ai_tasks run <task> --adapter "py:my_adapter.py:MyAdapter" --op
 - `py:<module or file.py>:<Class>` loads a Python class in process. `--option key=value`
   arguments go to its constructor. The class has the same methods as the requests below
   (`hello`, `predict`, `act`, `close`), each taking the request dict and returning the answer
-  dict; `foames_ai_tasks.adapters.Adapter` is a convenient base class.
+  dict; `foames_ai_tasks.adapters.Adapter` is a convenient base class. `close` may also be
+  written with no argument, or left out. An exception raised by any method records the item as
+  an error, and the run goes on.
 - `mock[:mode]` is the suite's test double (`oracle`, `baseline`, `malformed`, `refuse`,
   `error`, `surrogate-asr`). Results from it are always marked unpublishable.
 

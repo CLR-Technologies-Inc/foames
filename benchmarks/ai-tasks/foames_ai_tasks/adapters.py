@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import inspect
 import json
 import os
 import shlex
@@ -72,8 +73,27 @@ class Adapter:
 	def act(self, request: dict) -> dict:  # pragma: no cover - interface
 		raise NotImplementedError
 
-	def close(self) -> dict:
+	def close(self, request: dict | None = None) -> dict:
 		return {}
+
+
+def close_adapter(adapter: Any) -> dict:
+	"""Send ``close`` and return its answer. An in-process adapter may define ``close`` with or
+	without the request argument, or not at all; a failure here never loses the run."""
+	close = getattr(adapter, "close", None)
+	if close is None:
+		return {}
+	request = {"type": "close"}
+	try:
+		takes_request = bool(inspect.signature(close).parameters)
+	except (TypeError, ValueError):
+		takes_request = True
+	try:
+		answer = close(request) if takes_request else close()
+	except Exception as exc:  # the predictions are already recorded
+		print(f"warning: adapter close failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+		return {}
+	return answer if isinstance(answer, dict) else {}
 
 
 class SubprocessAdapter(Adapter):
@@ -135,11 +155,11 @@ class SubprocessAdapter(Adapter):
 	def act(self, request: dict) -> dict:
 		return self._call(request)
 
-	def close(self) -> dict:
+	def close(self, request: dict | None = None) -> dict:
 		answer: dict = {}
 		try:
 			if self.proc.poll() is None:
-				answer = self._call({"type": "close"})
+				answer = self._call(request or {"type": "close"})
 		except AdapterError:
 			answer = {}
 		finally:
