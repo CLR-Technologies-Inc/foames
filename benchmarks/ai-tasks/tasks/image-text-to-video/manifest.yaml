@@ -1,0 +1,22 @@
+id: assembly-step-animation-synthetic
+version: 1.0.0
+title: Synthetic circuit-board assembly steps with reference clips
+source:
+  type: synthetic
+  description: >-
+    Drawings of a circuit board with one empty footprint for a named component (capacitor,
+    relay, fuse, connector or heat sink), an instruction naming the edge it comes from, and
+    an eight-frame reference clip of it sliding in. Every component and edge pair is used
+    once. Written for this suite.
+generator: generate.py
+seed: 20270113
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 5892ea2e10623f06aefb0157793d4059863e01ecb364b6325c6f89aba5c3ef4b
+splits:
+  dev: {items: 6}
+  test: {items: 14}
+split_rule: group
+group_key: board and instruction (one per item; each component and edge pair appears once)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

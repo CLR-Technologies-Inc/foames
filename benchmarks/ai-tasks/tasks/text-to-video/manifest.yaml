@@ -1,0 +1,21 @@
+id: safety-procedure-prompts-synthetic
+version: 1.0.0
+title: Synthetic lockout and restart procedure prompts with reference clips
+source:
+  type: synthetic
+  description: >-
+    Lockout and restart procedures built from five generic steps each, always keeping the
+    isolation steps and a safe order, on machines of four colours, each with a reference
+    clip drawn by the suite's drawing code. Generic steps written for this suite.
+generator: generate.py
+seed: 20270111
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 7177ef8fd09412ff71da00d15b28621d8efb679bc9a1a57d4bc167c0bbee8197
+splits:
+  dev: {items: 12}
+  test: {items: 24}
+split_rule: group
+group_key: procedure (all four machine colours of one procedure share a split)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

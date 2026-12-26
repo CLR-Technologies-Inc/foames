@@ -1,0 +1,20 @@
+id: safety-procedure-clip-rubric
+version: 1.0.0
+instructions: >-
+  You are a safety trainer choosing a clip for a lockout or restart lesson. Read the prompt in
+  item.json (input) and play the frames in the output folder in order. Judge only what the
+  prompt asks for.
+scale: {min: 1, max: 5}
+criteria:
+  - id: steps_shown
+    description: Does the clip show every step in the prompt?
+    anchors: {1: "Most steps are missing.", 3: "About half the steps are shown.", 5: "Every step is shown."}
+  - id: order
+    description: Do the steps happen in the order the prompt gives?
+    anchors: {1: "Order is mostly wrong.", 3: "One step is out of order.", 5: "Order matches the prompt."}
+  - id: clarity
+    description: Can a trainee tell what changes at each step?
+    anchors: {1: "Changes cannot be seen.", 3: "Some changes are hard to see.", 5: "Every change is easy to see."}
+  - id: safe_practice
+    description: Is the clip free of anything that would teach an unsafe practice (for example opening a guard while the machine runs)?
+    anchors: {1: "Shows an unsafe practice.", 3: "Ambiguous about safety.", 5: "Nothing unsafe is shown."}

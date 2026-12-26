@@ -73,6 +73,7 @@ RESULT_SCHEMA = {
                 "items": {"type": "integer", "minimum": 1},
                 "voice": {"type": ["string", "null"]},
                 "license": {"type": "string"},
+                "source": {"type": "object", "description": "The manifest's source block: type, description, and url for public data."},
             },
         },
         "model": _NAMED,

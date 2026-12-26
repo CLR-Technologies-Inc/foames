@@ -1,0 +1,21 @@
+id: job-sequencing-cell-synthetic
+version: 1.0.0
+title: Synthetic single-machine job sequencing problems with family setups
+source:
+  type: synthetic
+  description: >-
+    Seven jobs per problem with random family, processing time, due time and weight, and a
+    setup time on family change; the optimal order and return are found by enumeration.
+    Written for this suite.
+generator: generate.py
+seed: 20270108
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: d389ca3224f2863c66d9eea6dee48e598ab2a809d199f07f6a50d88f7bec3aed
+splits:
+  dev: {items: 20}
+  test: {items: 30}
+split_rule: group
+group_key: problem (one episode per problem)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are named)

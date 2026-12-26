@@ -68,8 +68,13 @@ def check_examples(task: T.Task, workdir: Path) -> list[str]:
     return problems
 
 
-def _oracle_ok(task: T.Task, value) -> bool:
+def _oracle_ok(task: T.Task, value, result: dict | None = None) -> bool:
+    """Check the oracle's score: the primary by default, or the metric ORACLE names (for
+    tasks such as reinforcement learning, whose best achievable return varies by item)."""
     expect = getattr(task.scorer, "ORACLE", {"min": 1.0})
+    if "metric" in expect and result is not None:
+        blocks = [result["scores"]["primary"], *result["scores"]["secondary"]]
+        value = next((b["value"] for b in blocks if b["metric"] == expect["metric"]), None)
     if value is None:
         return False
     if "min" in expect and value < expect["min"] - 1e-9:
@@ -134,8 +139,8 @@ def validate_task(task_id: str, workdir: Path) -> dict:
         if mode == "oracle":
             if result["failures"]["count"]:
                 problems.append(f"{task_id}: oracle predictions failed: {result['failures']['items'][:3]}")
-            if task.scoring == "automatic" and not _oracle_ok(task, prim["value"]):
-                problems.append(f"{task_id}: oracle primary {prim['value']!r} misses {getattr(task.scorer, 'ORACLE', {'min': 1.0})}")
+            if task.scoring == "automatic" and not _oracle_ok(task, prim["value"], result):
+                problems.append(f"{task_id}: oracle score misses {getattr(task.scorer, 'ORACLE', {'min': 1.0})}")
             again = runner.score_run(out)
             if json.dumps(again["scores"], sort_keys=True) != json.dumps(result["scores"], sort_keys=True) or json.dumps(
                 again["baseline"], sort_keys=True

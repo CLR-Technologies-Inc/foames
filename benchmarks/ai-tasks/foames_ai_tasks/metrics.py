@@ -614,6 +614,39 @@ def chamfer(a: Sequence[Sequence[float]], b: Sequence[Sequence[float]]) -> float
     return one_way(a, b) + one_way(b, a)
 
 
+def nearest_distances(a: Sequence[Sequence[float]], b: Sequence[Sequence[float]]) -> list[float]:
+    """For each point of ``a``, the Euclidean distance to its nearest point of ``b``. Uses a
+    sweep over ``b`` sorted by x, so it stays fast for a few thousand points."""
+    import bisect
+
+    pts = sorted(b)
+    xs = [q[0] for q in pts]
+    out = []
+    for u in a:
+        best = float("inf")
+        i = bisect.bisect_left(xs, u[0])
+        lo, hi = i - 1, i
+        while lo >= 0 or hi < len(pts):
+            if hi < len(pts):
+                dx = pts[hi][0] - u[0]
+                if dx * dx >= best:
+                    hi = len(pts)
+                else:
+                    q = pts[hi]
+                    best = min(best, dx * dx + (q[1] - u[1]) ** 2 + (q[2] - u[2]) ** 2)
+                    hi += 1
+            if lo >= 0:
+                dx = u[0] - pts[lo][0]
+                if dx * dx >= best:
+                    lo = -1
+                else:
+                    q = pts[lo]
+                    best = min(best, dx * dx + (q[1] - u[1]) ** 2 + (q[2] - u[2]) ** 2)
+                    lo -= 1
+        out.append(math.sqrt(best))
+    return out
+
+
 # ---------------------------------------------------------------- audio
 
 

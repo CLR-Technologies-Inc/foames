@@ -1,0 +1,25 @@
+id: text-to-image
+version: 1.0.0
+family: vision-video-3d
+kind: predict
+scoring: rated
+description: >-
+  Illustrate a work-instruction step from a written prompt: a coloured part at a stated place
+  on a fixture plate, with an arrow pointing at it. Blinded raters score prompt adherence
+  against a published rubric.
+input_schema:
+  type: object
+  required: [prompt]
+  properties:
+    prompt: {type: string}
+output_schema:
+  type: object
+  required: [image]
+  properties:
+    image: {type: string, format: path, description: "PNG, each side 32 to 1024 px."}
+dataset: instruction-illustration-prompts-synthetic
+split: test
+primary_metric: rubric_score
+secondary_metrics: [colour_present_rate]
+baseline: blank-plate
+license: Apache-2.0

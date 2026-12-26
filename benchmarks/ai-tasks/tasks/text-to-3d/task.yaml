@@ -1,0 +1,24 @@
+id: text-to-3d
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Model a simple fixture part from a written description (a block with a through hole, or a
+  round spacer with a bore). The output is a 3D model whose dimensions are checked against the
+  description.
+input_schema:
+  type: object
+  required: [prompt, units]
+  properties:
+    prompt: {type: string}
+    units: {type: string, enum: [mm]}
+output_schema:
+  type: object
+  required: [model]
+  properties:
+    model: {type: string, format: path, description: "Wavefront .obj mesh or .xyz point file, in millimetres, Z up."}
+dataset: fixture-part-prompts-synthetic
+split: test
+primary_metric: dimensional_score
+secondary_metrics: [all_checks_rate]
+baseline: dev-mean-box
+license: Apache-2.0

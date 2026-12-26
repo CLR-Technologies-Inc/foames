@@ -1,0 +1,21 @@
+id: conveyor-stills-synthetic
+version: 1.0.0
+title: Synthetic conveyor stills with reference running-belt clips
+source:
+  type: synthetic
+  description: >-
+    Drawings of a conveyor belt carrying one or two parts, with yellow chevrons showing the
+    belt direction, and an eight-frame reference clip of the belt running. Written for this
+    suite.
+generator: generate.py
+seed: 20270112
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 20d7a40797d71e7fb235c9abb339f6f15aa7c7c638931fc4767ffc444ca678b2
+splits:
+  dev: {items: 8}
+  test: {items: 24}
+split_rule: group
+group_key: conveyor scene (one per item)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

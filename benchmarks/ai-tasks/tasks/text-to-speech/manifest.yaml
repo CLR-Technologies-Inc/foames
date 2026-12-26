@@ -1,0 +1,20 @@
+id: instruction-sentences-synthetic
+version: 1.0.0
+title: Synthetic work-instruction and safety sentences to read aloud
+source:
+  type: synthetic
+  description: >-
+    First sentences of the suite's template work-instruction passages and template safety
+    reminders. Written for this suite.
+generator: generate.py
+seed: 20270106
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 1cded60e2842d32e89f4af335097b36fd7b8dbb01f980394620e90cf8b044c89
+splits:
+  dev: {items: 20}
+  test: {items: 30}
+split_rule: group
+group_key: component named in the sentence
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded)

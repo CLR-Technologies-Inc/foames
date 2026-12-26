@@ -1,0 +1,25 @@
+id: unconditional-image-generation
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Generate realistic machined-surface texture patches for training and testing inspection
+  models. Each item asks for one new 32 x 32 greyscale sample; the set of samples is compared
+  with the reference set of real-looking finishes.
+input_schema:
+  type: object
+  required: [sample_id, width, height]
+  properties:
+    sample_id: {type: string, description: Names the sample; models may use it as a seed.}
+    width: {type: integer}
+    height: {type: integer}
+output_schema:
+  type: object
+  required: [image]
+  properties:
+    image: {type: string, format: path, description: "32 x 32 PNG (colour is converted to grey)."}
+dataset: surface-finishes-synthetic
+split: test
+primary_metric: kid
+secondary_metrics: [feature_mean_distance]
+baseline: dev-mean-image
+license: Apache-2.0

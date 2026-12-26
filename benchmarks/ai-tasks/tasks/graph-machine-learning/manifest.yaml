@@ -1,0 +1,21 @@
+id: plant-process-graphs-synthetic
+version: 1.0.0
+title: Synthetic part, operation, machine and material graphs of two plants
+source:
+  type: synthetic
+  description: >-
+    Two invented plants with six part families; family routings and materials hold with 90 %
+    probability, plus occasional extra operations. Held-out links are the queries. Written for
+    this suite.
+generator: generate.py
+seed: 20270107
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: bba22d9bc76daa3f64cc3d5c266a58546b697cb584858522f9accd267c79b050
+splits:
+  dev: {items: 30}
+  test: {items: 45}
+split_rule: group
+group_key: plant (dev and test graphs are separate plants)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are named)

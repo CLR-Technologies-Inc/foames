@@ -1,0 +1,20 @@
+id: alert-sound-rubric
+version: 1.0.0
+instructions: >-
+  This sound will play on a line alarm panel. Read the brief in item.json (input) and listen to
+  the output sound at a comfortable volume. Judge only against the brief and its use as an
+  alert.
+scale: {min: 1, max: 5}
+criteria:
+  - id: pattern
+    description: Does the sound follow the pattern in the brief (beeps, rising tone or two-tone chime, with the stated count)?
+    anchors: {1: "A different pattern.", 3: "Right pattern, wrong count or shape.", 5: "Matches the brief."}
+  - id: pitch_and_length
+    description: Do the pitch and length match the brief?
+    anchors: {1: "Both are off.", 3: "One is off.", 5: "Both match."}
+  - id: audibility
+    description: Would the sound stand out over machine noise without being harsh?
+    anchors: {1: "Too quiet, muffled or painful.", 3: "Usable but not ideal.", 5: "Clear and comfortable."}
+  - id: clean
+    description: Is the sound free of clicks, distortion, speech or unrelated noise?
+    anchors: {1: "Distracting artifacts.", 3: "Minor artifacts.", 5: "Clean."}

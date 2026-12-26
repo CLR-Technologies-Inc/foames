@@ -1,0 +1,28 @@
+id: shift-handover-pack-rubric
+version: 1.0.0
+instructions: >-
+  You are the incoming shift lead. Read the downtime log in item.json, listen to the voice
+  note and look at the photo; then read the output report and look at the marked image. Score
+  the report criteria on the report and the image criteria on the image.
+scale: {min: 1, max: 5}
+criteria:
+  - id: report_complete
+    output: report
+    description: Does the report cover every downtime event in the log and the spoken note?
+    anchors: {1: "Most events are missing.", 3: "One event or the note is missing.", 5: "Everything is covered."}
+  - id: report_accurate
+    output: report
+    description: Are machines, times, minutes and reasons stated correctly, with nothing invented?
+    anchors: {1: "Several errors or invented events.", 3: "One error.", 5: "No errors."}
+  - id: report_usable
+    output: report
+    description: Is the report short, ordered and ready to hand over?
+    anchors: {1: "Hard to use.", 3: "Usable with edits.", 5: "Ready to hand over."}
+  - id: image_marked
+    output: image
+    description: Is the defect clearly marked in red, and only the defect?
+    anchors: {1: "No mark, or the wrong place.", 3: "Marked but loosely or with extra marks.", 5: "The defect alone is clearly marked."}
+  - id: image_preserved
+    output: image
+    description: Is the rest of the photo unchanged?
+    anchors: {1: "The photo is changed a lot.", 3: "Small changes.", 5: "Unchanged apart from the mark."}

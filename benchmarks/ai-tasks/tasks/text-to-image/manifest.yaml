@@ -1,0 +1,20 @@
+id: instruction-illustration-prompts-synthetic
+version: 1.0.0
+title: Synthetic work-instruction illustration prompts with reference drawings
+source:
+  type: synthetic
+  description: >-
+    Prompts naming one of ten part types, a colour and a place on a fixture plate, each with a
+    reference drawing made by the suite's drawing code. Written for this suite.
+generator: generate.py
+seed: 20270110
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 201e7972f4fbe9e8c77a5f5ee8ad246aab66626c404165c203e65a4c019b22b7
+splits:
+  dev: {items: 16}
+  test: {items: 24}
+split_rule: group
+group_key: instruction step (one prompt per step)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

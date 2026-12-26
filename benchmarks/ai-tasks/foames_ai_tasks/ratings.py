@@ -200,16 +200,38 @@ def primary_from_ratings(task: Task, items: list[Item], outputs: list, ratings: 
         per_item, per_rater, complete = _item_means(task, items, outputs, ratings, kind)
         if complete and per_item and all(v == v for v in per_item):
             raters = {r for d in per_rater.values() for r in d}
-            return {
-                "value": sum(per_item) / len(per_item),
-                "source": source,
-                "extra": {
-                    "rater_agreement_alpha": M.krippendorff_alpha_interval(per_rater),
-                    "raters": len(raters),
-                    "rater_type": kind,
-                },
+            extra = {
+                "rater_agreement_alpha": M.krippendorff_alpha_interval(per_rater),
+                "raters": len(raters),
+                "rater_type": kind,
             }
+            by_output = _by_output(task, items, outputs, ratings, kind)
+            if by_output:
+                extra["rubric_score_by_output"] = by_output
+            return {"value": sum(per_item) / len(per_item), "source": source, "extra": extra}
     return {"value": None, "source": "not_measured", "extra": {}}
+
+
+def _by_output(task: Task, items: list[Item], outputs: list, ratings: dict | None, kind: str) -> dict:
+    """Mean rubric score per output type, for rubrics whose criteria name an ``output``
+    (tasks that produce several kinds of output). A failed item scores the scale minimum."""
+    rubric = load_rubric(task)
+    groups: dict[str, list[str]] = {}
+    for c in rubric["criteria"]:
+        if c.get("output"):
+            groups.setdefault(str(c["output"]), []).append(c["id"])
+    out = {}
+    lo = float(rubric["scale"]["min"])
+    for name, crits in sorted(groups.items()):
+        vals = []
+        for item, o in zip(items, outputs):
+            rows = [r for r in (ratings or {}).get(item.id, []) if r["type"] == kind]
+            if o is None or not rows:
+                vals.append(lo)
+                continue
+            vals.append(sum(sum(r["scores"][c] for c in crits) / len(crits) for r in rows) / len(rows))
+        out[name] = sum(vals) / len(vals) if vals else None
+    return out
 
 
 def rating_interval(task: Task, items: list[Item], outputs: list, ratings: dict | None, seed: int):

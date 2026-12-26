@@ -1,0 +1,24 @@
+id: text-to-speech
+version: 1.0.0
+family: audio
+description: >-
+  Read a work-instruction sentence aloud. The audio is transcribed by a speech recognition
+  judge, and the transcript is compared with the sentence.
+input_schema:
+  type: object
+  required: [text]
+  properties:
+    text: {type: string}
+output_schema:
+  type: object
+  required: [audio]
+  properties:
+    audio: {type: string, format: path, description: "Mono WAV, any rate (16-bit PCM), 0.2 to 30 s."}
+judges:
+  - {role: asr, task: automatic-speech-recognition, field: audio, as: audio}
+dataset: instruction-sentences-synthetic
+split: test
+primary_metric: wer
+secondary_metrics: [cer]
+baseline: silence
+license: Apache-2.0

@@ -77,7 +77,9 @@ class MockAdapter(Adapter):
     def act(self, request: dict) -> dict:
         if self.mode == "refuse":
             return {"refused": True, "reason": "mock refusal"}
-        if self.mode in ("malformed", "error"):
+        if self.mode == "error":
+            return {"error": "mock error"}
+        if self.mode == "malformed":
             return {"action": {"__malformed__": True}}
         item = self.items[request["item_id"]]
         if self.mode == "baseline":

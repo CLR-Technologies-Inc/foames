@@ -1,0 +1,21 @@
+id: pick-place-layouts-synthetic
+version: 1.0.0
+title: Synthetic 2D pick-and-place layouts with a keep-out zone
+source:
+  type: synthetic
+  description: >-
+    Random gripper start, part, target circle (4 mm radius) and rectangular keep-out zone in a
+    100 x 100 mm workspace; every layout is checked to be solvable by a scripted planner within
+    60 steps. Written for this suite.
+generator: generate.py
+seed: 20270109
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 14ce3e40638936ddb5da7eb2386a472fe0552e958127fd934c9b2dfbea43bdc0
+splits:
+  dev: {items: 20}
+  test: {items: 30}
+split_rule: group
+group_key: layout (one episode per layout)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

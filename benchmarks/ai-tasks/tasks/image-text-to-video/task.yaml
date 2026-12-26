@@ -1,0 +1,26 @@
+id: image-text-to-video
+version: 1.0.0
+family: mixed-input
+kind: predict
+scoring: rated
+description: >-
+  Animate one assembly step: from a photo of a circuit board and a written instruction, make a
+  short clip of the named component being brought in and seated on its footprint. Blinded
+  raters score the clip against a published rubric.
+input_schema:
+  type: object
+  required: [image, instruction]
+  properties:
+    image: {type: string, format: path, description: "64 x 64 PNG photo of the board."}
+    instruction: {type: string}
+output_schema:
+  type: object
+  required: [video]
+  properties:
+    video: {type: string, format: path, description: "Folder of 4 to 64 PNG frames at 64 x 64 px, with video.json."}
+dataset: assembly-step-animation-synthetic
+split: test
+primary_metric: rubric_score
+secondary_metrics: [first_frame_ssim, target_change_rate]
+baseline: still-clip
+license: Apache-2.0

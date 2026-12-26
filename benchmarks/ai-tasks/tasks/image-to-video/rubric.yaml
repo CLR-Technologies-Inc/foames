@@ -1,0 +1,19 @@
+id: conveyor-animation-rubric
+version: 1.0.0
+instructions: >-
+  A line display will loop this clip to show the conveyor running. Open the input photo named
+  in item.json and play the frames of the output in order.
+scale: {min: 1, max: 5}
+criteria:
+  - id: faithful
+    description: Does the clip keep the photo's belt, parts and layout?
+    anchors: {1: "Different scene.", 3: "Same scene with clear changes to parts or layout.", 5: "Same scene throughout."}
+  - id: direction
+    description: Do the belt and parts move the way the chevrons on the belt point?
+    anchors: {1: "No motion, or the wrong way.", 3: "Moves the right way but unevenly or only partly.", 5: "Steady motion the right way."}
+  - id: consistency
+    description: Do parts keep their shape and colour from frame to frame?
+    anchors: {1: "Parts change or flicker.", 3: "Small changes.", 5: "Parts stay the same."}
+  - id: no_artifacts
+    description: Is the clip free of glitches, new objects or vanished parts (other than parts leaving the frame)?
+    anchors: {1: "Distracting glitches.", 3: "Minor glitches.", 5: "Clean."}

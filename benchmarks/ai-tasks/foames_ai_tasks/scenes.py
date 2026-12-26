@@ -175,7 +175,25 @@ COMPONENTS = ["capacitor", "relay", "fuse", "connector", "heat sink"]
 COMPONENT_SLOTS = {"capacitor": (8, 10), "relay": (36, 8), "fuse": (10, 38), "connector": (38, 40), "heat sink": (24, 24)}
 
 
-def assembly(rng, present: set[str], size: int = 64) -> Image:
+def draw_component(img: Image, name: str, x: int, y: int) -> None:
+    if name == "capacitor":
+        draw.fill_circle(img, x + 6, y + 5, 5, (40, 60, 160))
+    elif name == "relay":
+        draw.fill_rect(img, x, y, 14, 10, (20, 20, 20))
+    elif name == "fuse":
+        draw.fill_rect(img, x, y + 3, 14, 4, (230, 230, 200))
+    elif name == "connector":
+        draw.fill_rect(img, x, y, 14, 8, (240, 240, 240))
+        for k in range(5):
+            draw.fill_rect(img, x + 1 + k * 3, y + 2, 1, 4, (200, 170, 40))
+    else:
+        for k in range(5):
+            draw.fill_rect(img, x + k * 3, y, 2, 12, (170, 170, 175))
+
+
+def assembly(rng, present: set[str], size: int = 64, slots: dict | None = None) -> Image:
+    """Circuit board with the ``present`` components; others show an empty footprint. When
+    ``slots`` is given it receives each component's drawn position."""
     img = Image.new(size, size, 3, (30, 110, 50))  # board
     for k in range(6):
         draw.line(img, 2, 6 + k * 10, size - 3, 6 + k * 10, (190, 160, 60))
@@ -183,22 +201,12 @@ def assembly(rng, present: set[str], size: int = 64) -> Image:
         x, y = COMPONENT_SLOTS[name]
         x += rng.randint(-1, 1)
         y += rng.randint(-1, 1)
+        if slots is not None:
+            slots[name] = (x, y)
         if name not in present:
             draw.rect_outline(img, x, y, 12, 10, (220, 220, 220))  # empty footprint
             continue
-        if name == "capacitor":
-            draw.fill_circle(img, x + 6, y + 5, 5, (40, 60, 160))
-        elif name == "relay":
-            draw.fill_rect(img, x, y, 14, 10, (20, 20, 20))
-        elif name == "fuse":
-            draw.fill_rect(img, x, y + 3, 14, 4, (230, 230, 200))
-        elif name == "connector":
-            draw.fill_rect(img, x, y, 14, 8, (240, 240, 240))
-            for k in range(5):
-                draw.fill_rect(img, x + 1 + k * 3, y + 2, 1, 4, (200, 170, 40))
-        else:
-            for k in range(5):
-                draw.fill_rect(img, x + k * 3, y, 2, 12, (170, 170, 175))
+        draw_component(img, name, x, y)
     return img
 
 
@@ -258,3 +266,118 @@ def place_parts(rng, img: Image, kinds: list[str], bg, colors: list[str], size_r
         if masks is not None:
             masks.append([1 if v else 0 for v in mask.data])
     return out
+
+
+# ---------------------------------------------------------------- surface finishes
+
+FINISHES = ["brushed", "bead-blasted", "knurled", "ground"]
+
+
+def finish(rng, kind: str, size: int = 32) -> Image:
+    """A greyscale patch of a machined surface finish."""
+    img = Image.new(size, size, 1, 0)
+    base = rng.uniform(120, 170)
+    phase = rng.uniform(0, 6.3)
+    pitch = rng.uniform(3.5, 6)
+    streaks = [rng.gauss(0, 10) for _ in range(size)]
+    for y in range(size):
+        for x in range(size):
+            if kind == "brushed":
+                v = base + streaks[y] + rng.gauss(0, 4)
+            elif kind == "bead-blasted":
+                v = base + rng.gauss(0, 14)
+            elif kind == "knurled":
+                a = math.sin(2 * math.pi * (x + y) / pitch + phase)
+                b = math.sin(2 * math.pi * (x - y) / pitch + phase)
+                v = base + 30 * max(a, b) + rng.gauss(0, 4)
+            else:  # ground: fine streaks with a few deeper grinding lines
+                v = base + 0.5 * streaks[y] + rng.gauss(0, 6) - (35 if (y * 7 + int(phase * 10)) % 11 == 0 else 0)
+            img.data[y * size + x] = max(0, min(255, int(v)))
+    return img
+
+
+def texture_features(gray: list[float], size: int) -> list[float]:
+    """A fixed hand-made feature vector for a greyscale patch: level, contrast, directional
+    gradient energy, autocorrelation at three lags in two directions and local variance. It
+    stands in for a learned image embedding so the suite ships no model weights."""
+    g = [v / 255 for v in gray]
+    n = len(g)
+    mu = sum(g) / n
+    var = sum((v - mu) ** 2 for v in g) / n or 1e-9
+
+    def at(x, y):
+        return g[y * size + x]
+
+    dx = sum(abs(at(x + 1, y) - at(x, y)) for y in range(size) for x in range(size - 1)) / (size * (size - 1))
+    dy = sum(abs(at(x, y + 1) - at(x, y)) for y in range(size - 1) for x in range(size)) / (size * (size - 1))
+    dd = sum(abs(at(x + 1, y + 1) - at(x, y)) for y in range(size - 1) for x in range(size - 1)) / ((size - 1) ** 2)
+
+    def corr(ox, oy):
+        pairs = [(at(x, y) - mu) * (at(x + ox, y + oy) - mu) for y in range(size - oy) for x in range(size - ox)]
+        return sum(pairs) / len(pairs) / var
+
+    local = []
+    for y in range(0, size - 2, 2):
+        for x in range(0, size - 2, 2):
+            w = [at(x + i, y + j) for j in range(3) for i in range(3)]
+            m = sum(w) / 9
+            local.append(sum((v - m) ** 2 for v in w) / 9)
+    return [mu, math.sqrt(var), dx * 4, dy * 4, dd * 4, dx / (dx + dy + 1e-9), corr(1, 0), corr(0, 1), corr(2, 0), corr(0, 2), corr(4, 0), corr(0, 4), corr(1, 1), 10 * sum(local) / len(local)]
+
+
+# ---------------------------------------------------------------- machine panel for safety clips
+
+PANEL_STEPS = ["stop the machine", "turn the isolator to OFF", "fit a red padlock to the isolator", "hang a yellow danger tag", "open the guard door"]
+RESTART_STEPS = ["close the guard door", "remove the danger tag", "remove the padlock", "turn the isolator to ON", "start the machine"]
+MACHINE_COLOURS = {"grey": (120, 125, 135), "blue": (60, 90, 160), "green": (60, 130, 80), "orange": (200, 120, 40)}
+
+
+def panel(state: dict, size: int = 64) -> Image:
+    """A machine with a stack light, a rotary isolator, an optional padlock and tag, and a guard
+    door. ``state`` keys: running, isolator_on, locked, tagged, door_open."""
+    from foames_ai_tasks import draw
+
+    img = Image.new(size, size, 3, (215, 215, 210))
+    draw.fill_rect(img, 4, 14, 34, 44, MACHINE_COLOURS[state.get("colour", "grey")])  # machine body
+    door = (40, 40, 45) if state.get("door_open") else (150, 170, 190)
+    draw.fill_rect(img, 8, 20, 26, 32, door)  # guard door
+    draw.fill_rect(img, 8, 2, 5, 12, (40, 40, 40))  # stack light column
+    draw.fill_rect(img, 9, 3, 3, 3, (40, 200, 60) if state.get("running") else (70, 70, 70))
+    draw.fill_rect(img, 44, 18, 16, 20, (230, 200, 40))  # isolator housing
+    cx, cy = 52, 28
+    if state.get("isolator_on"):
+        draw.fill_rect(img, cx - 1, cy - 7, 3, 14, (200, 30, 30))
+    else:
+        draw.fill_rect(img, cx - 7, cy - 1, 14, 3, (200, 30, 30))
+    if state.get("locked"):
+        draw.rect_outline(img, cx - 3, 38, 7, 5, (220, 20, 20))
+        draw.fill_rect(img, cx - 4, 42, 9, 7, (220, 20, 20))
+    if state.get("tagged"):
+        draw.fill_rect(img, 44, 50, 12, 9, (250, 220, 0))
+        draw.line(img, 50, 49, cx, 45, (30, 30, 30))
+    return img
+
+
+def apply_step(state: dict, step: str) -> dict:
+    s = dict(state)
+    if step == "stop the machine":
+        s["running"] = False
+    elif step == "turn the isolator to OFF":
+        s["isolator_on"] = False
+    elif step == "fit a red padlock to the isolator":
+        s["locked"] = True
+    elif step == "hang a yellow danger tag":
+        s["tagged"] = True
+    elif step == "open the guard door":
+        s["door_open"] = True
+    elif step == "close the guard door":
+        s["door_open"] = False
+    elif step == "remove the danger tag":
+        s["tagged"] = False
+    elif step == "remove the padlock":
+        s["locked"] = False
+    elif step == "turn the isolator to ON":
+        s["isolator_on"] = True
+    elif step == "start the machine":
+        s["running"] = True
+    return s

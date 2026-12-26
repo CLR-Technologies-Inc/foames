@@ -1,0 +1,25 @@
+id: text-to-video
+version: 1.0.0
+family: vision-video-3d
+kind: predict
+scoring: rated
+description: >-
+  Make a short clip that shows a lockout or restart procedure from a written list of steps.
+  Blinded raters score prompt adherence, step order, clarity and safe practice against a
+  published rubric.
+input_schema:
+  type: object
+  required: [prompt]
+  properties:
+    prompt: {type: string}
+output_schema:
+  type: object
+  required: [video]
+  properties:
+    video: {type: string, format: path, description: "Folder of 4 to 64 PNG frames (000000.png ...), each side at least 32 px, with video.json."}
+dataset: safety-procedure-prompts-synthetic
+split: test
+primary_metric: rubric_score
+secondary_metrics: [motion_present_rate]
+baseline: static-clip
+license: Apache-2.0

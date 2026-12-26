@@ -1,0 +1,25 @@
+id: image-to-video
+version: 1.0.0
+family: vision-video-3d
+kind: predict
+scoring: rated
+description: >-
+  Turn a still photo of a conveyor into a short clip of the belt running, with parts moving in
+  the direction the belt markings show. Blinded raters score faithfulness to the photo and
+  plausible motion against a published rubric.
+input_schema:
+  type: object
+  required: [image]
+  properties:
+    image: {type: string, format: path, description: "64 x 64 PNG still photo."}
+output_schema:
+  type: object
+  required: [video]
+  properties:
+    video: {type: string, format: path, description: "Folder of 4 to 64 PNG frames at 64 x 64 px, with video.json."}
+dataset: conveyor-stills-synthetic
+split: test
+primary_metric: rubric_score
+secondary_metrics: [first_frame_ssim, motion_present_rate]
+baseline: still-clip
+license: Apache-2.0

@@ -1,0 +1,23 @@
+id: image-text-to-image
+version: 1.0.0
+family: mixed-input
+description: >-
+  Mark up a part photo from an instruction: draw a red box around the named part and leave the
+  rest of the photo unchanged. The output is the edited photo at the same size.
+input_schema:
+  type: object
+  required: [image, instruction]
+  properties:
+    image: {type: string, format: path, description: "64 x 64 colour PNG with two parts; it contains no red."}
+    instruction: {type: string}
+output_schema:
+  type: object
+  required: [image]
+  properties:
+    image: {type: string, format: path, description: "The edited photo, 64 x 64 PNG."}
+dataset: part-markup-synthetic
+split: test
+primary_metric: edit_success_rate
+secondary_metrics: [preservation_error]
+baseline: identity
+license: Apache-2.0

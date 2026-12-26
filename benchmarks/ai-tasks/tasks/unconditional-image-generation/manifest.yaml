@@ -1,0 +1,20 @@
+id: surface-finishes-synthetic
+version: 1.0.0
+title: Synthetic machined-surface finish patches (brushed, bead-blasted, knurled, ground)
+source:
+  type: synthetic
+  description: >-
+    Procedural 32 x 32 greyscale patches of four surface finishes in equal numbers, written for
+    this suite. The test patches are the reference distribution.
+generator: generate.py
+seed: 20270105
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: d4401f287f48c4f3fa840181d0450adb3ac5cf8e30eb5c35954bbec96835ce80
+splits:
+  dev: {items: 32}
+  test: {items: 48}
+split_rule: group
+group_key: sample
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

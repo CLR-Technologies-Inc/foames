@@ -1,0 +1,21 @@
+id: part-markup-synthetic
+version: 1.0.0
+title: Synthetic two-part bench photos with markup instructions
+source:
+  type: synthetic
+  description: >-
+    Two procedurally drawn parts per photo in non-red colours; the instruction names one part
+    and its tight bounding box is kept for scoring, with an example edit. Written for this
+    suite.
+generator: generate.py
+seed: 20270102
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: dcbe9b539c028b34f864dcd7068ea1e5620d2f3384ae7bd5ca6e83c9df3bc66f
+splits:
+  dev: {items: 30}
+  test: {items: 45}
+split_rule: group
+group_key: bench photo (one per bench)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

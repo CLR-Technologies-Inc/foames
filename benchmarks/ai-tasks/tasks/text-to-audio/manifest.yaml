@@ -1,0 +1,22 @@
+id: alert-sound-briefs-synthetic
+version: 1.0.0
+title: Synthetic alert-sound briefs with reference sounds
+source:
+  type: synthetic
+  description: >-
+    Briefs naming one of eight plant-floor events and one of three sound patterns (beeps,
+    rising tone, two-tone chime) with a pitch and a length, each with a reference sound made
+    by the suite's tone generator. Every event and pattern pair is used once. Written for
+    this suite.
+generator: generate.py
+seed: 20270114
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 744734fd55e9f5d584c0a3e011333f805bc0b666bf15e85a67e0810e49c499ed
+splits:
+  dev: {items: 8}
+  test: {items: 16}
+split_rule: group
+group_key: event and pattern pair (each appears once)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (synthetic tones only)

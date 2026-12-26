@@ -241,6 +241,9 @@ def _run_episode(task: T.Task, adapter: A.Adapter, item: T.Item, resolved: dict,
         if answer.get("refused"):
             status, error = "refused", str(answer.get("reason") or "refused")
             break
+        if "error" in answer and "action" not in answer:
+            status, error = "error", str(answer["error"])[:500]
+            break
         action = answer.get("action")
         errors = jsonschema.validate(action, action_schema)
         if errors:
@@ -376,9 +379,16 @@ def score_run(run_dir: Path, ratings_files: list[Path] | None = None) -> dict:
     primary, secondary = _score_block(task, scored)
     bctx = S.Ctx(task=task, root=root, run_dir=run_dir, split=run["split"], dev_items=dev)
     b_outputs, b_fail = baseline_outputs(task, items, root, bctx)
+    if task.spec.get("judges"):
+        # The baseline's outputs go to the same judges as the model's, so both are scored alike.
+        b_records = [{"id": it.id, "status": "ok" if o is not None else "malformed", "output": o} for it, o in zip(items, b_outputs)]
+        chosen = {role: j["spec"] for role, j in (run.get("judges") or {}).items()}
+        _run_judges(task, b_records, run_dir, chosen, float(task.spec.get("timeout_s") or 600))
+        bctx.judges = {r["id"]: r["judges"] for r in b_records if r.get("judges")}
     with (run_dir / "baseline-predictions.jsonl").open("w", encoding="utf-8", newline="\n") as fh:
         for item, b_out in zip(items, b_outputs):
-            row = {"id": item.id, "input": _view(item.input), "status": "ok" if b_out is not None else "malformed", "output": b_out}
+            shown = {k: v for k, v in b_out.items() if not k.startswith("_")} if isinstance(b_out, dict) else b_out  # scorer scratch keys stay out
+            row = {"id": item.id, "input": _view(item.input), "status": "ok" if b_out is not None else "malformed", "output": shown}
             fh.write(json.dumps(row, sort_keys=True, ensure_ascii=False) + "\n")
     b_scored = S.score(task, items, b_outputs, bctx, ratings=b_ratings)
     b_primary, b_secondary = _score_block(task, b_scored)
@@ -414,6 +424,7 @@ def score_run(run_dir: Path, ratings_files: list[Path] | None = None) -> dict:
             "items": len(items),
             "voice": run.get("voice"),
             "license": task.manifest["license"]["spdx"],
+            "source": task.manifest.get("source") or {},
         },
         "model": run["model"],
         "adapter": run["adapter"],

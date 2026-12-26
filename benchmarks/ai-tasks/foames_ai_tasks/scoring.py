@@ -159,6 +159,8 @@ def score(
     values = task.scorer.aggregate(stats, items, ctx)
     names = [task.primary, *task.secondary]
     sources = {name: "automatic" for name in names}
+    for name in getattr(task.scorer, "JUDGED_METRICS", ()):
+        sources[name] = "model_judge"  # computed from a judge model's output, and labelled so
     if task.scoring == "rated":
         from foames_ai_tasks import ratings as R
 
@@ -171,7 +173,7 @@ def score(
     if missing:
         raise ValueError(f"{task.id}: aggregate() did not return {missing}")
     seed = seed_for(task, ctx.split)
-    ci = bootstrap(task, stats, items, ctx, [n for n in names if sources[n] == "automatic"], seed) if intervals else {}
+    ci = bootstrap(task, stats, items, ctx, [n for n in names if sources[n] in ("automatic", "model_judge")], seed) if intervals else {}
     if task.scoring == "rated" and values.get(task.primary) is not None and intervals:
         from foames_ai_tasks import ratings as R
 

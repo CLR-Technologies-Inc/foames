@@ -1,0 +1,21 @@
+id: fixture-part-prompts-synthetic
+version: 1.0.0
+title: Synthetic written descriptions of fixture blocks and spacers with target dimensions
+source:
+  type: synthetic
+  description: >-
+    Random block and spacer dimensions with a central bore, written as one-sentence
+    descriptions; each item keeps the dimensions and an example point model. Written for this
+    suite.
+generator: generate.py
+seed: 20270103
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 0f763a8cc163fcc095fbf83558319520847251f4c434a415727ae692feea5cfc
+splits:
+  dev: {items: 20}
+  test: {items: 30}
+split_rule: group
+group_key: part (one description per part)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

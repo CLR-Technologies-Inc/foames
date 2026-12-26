@@ -1,0 +1,21 @@
+id: part-depth-views-synthetic
+version: 1.0.0
+title: Synthetic simple parts as three orthographic depth views with surface points
+source:
+  type: synthetic
+  description: >-
+    Blocks with bores, spacers, blocks with a boss and stepped blocks; each is rendered
+    analytically as top, front and side depth images and sampled on its surface about every
+    2.5 mm. Written for this suite.
+generator: generate.py
+seed: 20270104
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: fa1699a3cc364964c583a8ca12fff8134723a9bb469614fb9143d181ee55b9b9
+splits:
+  dev: {items: 16}
+  test: {items: 24}
+split_rule: group
+group_key: part (one set of views per part)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

@@ -83,14 +83,15 @@ def tree_hash(root: Path) -> str:
     return hashlib.sha256("".join(lines).encode()).hexdigest()
 
 
-_GENERATOR_MODULES = ("synth.py", "corpora.py", "shiftlog.py", "draw.py", "scenes.py", "audio.py", "media.py", "voice.py", "dataset.py")
+_GENERATOR_MODULES = ("synth.py", "corpora.py", "shiftlog.py", "draw.py", "scenes.py", "audio.py", "solids.py", "genkit.py", "media.py", "voice.py", "dataset.py")
 
 
 def generator_fingerprint(task: Task) -> str:
     """Hash of the code a dataset is generated from; a change regenerates the cached copy."""
     h = hashlib.sha256()
     pkg = Path(__file__).resolve().parent
-    for p in [task.folder / "generate.py", *(pkg / n for n in _GENERATOR_MODULES)]:
+    local = sorted(p for p in task.folder.glob("*.py"))  # generate.py and any helper it loads
+    for p in [*local, *(pkg / n for n in _GENERATOR_MODULES)]:
         h.update(p.name.encode() + b"\0" + p.read_bytes())
     return h.hexdigest()
 
