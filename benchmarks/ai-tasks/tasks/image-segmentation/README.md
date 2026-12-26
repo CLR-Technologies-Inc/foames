@@ -22,7 +22,7 @@ wrong-sized mask counts as all background.
 `all-background`: an empty mask. It scores well on background IoU and zero on defect IoU, so
 read the defect IoU beside the mean.
 
-## Changes from the issue
+## Changes from the original scenario
 
 Defect IoU is reported beside mean IoU, because background dominates the pixel count.
 

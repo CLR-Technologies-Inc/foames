@@ -23,10 +23,10 @@ present in the output (case-insensitive, Unicode NFC). A failed item is an empty
 
 `copy-source`: the English sentence unchanged.
 
-## Changes from the issue
+## Changes from the original scenario
 
-The issue names the translation of work instructions; this task fixes the language pairs to
-English into German and Spanish and gives the glossary term with each item.
+The original scenario names the translation of work instructions; this task fixes the language
+pairs to English into German and Spanish and gives the glossary term with each item.
 
 ## Limits
 

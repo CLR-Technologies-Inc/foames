@@ -22,7 +22,7 @@ normalisation. A failed or refused item scores 0.
 
 `first-setting`: the first number and unit in the procedure.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

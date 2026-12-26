@@ -25,10 +25,10 @@ plus samples on each face) or `.xyz` point files, in millimetres with Z up.
 
 `dev-mean-box`: a solid box with the mean dev extents and no bore.
 
-## Changes from the issue
+## Changes from the original scenario
 
-The issue calls for a dimensional rubric score. Here the rubric is checked automatically from
-the geometry, so no raters are needed and scores are exactly repeatable.
+The original scenario calls for a dimensional rubric score. Here the rubric is checked
+automatically from the geometry, so no raters are needed and scores are exactly repeatable.
 
 ## Limits
 

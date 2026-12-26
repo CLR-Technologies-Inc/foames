@@ -28,10 +28,10 @@ requested length, and a wrong count.
 
 `single-beep`: one 0.5 s beep at 880 Hz.
 
-## Changes from the issue
+## Changes from the original scenario
 
-The issue lists a human rubric; length error and segment count are added as cheap automatic
-secondaries.
+The original scenario lists a human rubric; length error and segment count are added as cheap
+automatic secondaries.
 
 ## Limits
 

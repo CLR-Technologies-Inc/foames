@@ -23,10 +23,10 @@ of fault clips given any fault label). A failed, refused or unknown answer count
 
 `majority-class`: every clip gets the class most frequent in dev (normal).
 
-## Changes from the issue
+## Changes from the original scenario
 
-The issue asks for normal versus abnormal; the task names three fault types and reports
-abnormal recall for the two-way question.
+The original scenario asks for normal versus abnormal; the task names three fault types and
+reports abnormal recall for the two-way question.
 
 ## Limits
 

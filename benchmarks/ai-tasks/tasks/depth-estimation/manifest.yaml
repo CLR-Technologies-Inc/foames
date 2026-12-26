@@ -1,3 +1,19 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
 id: bin-fill-depth-synthetic
 version: 1.0.0
 title: Synthetic top-down bin photos with per-pixel depth
@@ -10,7 +26,7 @@ source:
 generator: generate.py
 seed: 20261218
 license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
-sha256: 93be714f1cb755c9184404c9576b3cca92f112cc16b35f02de47fb8d308aa126
+sha256: e35ffca14b38c85aa9bb7cd7a0d8ad0780e6bb9de36e73a8382475aaa6c3ec52
 splits:
   dev: {items: 30}
   test: {items: 45}

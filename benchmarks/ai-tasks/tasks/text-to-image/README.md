@@ -28,7 +28,7 @@ minimum.
 `blank-plate`: the plate with no part or arrow. Its images go into the same blinded packet, so
 raters score it beside the model.
 
-## Changes from the issue
+## Changes from the original scenario
 
 The automatic colour check is added as a cheap secondary, labelled as such; it is not a
 substitute for the rubric.

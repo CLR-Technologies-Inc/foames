@@ -21,7 +21,7 @@ Primary: macro F1 over good and defective. Secondary: accuracy and recall on def
 
 `majority-class`: every patch gets the label most frequent in dev (good).
 
-## Changes from the issue
+## Changes from the original scenario
 
 Defective recall is added as a secondary metric, because a missed defect costs more than a
 false alarm on most lines.

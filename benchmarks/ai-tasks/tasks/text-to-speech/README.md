@@ -26,7 +26,7 @@ judge.
 
 `silence`: one second of silence, so the judge hears nothing (WER 1).
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed. WER measures intelligibility to one judge, not
 naturalness; add a rated naturalness study if that matters for the use.

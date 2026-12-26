@@ -24,7 +24,7 @@ item scores 0.
 
 `dev-most-common-answer`: for each question, the answer seen most often for it in dev.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

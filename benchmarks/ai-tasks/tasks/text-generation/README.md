@@ -7,9 +7,10 @@ The model drafts that handover from the shift's records.
 
 ## Data
 
-`shift-records-synthetic` v1.0.0: for each shift, production counts per machine, 4 to 9 downtime
-events and 1 to 3 open issues (machine down, quality hold, andon call, overdue maintenance), each
-with an id. Lines are split by group. 20 dev and 30 test shifts. Synthetic, Apache-2.0.
+`shift-records-synthetic` v1.0.0: for each shift, production counts per machine, 4 to 9
+downtime events and 1 to 3 open issues (machine down, quality hold, andon call, overdue
+maintenance), each with an id. Lines are split by group. 20 dev and 30 test shifts. Synthetic,
+Apache-2.0.
 
 ## Metric
 
@@ -29,7 +30,7 @@ failed or refused item gets the lowest rubric score and no coverage.
 
 `event-list`: the open issues and downtime events as plain lines.
 
-## Changes from the issue
+## Changes from the original scenario
 
 "Unsupported claims counted" is an automatic secondary metric next to the rated rubric score, so
 it is measured on every run, with or without raters.

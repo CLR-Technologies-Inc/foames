@@ -23,7 +23,7 @@ has no detections.
 
 `whole-image-box`: one box covering the whole photo for every queried type, score 0.5.
 
-## Changes from the issue
+## Changes from the original scenario
 
 The scenario names tools and parts; the data uses parts only, drawn as simple shapes.
 

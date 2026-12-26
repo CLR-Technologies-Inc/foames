@@ -14,14 +14,14 @@ splits. Synthetic, Apache-2.0, no people named.
 
 ## Metric
 
-Primary: macro F1 over the eight reasons (unweighted mean of per-reason F1). Secondary: accuracy.
-A failed, refused or out-of-list answer counts as wrong for its item.
+Primary: macro F1 over the eight reasons (unweighted mean of per-reason F1). Secondary:
+accuracy. A failed, refused or out-of-list answer counts as wrong for its item.
 
 ## Baseline
 
 `majority-class`: every note gets the reason most frequent in the dev split.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

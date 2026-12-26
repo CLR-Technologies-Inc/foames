@@ -1,3 +1,19 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
 """The one adapter interface every model is evaluated through.
 
 An adapter is supplied by whoever runs the benchmark. The suite talks to it in one of two ways:
@@ -39,138 +55,141 @@ PROTOCOL = 1
 
 
 class AdapterError(RuntimeError):
-    """The adapter process failed or answered with something that is not JSON."""
+	"""The adapter process failed or answered with something that is not JSON."""
 
 
 class Adapter:
-    """Base class and the in-process interface."""
+	"""Base class and the in-process interface."""
 
-    name = "adapter"
+	name = "adapter"
 
-    def hello(self, request: dict) -> dict:  # pragma: no cover - interface
-        raise NotImplementedError
+	def hello(self, request: dict) -> dict:  # pragma: no cover - interface
+		raise NotImplementedError
 
-    def predict(self, request: dict) -> dict:  # pragma: no cover - interface
-        raise NotImplementedError
+	def predict(self, request: dict) -> dict:  # pragma: no cover - interface
+		raise NotImplementedError
 
-    def act(self, request: dict) -> dict:  # pragma: no cover - interface
-        raise NotImplementedError
+	def act(self, request: dict) -> dict:  # pragma: no cover - interface
+		raise NotImplementedError
 
-    def close(self) -> dict:
-        return {}
+	def close(self) -> dict:
+		return {}
 
 
 class SubprocessAdapter(Adapter):
-    """JSON lines over the stdio of a child process."""
+	"""JSON lines over the stdio of a child process."""
 
-    def __init__(self, command: str, timeout_s: float = 600.0, env: dict | None = None):
-        self.command = command
-        self.timeout_s = timeout_s
-        argv = shlex.split(command, posix=os.name != "nt")
-        try:
-            self.proc = subprocess.Popen(
-                argv,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=None,
-                text=True,
-                encoding="utf-8",
-                bufsize=1,
-                env={**os.environ, **(env or {})},
-            )
-        except OSError as exc:
-            raise AdapterError(f"cannot start adapter {command!r}: {exc}") from exc
-        self.name = argv[0]
+	def __init__(self, command: str, timeout_s: float = 600.0, env: dict | None = None):
+		self.command = command
+		self.timeout_s = timeout_s
+		argv = shlex.split(command, posix=os.name != "nt")
+		try:
+			self.proc = subprocess.Popen(
+				argv,
+				stdin=subprocess.PIPE,
+				stdout=subprocess.PIPE,
+				stderr=None,
+				text=True,
+				encoding="utf-8",
+				bufsize=1,
+				env={**os.environ, **(env or {})},
+			)
+		except OSError as exc:
+			raise AdapterError(f"cannot start adapter {command!r}: {exc}") from exc
+		self.name = argv[0]
 
-    def _call(self, request: dict) -> dict:
-        if self.proc.poll() is not None:
-            raise AdapterError(f"adapter exited with code {self.proc.returncode}")
-        assert self.proc.stdin is not None and self.proc.stdout is not None
-        self.proc.stdin.write(json.dumps(request) + "\n")
-        self.proc.stdin.flush()
-        result: dict[str, Any] = {}
+	def _call(self, request: dict) -> dict:
+		if self.proc.poll() is not None:
+			raise AdapterError(f"adapter exited with code {self.proc.returncode}")
+		assert self.proc.stdin is not None and self.proc.stdout is not None
+		self.proc.stdin.write(json.dumps(request) + "\n")
+		self.proc.stdin.flush()
+		result: dict[str, Any] = {}
 
-        def read():
-            result["line"] = self.proc.stdout.readline()
+		def read():
+			result["line"] = self.proc.stdout.readline()
 
-        reader = threading.Thread(target=read, daemon=True)
-        reader.start()
-        reader.join(self.timeout_s)
-        if reader.is_alive():
-            self.proc.kill()
-            raise AdapterError(f"adapter did not answer within {self.timeout_s:.0f} s")
-        line = result.get("line", "")
-        if not line:
-            raise AdapterError("adapter closed its output")
-        try:
-            answer = json.loads(line)
-        except json.JSONDecodeError as exc:
-            raise AdapterError(f"adapter wrote a line that is not JSON: {line[:200]!r}") from exc
-        if not isinstance(answer, dict):
-            raise AdapterError("adapter answer is not a JSON object")
-        return answer
+		reader = threading.Thread(target=read, daemon=True)
+		reader.start()
+		reader.join(self.timeout_s)
+		if reader.is_alive():
+			self.proc.kill()
+			raise AdapterError(f"adapter did not answer within {self.timeout_s:.0f} s")
+		line = result.get("line", "")
+		if not line:
+			raise AdapterError("adapter closed its output")
+		try:
+			answer = json.loads(line)
+		except json.JSONDecodeError as exc:
+			raise AdapterError(f"adapter wrote a line that is not JSON: {line[:200]!r}") from exc
+		if not isinstance(answer, dict):
+			raise AdapterError("adapter answer is not a JSON object")
+		return answer
 
-    def hello(self, request: dict) -> dict:
-        return self._call(request)
+	def hello(self, request: dict) -> dict:
+		return self._call(request)
 
-    def predict(self, request: dict) -> dict:
-        return self._call(request)
+	def predict(self, request: dict) -> dict:
+		return self._call(request)
 
-    def act(self, request: dict) -> dict:
-        return self._call(request)
+	def act(self, request: dict) -> dict:
+		return self._call(request)
 
-    def close(self) -> dict:
-        answer: dict = {}
-        try:
-            if self.proc.poll() is None:
-                answer = self._call({"type": "close"})
-        except AdapterError:
-            answer = {}
-        finally:
-            try:
-                if self.proc.stdin:
-                    self.proc.stdin.close()
-                self.proc.wait(timeout=30)
-            except (OSError, subprocess.TimeoutExpired):
-                self.proc.kill()
-        return answer
+	def close(self) -> dict:
+		answer: dict = {}
+		try:
+			if self.proc.poll() is None:
+				answer = self._call({"type": "close"})
+		except AdapterError:
+			answer = {}
+		finally:
+			try:
+				if self.proc.stdin:
+					self.proc.stdin.close()
+				self.proc.wait(timeout=30)
+			except (OSError, subprocess.TimeoutExpired):
+				self.proc.kill()
+				self.proc.wait()
+			if self.proc.stdout:
+				self.proc.stdout.close()
+		return answer
 
 
 def _load_class(spec: str):
-    target, _, cls_name = spec.rpartition(":")
-    if not target or not cls_name:
-        raise AdapterError("a Python adapter is py:<module or path.py>:<Class>")
-    if target.endswith(".py"):
-        path = Path(target).resolve()
-        mod_spec = importlib.util.spec_from_file_location(f"_fat_adapter_{path.stem}", path)
-        if mod_spec is None or mod_spec.loader is None:
-            raise AdapterError(f"cannot load {path}")
-        module = importlib.util.module_from_spec(mod_spec)
-        sys.modules[mod_spec.name] = module
-        mod_spec.loader.exec_module(module)
-    else:
-        module = importlib.import_module(target)
-    try:
-        return getattr(module, cls_name)
-    except AttributeError as exc:
-        raise AdapterError(f"{target} has no class {cls_name}") from exc
+	target, _, cls_name = spec.rpartition(":")
+	if not target or not cls_name:
+		raise AdapterError("a Python adapter is py:<module or path.py>:<Class>")
+	if target.endswith(".py"):
+		path = Path(target).resolve()
+		mod_spec = importlib.util.spec_from_file_location(f"_fat_adapter_{path.stem}", path)
+		if mod_spec is None or mod_spec.loader is None:
+			raise AdapterError(f"cannot load {path}")
+		module = importlib.util.module_from_spec(mod_spec)
+		sys.modules[mod_spec.name] = module
+		mod_spec.loader.exec_module(module)
+	else:
+		module = importlib.import_module(target)
+	try:
+		return getattr(module, cls_name)
+	except AttributeError as exc:
+		raise AdapterError(f"{target} has no class {cls_name}") from exc
 
 
 def open_adapter(spec: str, options: dict | None = None, timeout_s: float = 600.0) -> Adapter:
-    """``cmd:...``, ``py:...`` or ``mock[:mode]``."""
-    options = options or {}
-    if spec.startswith("cmd:"):
-        return SubprocessAdapter(spec[4:], timeout_s=timeout_s)
-    if spec.startswith("py:"):
-        cls = _load_class(spec[3:])
-        return cls(**options)
-    if spec == "mock" or spec.startswith("mock:"):
-        from foames_ai_tasks.mock import MockAdapter
+	"""``cmd:...``, ``py:...`` or ``mock[:mode]``."""
+	options = options or {}
+	if spec.startswith("cmd:"):
+		return SubprocessAdapter(spec[4:], timeout_s=timeout_s)
+	if spec.startswith("py:"):
+		cls = _load_class(spec[3:])
+		return cls(**options)
+	if spec == "mock" or spec.startswith("mock:"):
+		from foames_ai_tasks.mock import MockAdapter
 
-        mode = spec.partition(":")[2] or "oracle"
-        return MockAdapter(mode=mode, **options)
-    raise AdapterError(f"unknown adapter spec {spec!r}: use cmd:..., py:... or mock[:mode]")
+		mode = spec.partition(":")[2] or "oracle"
+		return MockAdapter(mode=mode, **options)
+	raise AdapterError(f"unknown adapter spec {spec!r}: use cmd:..., py:... or mock[:mode]")
 
 
 def is_mock(spec: str) -> bool:
-    return spec == "mock" or spec.startswith("mock:")
+	return spec == "mock" or spec.startswith("mock:")

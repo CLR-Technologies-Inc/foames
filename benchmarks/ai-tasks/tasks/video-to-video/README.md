@@ -22,7 +22,7 @@ clip (wrong frame count or size) is scored as black frames.
 
 `identity`: the shaky clip returned unchanged.
 
-## Changes from the issue
+## Changes from the original scenario
 
 Video is a folder of PNG frames with `video.json`, as in the other video tasks.
 

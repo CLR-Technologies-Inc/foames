@@ -25,7 +25,7 @@ counts as no speech marked.
 
 `all-speech`: the whole recording is one speech segment.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

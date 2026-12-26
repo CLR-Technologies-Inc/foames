@@ -24,7 +24,7 @@ unlisted answer counts as wrong.
 `dev-majority-answer`: none if most dev clips have no skip, otherwise the instruction position
 skipped most often in dev.
 
-## Changes from the issue
+## Changes from the original scenario
 
 The clip has one frame per completed step rather than continuous video, which keeps the data
 small; adapters may interpolate frames for models that need a higher rate.

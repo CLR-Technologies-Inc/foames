@@ -23,7 +23,7 @@ image diagonal in the mean error.
 
 `dev-mean-positions`: each keypoint at its mean dev position.
 
-## Changes from the issue
+## Changes from the original scenario
 
 The PCK threshold is tied to the plate width, so it scales with the fixture's size in the
 image.

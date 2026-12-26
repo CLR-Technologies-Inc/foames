@@ -9,8 +9,8 @@ the notes be linked to the right records. The model labels each token with a BIO
 
 `shop-notes-ner-synthetic` v1.0.0: 12 sentence templates filled with part numbers in two
 formats, machine identifiers in two formats ("CNC-07", "cnc 7") and dates in four formats,
-pre-tokenised on spaces. Templates are split by group, so test sentences have forms the dev split
-does not show. 60 dev and 90 test notes. Synthetic, Apache-2.0.
+pre-tokenised on spaces. Templates are split by group, so test sentences have forms the dev
+split does not show. 60 dev and 90 test notes. Synthetic, Apache-2.0.
 
 ## Metric
 
@@ -22,7 +22,7 @@ recall. A tag list of the wrong length is malformed; a failed item finds no enti
 
 `all-outside`: every token O. It finds nothing (F1 0) and shows the floor.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

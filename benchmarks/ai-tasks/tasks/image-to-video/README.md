@@ -26,10 +26,10 @@ refused or invalid clip scores the rubric minimum and zero on both secondaries.
 `still-clip`: the photo repeated for eight frames. It scores 1.0 on first-frame SSIM and 0 on
 motion, which shows why neither secondary stands in for the rubric.
 
-## Changes from the issue
+## Changes from the original scenario
 
-The issue lists a human rubric for this task; the two automatic checks are added as cheap
-secondaries. Clips are 64 x 64 frame folders.
+The original scenario lists a human rubric for this task; the two automatic checks are added as
+cheap secondaries. Clips are 64 x 64 frame folders.
 
 ## Limits
 

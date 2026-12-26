@@ -25,7 +25,7 @@ failed, refused or incomplete ranking scores 0.
 
 `degree`: candidates ranked by how many known links of the same relation point at them.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

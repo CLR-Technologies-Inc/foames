@@ -23,7 +23,7 @@ correlation down instead of leaving the sample.
 
 `token-jaccard`: shared words over all words of the two reports.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

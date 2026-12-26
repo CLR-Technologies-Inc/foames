@@ -24,7 +24,7 @@ detections, so its defects count as missed.
 `dev-mean-boxes`: one box per class at that class's mean dev box, scored by how often the
 class appears in a dev image.
 
-## Changes from the issue
+## Changes from the original scenario
 
 AP@.50 is added as a secondary metric, since small defects give large IoU swings for a pixel of
 box error.

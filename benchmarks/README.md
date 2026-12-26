@@ -9,6 +9,14 @@ It is written for senior design teams, master's students and PhD researchers who
 - **Any agent.** Claude Code, Codex CLI, Gemini CLI, OpenCode, Aider, or your own script. An agent is a command line in [agents.json](agents.json).
 - **Outside the app.** Nothing here is imported by the `foames` app. The Benchmark checks workflow runs offline harness tests, reference/no-op controls and synthetic data checks on Linux and Windows; model runs remain explicit operator actions.
 
+## AI task suite
+
+[ai-tasks/](ai-tasks/README.md) holds a separate, vendor-neutral benchmark of AI models on 52
+manufacturing task types (text, documents, images, video, 3D, audio, tables, forecasting,
+simulation and graphs), with synthetic datasets, scorers, trivial baselines and one adapter
+interface for any model. It shares no code with the agent benchmark below and runs on the
+standard library alone: `cd ai-tasks && python -m foames_ai_tasks validate`.
+
 ## Install
 
 ```bash

@@ -24,7 +24,7 @@ failed or refused item counts as wrong.
 
 `dev-majority-answer`: the dev majority answer for the same question wording.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

@@ -24,9 +24,9 @@ Secondary: F-score at 2 mm. A failed, refused or unreadable model scores the cap
 
 `dev-mean-box`: a box with the mean dev extents, centred on the axes and standing on z = 0.
 
-## Changes from the issue
+## Changes from the original scenario
 
-The issue names photos; the views here are depth images, which a structured-light or
+The original scenario names photos; the views here are depth images, which a structured-light or
 stereo rig provides and which keep the task free of camera calibration. Photos can be added
 as a second input set later.
 

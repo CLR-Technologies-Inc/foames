@@ -25,7 +25,7 @@ wrong-sized output fails and counts as a change of 255.
 
 `identity`: the photo returned unchanged, which never succeeds.
 
-## Changes from the issue
+## Changes from the original scenario
 
 Edit success is checked automatically from the target box instead of by raters, which makes it
 cheap and repeatable. Circles, arrows and boxes all pass if they are red and sit around the

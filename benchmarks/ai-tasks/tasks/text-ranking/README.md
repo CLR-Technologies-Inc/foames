@@ -23,7 +23,7 @@ over queries. Secondary: MRR of the grade-3 result. A failed item scores 0.
 
 `keep-search-order`: the keyword search's own order.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

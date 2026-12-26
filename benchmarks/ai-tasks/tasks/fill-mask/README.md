@@ -23,7 +23,7 @@ malformed. A failed item is a miss.
 `frequent-terms`: the five terms most frequent in the dev split. Because the processes differ,
 this baseline scores near zero on test, which is the point of the comparison.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

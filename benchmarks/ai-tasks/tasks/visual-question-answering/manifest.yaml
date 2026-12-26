@@ -1,3 +1,19 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
 id: assembly-check-synthetic
 version: 1.0.0
 title: Synthetic circuit assembly photos with fitted-component questions
@@ -10,7 +26,7 @@ source:
 generator: generate.py
 seed: 20261223
 license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
-sha256: bcb05310e6f6fed8ca234813cb0aa4ee0ddb8a68cd3e8274067d79e5b9d6a71c
+sha256: 45b1d0498ffc60df8e646472bff115cbf533eb353b43c96497f1310485c986b5
 splits:
   dev: {items: 40}
   test: {items: 60}

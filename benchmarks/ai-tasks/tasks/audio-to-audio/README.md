@@ -24,7 +24,7 @@ the mean. A failed, refused or wrong-length output is scored as silence (-30 dB)
 
 `identity`: the noisy input unchanged, which scores 0 dB improvement.
 
-## Changes from the issue
+## Changes from the original scenario
 
 The per-item clipping is added so the mean stays meaningful.
 

@@ -22,11 +22,11 @@ not waiting, or jobs left unscheduled) scores the return of running jobs latest-
 
 ## Baseline
 
-`earliest-due-date`: the dispatch rule that always runs the waiting job due soonest. The issue
-asks for mean return against a dispatch rule, so this rule is the baseline, and the gain over
-it is reported for every run.
+`earliest-due-date`: the dispatch rule that always runs the waiting job due soonest. The
+original scenario asks for mean return against a dispatch rule, so this rule is the baseline,
+and the gain over it is reported for every run.
 
-## Changes from the issue
+## Changes from the original scenario
 
 Regret against the enumerated optimum is added, so scores can be read against the best
 achievable return.

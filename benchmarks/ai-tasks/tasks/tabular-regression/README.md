@@ -21,7 +21,7 @@ Primary: MAE in seconds. Secondary: RMSE. A failed item is scored as a predictio
 
 `dev-median`: the median dev cycle time for every job.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

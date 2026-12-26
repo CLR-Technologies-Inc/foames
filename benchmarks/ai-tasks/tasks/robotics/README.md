@@ -25,10 +25,10 @@ replayed in the simulation to score them, so scores do not depend on what the ag
 `straight-line`: go straight to the part, grip, go straight to the target and release, ignoring
 the keep-out zone. It succeeds only when the zone is not in the way.
 
-## Changes from the issue
+## Changes from the original scenario
 
-The issue asks for simulation only; the task is a small 2D kinematic simulation so it runs
-anywhere with the standard library. A physics simulator can replace it behind the same
+The original scenario asks for simulation only; the task is a small 2D kinematic simulation so
+it runs anywhere with the standard library. A physics simulator can replace it behind the same
 episode interface.
 
 ## Limits

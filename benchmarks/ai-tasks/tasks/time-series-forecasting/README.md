@@ -24,9 +24,10 @@ zero units.
 
 `seasonal-naive`: the last seven days of history, repeated.
 
-## Changes from the issue
+## Changes from the original scenario
 
-The issue names throughput or demand; this task forecasts throughput (good units per day).
+The original scenario names throughput or demand; this task forecasts throughput (good units
+per day).
 
 ## Limits
 

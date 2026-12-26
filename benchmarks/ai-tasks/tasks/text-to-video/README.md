@@ -13,8 +13,9 @@ open guard) and restart procedures drawn from five (close guard, remove tag, rem
 isolator on, start), on machines of four colours. Every lockout keeps stop and isolate, and
 every restart keeps close guard, remove padlock, isolator on and start, so each prompt
 describes a safe sequence. Dev and test are split by procedure: all four colours of one
-procedure fall in the same split (3 dev and 6 test procedures). Each prompt has a reference clip drawn by the suite's
-drawing code. The steps are generic and written for this suite. Synthetic, Apache-2.0.
+procedure fall in the same split (3 dev and 6 test procedures). Each prompt has a reference
+clip drawn by the suite's drawing code. The steps are generic and written for this suite.
+Synthetic, Apache-2.0.
 
 ## Metric
 
@@ -28,7 +29,7 @@ visible motion. A failed, refused or invalid clip scores the rubric minimum.
 `static-clip`: eight identical frames of the running machine. Its clips are rated in the same
 blinded packet.
 
-## Changes from the issue
+## Changes from the original scenario
 
 Clips are frame folders, as in the other video tasks.
 

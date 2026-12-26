@@ -25,7 +25,7 @@ scores 0.
 `random-vectors`: a random 16-dimensional vector per text, seeded by the text. This is the
 chance level.
 
-## Changes from the issue
+## Changes from the original scenario
 
 Retrieval runs over a 30-passage pool per query instead of one index of the whole corpus, so
 each item is self-contained and can be bootstrapped.

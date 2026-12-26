@@ -24,7 +24,7 @@ A failed or refused query scores 0 on both.
 `random-vectors`: a random vector seeded by each photo's bytes, which gives chance-level
 search (about 10 / 36 of the relevant photos in the top ten).
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

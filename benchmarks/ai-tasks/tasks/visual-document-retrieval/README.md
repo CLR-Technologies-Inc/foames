@@ -24,7 +24,7 @@ A failed or refused query scores 0.
 
 `manual-order`: the pages in manual order.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

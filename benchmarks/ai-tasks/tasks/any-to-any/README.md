@@ -35,11 +35,11 @@ both secondaries.
 coverage is high because the log already names the events; it misses the spoken note and
 never marks the defect, which the rubric and the defect-marked rate show.
 
-## Changes from the issue
+## Changes from the original scenario
 
-The issue's "rubric per output type" is implemented as one rubric whose criteria name their
-output type, with the primary over all criteria and a per-type breakdown beside it. Two
-automatic checks are added as cheap secondaries.
+The original scenario's "rubric per output type" is implemented as one rubric whose criteria
+name their output type, with the primary over all criteria and a per-type breakdown beside it.
+Two automatic checks are added as cheap secondaries.
 
 ## Limits
 

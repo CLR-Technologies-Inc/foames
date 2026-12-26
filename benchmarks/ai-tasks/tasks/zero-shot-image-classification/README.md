@@ -21,7 +21,7 @@ out-of-list answer counts as wrong.
 
 `first-label`: every photo gets the first candidate name in the alphabetical list.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

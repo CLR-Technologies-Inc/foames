@@ -23,7 +23,7 @@ failed or refused item counts as wrong.
 
 `dev-majority-answer`: the dev majority answer for each question kind.
 
-## Changes from the issue
+## Changes from the original scenario
 
 A count question type is added beside the yes/no question, since "which is missing" is the
 follow-up an operator asks.

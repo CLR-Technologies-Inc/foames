@@ -11,10 +11,10 @@ probability per part.
 `molding-inspection-synthetic` v1.0.0: 1000 parts from 40 resin lots, with barrel and mold
 temperature, hold pressure, cycle time, humidity, resin moisture, cavity and shift. The failure
 probability is a fixed nonlinear function of the features (in generate.py), and each label is
-drawn from it, so even a perfect model cannot reach PR-AUC 1. About 6.5 % of parts fail in each split. Lots
-are split by group (parts of one lot share their resin moisture): 600 dev and 400 test parts.
-The dev split, with labels, is the training data; a model may be fitted on it. Synthetic,
-Apache-2.0.
+drawn from it, so even a perfect model cannot reach PR-AUC 1. About 6.5 % of parts fail in each
+split. Lots are split by group (parts of one lot share their resin moisture): 600 dev and 400
+test parts. The dev split, with labels, is the training data; a model may be fitted on it.
+Synthetic, Apache-2.0.
 
 ## Metric
 
@@ -26,7 +26,7 @@ for Brier.
 
 `dev-prevalence`: the dev failure rate for every part (PR-AUC near the test prevalence).
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

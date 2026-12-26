@@ -24,7 +24,7 @@ refused or wrong-sized sample counts as a black patch.
 
 `dev-mean-image`: every sample is the pixel-wise mean of the dev patches (a smooth grey patch).
 
-## Changes from the issue
+## Changes from the original scenario
 
 KID normally uses Inception-v3 features. The suite ships no model weights, so it uses a fixed
 14-number texture feature map (level, contrast, directional gradient energy,

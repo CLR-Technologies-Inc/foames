@@ -1,3 +1,19 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
 id: part-depth-views-synthetic
 version: 1.0.0
 title: Synthetic simple parts as three orthographic depth views with surface points
@@ -10,7 +26,7 @@ source:
 generator: generate.py
 seed: 20270104
 license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
-sha256: fa1699a3cc364964c583a8ca12fff8134723a9bb469614fb9143d181ee55b9b9
+sha256: 99fc84688d1f903d43d7d20c101f065d9e32596a8d338ec4488ff3a31c47cdbb
 splits:
   dev: {items: 16}
   test: {items: 24}

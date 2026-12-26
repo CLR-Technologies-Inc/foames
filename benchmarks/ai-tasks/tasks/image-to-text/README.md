@@ -24,7 +24,7 @@ failed or refused item counts as empty output (every character missed).
 `dev-most-common-text`: every label is read as the dev label text with the lowest total edit
 distance to the other dev texts.
 
-## Changes from the issue
+## Changes from the original scenario
 
 Line accuracy is added, since a single wrong character in a serial number makes the record
 wrong.

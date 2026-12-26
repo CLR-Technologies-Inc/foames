@@ -1,0 +1,91 @@
+"""The YAML subset reader and the JSON-schema subset."""
+
+import typing
+import unittest
+
+from foames_ai_tasks import schema, yamlsub
+
+from tests import helpers
+
+try:
+	import yaml as pyyaml
+except ImportError:  # the suite runs on the standard library alone
+	pyyaml = None
+
+
+class YamlSubset(unittest.TestCase):
+	def test_block_and_flow(self):
+		text = (
+			"a: 1\nb: [x, 'y z', 2.5]\nc:\n  d: true\n  e: null\nf:\n  - {g: h, i: [1, 2]}\n  - plain text\n"
+		)
+		self.assertEqual(
+			yamlsub.loads(text),
+			{
+				"a": 1,
+				"b": ["x", "y z", 2.5],
+				"c": {"d": True, "e": None},
+				"f": [{"g": "h", "i": [1, 2]}, "plain text"],
+			},
+		)
+
+	def test_block_scalars(self):
+		self.assertEqual(yamlsub.loads("d: >-\n  one\n  two\n"), {"d": "one two"})
+		self.assertEqual(yamlsub.loads("d: |\n  one\n  two\n"), {"d": "one\ntwo\n"})
+
+	def test_comments_and_quotes(self):
+		self.assertEqual(yamlsub.loads("a: 'x # y'  # comment\nb: \"q\\n\"\n"), {"a": "x # y", "b": "q\n"})
+
+	def test_rejects_unsupported_yaml(self):
+		for bad in ("a: &x 1\nb: *x\n", "a: !!str 1\n", "---\na: 1\n---\nb: 2\n", "a: 1\na: 2\n"):
+			with self.subTest(bad=bad), self.assertRaises(yamlsub.YamlSubsetError):
+				yamlsub.loads(bad)
+
+	@unittest.skipIf(pyyaml is None, "PyYAML is not installed")
+	def test_every_suite_file_reads_like_pyyaml(self):
+		files = sorted((helpers.SUITE / "tasks").glob("*/*.yaml"))
+		self.assertGreater(len(files), 100)
+		for path in files:
+			with self.subTest(file=str(path.relative_to(helpers.SUITE))):
+				text = path.read_text(encoding="utf-8")
+				self.assertEqual(yamlsub.loads(text), pyyaml.safe_load(text))
+
+
+class SchemaSubset(unittest.TestCase):
+	S: typing.ClassVar[dict] = {
+		"type": "object",
+		"required": ["label", "boxes"],
+		"properties": {
+			"label": {"type": "string", "enum": ["ok", "defect"]},
+			"boxes": {
+				"type": "array",
+				"maxItems": 2,
+				"items": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4},
+			},
+		},
+	}
+
+	def test_valid(self):
+		self.assertEqual(schema.validate({"label": "ok", "boxes": [[0, 0, 1, 2.5]]}, self.S), [])
+
+	def test_errors(self):
+		errs = schema.validate({"label": "maybe", "boxes": [[0, 0, 1]]}, self.S)
+		self.assertTrue(any("not one of" in e for e in errs))
+		self.assertTrue(any("fewer than 4" in e for e in errs))
+		self.assertTrue(
+			schema.validate({"label": "ok"}, self.S)[0].endswith("missing required property 'boxes'")
+		)
+		self.assertEqual(schema.validate(True, {"type": "number"}), ["$: expected number, got bool"])
+
+	def test_path_fields(self):
+		s = {
+			"type": "object",
+			"properties": {
+				"image": {"type": "string", "format": "path"},
+				"meta": {"type": "object", "properties": {"mask": {"type": "string", "format": "path"}}},
+			},
+		}
+		self.assertEqual(sorted(schema.path_fields(s)), [("image",), ("meta", "mask")])
+
+
+if __name__ == "__main__":
+	unittest.main()

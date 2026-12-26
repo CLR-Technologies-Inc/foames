@@ -16,16 +16,16 @@ Synthetic, Apache-2.0.
 ## Metric
 
 Primary: fact coverage, the share of the five key facts the summary states (numbers as digits,
-or as words up to twelve; machines as "CNC-03" or "CNC 3", upper case; the reason by name), averaged over
-logs. Secondary: unsupported claims, the numbers and machine identifiers in the summary that are
-neither in the log nor among the values derived from it (totals per machine and per reason,
-counts, maxima), averaged per summary. A failed item covers nothing.
+or as words up to twelve; machines as "CNC-03" or "CNC 3", upper case; the reason by name),
+averaged over logs. Secondary: unsupported claims, the numbers and machine identifiers in the
+summary that are neither in the log nor among the values derived from it (totals per machine
+and per reason, counts, maxima), averaged per summary. A failed item covers nothing.
 
 ## Baseline
 
 `lead-3`: the first three log entries written out as sentences.
 
-## Changes from the issue
+## Changes from the original scenario
 
 Fact coverage is computed by a fixed checklist rather than by raters, because each fact has one
 checkable value. The checklist is in scorer.py.

@@ -22,7 +22,7 @@ answer counts as wrong.
 
 `majority-class`: every clip gets the state most frequent in dev.
 
-## Changes from the issue
+## Changes from the original scenario
 
 Video is supplied as a folder of PNG frames with a `video.json` frame rate, so no video codec
 is needed. Adapters may re-encode frames for their model.

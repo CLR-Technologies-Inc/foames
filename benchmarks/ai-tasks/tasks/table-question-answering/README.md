@@ -22,7 +22,7 @@ SQuAD normalisation. A failed item is wrong.
 
 `first-cell`: the first column of the first row (a machine id).
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

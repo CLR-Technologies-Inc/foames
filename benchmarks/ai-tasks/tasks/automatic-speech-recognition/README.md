@@ -14,10 +14,10 @@ type. No person's voice is recorded.
 
 The default `surrogate` voice turns each character into a tone. It lets the suite test every
 step end to end, and results on it are marked unpublishable. For a published result, generate
-the data with a text-to-speech program, for example
-`foames-ai-tasks generate automatic-speech-recognition --voice "cmd:espeak-ng -v en-us -w {wav} -f {text}"`,
-run with the same `--voice`, and record the program and version. The dataset hash in the
-result identifies the exact audio.
+the data with a text-to-speech program, for example `foames-ai-tasks generate
+automatic-speech-recognition --voice "cmd:espeak-ng -v en-us -w {wav} -f {text}"`, run with the
+same `--voice`, and record the program and version. The dataset hash in the result identifies
+the exact audio.
 
 ## Metric
 
@@ -29,7 +29,7 @@ character error rate. A failed or refused item counts as an empty transcript.
 
 `empty-transcript`: no words, so WER is exactly 1.
 
-## Changes from the issue
+## Changes from the original scenario
 
 Speech comes from synthetic voices only, which the data rules allow. Synthetic speech is
 cleaner than real operators, so expect real-world WER to be higher.

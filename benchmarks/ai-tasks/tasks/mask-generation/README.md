@@ -21,7 +21,7 @@ prompts with IoU of at least 0.5. A failed, refused or wrong-sized mask scores I
 
 `fixed-disk`: a disk around the prompt point with the mean dev part area.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 

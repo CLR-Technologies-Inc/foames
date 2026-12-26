@@ -29,9 +29,9 @@ both secondaries.
 
 `still-clip`: the photo repeated for eight frames.
 
-## Changes from the issue
+## Changes from the original scenario
 
-The issue names this scenario "animate an assembly step" with a human rubric; the two
+The original scenario, "animate an assembly step", calls for a human rubric; the two
 automatic checks are added as cheap secondaries.
 
 ## Limits

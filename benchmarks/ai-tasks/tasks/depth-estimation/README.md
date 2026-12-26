@@ -23,7 +23,7 @@ failed, refused or malformed map scores abs_rel 1 and delta_1 0 for its photo.
 
 `dev-mean-depth`: the pixel-wise mean of the dev depth maps.
 
-## Changes from the issue
+## Changes from the original scenario
 
 Depth comes back inline as a 32 x 32 array in metres, so no 16-bit image format is needed.
 

@@ -24,7 +24,7 @@ wrong-sized output is scored as a black image.
 `identity`: the input returned unchanged. SSIM is partly insensitive to smooth brightness
 changes, so identity scores fairly high on it; read the grey-level error beside it.
 
-## Changes from the issue
+## Changes from the original scenario
 
 None. The scenario and metric are as proposed.
 
