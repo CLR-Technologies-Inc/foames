@@ -172,9 +172,10 @@ class FiixClient:
 			raise FiixError(f"Could not reach Fiix: {e}", transient=True)
 		if response.status != 200:
 			raise error_from_response(response)
-		data = response.json()
-		if not isinstance(data, dict):
-			raise FiixError("Fiix answered with a non-JSON body", status=response.status)
+		try:
+			data = response.json()
+		except ValueError:
+			raise FiixError("Fiix answered with a non-JSON body", status=response.status) from None
 		if data.get("error"):
 			raise error_from_body(data["error"], status=response.status)
 		return data

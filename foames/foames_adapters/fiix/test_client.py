@@ -29,7 +29,7 @@ SECRET = "s3cr3t"
 
 def client(fake=None, **kwargs):
 	connection = Connection(
-		base_url="https://acme.macmms.com",
+		base_url=kwargs.pop("base_url", "https://acme.macmms.com"),
 		app_key="macmmsackp-app",
 		access_key="macmmsaakp-access",
 		secret_key=SECRET,
