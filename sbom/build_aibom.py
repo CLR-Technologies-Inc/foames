@@ -48,6 +48,7 @@ import re
 import sys
 import uuid
 from pathlib import Path
+from typing import Any
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -167,12 +168,12 @@ def parse_revision(model: str, digest_note: str | None, manifest_note: dict | No
 	if revision["kind"] != "unknown":
 		return revision
 	if short:
-		full = len(short.group(1)) == 64
+		is_full = len(short.group(1)) == 64
 		revision.update(
 			kind="ollama-digest",
 			value=short.group(1),
-			sha256=short.group(1) if full else None,
-			certainty="pinned" if full else "digest-prefix",
+			sha256=short.group(1) if is_full else None,
+			certainty="pinned" if is_full else "digest-prefix",
 		)
 	elif not named:
 		# A hosted model: the id is all the run has, and the provider may change what is behind it.
@@ -654,7 +655,7 @@ def _synthetic_component(entry: dict, model_ref: str, model_name: str) -> dict:
 
 
 def _model_card(run: dict, model_ref: str, data_components: list[dict]) -> dict:
-	card = {
+	card: dict[str, Any] = {
 		"bom-ref": f"{model_ref}:card",
 		"modelParameters": {
 			"datasets": [{"ref": c["bom-ref"]} for c in data_components],
@@ -670,7 +671,12 @@ def _model_card(run: dict, model_ref: str, data_components: list[dict]) -> dict:
 
 def _application(ref: str, info: dict, name: str, description: str, version: str | None) -> dict:
 	"""A tool component (harness or runtime) from its registry entry."""
-	component = {"type": "application", "bom-ref": ref, "name": name, "description": description}
+	component: dict[str, Any] = {
+		"type": "application",
+		"bom-ref": ref,
+		"name": name,
+		"description": description,
+	}
 	if version:
 		component["version"] = version
 	if license_entry(info.get("license")):
@@ -849,7 +855,7 @@ def _citations(
 
 
 def _run_component(run: dict) -> dict:
-	component = {
+	component: dict[str, Any] = {
 		"type": "application",
 		"bom-ref": RUN_REF,
 		"name": f"benchmark run {run['id']}",
@@ -900,6 +906,20 @@ def _envelope(run: dict, tool_version: str, timestamp: str, unknown: list[str]) 
 	}
 
 
+def _dependencies(
+	used: list[str], model_ref: str, data: list[dict], synthetic: dict | None, teachers: list[dict]
+) -> list[dict]:
+	"""The run uses everything; the model was trained on its data; synthetic data came from the
+	teachers (G7 "dataset dependency relationship")."""
+	dependencies = [
+		{"ref": RUN_REF, "dependsOn": sorted(set(used))},
+		{"ref": model_ref, "dependsOn": sorted(c["bom-ref"] for c in data)},
+	]
+	if synthetic is not None:
+		dependencies.append({"ref": synthetic["bom-ref"], "dependsOn": [t["bom-ref"] for t in teachers]})
+	return dependencies
+
+
 def build_aibom(run: dict, registry: dict, *, tool_version: str) -> dict:
 	entry = model_entry(run, registry)
 	model_ref = f"model:{slug(run['model'])}"
@@ -916,38 +936,16 @@ def build_aibom(run: dict, registry: dict, *, tool_version: str) -> dict:
 
 	# The rest of the run: harness, inference, sandbox, hardware, evaluation data and the bench.
 	service, runtime = _inference(run, registry)
-	run_parts = [
-		_harness_component(run, registry),
-		runtime,
-		_sandbox_component(run),
-		_runner_component(run),
-	]
-	run_parts = [part for part in run_parts if part is not None]
+	candidates = [_harness_component(run, registry), runtime, _sandbox_component(run), _runner_component(run)]
+	run_parts: list[dict] = [part for part in candidates if part is not None]
 	evaluation = [_evaluation_component(i, item) for i, item in enumerate(run["evaluation_data"])]
 	bench = _bench_component(run)
-	components = [
-		model,
-		*data_components,
-		*teacher_components,
-		*run_parts,
-		*([copy.deepcopy(INFERENCE_HARDWARE)] if service is not None else []),
-		*evaluation,
-		*([bench] if bench else []),
-	]
-	run_depends = [model_ref, *(c["bom-ref"] for c in [*run_parts, *evaluation, *([bench] if bench else [])])]
-	if service is not None:
-		run_depends.append(service["bom-ref"])
-
-	# Dependencies: the run uses everything; the model was trained on its data; synthetic data came
-	# from the teachers (G7 "dataset dependency relationship").
-	dependencies = [
-		{"ref": RUN_REF, "dependsOn": sorted(set(run_depends))},
-		{"ref": model_ref, "dependsOn": sorted(c["bom-ref"] for c in data_components)},
-	]
-	if synthetic is not None:
-		dependencies.append(
-			{"ref": synthetic["bom-ref"], "dependsOn": [t["bom-ref"] for t in teacher_components]}
-		)
+	measured = [*run_parts, *evaluation, *([bench] if bench else [])]
+	hardware = [copy.deepcopy(INFERENCE_HARDWARE)] if service is not None else []
+	components = [model, *data_components, *teacher_components, *run_parts, *hardware, *evaluation]
+	components += [bench] if bench else []
+	used = [model_ref, *(c["bom-ref"] for c in measured), *([service["bom-ref"]] if service else [])]
+	dependencies = _dependencies(used, model_ref, data_components, synthetic, teacher_components)
 
 	unknown = ["Infrastructure hardware (inference)"] if service is not None else []
 	unknown += g7_unknowns(model, data_components, entry)
@@ -1133,7 +1131,7 @@ def main(argv: list[str] | None = None) -> int:
 	args.out_dir.mkdir(parents=True, exist_ok=True)
 	boms, missing = [], set()
 	skipped = 0
-	records = []
+	records: list[tuple[Path, dict]] = []
 	for kind, path in runs:
 		found = read_bench_runs(path) if kind == "foames-bench" else [read_ai_task_result(path)]
 		if not found:
