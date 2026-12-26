@@ -93,9 +93,13 @@ def build(paths: list[Path], include_unpublishable: bool = False) -> tuple[str, 
 		lines += [
 			f"## {task_id} (v{first['task']['version']})",
 			"",
-			f"Dataset {first['dataset']['id']} v{first['dataset']['version']}, split {first['dataset']['split']}, "
-			f"{first['dataset']['items']} items, sha256 `{first['dataset']['sha256'][:12]}`, license {first['dataset']['license']}. "
-			f"Primary metric: {prim['metric']} ({arrow}).",
+			" ".join(
+				(
+					f"Dataset {first['dataset']['id']} v{first['dataset']['version']}, split {first['dataset']['split']},",
+					f"{first['dataset']['items']} items, sha256 `{first['dataset']['sha256'][:12]}`,",
+					f"license {first['dataset']['license']}. Primary metric: {prim['metric']} ({arrow}).",
+				)
+			),
 			"",
 		]
 		sec_names = [s["metric"] for s in first["scores"]["secondary"]]

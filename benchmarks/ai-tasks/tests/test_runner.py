@@ -266,6 +266,10 @@ class RunnerTests(unittest.TestCase):
 		finally:
 			os.name = real
 		self.assertEqual(argv, [r"C:\Python\python.exe", r"C:\My Tools\tts.py", "{text}", "{wav}"])
+		self.assertEqual(
+			A._split_windows(r'tts --voice="en-us" --model="C:\My Models\m" a\\"b c"'),
+			["tts", "--voice=en-us", r"--model=C:\My Models\m", r"a\b c"],
+		)
 
 	def test_unjudged_run_still_names_the_mock_judge(self):
 		mod = self.tmp / "no_audio.py"

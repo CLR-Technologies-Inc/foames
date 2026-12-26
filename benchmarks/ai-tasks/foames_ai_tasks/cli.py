@@ -40,7 +40,7 @@ def _kv(values: list[str] | None) -> dict:
 	return out
 
 
-def cmd_list(args) -> int:
+def cmd_list(opts) -> int:
 	from foames_ai_tasks import task as T
 
 	rows = []
@@ -53,28 +53,28 @@ def cmd_list(args) -> int:
 	return 0
 
 
-def cmd_show(args) -> int:
+def cmd_show(opts) -> int:
 	from foames_ai_tasks import task as T
 
-	t = T.load(args.task)
+	t = T.load(opts.task)
 	print(json.dumps({"task": t.spec, "manifest": t.manifest}, indent=1))
 	return 0
 
 
-def cmd_generate(args) -> int:
+def cmd_generate(opts) -> int:
 	from foames_ai_tasks import dataset as D
 	from foames_ai_tasks import task as T
 
-	ids = args.tasks or T.list_ids()
+	ids = opts.tasks or T.list_ids()
 	status = 0
 	for tid in ids:
 		t = T.load(tid)
-		root, info = D.materialize(t, voice=args.voice, force=args.force)
-		want = D.expected_hash(t, args.voice)
+		root, info = D.materialize(t, voice=opts.voice, force=opts.force)
+		want = D.expected_hash(t, opts.voice)
 		flag = "matches manifest" if want == info["sha256"] else f"manifest has {want}"
 		print(f"{tid}: {info['items']} sha256 {info['sha256']} ({flag}) -> {root}")
-		if want != info["sha256"] and args.voice == D.DEFAULT_VOICE:
-			if args.record:
+		if want != info["sha256"] and opts.voice == D.DEFAULT_VOICE:
+			if opts.record:
 				_record_hash(t, info["sha256"])
 				print(
 					f"  recorded in {t.folder.name}/manifest.yaml; bump the dataset version if the data changed"
@@ -105,44 +105,44 @@ def _record_hash(task, sha: str) -> None:
 	path.write_text(text, encoding="utf-8", newline="\n")
 
 
-def cmd_validate(args) -> int:
+def cmd_validate(opts) -> int:
 	from foames_ai_tasks import validate as VAL
 
-	reports = VAL.validate_suite(args.tasks or None, keep=Path(args.keep) if args.keep else None)
+	reports = VAL.validate_suite(opts.tasks or None, keep=Path(opts.keep) if opts.keep else None)
 	bad = [r for r in reports if not r["ok"]]
 	for r in reports:
 		mark = "ok  " if r["ok"] else "FAIL"
 		print(f"{mark} {r['task']:34} {r.get('seconds', 0):7.1f}s")
 		for p in r["problems"]:
 			print(f"     - {p}")
-	if args.out:
-		Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-		Path(args.out).write_text(json.dumps(reports, indent=1, sort_keys=True) + "\n")
+	if opts.out:
+		Path(opts.out).parent.mkdir(parents=True, exist_ok=True)
+		Path(opts.out).write_text(json.dumps(reports, indent=1, sort_keys=True) + "\n")
 	print(f"{len(reports) - len(bad)} of {len(reports)} tasks valid")
 	return 1 if bad else 0
 
 
-def cmd_run(args) -> int:
+def cmd_run(opts) -> int:
 	from foames_ai_tasks import runner
 
 	out = (
-		Path(args.out)
-		if args.out
-		else runs_dir() / f"{args.task}-{args.adapter.replace(':', '_').replace('/', '_')[:40]}"
+		Path(opts.out)
+		if opts.out
+		else runs_dir() / f"{opts.task}-{opts.adapter.replace(':', '_').replace('/', '_')[:40]}"
 	)
-	judges = _kv(args.judge)
+	judges = _kv(opts.judge)
 	result = runner.run_task(
-		args.task,
-		args.adapter,
+		opts.task,
+		opts.adapter,
 		out,
-		split=args.split,
-		settings=_kv(args.setting),
-		seed=args.seed,
-		voice=args.voice,
+		split=opts.split,
+		settings=_kv(opts.setting),
+		seed=opts.seed,
+		voice=opts.voice,
 		judges=judges,
-		limit=args.limit,
-		timeout_s=args.timeout,
-		adapter_options=_kv(args.option),
+		limit=opts.limit,
+		timeout_s=opts.timeout,
+		adapter_options=_kv(opts.option),
 	)
 	_print_result(result, out)
 	return 0
@@ -162,43 +162,43 @@ def _print_result(result: dict, out: Path) -> None:
 	print(f"result: {out / 'result.json'}")
 
 
-def cmd_score(args) -> int:
+def cmd_score(opts) -> int:
 	from foames_ai_tasks import runner
 
-	out = Path(args.run)
-	result = runner.score_run(out, [Path(f) for f in args.ratings] if args.ratings else None)
+	out = Path(opts.run)
+	result = runner.score_run(out, [Path(f) for f in opts.ratings] if opts.ratings else None)
 	_print_result(result, out)
 	return 0
 
 
-def cmd_blind(args) -> int:
+def cmd_blind(opts) -> int:
 	from foames_ai_tasks import ratings as RT
 	from foames_ai_tasks import task as T
 
-	runs = [Path(r) for r in args.runs]
+	runs = [Path(r) for r in opts.runs]
 	tasks = {json.loads((r / "run.json").read_text())["task"] for r in runs}
 	if len(tasks) != 1:
 		raise SystemExit("a packet holds runs of one task")
-	info = RT.make_packet(T.load(tasks.pop()), runs, Path(args.out), seed=args.seed)
+	info = RT.make_packet(T.load(tasks.pop()), runs, Path(opts.out), seed=opts.seed)
 	print(f"{info['items']} items in {info['packet']}; give raters the packet folder, never the run folders")
 	return 0
 
 
-def cmd_report(args) -> int:
+def cmd_report(opts) -> int:
 	from foames_ai_tasks import report
 
-	report.write([Path(p) for p in args.results], Path(args.out), args.include_unpublishable)
-	print(f"wrote {args.out}")
+	report.write([Path(p) for p in opts.results], Path(opts.out), opts.include_unpublishable)
+	print(f"wrote {opts.out}")
 	return 0
 
 
-def cmd_scan(args) -> int:
+def cmd_scan(opts) -> int:
 	from foames_ai_tasks import dataset as D
 	from foames_ai_tasks import scan as SC
 	from foames_ai_tasks import task as T
 
 	found = []
-	for tid in args.tasks or T.list_ids():
+	for tid in opts.tasks or T.list_ids():
 		t = T.load(tid)
 		root, _ = D.materialize(t)
 		found += SC.scan_tree(t.folder, t.folder.parent) + SC.scan_tree(root, root.parent)

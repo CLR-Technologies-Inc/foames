@@ -56,12 +56,56 @@ PROTOCOL = 1
 
 
 def split_command(command: str) -> list[str]:
-	"""Split a command line into arguments. On Windows backslashes in paths are kept, and quotes
-	around an argument are removed."""
+	"""Split a command line into arguments. On POSIX this is shell-style splitting. On Windows it
+	follows the rules programs use to read their own command line: whitespace separates
+	arguments outside double quotes, a quote anywhere in an argument starts or ends a quoted
+	part (so ``--model="C:\\My Models\\m"`` stays one argument), and backslashes are literal
+	except directly before a quote."""
 	if os.name != "nt":
 		return shlex.split(command)
-	parts = shlex.split(command, posix=False)
-	return [p[1:-1] if len(p) >= 2 and p[0] == p[-1] and p[0] in "\"'" else p for p in parts]
+	return _split_windows(command)
+
+
+def _split_windows(command: str) -> list[str]:
+	args: list[str] = []
+	cur: list[str] = []
+	in_arg = quoted = False
+	i, n = 0, len(command)
+	while i < n:
+		c = command[i]
+		if c == "\\":
+			j = i
+			while j < n and command[j] == "\\":
+				j += 1
+			count = j - i
+			if j < n and command[j] == '"':
+				cur.append("\\" * (count // 2))
+				if count % 2:
+					cur.append('"')
+					j += 1
+			else:
+				cur.append("\\" * count)
+			in_arg = True
+			i = j
+			continue
+		if c == '"':
+			if quoted and i + 1 < n and command[i + 1] == '"':
+				cur.append('"')  # "" inside quotes is a literal quote
+				i += 2
+				continue
+			quoted = not quoted
+			in_arg = True
+		elif c in " \t" and not quoted:
+			if in_arg:
+				args.append("".join(cur))
+				cur, in_arg = [], False
+		else:
+			cur.append(c)
+			in_arg = True
+		i += 1
+	if in_arg:
+		args.append("".join(cur))
+	return args
 
 
 class AdapterError(RuntimeError):
