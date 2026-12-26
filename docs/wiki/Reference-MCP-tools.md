@@ -33,6 +33,7 @@ FoaMES is an MCP server. Each tool is one whitelisted method run as the user who
 | `foames_list_event_logs(status, limit)` | Saved logs | read on Process Event Log |
 | `foames_list_event_log_sources()` | Configured sources | read on Event Log Source |
 | `foames_export_b2mml(information, verb, schedule, line)` | One ISA-95 information type as B2MML XML | read on the records exported; System Manager for `personnel` |
+| `foames_get_write_provenance(pending_write, fmt)` | One held write as a W3C PROV document (`prov-json` or `prov-n`), from request to signature to result; see [PROV export](Reference-PROV-export) | read on Pending Write and on its machine, when it names one; audit entries with read on Write Audit Log |
 | `foames_list_erp_systems()` | Registered adapters, availability, default, reference types | logged in |
 | `foames_list_external_references(erp_system, reference_type, status, limit)` | External References with status | read on External Reference |
 | `foames_lookup_erp_record(reference_type, external_id, erp_system)` | One ERP record through its adapter; creates nothing | read on External Reference |

@@ -51,6 +51,32 @@ frappe.ui.form.on("Pending Write", {
 					);
 				})
 		);
+		for (const [label, fmt, ext, type] of [
+			[__("PROV-JSON"), "prov-json", "prov.json", "application/json"],
+			[__("PROV-N"), "prov-n", "provn", "text/provenance-notation"],
+		]) {
+			frm.add_custom_button(
+				label,
+				() =>
+					frappe
+						.call("foames.foames_kernel.write_provenance.get_write_provenance", {
+							pending_write: frm.doc.name,
+							fmt,
+						})
+						.then((r) => {
+							const text =
+								typeof r.message === "string"
+									? r.message
+									: JSON.stringify(r.message, null, 1);
+							const link = document.createElement("a");
+							link.href = URL.createObjectURL(new Blob([text], { type }));
+							link.download = `${frm.doc.name}.${ext}`;
+							link.click();
+							URL.revokeObjectURL(link.href);
+						}),
+				__("Provenance")
+			);
+		}
 		if (frm.doc.status === "Awaiting Sign-off") {
 			frm.add_custom_button(__("Sign Off"), () => sign(frm)).addClass("btn-primary");
 		}

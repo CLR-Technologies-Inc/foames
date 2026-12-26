@@ -18,4 +18,5 @@ Reference pages describe FoaMES as it is on `main`: names, fields, parameters an
 | [ISA-88 over OPC UA](Reference-ISA-88-over-OPC-UA) | ISA-88 procedural element states, the machine state each counts as, and the FoaMES OPC UA information model for batch phases |
 | [Licensing and SBOM](Reference-Licensing-and-SBOM) | The licence, notices, CLA, dependency licences and the CycloneDX SBOM |
 | [ISO 23247 crosswalk](Reference-ISO-23247-crosswalk) | Each part and clause of the ISO 23247 digital twin framework, mapped to the FoaMES records, bridges and checks that carry it out |
+| [PROV export](Reference-PROV-export) | The W3C PROV export of a signed write: how to get it, the permissions it keeps, the mapping and the `foames:` vocabulary |
 | [Vendor interoperability](Reference-Vendor-interoperability) | What each vendor publishes about its API, what its terms allow, what FoaMES can and cannot write, and where each sits on the roadmap (not legal advice) |
