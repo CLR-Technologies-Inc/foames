@@ -208,6 +208,18 @@ def generate_into(task: Task, root: Path, voice: str = DEFAULT_VOICE) -> dict:
 	return info
 
 
+def root_for_run(task: Task, run: dict) -> Path:
+	"""The dataset a run used, found from its task and voice (so a run folder can move between
+	machines). Raises when the dataset no longer matches the hash the run recorded."""
+	root, info = materialize(task, voice=run.get("voice") or DEFAULT_VOICE)
+	recorded = (run.get("dataset") or {}).get("sha256")
+	if recorded and info.get("sha256") != recorded:
+		raise RuntimeError(
+			f"{task.id}: the dataset has changed since this run (hash {recorded[:12]} -> {info.get('sha256', '')[:12]})"
+		)
+	return root
+
+
 def materialize(task: Task, voice: str = DEFAULT_VOICE, force: bool = False) -> tuple[Path, dict]:
 	"""Generate the dataset if needed and return (root, dataset.json contents)."""
 	root = dataset_root(task, voice)

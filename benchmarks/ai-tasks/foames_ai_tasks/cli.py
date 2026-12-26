@@ -85,14 +85,22 @@ def cmd_generate(args) -> int:
 
 
 def _record_hash(task, sha: str) -> None:
-	import re
 
 	path = task.folder / "manifest.yaml"
 	text = path.read_text(encoding="utf-8")
-	if isinstance(task.manifest.get("sha256"), dict):
-		text, n = re.subn(r"(?m)^(\s+surrogate:\s*).*$", lambda m: m.group(1) + sha, text, count=1)
-	else:
-		text, n = re.subn(r"(?m)^sha256:.*$", f"sha256: {sha}", text, count=1)
+	nested = isinstance(task.manifest.get("sha256"), dict)
+	lines = text.split("\n")
+	n = 0
+	for i, line in enumerate(lines):  # a plain line scan: the manifest keeps the hash on one line
+		if nested and line.lstrip().startswith("surrogate:") and line[:1] == " ":
+			lines[i] = line[: len(line) - len(line.lstrip())] + f"surrogate: {sha}"
+		elif not nested and line.startswith("sha256:"):
+			lines[i] = f"sha256: {sha}"
+		else:
+			continue
+		n = 1
+		break
+	text = "\n".join(lines)
 	if n != 1:
 		raise SystemExit(f"{path}: no sha256 line to update")
 	path.write_text(text, encoding="utf-8", newline="\n")

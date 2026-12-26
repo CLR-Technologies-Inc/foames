@@ -399,7 +399,7 @@ def score_run(run_dir: Path, ratings_files: list[Path] | None = None) -> dict:
 	run_dir = Path(run_dir)
 	run = json.loads((run_dir / "run.json").read_text())
 	task = T.load(run["task"])
-	root = Path(run["dataset_root"])
+	root = D.root_for_run(task, run)
 	items = D.load_items(root, run["split"])
 	if run.get("limit"):
 		items = items[: run["limit"]]

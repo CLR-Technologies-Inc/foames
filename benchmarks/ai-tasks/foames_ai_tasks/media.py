@@ -272,6 +272,9 @@ def resample(samples: list[float], rate: int, target: int) -> list[float]:
 # ---------------------------------------------------------------- video
 
 
+MAX_FRAMES = 10_000  # upper bound on frames read from any clip folder
+
+
 def write_frames(folder: str | Path, frames: list[Image], fps: float) -> None:
 	folder = Path(folder)
 	folder.mkdir(parents=True, exist_ok=True)
@@ -293,6 +296,8 @@ def read_frames(folder: str | Path) -> tuple[list[Image], float]:
 		fps = float(meta["fps"])
 	except (ValueError, KeyError, TypeError) as exc:
 		raise MediaError(f"bad video.json: {exc}") from exc
+	if not 0 < count <= MAX_FRAMES:
+		raise MediaError(f"video.json gives {count} frames; 1 to {MAX_FRAMES} are allowed")
 	frames = [read_png(folder / f"{i:06d}.png") for i in range(count)]
 	return frames, fps
 

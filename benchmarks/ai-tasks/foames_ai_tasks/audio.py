@@ -86,7 +86,7 @@ def power(samples: list[float]) -> float:
 def mix_at_snr(signal: list[float], noise: list[float], snr_db: float) -> list[float]:
 	"""signal + noise scaled so the signal-to-noise ratio is ``snr_db`` (signal power over its
 	active length versus noise power)."""
-	ps = power([v for v in signal if v != 0.0]) or 1e-9
+	ps = power([v for v in signal if abs(v) > 0]) or 1e-9  # active (non-silent) samples only
 	pn = power(noise) or 1e-9
 	g = math.sqrt(ps / (pn * 10 ** (snr_db / 10)))
 	n = max(len(signal), len(noise))

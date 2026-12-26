@@ -40,9 +40,11 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import shutil
 from pathlib import Path
 
+from foames_ai_tasks import dataset as D
 from foames_ai_tasks import metrics as M
 from foames_ai_tasks import yamlsub
 from foames_ai_tasks.synth import Rng
@@ -109,7 +111,7 @@ def make_packet(task: Task, runs: list[Path], out: Path, seed: int = 0) -> dict:
 		blind = f"B{n + 1:04d}{int(rng.random() * 65535):04X}"
 		folder = out / "items" / blind
 		folder.mkdir(parents=True, exist_ok=True)
-		root = Path(json.loads((run / "run.json").read_text())["dataset_root"])
+		root = D.root_for_run(task, json.loads((run / "run.json").read_text()))
 		payload = {
 			"input": _copy_files(rec.get("input"), root, folder, "input", task.spec["input_schema"]),
 			"output": None,
@@ -221,7 +223,7 @@ def _item_means(task: Task, items: list[Item], outputs: list, ratings: dict | No
 def primary_from_ratings(task: Task, items: list[Item], outputs: list, ratings: dict | None) -> dict:
 	for kind, source in (("human", "human"), ("model", "model_judge")):
 		per_item, per_rater, complete = _item_means(task, items, outputs, ratings, kind)
-		if complete and per_item and all(v == v for v in per_item):
+		if complete and per_item and not any(math.isnan(v) for v in per_item):
 			raters = {r for d in per_rater.values() for r in d}
 			extra = {
 				"rater_agreement_alpha": M.krippendorff_alpha_interval(per_rater),
