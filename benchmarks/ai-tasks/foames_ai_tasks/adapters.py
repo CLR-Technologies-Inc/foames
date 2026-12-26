@@ -55,6 +55,15 @@ from typing import Any
 PROTOCOL = 1
 
 
+def split_command(command: str) -> list[str]:
+	"""Split a command line into arguments. On Windows backslashes in paths are kept, and quotes
+	around an argument are removed."""
+	if os.name != "nt":
+		return shlex.split(command)
+	parts = shlex.split(command, posix=False)
+	return [p[1:-1] if len(p) >= 2 and p[0] == p[-1] and p[0] in "\"'" else p for p in parts]
+
+
 class AdapterError(RuntimeError):
 	"""The adapter process failed or answered with something that is not JSON."""
 
@@ -102,7 +111,7 @@ class SubprocessAdapter(Adapter):
 	def __init__(self, command: str, timeout_s: float = 600.0, env: dict | None = None):
 		self.command = command
 		self.timeout_s = timeout_s
-		argv = shlex.split(command, posix=os.name != "nt")
+		argv = split_command(command)
 		try:
 			self.proc = subprocess.Popen(
 				argv,

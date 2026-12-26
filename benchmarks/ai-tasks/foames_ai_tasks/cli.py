@@ -85,7 +85,6 @@ def cmd_generate(args) -> int:
 
 
 def _record_hash(task, sha: str) -> None:
-
 	path = task.folder / "manifest.yaml"
 	text = path.read_text(encoding="utf-8")
 	nested = isinstance(task.manifest.get("sha256"), dict)

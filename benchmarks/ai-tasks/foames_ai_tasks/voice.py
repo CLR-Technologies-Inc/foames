@@ -33,12 +33,12 @@ comes from a synthetic voice chosen when the dataset is generated:
 from __future__ import annotations
 
 import math
-import shlex
 import subprocess
 import tempfile
 from pathlib import Path
 
 from foames_ai_tasks import media
+from foames_ai_tasks.adapters import split_command
 
 SURROGATE_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789.-"
 _BASE_HZ = 400.0
@@ -138,7 +138,7 @@ def _render_command(command: str, text: str, rate: int) -> list[float]:
 		txt = Path(tmp) / "text.txt"
 		wav = Path(tmp) / "out.wav"
 		txt.write_text(text, encoding="utf-8")
-		argv = [a.replace("{text}", str(txt)).replace("{wav}", str(wav)) for a in shlex.split(command)]
+		argv = [a.replace("{text}", str(txt)).replace("{wav}", str(wav)) for a in split_command(command)]
 		subprocess.run(argv, check=True, capture_output=True, timeout=120)
 		samples, src_rate = media.read_wav(wav)
 	return media.resample(samples, src_rate, rate)

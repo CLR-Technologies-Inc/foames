@@ -254,6 +254,19 @@ class RunnerTests(unittest.TestCase):
 		self.assertEqual(_scores(first), _scores(again))
 		self.assertEqual(stamp.stat().st_mtime_ns, before)
 
+	def test_windows_command_lines_keep_backslashes(self):
+		import os
+
+		from foames_ai_tasks import adapters as A
+
+		real = os.name
+		os.name = "nt"
+		try:
+			argv = A.split_command(r'C:\Python\python.exe "C:\My Tools\tts.py" {text} {wav}')
+		finally:
+			os.name = real
+		self.assertEqual(argv, [r"C:\Python\python.exe", r"C:\My Tools\tts.py", "{text}", "{wav}"])
+
 	def test_episodic_task(self):
 		r = self.run_task("mock:oracle", "robot", task="robotics", limit=2)
 		self.assertEqual(r["scores"]["primary"]["metric"], "success_rate")
