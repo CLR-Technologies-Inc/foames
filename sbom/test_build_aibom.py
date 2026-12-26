@@ -273,6 +273,14 @@ class HostedAndUnknownModels(unittest.TestCase):
 		ids = [run["id"] for run in build_aibom.unique_ids(records)]
 		self.assertEqual(ids, ["2026-11-16-trial", "2026-12-27-trial"])
 
+	def test_a_run_keeps_its_serial_number_when_built_with_a_namesake(self):
+		model = "ollama_chat/olmo-3:7b-instruct"
+		first = write_run(self.root / "2026-11-16" / "runs", "trial", model)
+		second = write_run(self.root / "2026-12-27" / "runs", "trial", model)
+		alone = build(build_aibom.read_bench_run(first))["serialNumber"]
+		together = build_aibom.unique_ids([(p, build_aibom.read_bench_run(p)) for p in (first, second)])
+		self.assertEqual(build(together[0])["serialNumber"], alone)
+
 	def test_ollama_note_without_a_digest_leaves_the_revision_unknown(self):
 		revision = build_aibom.parse_revision(
 			"ollama_chat/olmo-3:7b-instruct", "Ollama olmo-3:7b-instruct digest , pulled 2026-12-26", None

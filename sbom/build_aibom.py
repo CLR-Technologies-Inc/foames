@@ -893,7 +893,13 @@ def _run_component(run: dict) -> dict:
 
 def _envelope(run: dict, tool_version: str, timestamp: str, unknown: list[str]) -> dict:
 	# The start time and commit tell apart two runs that share a folder name and a model.
-	parts = [run["kind"], run["id"], run["model"], run["revision"].get("value"), run.get("started_at")]
+	parts = [
+		run["kind"],
+		run.get("serial_id", run["id"]),
+		run["model"],
+		run["revision"].get("value"),
+		run.get("started_at"),
+	]
 	seed = "#".join([REPO_URL, *(str(p) for p in [*parts, run.get("foames_commit")])])
 	metadata = {
 		"timestamp": timestamp,
@@ -1110,6 +1116,7 @@ def unique_ids(records: list[tuple[Path, dict]]) -> list[dict]:
 
 	Two run folders of the same name, such as one task on two days, get the name of the folder above
 	their runs folder (the report date) in front of the id; an id that still repeats stops the build.
+	The serial number keeps the folder name, so a run gets the same one however it is built.
 	"""
 	counts: dict[str, int] = {}
 	for _path, run in records:
@@ -1118,7 +1125,7 @@ def unique_ids(records: list[tuple[Path, dict]]) -> list[dict]:
 	for path, run in records:
 		if counts[run["id"]] > 1 and run["kind"] == "foames-bench":
 			parent = path.parent.parent.name if path.parent.name == "runs" else path.parent.name
-			run = {**run, "id": f"{parent}-{run['id']}"}
+			run = {**run, "id": f"{parent}-{run['id']}", "serial_id": run["id"]}
 		name = slug(run["id"])
 		if name in seen:
 			raise SystemExit(f"two runs would write {name}.aibom.cdx.json; rename one run folder")
