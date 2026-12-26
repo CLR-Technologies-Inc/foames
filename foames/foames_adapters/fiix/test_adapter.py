@@ -152,7 +152,12 @@ class TestResolve(unittest.TestCase):
 	def test_fiix_error_object_is_adapter_error(self):
 		fake = FakeFiix().on(
 			"FindByIdRequest",
-			ok({"_maCn": "FindByIdResponse", "error": {"leg": "SERVER_REQUEST_PROCESS", "code": 1, "message": "denied"}}),
+			ok(
+				{
+					"_maCn": "FindByIdResponse",
+					"error": {"leg": "SERVER_REQUEST_PROCESS", "code": 1, "message": "denied"},
+				}
+			),
 		)
 		with self.assertRaises(AdapterError) as ctx:
 			adapter(fake).resolve("Asset", "9001")

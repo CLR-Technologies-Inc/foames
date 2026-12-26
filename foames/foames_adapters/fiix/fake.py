@@ -23,7 +23,11 @@ from foames.foames_adapters.fiix.client import Response
 
 
 def find_response(objects, total=None):
-	return {"_maCn": "FindResponse", "objects": objects, "totalObjects": len(objects) if total is None else total}
+	return {
+		"_maCn": "FindResponse",
+		"objects": objects,
+		"totalObjects": len(objects) if total is None else total,
+	}
 
 
 def find_by_id_response(obj):

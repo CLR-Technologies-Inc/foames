@@ -115,7 +115,12 @@ class TestErrors(unittest.TestCase):
 	def test_error_object_in_a_200_answer(self):
 		fake = FakeFiix().on(
 			"FindRequest",
-			ok({"_maCn": "FindResponse", "error": {"leg": "SERVER_REQUEST_PROCESS", "code": 5001, "message": "bad filter"}}),
+			ok(
+				{
+					"_maCn": "FindResponse",
+					"error": {"leg": "SERVER_REQUEST_PROCESS", "code": 5001, "message": "bad filter"},
+				}
+			),
 		)
 		with self.assertRaises(FiixError) as ctx:
 			client(fake).find("Asset")

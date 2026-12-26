@@ -51,7 +51,9 @@ class FiixAdapter(ERPAdapter):
 
 	@property
 	def reference_map(self) -> dict[str, str]:
-		return {reference_type: spec.class_name for reference_type, spec in self.settings.entity_specs().items()}
+		return {
+			reference_type: spec.class_name for reference_type, spec in self.settings.entity_specs().items()
+		}
 
 	def is_available(self) -> bool:
 		settings = self.settings

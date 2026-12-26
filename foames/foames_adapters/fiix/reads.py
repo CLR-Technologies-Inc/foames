@@ -36,11 +36,20 @@ MAX_OBJECTS = 1000
 # published class name as `object` too — the whitelist exists to give the common ones short
 # names and sane defaults, not to fence the API.
 OBJECTS = {
-	"asset": {"class_name": "Asset", "fields": "id, strName, strCode, strDescription, intKind, intAssetLocationID, intSiteID"},
-	"location": {"class_name": "Asset", "fields": "id, strName, strCode, strDescription, intKind, intAssetLocationID, intSiteID"},
+	"asset": {
+		"class_name": "Asset",
+		"fields": "id, strName, strCode, strDescription, intKind, intAssetLocationID, intSiteID",
+	},
+	"location": {
+		"class_name": "Asset",
+		"fields": "id, strName, strCode, strDescription, intKind, intAssetLocationID, intSiteID",
+	},
 	"asset_category": {"class_name": "AssetCategory", "fields": "id, strName, intSysCode"},
 	"asset_offline_tracker": {"class_name": "AssetOfflineTracker", "fields": "id, intAssetID"},
-	"work_order": {"class_name": "WorkOrder", "fields": "id, strNameUserGuest, strCode, strDescription, intWorkOrderStatusID, intSiteID"},
+	"work_order": {
+		"class_name": "WorkOrder",
+		"fields": "id, strNameUserGuest, strCode, strDescription, intWorkOrderStatusID, intSiteID",
+	},
 	"work_order_task": {"class_name": "WorkOrderTask", "fields": "id, intAssetID, strDescription"},
 	"work_order_status": {"class_name": "WorkOrderStatus", "fields": "id, strName"},
 	"meter_reading": {"class_name": "MeterReading", "fields": "id, intAssetID, intWorkOrderID"},
@@ -134,7 +143,7 @@ def list_objects(
 
 
 @frappe.whitelist()
-def get_object(object: str, object_id) -> dict | None:
+def get_object(object: str, object_id: int | str) -> dict | None:
 	"""One Fiix object by its numeric id."""
 	class_name = _class_name(object)
 	if not class_name:
@@ -184,7 +193,7 @@ def mcp_tools():
 	)
 	filters = {
 		"type": "array",
-		"description": "Fiix FindFilter list: objects with a ql string (for example \"intAssetID = ?\") and parameters",
+		"description": 'Fiix FindFilter list: objects with a ql string (for example "intAssetID = ?") and parameters',
 		"items": {
 			"type": "object",
 			"properties": {
@@ -224,6 +233,8 @@ def mcp_tools():
 			title="Get Fiix object",
 			description="One Fiix object by its numeric id. Reads only.",
 			method=f"{base}.get_object",
-			input_schema=schema({"object": obj, "object_id": i("The object's numeric id")}, ["object", "object_id"]),
+			input_schema=schema(
+				{"object": obj, "object_id": i("The object's numeric id")}, ["object", "object_id"]
+			),
 		),
 	]
