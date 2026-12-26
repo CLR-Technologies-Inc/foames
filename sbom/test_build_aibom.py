@@ -213,6 +213,31 @@ class HostedAndUnknownModels(unittest.TestCase):
 		self.assertEqual([r["metrics"][0]["value"] for r in records], ["1/1", "0/2"])
 		self.assertEqual(build_aibom.read_bench_run(run)["model"], "ollama_chat/olmo-3:7b-instruct")
 
+	def test_notes_for_another_model_are_ignored(self):
+		notes = ollama_notes("olmo-3:7b-instruct")
+		revision = build_aibom.parse_revision(
+			"ollama_chat/ibm/granite4:tiny-h", notes["model-digest.txt"], notes["model-manifest.json"]
+		)
+		self.assertEqual(
+			(revision["kind"], revision["certainty"], revision["sha256"]), ("unknown", "unknown", None)
+		)
+
+	def test_short_digest_alone_is_a_digest_prefix(self):
+		revision = build_aibom.parse_revision(
+			"ollama_chat/codegemma:7b", "Ollama codegemma:7b digest 0c96700aaada, pulled 2026-11-16", None
+		)
+		self.assertEqual(
+			(revision["certainty"], revision["value"], revision["sha256"]),
+			("digest-prefix", "0c96700aaada", None),
+		)
+
+	def test_same_run_name_on_two_days_gets_two_ids(self):
+		first = write_run(self.root / "2026-11-16" / "runs", "trial", "ollama_chat/olmo-3:7b-instruct")
+		second = write_run(self.root / "2026-12-27" / "runs", "trial", "ollama_chat/olmo-3:7b-instruct")
+		records = [(p, build_aibom.read_bench_run(p)) for p in (first, second)]
+		ids = [run["id"] for run in build_aibom.unique_ids(records)]
+		self.assertEqual(ids, ["2026-11-16-trial", "2026-12-27-trial"])
+
 	def test_ollama_note_without_a_digest_leaves_the_revision_unknown(self):
 		revision = build_aibom.parse_revision(
 			"ollama_chat/olmo-3:7b-instruct", "Ollama olmo-3:7b-instruct digest , pulled 2026-12-26", None
@@ -284,13 +309,12 @@ class Registry(unittest.TestCase):
 	def test_every_published_run_model_is_registered(self):
 		missing = set()
 		for kind, path in build_aibom.discover(sorted(RUNS_ROOT.glob("*/runs"))):
-			run = (
-				build_aibom.read_bench_run(path)
+			found = (
+				build_aibom.read_bench_runs(path)
 				if kind == "foames-bench"
-				else build_aibom.read_ai_task_result(path)
+				else [build_aibom.read_ai_task_result(path)]
 			)
-			if run and run["model"] not in REGISTRY["_by_id"]:
-				missing.add(run["model"])
+			missing.update(run["model"] for run in found if run["model"] not in REGISTRY["_by_id"])
 		self.assertEqual(missing, set())
 
 	def test_every_agent_model_with_a_model_id_resolves(self):

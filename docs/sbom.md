@@ -124,7 +124,7 @@ Every run of the FoaMES agent benchmark, and every result of the manufacturing A
 | `citations` | Which parts came from the run's files and which from the registry, with the date the registry was checked and whether the model's entry is verified | |
 | `metadata.properties` | Each model and dataset element of the G7 *SBOM for AI: Minimum Elements* (May 2026) that the run cannot fill in, named as `foames:aibom:g7.unknown` | |
 
-A value the producer does not publish is recorded as unknown, never guessed. A hosted model is marked `provider-controlled`, because the provider can change what sits behind an unversioned model id; an Ollama model is `pinned` by its digest.
+A value the producer does not publish is recorded as unknown, never guessed. A hosted model is marked `provider-controlled`, because the provider can change what sits behind an unversioned model id. An Ollama model is `pinned` when the run recorded its full SHA-256 manifest digest (runs from this workflow onward record it in `model-manifest.json`), and `digest-prefix` when the run kept only Ollama's 12-character id, as runs published before that did. A digest note or manifest that names another model is ignored.
 
 Build them for any run folders, or for a folder of runs:
 

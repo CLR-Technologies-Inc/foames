@@ -60,9 +60,6 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Test the SBOM builder
-        run: python -m unittest discover -s sbom -v
-
       - name: Install the runtime environment to scan
         # Frappe from the same branch CI tests against, plus the optional gateway packages, in a
         # clean venv. FoaMES itself is not installed: it is the SBOM's subject, not a component.
@@ -80,6 +77,12 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/cdx"
           "$RUNNER_TEMP/cdx/bin/pip" install "cyclonedx-bom>=7.2.0" "cyclonedx-python-lib[json-validation]>=11.5.0"
+
+      - name: Test the SBOM builders
+        # With the CycloneDX library installed, so the schema test runs too.
+        run: |
+          "$RUNNER_TEMP/cdx/bin/python" -c "import cyclonedx"
+          "$RUNNER_TEMP/cdx/bin/python" -m unittest discover -s sbom -v
 
       - name: Scan the environment
         run: |
@@ -99,6 +102,12 @@ jobs:
             --out "dist/foames-${version}-frappe-${{ matrix.frappe-line }}.cdx.json" \
             --validate
 
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-frappe-${{ matrix.frappe-line }}
+          path: dist/*.cdx.json
+          if-no-files-found: error
+
       - name: Build and validate the AI SBOMs of the published benchmark runs
         if: matrix.frappe-line == 'v16'
         run: |
@@ -111,12 +120,6 @@ jobs:
         with:
           name: aibom-benchmark-runs
           path: dist/aibom
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: sbom-frappe-${{ matrix.frappe-line }}
-          path: dist/*.cdx.json
           if-no-files-found: error
 
   attach:

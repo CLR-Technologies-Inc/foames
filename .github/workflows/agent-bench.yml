@@ -228,7 +228,7 @@ jobs:
           cp ../notes/*.json "$OUT/" 2>/dev/null || true
           python -m foames_bench report "$OUT" || true
           # One CycloneDX 1.7 AI SBOM for the run: model, training data disclosure, service, harness, hardware.
-          python ../sbom/build_aibom.py --runs "$OUT" --out-dir "$OUT/aibom" || true
+          python ../sbom/build_aibom.py --runs "$OUT" --out-dir "$OUT/aibom"
           cat "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
           # The end of each agent transcript, in the log, for debugging a failed run.
           for f in "$OUT"/*/*/rep-*/agent.std*; do echo "::group::$f"; tail -c 6000 "$f"; echo "::endgroup::"; done

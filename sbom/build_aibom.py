@@ -141,26 +141,42 @@ def iso(moment: str | None) -> str | None:
 # --- reading runs -------------------------------------------------------------------------------
 
 
+def ollama_tag(model: str) -> str:
+	"""The Ollama tag a model id names (ollama_chat/ibm/granite4:tiny-h -> ibm/granite4:tiny-h)."""
+	return model.split("/", 1)[1] if model.startswith("ollama") and "/" in model else model
+
+
 def parse_revision(model: str, digest_note: str | None, manifest_note: dict | None) -> dict:
-	"""What the run says about the exact model revision: kind, value, full hash and certainty."""
+	"""What the run says about the exact model revision: kind, value, full hash and certainty.
+
+	Certainty is pinned when the run recorded the full SHA-256 digest, digest-prefix when it recorded
+	only Ollama's short id, provider-controlled for a hosted model id, and unknown otherwise. Notes
+	that name another model are ignored.
+	"""
 	revision = {"kind": "unknown", "value": None, "sha256": None, "date": None, "certainty": "unknown"}
-	if manifest_note and manifest_note.get("digest"):
+	tag = ollama_tag(model)
+	if manifest_note and manifest_note.get("digest") and manifest_note.get("name", tag) == tag:
 		full = str(manifest_note["digest"]).removeprefix("sha256:")
 		revision.update(kind="ollama-manifest", value=full[:12], sha256=full, certainty="pinned")
-	if digest_note:
-		date = re.search(r"(\d{4}-\d{2}-\d{2})", digest_note)
-		revision["date"] = date.group(1) if date else None
-		short = re.search(r"digest ([0-9a-f]{6,64})", digest_note)
-		if short and revision["kind"] == "unknown":
-			revision.update(kind="ollama-digest", value=short.group(1), certainty="pinned")
-			if len(short.group(1)) == 64:
-				revision["sha256"] = short.group(1)
-		elif revision["kind"] == "unknown" and digest_note.lstrip().startswith("Ollama"):
-			# A local Ollama model whose digest the run could not read: the revision stays unknown.
-			pass
-		elif revision["kind"] == "unknown":
-			# A hosted model: the id is all the run has, and the provider may change what is behind it.
-			revision.update(kind="api-model-id", value=model, certainty="provider-controlled")
+	named = re.match(r"\s*Ollama (\S+) digest", digest_note or "")
+	if not digest_note or (named and named.group(1) != tag):
+		return revision
+	date = re.search(r"(\d{4}-\d{2}-\d{2})", digest_note)
+	revision["date"] = date.group(1) if date else None
+	short = re.search(r"digest ([0-9a-f]{6,64})", digest_note)
+	if revision["kind"] != "unknown":
+		return revision
+	if short:
+		full = len(short.group(1)) == 64
+		revision.update(
+			kind="ollama-digest",
+			value=short.group(1),
+			sha256=short.group(1) if full else None,
+			certainty="pinned" if full else "digest-prefix",
+		)
+	elif not named:
+		# A hosted model: the id is all the run has, and the provider may change what is behind it.
+		revision.update(kind="api-model-id", value=model, certainty="provider-controlled")
 	return revision
 
 
@@ -955,7 +971,8 @@ def g7_coverage_from_parts(model: dict, data_components: list[dict], entry: dict
 		"Dataset identifier": bool(published),
 		"Dataset hash": any(c.get("hashes") for c in data_components),
 		"Dataset provenance": disclosure in ("full", "partial"),
-		"Dataset statistical properties": disclosure == "full",
+		# The builder records no dataset statistics yet, so this element stays unknown.
+		"Dataset statistical properties": False,
 		"Dataset sensitivity": False,
 		"Dataset dependency relationship": bool(entry.get("teachers")),
 		"Dataset license": any(c.get("licenses") for c in data_components),
@@ -972,32 +989,45 @@ def coverage_of(bom: dict) -> dict[str, bool]:
 
 
 def coverage_report(boms: list[tuple[str, dict]]) -> str:
-	"""A Markdown table: one row per distinct model, G7 elements filled in, and the gaps."""
-	rows = {}
+	"""A Markdown table: one row per distinct model, G7 elements filled in, and the gaps.
+
+	A model run more than once counts an element only when every one of its runs fills it in, and its
+	revision column lists each certainty its runs reached, so the table does not depend on run order.
+	"""
+	grouped: dict[str, list[dict]] = {}
 	for _name, bom in boms:
 		model = bom["components"][0]
 		props = {p["name"].removeprefix(PREFIX): p["value"] for p in model.get("properties") or []}
-		key = props.get("model.id")
-		if key in rows:
-			continue
-		coverage = coverage_of(bom)
-		model_hits = sum(coverage[e] for e in G7_MODEL_ELEMENTS)
-		data_hits = sum(coverage[e] for e in G7_DATASET_ELEMENTS)
+		grouped.setdefault(props.get("model.id", model["name"]), []).append(bom)
+	rows = {}
+	for key, group in grouped.items():
+		model = group[0]["components"][0]
+		props = {p["name"].removeprefix(PREFIX): p["value"] for p in model.get("properties") or []}
+		coverages = [coverage_of(bom) for bom in group]
+		hits = {e: all(c[e] for c in coverages) for e in G7_MODEL_ELEMENTS + G7_DATASET_ELEMENTS}
+		certainties = sorted(
+			{
+				p["value"]
+				for bom in group
+				for p in bom["components"][0].get("properties") or []
+				if p["name"] == PREFIX + "model.revision.certainty"
+			}
+		)
 		rows[key] = (
 			model["name"],
 			(model.get("manufacturer") or {}).get("name", "unknown"),
 			props.get("model.producer.country", "unknown"),
 			props.get("model.weights", "unknown"),
 			props.get("training-data.disclosure", "unknown"),
-			props.get("model.revision.certainty", "unknown"),
-			f"{model_hits}/{len(G7_MODEL_ELEMENTS)}",
-			f"{data_hits}/{len(G7_DATASET_ELEMENTS)}",
+			", ".join(certainties) or "unknown",
+			f"{sum(hits[e] for e in G7_MODEL_ELEMENTS)}/{len(G7_MODEL_ELEMENTS)}",
+			f"{sum(hits[e] for e in G7_DATASET_ELEMENTS)}/{len(G7_DATASET_ELEMENTS)}",
 		)
 	lines = [
 		"| Model | Producer | Country | Weights | Training data | Revision | G7 model elements | G7 dataset elements |",
 		"| --- | --- | --- | --- | --- | --- | --- | --- |",
 	]
-	for key in sorted(rows, key=lambda k: rows[k][0].lower()):
+	for key in sorted(rows, key=lambda k: (rows[k][0].lower(), k)):
 		lines.append("| " + " | ".join(rows[key]) + " |")
 	return "\n".join(lines) + "\n"
 
@@ -1032,6 +1062,28 @@ def discover(paths: list[Path]) -> list[tuple[str, Path]]:
 	return found
 
 
+def unique_ids(records: list[tuple[Path, dict]]) -> list[dict]:
+	"""The records, with run ids that name one output file each.
+
+	Two run folders of the same name, such as one task on two days, get the name of the folder above
+	their runs folder (the report date) in front of the id; an id that still repeats stops the build.
+	"""
+	counts: dict[str, int] = {}
+	for _path, run in records:
+		counts[run["id"]] = counts.get(run["id"], 0) + 1
+	out, seen = [], set()
+	for path, run in records:
+		if counts[run["id"]] > 1 and run["kind"] == "foames-bench":
+			parent = path.parent.parent.name if path.parent.name == "runs" else path.parent.name
+			run = {**run, "id": f"{parent}-{run['id']}"}
+		name = slug(run["id"])
+		if name in seen:
+			raise SystemExit(f"two runs would write {name}.aibom.cdx.json; rename one run folder")
+		seen.add(name)
+		out.append(run)
+	return out
+
+
 def main(argv: list[str] | None = None) -> int:
 	parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 	parser.add_argument(
@@ -1063,8 +1115,8 @@ def main(argv: list[str] | None = None) -> int:
 		found = read_bench_runs(path) if kind == "foames-bench" else [read_ai_task_result(path)]
 		if not found:
 			skipped += 1
-		records.extend(found)
-	for run in records:
+		records.extend((path, run) for run in found)
+	for run in unique_ids(records):
 		if run["model"] not in registry["_by_id"]:
 			missing.add(run["model"])
 		bom = build_aibom(run, registry, tool_version=tool_version)
