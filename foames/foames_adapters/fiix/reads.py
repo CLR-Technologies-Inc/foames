@@ -116,21 +116,21 @@ def ping() -> dict:
 
 @frappe.whitelist()
 def list_objects(
-	object: str,
+	object_name: str,
 	fields: str | None = None,
 	filters: str | list | None = None,
 	order_by: str | None = None,
 	start_index: int = 0,
 	max_objects: int = 100,
 ) -> list:
-	"""One page of Fiix objects. `object` is a friendly name (asset, work_order, user, ...) or
+	"""One page of Fiix objects. `object_name` is a friendly name (asset, work_order, user, ...) or
 	a published Fiix class name. `filters` is a JSON string or list of {ql, parameters}; `fields`
 	is the comma-separated Fiix field list. Reads only."""
-	class_name = _class_name(object)
+	class_name = _class_name(object_name)
 	if not class_name:
 		frappe.throw(_("An object name is required"))
 	parsed_filters = _check_filters(_parse_filters(filters))
-	entry = OBJECTS.get((object or "").strip().lower()) or {}
+	entry = OBJECTS.get((object_name or "").strip().lower()) or {}
 	return _call(
 		_client().find,
 		class_name,
@@ -143,16 +143,16 @@ def list_objects(
 
 
 @frappe.whitelist()
-def get_object(object: str, object_id: int | str) -> dict | None:
+def get_object(object_name: str, object_id: int | str) -> dict | None:
 	"""One Fiix object by its numeric id."""
-	class_name = _class_name(object)
+	class_name = _class_name(object_name)
 	if not class_name:
 		frappe.throw(_("An object name is required"))
 	try:
 		object_id = int(object_id)
 	except (TypeError, ValueError):
 		frappe.throw(_("The object id must be a number"))
-	entry = OBJECTS.get((object or "").strip().lower()) or {}
+	entry = OBJECTS.get((object_name or "").strip().lower()) or {}
 	return _call(_client().find_by_id, class_name, object_id, fields=entry.get("fields"))
 
 
@@ -218,14 +218,14 @@ def mcp_tools():
 			method=f"{base}.list_objects",
 			input_schema=schema(
 				{
-					"object": obj,
+					"object_name": obj,
 					"fields": s("Comma-separated Fiix fields; defaults to the object's usual set"),
 					"filters": filters,
 					"order_by": s("Fiix orderBy field"),
 					"start_index": i("Result offset", minimum=0),
 					"max_objects": i("Page size", minimum=1, maximum=MAX_OBJECTS),
 				},
-				["object"],
+				["object_name"],
 			),
 		),
 		Tool(
@@ -234,7 +234,8 @@ def mcp_tools():
 			description="One Fiix object by its numeric id. Reads only.",
 			method=f"{base}.get_object",
 			input_schema=schema(
-				{"object": obj, "object_id": i("The object's numeric id")}, ["object", "object_id"]
+				{"object_name": obj, "object_id": i("The object's numeric id")},
+				["object_name", "object_id"],
 			),
 		),
 	]

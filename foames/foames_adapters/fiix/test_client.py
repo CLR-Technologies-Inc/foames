@@ -19,7 +19,6 @@ classification. No Fiix tenant needed."""
 
 import hashlib
 import hmac
-import json
 import unittest
 
 from foames.foames_adapters.fiix.client import Connection, FiixClient, FiixError, Response

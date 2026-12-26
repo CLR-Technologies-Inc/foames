@@ -100,7 +100,8 @@ class FiixAdapter(ERPAdapter):
 				return rows[0]
 		return None
 
-	def adapter_error(self, error: FiixError) -> AdapterError:
+	@staticmethod
+	def adapter_error(error: FiixError) -> AdapterError:
 		if error.transient:
 			return AdapterUnavailable(f"{self.label}: {error}")
 		return AdapterError(f"{self.label}: {error}")

@@ -141,12 +141,19 @@ class FiixClient:
 	def _body(self, request_class: str, **fields) -> bytes:
 		payload = {
 			"_maCn": request_class,
-			"requestId": next(self._request_ids),
+			"requestId": self._next_request_id(),
 			"requestSentUnixTime": int(time.time() * 1000),
 			"clientVersion": dict(CLIENT_VERSION),
 			**fields,
 		}
 		return json.dumps(payload).encode("utf-8")
+
+	def _next_request_id(self) -> int:
+		try:
+			return next(self._request_ids)
+		except StopIteration:
+			# itertools.count never exhausts; this is only a guard.
+			return int(time.time() * 1000)
 
 	def post(self, request_class: str, **fields):
 		"""One signed API call. Returns the decoded JSON body; FiixError on transport failure,
