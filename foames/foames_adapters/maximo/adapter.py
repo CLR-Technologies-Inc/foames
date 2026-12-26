@@ -90,7 +90,7 @@ class MaximoAdapter(ERPAdapter):
 					f"Maximo {spec.os_name}: {external_id!r} matches more than one {field_name}"
 				)
 			if members:
-				return _record_from_member(client, spec.os_name, members[0])
+				return _record_from_member(client, members[0])
 		return None
 
 	def adapter_error(self, error: MaximoError) -> AdapterError:
@@ -99,7 +99,7 @@ class MaximoAdapter(ERPAdapter):
 		return AdapterError(f"{self.label}: {error}")
 
 
-def _record_from_member(client, os_name: str, member) -> dict | None:
+def _record_from_member(client, member) -> dict | None:
 	"""The member's attributes: inline fields when present, otherwise the href is fetched."""
 	if not isinstance(member, dict):
 		return None

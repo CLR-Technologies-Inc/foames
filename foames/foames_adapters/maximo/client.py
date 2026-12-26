@@ -82,7 +82,7 @@ def urllib_transport(cafile: str | None = None):
 	opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context))
 
 	def send(method: str, url: str, headers: dict, body: bytes | None, timeout: float) -> Response:
-		request = urllib.request.Request(url, headers=headers, method=method)
+		request = urllib.request.Request(url, data=body, headers=headers, method=method)
 		try:
 			with opener.open(request, timeout=timeout) as response:
 				return Response(response.status, dict(response.headers.items()), response.read())
@@ -149,7 +149,8 @@ class MaximoClient:
 
 	# Reads
 
-	def collection_path(self, os_name: str) -> str:
+	@staticmethod
+	def collection_path(os_name: str) -> str:
 		return f"oslc/os/{os_name.strip()}"
 
 	def find(

@@ -29,13 +29,14 @@ def member(record, os_name="mxapiasset"):
 
 def collection(records, os_name="mxapiasset", total=None, page=1, page_size=100):
 	"""A Maximo collection answer: `member` records and `responseInfo` page metadata."""
+	total_count = len(records) if total is None else total
 	return {
 		"member": [member(r, os_name) for r in records],
 		"responseInfo": {
 			"href": f"https://maximo.example.com/maximo/oslc/os/{os_name}",
 			"pagenum": page,
-			"totalCount": len(records) if total is None else total,
-			"totalPages": 1,
+			"totalCount": total_count,
+			"totalPages": max(1, -(-total_count // max(int(page_size or 100), 1))),
 		},
 	}
 
