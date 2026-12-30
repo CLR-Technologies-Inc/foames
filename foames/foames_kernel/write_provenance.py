@@ -21,7 +21,8 @@ reader may see, so a provenance chain never shows more than its parts:
 
 - The reader needs read on the Pending Write. A missing record and one the reader may not read give
   the same error.
-- A write about a machine the reader may not read is treated as not found.
+- A write about a machine the reader may not read is treated as not found. A machine that was
+  deleted since stays readable for a reader with read on Machine and no User Permission on Machine.
 - The Write Audit Log entries are included only when the reader may read the Write Audit Log; a
   reader without it gets the chain as the Pending Write itself records it.
 - The record the write concerns (an outbox posting) appears only when the reader may read it.
@@ -32,6 +33,7 @@ from __future__ import annotations
 
 import frappe
 from frappe import _
+from frappe.permissions import get_user_permissions
 from frappe.utils import get_fullname, get_system_timezone, get_url
 
 from foames.foames_kernel import provenance, record_scope
@@ -106,9 +108,18 @@ def _audit_entries(pending_write: str) -> tuple[list[dict] | None, int]:
 	machines = {row.machine for row in rows if row.machine}
 	if not machines:
 		return [dict(row) for row in rows], 0
-	allowed = {m for m in machines if frappe.has_permission("Machine", "read", m)}
+	allowed = {m for m in machines if _machine_readable(m)}
 	kept = record_scope.filter_rows(rows, allowed)
 	return [dict(row) for row in kept], len(rows) - len(kept)
+
+
+def _machine_readable(machine: str) -> bool:
+	"""True when the session user may read `machine`. A write keeps the machine's name after the
+	Machine record is deleted, so a deleted machine stays readable for a reader with read on Machine
+	whom no User Permission narrows to particular machines."""
+	if frappe.db.exists("Machine", machine):
+		return bool(frappe.has_permission("Machine", "read", machine))
+	return bool(frappe.has_permission("Machine", "read")) and not get_user_permissions().get("Machine")
 
 
 def _full_names(pending: dict, entries: list[dict] | None) -> dict[str, str]:
@@ -128,7 +139,7 @@ def collect(pending_write: str) -> dict:
 	"""The records the export is built from, already narrowed to what the session user may read."""
 	require_read(PENDING, pending_write)
 	pending = frappe.db.get_value(PENDING, pending_write, list(PENDING_FIELDS), as_dict=True)
-	if not pending or (pending.machine and not frappe.has_permission("Machine", "read", pending.machine)):
+	if not pending or (pending.machine and not _machine_readable(pending.machine)):
 		_not_found(pending_write)
 	entries, dropped = _audit_entries(pending_write)
 	reference_visible = _reference_visible(pending.reference_doctype, pending.reference_name)

@@ -162,6 +162,19 @@ class TestWriteProvenance(IntegrationTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			export_as(OPERATOR, name)
 
+	def test_write_about_a_deleted_machine_follows_the_readers_machine_scope(self):
+		allowed = make_machine("T-RO-PROV-A").name
+		gone = make_machine("T-RO-PROV-C").name
+		name = self.signed_write({"machine": gone, "work_order": "WO-PROV-3"})
+		frappe.db.delete("Machine", {"name": gone})
+		doc = export_as(OPERATOR, name)
+		self.assertEqual(doc["entity"][f"site:pending-write/{name}"]["foames:workOrder"], "WO-PROV-3")
+		frappe.get_doc(
+			{"doctype": "User Permission", "user": OPERATOR, "allow": "Machine", "for_value": allowed}
+		).insert(ignore_permissions=True)
+		with self.assertRaises(frappe.PermissionError):
+			export_as(OPERATOR, name)
+
 	def test_unknown_format_is_refused(self):
 		name = self.signed_write()
 		with self.assertRaises(frappe.ValidationError):

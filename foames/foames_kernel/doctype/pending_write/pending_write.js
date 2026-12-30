@@ -68,11 +68,15 @@ frappe.ui.form.on("Pending Write", {
 								typeof r.message === "string"
 									? r.message
 									: JSON.stringify(r.message, null, 1);
+							const url = URL.createObjectURL(new Blob([text], { type }));
 							const link = document.createElement("a");
-							link.href = URL.createObjectURL(new Blob([text], { type }));
+							link.href = url;
 							link.download = `${frm.doc.name}.${ext}`;
+							document.body.appendChild(link);
 							link.click();
-							URL.revokeObjectURL(link.href);
+							link.remove();
+							// Revoke after the browser has started the download.
+							setTimeout(() => URL.revokeObjectURL(url), 1000);
 						}),
 				__("Provenance")
 			);
