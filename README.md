@@ -65,6 +65,7 @@ These ship in the app today. They are **alpha**: built against the vendors' publ
 | OpenFOAM | CFD solver, isolated runner and provider outside the app | [docs/vendors/openfoam/](docs/vendors/openfoam/README.md) |
 | Building automation (BMS / BAS) controllers and meters over BACnet/IP and Modbus TCP | Building management, read-only, through a gateway outside the app | [docs/building-management.md](docs/building-management.md) |
 | Onshape | CAD/PDM, read-only CAD references in the app | [docs/vendors/onshape/](docs/vendors/onshape/README.md) |
+| Fiix by Rockwell Automation | CMMS (read-only signed API) | [docs/vendors/fiix/](docs/vendors/fiix/README.md) |
 
 Any machine, PLC or SCADA system that can publish Sparkplug B, serve OPC UA, publish JSON over MQTT or post to a signed webhook can send machine data without a vendor-specific integration; see [docs/machine-data.md](docs/machine-data.md). For simulations and constrained edge devices, the native Rust **foames-waft** bridge streams events to the same signed webhook — see [native/foames-waft](native/foames-waft/README.md).
 
@@ -76,7 +77,7 @@ Not built yet; listed so contributors can see where help is wanted. Each would f
 | --- | --- |
 | Other ERPs | Odoo; Microsoft Dynamics 365 (Business Central, Supply Chain Management); Epicor Kinetic; Infor CloudSuite and SyteLine; Oracle NetSuite and Fusion Cloud |
 | Industrial data and SCADA | PTC Kepware and ThingWorx; AVEVA PI System beyond reading tag history (AF event frames as runs and batches); HighByte Intelligence Hub; Litmus Edge; Rockwell FactoryTalk Optix |
-| Maintenance (CMMS) | IBM Maximo; SAP Plant Maintenance; Fiix; UpKeep |
+| Maintenance (CMMS) | IBM Maximo; SAP Plant Maintenance; UpKeep |
 
 To propose another, open an issue or a pull request.
 
