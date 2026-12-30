@@ -53,10 +53,13 @@ def _call(fn, *args, **kwargs):
 		frappe.throw(_("Fusion answered: {0}").format(str(e)))
 
 
-def _query(query: str | None) -> str | None:
-	"""A caller's `q` finder expression, trimmed; empty means no restriction."""
-	text = (query or "").strip()
-	return text or None
+def _query(query: str | None, spec=None) -> str | None:
+	"""A caller's `q` finder expression, trimmed, ANDed with the mapping's `extra_q` so a
+	collection read keeps the same site restriction a lookup does. Empty means none."""
+	parts = [p for p in ((query or "").strip(), (getattr(spec, "extra_q", "") or "").strip()) if p]
+	if len(parts) == 2:
+		return f"({parts[0]}) and ({parts[1]})"
+	return parts[0] if parts else None
 
 
 def _limit(limit: int | None) -> int:
@@ -82,7 +85,7 @@ def _spec(reference_type: str):
 	return _settings().entity_specs()[reference_type]
 
 
-def _keyed_rows(spec, values: dict, resource: str | None = None, limit: int = 2) -> list:
+def _keyed_rows(spec, values: dict, resource: str | None = None) -> list:
 	"""Rows of `spec`'s resource (or `resource`, for a child path) matching whichever of
 	the spec's key fields `values` covers, plus the spec's `extra_q`. Throws when no
 	key field has a value, and the caller checks the count: Fusion keeps a row per
@@ -92,7 +95,7 @@ def _keyed_rows(spec, values: dict, resource: str | None = None, limit: int = 2)
 		frappe.throw(_("The {0} mapping's key fields are not covered by these arguments").format(spec.entity))
 	if spec.extra_q:
 		clauses.append(f"({spec.extra_q})")
-	return _call(_client().find, resource or spec.entity, query=" and ".join(clauses), limit=limit)
+	return _call(_client().matches, resource or spec.entity, query=" and ".join(clauses))
 
 
 def _one_row(rows: list, what: str, hint: str = "") -> dict | None:
@@ -121,7 +124,7 @@ def list_items(query: str | None = None, fields: str | None = None, limit: int |
 	return _call(
 		_client().collection,
 		_spec("Item").entity,
-		query=_query(query),
+		query=_query(query, _spec("Item")),
 		fields=[name.strip() for name in (fields or "").split(",") if name.strip()] or None,
 		limit=_limit(limit),
 	)
@@ -143,7 +146,7 @@ def list_work_orders(query: str | None = None, fields: str | None = None, limit:
 	return _call(
 		_client().collection,
 		_spec("Work Order").entity,
-		query=_query(query),
+		query=_query(query, _spec("Work Order")),
 		fields=[name.strip() for name in (fields or "").split(",") if name.strip()] or None,
 		limit=_limit(limit),
 	)
@@ -161,7 +164,7 @@ def _operation_path(work_order_number: str, organization_code: str | None) -> st
 	]
 	if not clauses:
 		frappe.throw(_("The Job Card mapping's parent key fields are not covered by these arguments"))
-	orders = _call(_client().find, spec.parent_entity, query=" and ".join(clauses), limit=2)
+	orders = _call(_client().matches, spec.parent_entity, query=" and ".join(clauses))
 	if len(orders) > 1:
 		frappe.throw(_("More than one Fusion work order has number {0}").format(work_order_number))
 	if not orders:
@@ -181,7 +184,7 @@ def list_work_order_operations(
 	path = _operation_path(work_order_number, organization_code)
 	if path is None:
 		return []
-	return _call(_client().collection, path, limit=_limit(limit))
+	return _call(_client().collection, path, query=_query(None, _spec("Job Card")), limit=_limit(limit))
 
 
 @frappe.whitelist()

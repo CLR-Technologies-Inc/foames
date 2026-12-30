@@ -250,9 +250,16 @@ class RestClient:
 				break
 			rows.extend(page)
 			offset += len(page)
-			if not has_more or len(page) < want:
+			# The pod may answer with fewer rows than asked for and still report hasMore,
+			# so only hasMore (or an empty page) ends the walk.
+			if not has_more:
 				break
 		return rows[:limit]
+
+	def matches(self, resource: str, query: str | None = None) -> list:
+		"""Up to two rows matching `query`: enough to tell no match, one match and more than
+		one apart, even when the pod shortens a page and reports hasMore."""
+		return self.collection(resource, query=query, limit=2, page_size=2)
 
 
 def q_clause(field: str, value) -> str:

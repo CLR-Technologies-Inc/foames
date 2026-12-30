@@ -16,11 +16,11 @@
 
 import unittest
 
-from foames.foames_adapters.base import AdapterError
+from foames.foames_adapters.base import AdapterError, AdapterUnavailable
 from foames.foames_adapters.oracle_fusion.adapter import OracleFusionAdapter
 from foames.foames_adapters.oracle_fusion.entities import DEFAULT_ENTITIES, spec_from_override
 from foames.foames_adapters.oracle_fusion.fake import FakeFusion
-from foames.foames_adapters.oracle_fusion.rest import Connection, RestClient
+from foames.foames_adapters.oracle_fusion.rest import Connection, Response, RestClient
 
 
 class Settings:
@@ -99,6 +99,26 @@ def adapter(fake=None, **settings_kwargs):
 
 
 class TestAdapter(unittest.TestCase):
+	def test_a_shortened_page_with_more_rows_is_still_ambiguous(self):
+		# The pod answers one row per page and reports hasMore; the second match must still
+		# be seen rather than the first one taken as unique.
+		data = resources()
+		data["itemsV2"].append({"OrganizationCode": "M1", "ItemNumber": "MTS-1", "ItemDescription": "Twin"})
+		with self.assertRaises(AdapterError):
+			adapter(FakeFusion(data, page_cap=1)).resolve("Item", "M1|MTS-1")
+
+	def test_a_shortened_page_still_resolves_a_unique_match(self):
+		resolved = adapter(FakeFusion(resources(), page_cap=1)).resolve("Item", "M1|MTS-1")
+		self.assertEqual(resolved.label, "A widget")
+
+	def test_rejected_credentials_leave_the_reference_unverified(self):
+		class Rejecting(FakeFusion):
+			def _resource(self, resource, query):
+				return Response(403, {}, b'{"title": "Forbidden"}')
+
+		with self.assertRaises(AdapterUnavailable):
+			adapter(Rejecting(resources())).resolve("Item", "M1|MTS-1")
+
 	def test_resolves_an_item(self):
 		resolved = adapter().resolve("Item", "M1|MTS-1")
 		self.assertEqual(resolved.reference_type, "Item")

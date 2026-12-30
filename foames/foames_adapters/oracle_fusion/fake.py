@@ -42,8 +42,11 @@ def unescape(text: str) -> str:
 class FakeFusion:
 	"""Scripted Fusion: `resources` maps a resource name to a list of row dicts."""
 
-	def __init__(self, resources=None, token="test-token", expires_in=3600, status=200):
+	def __init__(self, resources=None, token="test-token", expires_in=3600, status=200, page_cap=None):
 		self.resources = {name.lower(): list(rows) for name, rows in (resources or {}).items()}
+		# The most rows one page answers, whatever `limit` asks for: Fusion may override the
+		# requested page size and report hasMore.
+		self.page_cap = page_cap
 		self.token = token
 		self.expires_in = expires_in
 		self.status = status
@@ -124,6 +127,8 @@ class FakeFusion:
 		page = matched[offset:]
 		if limit:
 			page = page[: int(limit)]
+		if self.page_cap:
+			page = page[: self.page_cap]
 		has_more = offset + len(page) < len(matched)
 		fields = params.get("fields", [None])[0]
 		if fields:

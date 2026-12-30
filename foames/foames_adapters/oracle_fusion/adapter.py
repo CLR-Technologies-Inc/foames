@@ -35,6 +35,9 @@ from foames.foames_adapters.oracle_fusion import ADAPTER_KEY, entities
 from foames.foames_adapters.oracle_fusion.rest import FusionError
 
 
+AUTH_STATUSES = {401, 403}
+
+
 class OracleFusionAdapter(ERPAdapter):
 	key = ADAPTER_KEY
 	label = "Oracle Fusion"
@@ -78,11 +81,7 @@ class OracleFusionAdapter(ERPAdapter):
 			if spec.parent_entity:
 				# A child record: find the parent first — its resource id goes into
 				# the child path, e.g. workOrders/{WorkOrderId}/child/WorkOrderOperation.
-				parents = client.find(
-					spec.parent_entity,
-					query=spec.parent_query_for(parent_values),
-					limit=2,
-				)
+				parents = client.matches(spec.parent_entity, query=spec.parent_query_for(parent_values))
 				if len(parents) > 1:
 					raise AdapterError(
 						f"{self.label}: '{external_id}' matches more than one {spec.parent_entity} "
@@ -98,11 +97,7 @@ class OracleFusionAdapter(ERPAdapter):
 				resource = spec.child_path(parent_id)
 			else:
 				resource = spec.entity
-			rows = client.find(
-				resource,
-				query=spec.query_for(own_values),
-				limit=2,
-			)
+			rows = client.matches(resource, query=spec.query_for(own_values))
 		except FusionError as e:
 			raise self.adapter_error(e)
 		if not rows:
@@ -122,6 +117,8 @@ class OracleFusionAdapter(ERPAdapter):
 		)
 
 	def adapter_error(self, error: FusionError) -> AdapterError:
-		if error.transient:
+		# A rejected or expired credential leaves the reference Unverified and lets the save
+		# go on, the same as an outage; a bad finder or resource path stays a hard error.
+		if error.transient or error.status in AUTH_STATUSES:
 			return AdapterUnavailable(f"{self.label}: {error}")
 		return AdapterError(f"{self.label}: {error}")

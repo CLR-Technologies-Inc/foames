@@ -109,6 +109,11 @@ class TestFind(unittest.TestCase):
 		self.assertEqual(len(out), 3)
 		self.assertEqual(out[0]["ItemNumber"], "I-0")
 
+	def test_collection_keeps_paging_when_the_pod_shortens_a_page(self):
+		rows = [{"ItemNumber": f"I-{i}"} for i in range(5)]
+		out = client(FakeFusion({"items": rows}, page_cap=1)).collection("items", limit=3, page_size=2)
+		self.assertEqual([row["ItemNumber"] for row in out], ["I-0", "I-1", "I-2"])
+
 	def test_401_refreshes_the_token_once(self):
 		class Flaky(FakeFusion):
 			def __init__(self):
