@@ -22,7 +22,7 @@ reader may see, so a provenance chain never shows more than its parts:
 - The reader needs read on the Pending Write. A missing record and one the reader may not read give
   the same error.
 - A write about a machine the reader may not read is treated as not found. A machine that was
-  deleted since stays readable for a reader with read on Machine and no User Permission on Machine.
+  deleted since stays readable only for a reader with read on Machine and no User Permissions.
 - The Write Audit Log entries are included only when the reader may read the Write Audit Log; a
   reader without it gets the chain as the Pending Write itself records it.
 - The record the write concerns (an outbox posting) appears only when the reader may read it.
@@ -115,11 +115,11 @@ def _audit_entries(pending_write: str) -> tuple[list[dict] | None, int]:
 
 def _machine_readable(machine: str) -> bool:
 	"""True when the session user may read `machine`. A write keeps the machine's name after the
-	Machine record is deleted, so a deleted machine stays readable for a reader with read on Machine
-	whom no User Permission narrows to particular machines."""
+	Machine record is deleted. A deleted machine's links can no longer be checked, so it stays
+	readable only for a reader with read on Machine and no User Permissions at all."""
 	if frappe.db.exists("Machine", machine):
 		return bool(frappe.has_permission("Machine", "read", machine))
-	return bool(frappe.has_permission("Machine", "read")) and not get_user_permissions().get("Machine")
+	return bool(frappe.has_permission("Machine", "read")) and not get_user_permissions()
 
 
 def _full_names(pending: dict, entries: list[dict] | None) -> dict[str, str]:

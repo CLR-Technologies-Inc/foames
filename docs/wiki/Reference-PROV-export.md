@@ -20,7 +20,7 @@ The export follows the permissions of the records it reads, so a chain never sho
 | Rule | Effect |
 | --- | --- |
 | Read on the Pending Write | Required. A missing Pending Write and one the reader may not read give the same error |
-| Read on the write's machine | Required when the write names a machine; otherwise the write is treated as not found. A machine deleted since the write stays readable for a reader with read on Machine and no User Permission on Machine |
+| Read on the write's machine | Required when the write names a machine; otherwise the write is treated as not found. A machine deleted since the write stays readable only for a reader with read on Machine and no User Permissions |
 | Read on Write Audit Log | The audit entries, failed signature attempts and per-entry hashes are included. Without it, the chain is built from what the Pending Write itself records |
 | Read on the record the write concerns (an outbox posting) | The record appears as an entity. Without it, the record is left out |
 | A linked record, or an audit entry about a machine the reader may not read | Left out and counted in `foames:withheld` on the Pending Write entity. A reader without read on Write Audit Log sees `foames:auditIncluded` `false` instead, and no count of entries they may not read |

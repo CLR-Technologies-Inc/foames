@@ -169,8 +169,17 @@ class TestWriteProvenance(IntegrationTestCase):
 		frappe.db.delete("Machine", {"name": gone})
 		doc = export_as(OPERATOR, name)
 		self.assertEqual(doc["entity"][f"site:pending-write/{name}"]["foames:workOrder"], "WO-PROV-3")
+		# Any User Permission narrows the reader, even one scoped to another DocType: the deleted
+		# machine's links can no longer be checked.
 		frappe.get_doc(
-			{"doctype": "User Permission", "user": OPERATOR, "allow": "Machine", "for_value": allowed}
+			{
+				"doctype": "User Permission",
+				"user": OPERATOR,
+				"allow": "Machine",
+				"for_value": allowed,
+				"apply_to_all_doctypes": 0,
+				"applicable_for": "Machine Event",
+			}
 		).insert(ignore_permissions=True)
 		with self.assertRaises(frappe.PermissionError):
 			export_as(OPERATOR, name)
