@@ -175,7 +175,7 @@ def mcp_tools():
 				{
 					"object_name": obj,
 					"select": s("oslc.select attribute list; defaults to the object's usual set"),
-					"where": s("oslc.where clause, for example status=\"OPERATING\""),
+					"where": s('oslc.where clause, for example status="OPERATING"'),
 					"order_by": s("oslc.orderBy clause"),
 					"page_size": i("Records per page", minimum=1, maximum=MAX_PAGE_SIZE),
 					"page": i("Page number", minimum=1),

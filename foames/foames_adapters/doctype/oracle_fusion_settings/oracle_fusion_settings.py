@@ -116,7 +116,9 @@ class OracleFusionSettings(Document):
 			frappe.throw(_("The instance URL must use https://, or the credentials would travel unencrypted"))
 		token_url = (self.token_url or "").strip()
 		if token_url and not token_url.lower().startswith("https://"):
-			frappe.throw(_("The OAuth token URL must use https://, or the credentials would travel unencrypted"))
+			frappe.throw(
+				_("The OAuth token URL must use https://, or the credentials would travel unencrypted")
+			)
 		try:
 			item = self.entity_specs().get("Item")
 			self.client().find(item.entity if item else "itemsV2", limit=1)

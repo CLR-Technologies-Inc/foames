@@ -133,11 +133,15 @@ class TestRequestShape(unittest.TestCase):
 	def test_relative_href_resolves_under_the_context_root(self):
 		fake = FakeMaximo().on("/_xyz", ok({"assetnum": "PUMP-101"}))
 		client(fake).follow_href("oslc/os/mxapiasset/_xyz")
-		self.assertTrue(gets(fake)[0]["url"].startswith("https://maximo.example.com/maximo/oslc/os/mxapiasset/_xyz?"))
+		self.assertTrue(
+			gets(fake)[0]["url"].startswith("https://maximo.example.com/maximo/oslc/os/mxapiasset/_xyz?")
+		)
 
 	def test_missing_ca_bundle_is_a_maximo_error(self):
 		with self.assertRaises(MaximoError):
-			MaximoClient(Connection(base_url="https://maximo.example.com/maximo", cafile="/nonexistent/ca.pem"))
+			MaximoClient(
+				Connection(base_url="https://maximo.example.com/maximo", cafile="/nonexistent/ca.pem")
+			)
 
 	def test_find_one_missing_is_none(self):
 		self.assertIsNone(client(FakeMaximo()).find_one("mxapiasset", 'assetnum="NOPE"'))

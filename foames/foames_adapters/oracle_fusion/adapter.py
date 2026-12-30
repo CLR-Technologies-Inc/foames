@@ -34,7 +34,6 @@ from foames.foames_adapters.base import AdapterError, AdapterUnavailable, ERPAda
 from foames.foames_adapters.oracle_fusion import ADAPTER_KEY, entities
 from foames.foames_adapters.oracle_fusion.rest import FusionError
 
-
 AUTH_STATUSES = {401, 403}
 
 

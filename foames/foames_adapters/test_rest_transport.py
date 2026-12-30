@@ -20,14 +20,15 @@ URL the site configured. Runs against a local plain-HTTP server; no vendor neede
 import http.server
 import threading
 import unittest
+from typing import ClassVar
 
 from foames.foames_adapters.rest_transport import NoRedirect, urllib_transport
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):
-	seen: list = []
+	seen: ClassVar[list] = []
 
-	def do_GET(self):  # noqa: N802 - the stdlib's handler name
+	def do_GET(self):
 		_Handler.seen.append((self.path, self.headers.get("Authorization")))
 		if self.path == "/start":
 			self.send_response(302)
@@ -60,7 +61,9 @@ class TestNoRedirect(unittest.TestCase):
 		self.assertEqual([path for path, _ in _Handler.seen], ["/start"])
 
 	def test_the_handler_builds_no_new_request(self):
-		self.assertIsNone(NoRedirect().redirect_request(None, None, 302, "Found", {}, "https://other.example/"))
+		self.assertIsNone(
+			NoRedirect().redirect_request(None, None, 302, "Found", {}, "https://other.example/")
+		)
 
 
 if __name__ == "__main__":

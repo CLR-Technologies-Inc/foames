@@ -81,7 +81,11 @@ class FakeOdoo:
 		return Response(status, {}, json.dumps({"message": message}).encode())
 
 	def _search(self, records, params):
-		ids = [rid for rid, record in records.items() if self._matches({"id": rid, **record}, params.get("domain", []))]
+		ids = [
+			rid
+			for rid, record in records.items()
+			if self._matches({"id": rid, **record}, params.get("domain", []))
+		]
 		limit = params.get("limit")
 		return Response(200, {}, json.dumps(ids[: int(limit)] if limit else ids).encode())
 
