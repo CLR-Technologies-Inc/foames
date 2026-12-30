@@ -109,6 +109,32 @@ To scan the bench a site actually runs, point `cyclonedx-py environment` at `~/f
 
 `sbom/build_sbom.py` uses only the standard library; `--validate` needs `cyclonedx-python-lib`. `SOURCE_DATE_EPOCH` makes the output reproducible: the same commit and Frappe line give the same serial number and timestamp. Its tests run with `python -m unittest discover -s sbom`.
 
+## AI SBOMs for benchmark runs
+
+Every run of the FoaMES agent benchmark, and every result of the manufacturing AI task suite, gets its own CycloneDX 1.7 AI SBOM (an ML-BOM). A benchmark score says how a model did; the AI SBOM says exactly what was measured and where each fact came from. `sbom/build_aibom.py` builds it from the run's own files and from a provenance registry the maintainers keep, `sbom/ai-models.json`.
+
+| Part of the document | Contents | Asserted by |
+| --- | --- | --- |
+| The model (`machine-learning-model`) | Producer and the producer's country, the exact revision the run used (the full Ollama manifest digest as a SHA-256 hash, or the API model id and the date it was called), open or closed weights, license, parameters, the models it was derived from (`pedigree.ancestors`), and the run's scores (`modelCard.quantitativeAnalysis`) | the run, and the registry for the publisher's declarations |
+| Training data (`data`) | Each training dataset the producer publishes, with its link, plus one component that states how much is disclosed: `full`, `partial`, `summary`, `none` or `unknown` | registry |
+| Teacher models | A synthetic-data component that depends on each model whose outputs the producer says it trained on, with that model's producer and country | registry |
+| Inference service (`services`) | The provider's API, a router, or Ollama on the same runner, with the provider and its endpoint | registry |
+| Harness, runtime, sandbox, hardware | aider or Claude Code with its version, the Ollama version, the sandbox image digest, and the runner the job used | the run |
+| Evaluation data | The benchmark tasks at the FoaMES commit the run used, or the dataset of a manufacturing AI task with its hash, split, size and license | the run |
+| `citations` | Which parts came from the run's files and which from the registry, with the date the registry was checked and whether the model's entry is verified | |
+| `metadata.properties` | Each model and dataset element of the G7 *SBOM for AI: Minimum Elements* (May 2026) that the run cannot fill in, named as `foames:aibom:g7.unknown` | |
+
+A value the producer does not publish is recorded as unknown, never guessed. A hosted model is marked `provider-controlled`, because the provider can change what sits behind an unversioned model id. An Ollama model is `pinned` when the run recorded its full SHA-256 manifest digest (runs from this workflow onward record it in `model-manifest.json`), and `digest-prefix` when the run kept only Ollama's 12-character id, as runs published before that did. A digest note or manifest that names another model is ignored.
+
+Build them for any run folders, or for a folder of runs:
+
+```bash
+python sbom/build_aibom.py --runs benchmarks/results/2026-11-16/runs --out-dir dist/aibom \
+  --coverage dist/aibom/coverage.md --validate
+```
+
+`--coverage` writes one table row per model with the G7 elements filled in. `--strict` fails when a run used a model the registry does not list. The **Agent benchmark** workflow writes `aibom/` into each run it uploads, and the **SBOM** workflow builds and validates the AI SBOMs of every published run (artifact `aibom-benchmark-runs`). When you add an agent to `benchmarks/agents.json`, add its model to `sbom/ai-models.json` in the same pull request, citing the publisher's model card; a test checks that every published run's model is listed.
+
 ## Keeping it true
 
 The dependency scan is automatic; `sbom/curated.json` is not. When a change adds or removes an algorithm, a protocol, a kind of secret, or a service FoaMES connects to, update `sbom/curated.json` in the same pull request. A test checks that every source file the CBOM names still exists.

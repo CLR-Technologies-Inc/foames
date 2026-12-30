@@ -43,8 +43,12 @@ These ship in the app today. They are **alpha**: built against the vendors' publ
 | --- | --- | --- |
 | ERPNext | ERP, same site | [docs/vendors/erpnext/](docs/vendors/erpnext/README.md) |
 | SAP S/4HANA | ERP, remote (OData, IDoc) | [docs/vendors/s4hana/](docs/vendors/s4hana/README.md) |
+| Acumatica | ERP, customer-hosted (contract REST API, read-only) | [docs/vendors/acumatica/](docs/vendors/acumatica/README.md) |
+| Odoo | ERP, remote (JSON-2 API, read-only) | [docs/vendors/odoo/](docs/vendors/odoo/README.md) |
 | Siemens Insights Hub (Opcenter Intelligence) | Industrial data platform | [docs/vendors/insights_hub/](docs/vendors/insights_hub/README.md) |
 | Emerson DeltaV Edge | DCS edge replica (read-only REST) | [docs/vendors/deltav_edge/](docs/vendors/deltav_edge/README.md) |
+| Oracle Fusion Cloud SCM | ERP (read-only REST) | [docs/vendors/oracle_fusion/](docs/vendors/oracle_fusion/README.md) |
+| IBM Maximo Manage | EAM/CMMS (read-only OSLC REST API) | [docs/vendors/maximo/](docs/vendors/maximo/README.md) |
 | Rockwell Plex Smart Manufacturing Platform | MES / ERP (REST profile) | [docs/vendors/plex/](docs/vendors/plex/README.md) |
 | Rockwell FactoryTalk ProductionCentre and PharmaSuite | MES (REST profile) | [docs/vendors/factorytalk_productioncentre/](docs/vendors/factorytalk_productioncentre/README.md) |
 | SAP Digital Manufacturing | MES (REST profile) | [docs/vendors/sap_dmc/](docs/vendors/sap_dmc/README.md) |
@@ -56,6 +60,7 @@ These ship in the app today. They are **alpha**: built against the vendors' publ
 | Körber Werum PAS-X MES | MES (REST profile) | [docs/vendors/koerber_pasx/](docs/vendors/koerber_pasx/README.md) |
 | Proficy Smart Factory MES (Velotic) | MES (REST profile) | [docs/vendors/proficy/](docs/vendors/proficy/README.md) |
 | Ignition (Inductive Automation) | SCADA, through Sparkplug B, OPC UA or a gateway script | [docs/vendors/ignition/](docs/vendors/ignition/README.md) |
+| Kepware (PTC / Velotic) | Connectivity platform, read-only Configuration API for the tag inventory | [docs/vendors/kepware/](docs/vendors/kepware/README.md) |
 | WireGuard | Native VPN transport with a read-only topology collector outside the app | [docs/vendors/wireguard/](docs/vendors/wireguard/README.md) |
 | Open Industry Project simulator | Simulated conveyor and sorting lines for demos and tests, read-only over OPC UA or MQTT, through a bridge outside the app | [docs/vendors/open_industry/](docs/vendors/open_industry/README.md) |
 | Bluesky and Tiled (NSLS-II) | Lab and beamline data acquisition, through a bridge outside the app | [docs/vendors/bluesky/](docs/vendors/bluesky/README.md) |
@@ -75,9 +80,9 @@ Not built yet; listed so contributors can see where help is wanted. Each would f
 
 | Area | Systems |
 | --- | --- |
-| Other ERPs | Odoo; Microsoft Dynamics 365 (Business Central, Supply Chain Management); Epicor Kinetic; Infor CloudSuite and SyteLine; Oracle NetSuite and Fusion Cloud |
-| Industrial data and SCADA | PTC Kepware and ThingWorx; AVEVA PI System beyond reading tag history (AF event frames as runs and batches); HighByte Intelligence Hub; Litmus Edge; Rockwell FactoryTalk Optix |
-| Maintenance (CMMS) | IBM Maximo; SAP Plant Maintenance; UpKeep |
+| Other ERPs | Microsoft Dynamics 365 (Business Central, Supply Chain Management); Epicor Kinetic; Infor CloudSuite and SyteLine; Oracle NetSuite |
+| Industrial data and SCADA | ThingWorx; AVEVA PI System beyond reading tag history (AF event frames as runs and batches); HighByte Intelligence Hub; Litmus Edge; Rockwell FactoryTalk Optix |
+| Maintenance (CMMS) | SAP Plant Maintenance; UpKeep |
 
 To propose another, open an issue or a pull request.
 
