@@ -7,6 +7,7 @@ It is written for senior design teams, master's students and PhD researchers who
 - **Standard library only.** Python 3.10 or later. No Frappe site and no database for the pure-Python tasks.
 - **Sandboxed.** Agents run where they can see their workspace and nothing of the benchmark: in a Docker container, or on Linux in a private mount namespace. See [Sandbox](#sandbox).
 - **Any agent.** Claude Code, Codex CLI, Gemini CLI, OpenCode, Aider, or your own script. An agent is a command line in [agents.json](agents.json).
+- **Runs under Inspect AI and Hawk.** The same tasks run as the Inspect task `foames_bench/foames_bench`, and as YAML eval sets with METR's [Hawk](https://hawk.metr.org), locally or in GitHub Actions at no cost. See [docs/hawk.md](docs/hawk.md).
 - **Outside the app.** Nothing here is imported by the `foames` app. The Benchmark checks workflow runs offline harness tests, reference/no-op controls and synthetic data checks on Linux and Windows; model runs remain explicit operator actions.
 
 ## Install
@@ -16,7 +17,8 @@ git clone https://github.com/CLR-Technologies-Inc/foames.git
 cd foames/benchmarks
 python -m foames_bench validate        # works without installing anything
 pip install -e .                       # optional: adds the `foames-bench` command
-pip install -e ".[inspect]"            # optional: the Inspect AI front end (experimental)
+pip install -e ".[inspect]"            # optional: the Inspect AI front end
+pip install -e ".[hawk]"               # optional: METR's Hawk for eval sets (Python 3.13+)
 ```
 
 The editable install matters: the tasks live next to the package, not inside it. To benchmark another FoaMES checkout, such as your own fork, pass `--repo /path/to/foames` or set `FOAMES_REPO`.
@@ -124,14 +126,17 @@ Four agents, six tasks and two repetitions are 48 runs. At an assumed $1 a run t
 benchmarks/
   agents.json              agent command lines, usage parsers, prices, sandbox options
   sandbox/Dockerfile       the image agents run in with --sandbox docker
+  sandbox/compose.yaml     the same image as an Inspect AI Docker sandbox
+  hawk/                    Hawk eval sets: a zero-cost smoke run and free-tier models
   foames_bench/            the harness (cli, runner, workspace, sandbox, agents, grading, scoring, usage, report, recommend, mfgdata)
     stubs/frappe/          a stand-in so FoaMES's pure modules import without a bench
-    inspect_eval.py        optional Inspect AI front end (experimental)
+    inspect_eval.py        Inspect AI task foames_bench/foames_bench (also run by Hawk)
+    transfer.py            moves the workspace into an Inspect sandbox and the agent's tree back
   tasks/<id>/              task.json, prompt.md, setup.py, reference.py, hidden/
   tasks/_<family>/         what a family of tasks shares (the sector case studies)
   data/recommendations.json  the TRL x complexity matrix
   datasets/manifest.json   public manufacturing datasets for `foames-bench data` (sources, licenses, columns)
-  docs/                    methodology, model matrix, writing tasks, sector case studies, manufacturing data
+  docs/                    methodology, model matrix, Hawk, writing tasks, sector case studies, manufacturing data
   tests/                   self-tests of the harness
 ```
 
