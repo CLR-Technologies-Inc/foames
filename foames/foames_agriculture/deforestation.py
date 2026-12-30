@@ -51,7 +51,7 @@ def _in_scope(doc):
 
 
 @frappe.whitelist(methods=["GET"])
-def lot_geolocation(doctype, name):
+def lot_geolocation(doctype: str, name: str):
 	"""The lot's plots (or a cattle group's establishments) as the GeoJSON the EU information system
 	imports, with what the lot still needs before its statement."""
 	doc = _lot(doctype, name)
