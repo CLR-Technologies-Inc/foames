@@ -95,10 +95,20 @@ class AcumaticaSettings(Document):
 		"""Fetch an access token and read the endpoint's OpenAPI schema: proves the address,
 		the contract version, TLS trust and the credentials without guessing an entity."""
 		frappe.only_for("System Manager")
+		# Checked here as well as on save: disabled settings skip the save-time check, and
+		# this request carries the credentials.
+		if not (self.instance_url or "").strip().lower().startswith("https://"):
+			frappe.throw(_("The instance URL must use https://, or the credentials would travel unencrypted"))
 		try:
-			self.client().swagger()
+			schema = self.client().swagger()
 		except AcumaticaError as e:
 			frappe.throw(str(e), title=_("Acumatica connection failed"))
+		if not schema:
+			# A 404 here means the endpoint name or contract version is wrong.
+			frappe.throw(
+				_("Acumatica has no schema for this endpoint and version; check both"),
+				title=_("Acumatica connection failed"),
+			)
 		return _("Connected to {0}").format(self.instance_url)
 
 

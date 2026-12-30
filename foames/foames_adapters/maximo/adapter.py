@@ -79,9 +79,14 @@ class MaximoAdapter(ERPAdapter):
 		external_id = (external_id or "").strip()
 		if not external_id or not spec.key_fields:
 			return None
+		if '"' in external_id:
+			# oslc.where quotes character values with double quotes and has no escape for one
+			# inside the value, so such a value cannot be matched exactly.
+			raise AdapterError(f"Maximo {spec.os_name}: {external_id!r} contains a double quote")
 		for field_name in spec.key_fields:
-			escaped = external_id.replace("'", "''")
-			where = f"{field_name} = '{escaped}'"
+			# Maximo's oslc.where syntax: a character value in double quotes, no spaces
+			# around the operator.
+			where = f'{field_name}="{external_id}"'
 			# No oslc.select: attribute names differ per object structure and a wrong one fails
 			# the whole query; the full record comes back through the member href.
 			members, _ = client.find(spec.os_name, where=where, page_size=2)

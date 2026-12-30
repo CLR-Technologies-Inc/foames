@@ -42,7 +42,7 @@ Maximo Settings, read with `get_password`.
    other structure deliberately. A mapping row names the object structure, the comma-separated
    key fields tried in order for External ID lookups, and the label fields.
 4. External References store the business key (`assetnum`, `itemnum`, `location`, ...) —
-   matched with `oslc.where` equality; quotes in the ID are escaped. A key matching more
+   matched with `oslc.where` equality; an ID containing a double quote is refused. A key matching more
    than one record is an error, not a guess.
 
 ## Reads

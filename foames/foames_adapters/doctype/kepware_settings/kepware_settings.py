@@ -73,6 +73,10 @@ class KepwareSettings(Document):
 	def test_connection(self):
 		"""Read the project root: proves the address, TLS trust and credentials."""
 		frappe.only_for("System Manager")
+		# Checked here as well as on save: disabled settings skip the save-time check, and
+		# this request carries the credentials.
+		if not (self.base_url or "").strip().lower().startswith("https://"):
+			frappe.throw(_("The base URL must use https://, or the credentials would travel unencrypted"))
 		try:
 			project = self.client().project()
 		except KepwareError as e:

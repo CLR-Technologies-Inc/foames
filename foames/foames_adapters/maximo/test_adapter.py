@@ -94,7 +94,7 @@ class TestResolve(unittest.TestCase):
 		self.assertEqual(result.label, "Centrifugal pump")
 		self.assertEqual(result.external_id, "PUMP-101")
 		self.assertEqual(result.data["os_name"], "mxapiasset")
-		self.assertIn("assetnum = 'PUMP-101'", gets(fake)[0]["query"]["oslc.where"])
+		self.assertIn('assetnum="PUMP-101"', gets(fake)[0]["query"]["oslc.where"])
 
 	def test_item_resolves_against_mxapiitem(self):
 		fake = FakeMaximo().on(
@@ -103,7 +103,7 @@ class TestResolve(unittest.TestCase):
 		)
 		result = adapter(fake).resolve("Item", "BRG-6205")
 		self.assertEqual(result.label, "Ball bearing")
-		self.assertIn("itemnum = 'BRG-6205'", gets(fake)[0]["query"]["oslc.where"])
+		self.assertIn('itemnum="BRG-6205"', gets(fake)[0]["query"]["oslc.where"])
 
 	def test_second_key_field_is_tried_when_first_misses(self):
 		calls = []
@@ -121,7 +121,7 @@ class TestResolve(unittest.TestCase):
 		)
 		self.assertEqual(result.label, "Centrifugal pump")
 		self.assertEqual(len(calls), 2)
-		self.assertIn("description = 'Centrifugal pump'", calls[1])
+		self.assertIn('description="Centrifugal pump"', calls[1])
 
 	def test_ambiguous_match_is_an_error_not_a_guess(self):
 		fake = FakeMaximo().on("mxapiasset", ok(collection([ASSET, asset(assetnum="PUMP-102")])))
@@ -154,11 +154,17 @@ class TestResolve(unittest.TestCase):
 		self.assertEqual(result.label, "Overhaul pump")
 		self.assertEqual(result.data["os_name"], "mxapiwodetail")
 
-	def test_quotes_in_the_id_are_escaped(self):
+	def test_single_quotes_pass_through_inside_double_quotes(self):
 		fake = FakeMaximo().on("mxapiasset", ok(collection([])))
 		adapter(fake).resolve("Asset", "O'BRIEN-1")
 		where = gets(fake)[0]["query"]["oslc.where"]
-		self.assertIn("assetnum = 'O''BRIEN-1'", where)
+		self.assertEqual(where, 'assetnum="O\'BRIEN-1"')
+
+	def test_a_double_quote_in_the_id_is_refused_without_a_request(self):
+		fake = FakeMaximo()
+		with self.assertRaises(AdapterError):
+			adapter(fake).resolve("Asset", 'PUMP"101')
+		self.assertEqual(gets(fake), [])
 
 	def test_transient_error_is_unavailable(self):
 		fake = FakeMaximo().on("mxapiasset", Response(503, {}, b""))

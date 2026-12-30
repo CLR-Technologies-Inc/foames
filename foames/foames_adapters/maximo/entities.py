@@ -81,7 +81,9 @@ LABEL_KEYS = (
 	"name",
 	"strName",
 )
-ID_KEYS = ("href", "assetnum", "itemnum", "location", "personid", "wonum", "ticketid", "ponum", "id")
+# Business keys first: a followed record carries its resource `href` too, and the id shown
+# for a reference is the key that was looked up, not the URL.
+ID_KEYS = ("assetnum", "itemnum", "location", "personid", "wonum", "ticketid", "ponum", "id", "href")
 
 
 def _dig(data: dict, keys) -> str | None:

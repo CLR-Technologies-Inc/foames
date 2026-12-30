@@ -75,6 +75,7 @@ class TestLabels(unittest.TestCase):
 	def test_record_id_prefers_business_keys(self):
 		self.assertEqual(record_id({"assetnum": "PUMP-101"}), "PUMP-101")
 		self.assertEqual(record_id({"href": "https://x/y"}), "https://x/y")
+		self.assertEqual(record_id({"href": "https://x/y", "assetnum": "PUMP-101"}), "PUMP-101")
 		self.assertIsNone(record_id(None))
 
 

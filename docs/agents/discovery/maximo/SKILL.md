@@ -55,7 +55,7 @@ Candidate steps to copy into the dry-run plan.
 | 1 | Check FoaMES state | MCP / desk | Maximo Settings shows Enabled off | FoaMES state |
 | 2 | Read one Asset row | GET | `/maximo/oslc/os/mxapiasset?lean=1&oslc.pageSize=1` | Address, TLS trust, credentials, structure access |
 | 3 | List the API-enabled structures | GET | `/maximo/oslc/os?lean=1&oslc.pageSize=1000` | Structure names for Entity Mapping rows |
-| 4 | Resolve one record per reference type the plan names | GET | `oslc.where=<key> = '<value>'` on the mapped structure | External ids and label fields |
+| 4 | Resolve one record per reference type the plan names | GET | `oslc.where=<key>="<value>"` on the mapped structure | External ids and label fields |
 | 5 | Check object-structure security | Ask the operator | Maximo security groups | Whether reads are permitted per structure |
 
 ## Where the answers go in FoaMES

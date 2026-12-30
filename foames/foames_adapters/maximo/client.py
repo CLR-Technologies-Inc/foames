@@ -35,12 +35,10 @@ server.
 from __future__ import annotations
 
 import base64
-import json
-import ssl
-import urllib.error
 import urllib.parse
-import urllib.request
 from dataclasses import dataclass
+
+from foames.foames_adapters.rest_transport import HttpResponse, urllib_transport
 
 AUTH_APIKEY = "apikey"
 AUTH_MAXAUTH = "maxauth"
@@ -48,14 +46,9 @@ DEFAULT_PAGE_SIZE = 100
 MAX_PAGE_SIZE = 1000
 
 
-@dataclass
-class Response:
-	status: int
-	headers: dict
-	body: bytes = b""
-
-	def json(self):
-		return json.loads(self.body.decode("utf-8")) if self.body else None
+# The shared stdlib transport: TLS with the host's CA store or a given bundle, and no redirects
+# followed, so the apikey/maxauth header reaches only the configured server.
+Response = HttpResponse
 
 
 class MaximoError(Exception):
@@ -76,22 +69,6 @@ class MaximoError(Exception):
 TRANSIENT_STATUSES = {408, 429, 500, 502, 503, 504}
 
 
-def urllib_transport(cafile: str | None = None):
-	"""Default transport: urllib over TLS with the host's CA store, or a given CA file."""
-	context = ssl.create_default_context(cafile=cafile) if cafile else ssl.create_default_context()
-	opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=context))
-
-	def send(method: str, url: str, headers: dict, body: bytes | None, timeout: float) -> Response:
-		request = urllib.request.Request(url, data=body, headers=headers, method=method)
-		try:
-			with opener.open(request, timeout=timeout) as response:
-				return Response(response.status, dict(response.headers.items()), response.read())
-		except urllib.error.HTTPError as e:
-			return Response(e.code, dict(e.headers.items()) if e.headers else {}, e.read() or b"")
-
-	return send
-
-
 @dataclass
 class Connection:
 	"""Where and how to reach one Maximo server."""
@@ -108,7 +85,12 @@ class Connection:
 class MaximoClient:
 	def __init__(self, connection: Connection, transport=None):
 		self.connection = connection
-		self.transport = transport or urllib_transport(connection.cafile)
+		if transport is None:
+			try:
+				transport = urllib_transport(connection.cafile)
+			except OSError as e:  # a missing or unreadable CA bundle, or a bad TLS setup
+				raise MaximoError(f"Could not set up TLS for Maximo: {e}") from None
+		self.transport = transport
 
 	def _headers(self) -> dict:
 		headers = {"Accept": "application/json"}
@@ -191,20 +173,27 @@ class MaximoClient:
 		return self.follow_href(href, select)
 
 	def follow_href(self, href: str, select: str | None = None):
-		"""Fetch a member href. Hrefs are normally absolute URLs on the same server; a
-		site-relative one is resolved against the context root's origin."""
-		if href.startswith("/"):
-			parts = urllib.parse.urlsplit(self.connection.base_url)
-			href = f"{parts.scheme}://{parts.netloc}{href}"
-		elif not href.startswith("http://") and not href.startswith("https://"):
-			base = self.connection.base_url.strip().rstrip("/")
-			href = f"{base}/{href.lstrip('/')}"
-		params = {"oslc.select": select} if select else None
-		if params:
-			sep = "&" if "?" in href else "?"
-			href = f"{href}{sep}{urllib.parse.urlencode(params)}"
+		"""Fetch a member href with the same lean JSON the collection reads use.
+
+		Maximo builds member links from its public URI, which can name another host, port or
+		scheme than the configured base URL (a proxy, a load balancer). Only the link's path
+		and query are kept; they are sent to the configured HTTPS origin, so the credentials
+		never leave the server the site set up. A relative link resolves against the same
+		origin, or against the context root when it has no leading slash."""
+		base = self.connection.base_url.strip().rstrip("/")
+		origin = urllib.parse.urlsplit(base)
+		link = urllib.parse.urlsplit(href.strip())
+		if link.scheme or link.netloc or href.strip().startswith("/"):
+			path = link.path
+		else:
+			path = f"{origin.path.rstrip('/')}/{link.path.lstrip('/')}"
+		query = dict(urllib.parse.parse_qsl(link.query))
+		query["lean"] = "1"
+		if select:
+			query["oslc.select"] = select
+		url = urllib.parse.urlunsplit((origin.scheme, origin.netloc, path, urllib.parse.urlencode(query), ""))
 		try:
-			response = self.transport("GET", href, self._headers(), None, self.connection.timeout)
+			response = self.transport("GET", url, self._headers(), None, self.connection.timeout)
 		except OSError as e:
 			raise MaximoError(f"Could not reach Maximo: {e}", transient=True)
 		if response.status != 200:

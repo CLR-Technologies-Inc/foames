@@ -14,6 +14,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+from unittest.mock import patch
+
 import frappe
 
 from foames.foames_adapters import get_adapter, get_available_erp_systems
@@ -100,3 +102,11 @@ class TestMaximoSettings(IntegrationTestCase):
 		client = settings.client(transport=FakeMaximo().on("mxapiasset", ok(collection([]))))
 		self.assertIsInstance(client, MaximoClient)
 		self.assertEqual(client.find("mxapiasset")[0], [])
+
+	def test_connection_test_refuses_http_even_when_disabled(self):
+		doc = self.settings(enabled=0, base_url="http://maximo.example.com/maximo")
+		doc.save()
+		no_request = AssertionError("no request may carry the credentials over HTTP")
+		with patch.object(type(doc), "client", side_effect=no_request):
+			with self.assertRaises(frappe.ValidationError):
+				doc.test_connection()

@@ -48,9 +48,22 @@ def ssl_context(cafile: str | None = None):
 	return ssl.create_default_context()
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+	"""Refuse every redirect. urllib's default handler copies the request headers, credentials
+	included, onto the redirected request, even to another host or to plain HTTP. With this
+	handler a 3xx comes back to the client as an HTTP error response, so a credential only ever
+	reaches the URL the site configured."""
+
+	def redirect_request(self, req, fp, code, msg, headers, newurl):
+		return None
+
+
 def urllib_transport(cafile: str | None = None):
-	"""Default transport: urllib over TLS with the host's CA store, or a given CA file."""
-	opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl_context(cafile)))
+	"""Default transport: urllib over TLS with the host's CA store, or a given CA file.
+	Redirects are not followed (see NoRedirect)."""
+	opener = urllib.request.build_opener(
+		urllib.request.HTTPSHandler(context=ssl_context(cafile)), NoRedirect()
+	)
 
 	def send(method: str, url: str, headers: dict, body: bytes | None, timeout: float) -> HttpResponse:
 		request = urllib.request.Request(url, data=body, headers=headers, method=method)

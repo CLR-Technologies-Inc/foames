@@ -79,6 +79,10 @@ class OdooSettings(Document):
 		"""Read the user's own record count: proves the address, TLS trust, database name and
 		API key without depending on any particular model being installed."""
 		frappe.only_for("System Manager")
+		# Checked here as well as on save: disabled settings skip the save-time check, and
+		# this request carries the credentials.
+		if not (self.instance_url or "").strip().lower().startswith("https://"):
+			frappe.throw(_("The instance URL must use https://, or the API key would travel unencrypted"))
 		try:
 			self.client().search_read("res.users", domain=[["login", "!=", ""]], fields=["name"], limit=1)
 		except OdooError as e:

@@ -14,6 +14,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+from unittest.mock import patch
+
 import frappe
 
 from foames.foames_adapters.kepware.client import ConfigClient
@@ -57,3 +59,11 @@ class TestKepwareSettings(IntegrationTestCase):
 		self.assertEqual(connection.username, "foames")
 		self.assertEqual(connection.password, "shh")
 		self.assertEqual(connection.base_url, "https://kep.plant.example:57512")
+
+	def test_connection_test_refuses_http_even_when_disabled(self):
+		doc = self.settings(enabled=0, base_url="http://kep.plant.example:57412")
+		doc.save()
+		no_request = AssertionError("no request may carry the credentials over HTTP")
+		with patch.object(type(doc), "client", side_effect=no_request):
+			with self.assertRaises(frappe.ValidationError):
+				doc.test_connection()

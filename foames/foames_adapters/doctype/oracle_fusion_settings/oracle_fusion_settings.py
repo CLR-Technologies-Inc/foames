@@ -110,6 +110,13 @@ class OracleFusionSettings(Document):
 		"""Authenticate and read one item row: proves the address, TLS trust, credentials
 		and resource version without depending on any particular record existing."""
 		frappe.only_for("System Manager")
+		# Checked here as well as on save: disabled settings skip the save-time check, and
+		# this request carries the credentials.
+		if not (self.instance_url or "").strip().lower().startswith("https://"):
+			frappe.throw(_("The instance URL must use https://, or the credentials would travel unencrypted"))
+		token_url = (self.token_url or "").strip()
+		if token_url and not token_url.lower().startswith("https://"):
+			frappe.throw(_("The OAuth token URL must use https://, or the credentials would travel unencrypted"))
 		try:
 			item = self.entity_specs().get("Item")
 			self.client().find(item.entity if item else "itemsV2", limit=1)

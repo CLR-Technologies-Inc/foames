@@ -95,7 +95,7 @@ class TestRequestShape(unittest.TestCase):
 
 	def test_find_one_returns_inline_attributes(self):
 		fake = FakeMaximo().on("mxapiasset", ok(collection([asset("PUMP-101")])))
-		record = client(fake).find_one("mxapiasset", "assetnum = 'PUMP-101'")
+		record = client(fake).find_one("mxapiasset", 'assetnum="PUMP-101"')
 		self.assertEqual(record["assetnum"], "PUMP-101")
 		self.assertEqual(record["description"], "Centrifugal pump")
 
@@ -109,12 +109,38 @@ class TestRequestShape(unittest.TestCase):
 			return ok(href_only)
 
 		fake = FakeMaximo().on("mxapiasset", answer)
-		record = client(fake).find_one("mxapiasset", "assetnum = 'PUMP-101'")
+		record = client(fake).find_one("mxapiasset", 'assetnum="PUMP-101"')
 		self.assertEqual(record["assetnum"], "PUMP-101")
 		self.assertEqual(len(gets(fake)), 2)
 
+	def test_followed_href_asks_for_lean_json(self):
+		fake = FakeMaximo().on("/_xyz", ok({"assetnum": "PUMP-101"}))
+		client(fake).follow_href("https://maximo.example.com/maximo/oslc/os/mxapiasset/_xyz")
+		self.assertEqual(gets(fake)[0]["query"]["lean"], "1")
+
+	def test_followed_href_stays_on_the_configured_origin(self):
+		# Maximo's public URI can name another host or plain HTTP; the credentials go only to
+		# the configured HTTPS server.
+		for href in (
+			"http://maximo.example.com/maximo/oslc/os/mxapiasset/_xyz",
+			"https://elsewhere.example.net:9443/maximo/oslc/os/mxapiasset/_xyz",
+		):
+			fake = FakeMaximo().on("/_xyz", ok({"assetnum": "PUMP-101"}))
+			client(fake).follow_href(href)
+			url = gets(fake)[0]["url"]
+			self.assertTrue(url.startswith("https://maximo.example.com/maximo/oslc/os/mxapiasset/_xyz?"), url)
+
+	def test_relative_href_resolves_under_the_context_root(self):
+		fake = FakeMaximo().on("/_xyz", ok({"assetnum": "PUMP-101"}))
+		client(fake).follow_href("oslc/os/mxapiasset/_xyz")
+		self.assertTrue(gets(fake)[0]["url"].startswith("https://maximo.example.com/maximo/oslc/os/mxapiasset/_xyz?"))
+
+	def test_missing_ca_bundle_is_a_maximo_error(self):
+		with self.assertRaises(MaximoError):
+			MaximoClient(Connection(base_url="https://maximo.example.com/maximo", cafile="/nonexistent/ca.pem"))
+
 	def test_find_one_missing_is_none(self):
-		self.assertIsNone(client(FakeMaximo()).find_one("mxapiasset", "assetnum = 'NOPE'"))
+		self.assertIsNone(client(FakeMaximo()).find_one("mxapiasset", 'assetnum="NOPE"'))
 
 
 class TestErrors(unittest.TestCase):

@@ -14,6 +14,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+from unittest.mock import patch
+
 import frappe
 
 from foames.foames_adapters import get_adapter, get_available_erp_systems
@@ -117,3 +119,11 @@ class TestAcumaticaSettings(IntegrationTestCase):
 				"26.200.001",
 			),
 		)
+
+	def test_connection_test_refuses_http_even_when_disabled(self):
+		doc = self.settings(enabled=0, instance_url="http://acme.example.com/AcumaticaDB")
+		doc.save()
+		no_request = AssertionError("no request may carry the credentials over HTTP")
+		with patch.object(type(doc), "client", side_effect=no_request):
+			with self.assertRaises(frappe.ValidationError):
+				doc.test_connection()

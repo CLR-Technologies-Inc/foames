@@ -14,6 +14,8 @@
 #
 # SPDX-License-Identifier: Apache-2.0
 
+from unittest.mock import patch
+
 import frappe
 
 from foames.foames_adapters import get_adapter, get_available_erp_systems
@@ -119,3 +121,19 @@ class TestOracleFusionSettings(IntegrationTestCase):
 				"https://idcs-xxx.identity.oraclecloud.com/oauth2/v1/token",
 			),
 		)
+
+	def test_connection_test_refuses_http_even_when_disabled(self):
+		doc = self.settings(enabled=0, instance_url="http://acme.fa.us2.oraclecloud.com")
+		doc.save()
+		no_request = AssertionError("no request may carry the credentials over HTTP")
+		with patch.object(type(doc), "client", side_effect=no_request):
+			with self.assertRaises(frappe.ValidationError):
+				doc.test_connection()
+
+	def test_connection_test_refuses_an_http_token_url(self):
+		doc = self.settings(enabled=0, token_url="http://idcs-xxx.identity.oraclecloud.com/oauth2/v1/token")
+		doc.save()
+		no_request = AssertionError("no request may carry the credentials over HTTP")
+		with patch.object(type(doc), "client", side_effect=no_request):
+			with self.assertRaises(frappe.ValidationError):
+				doc.test_connection()

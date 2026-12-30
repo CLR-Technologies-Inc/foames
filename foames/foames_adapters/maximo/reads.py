@@ -121,7 +121,7 @@ def list_objects(
 @frappe.whitelist()
 def get_object(object_name: str, where: str) -> dict | None:
 	"""The first record of a Maximo object structure matching an oslc.where clause, for
-	example `assetnum = 'PUMP-101'`. Reads only."""
+	example `assetnum="PUMP-101"`. Reads only."""
 	os_name = _os_name(object_name)
 	if not os_name:
 		frappe.throw(_("An object name is required"))
@@ -175,7 +175,7 @@ def mcp_tools():
 				{
 					"object_name": obj,
 					"select": s("oslc.select attribute list; defaults to the object's usual set"),
-					"where": s("oslc.where clause, for example \"status = 'OPERATING'\""),
+					"where": s("oslc.where clause, for example status=\"OPERATING\""),
 					"order_by": s("oslc.orderBy clause"),
 					"page_size": i("Records per page", minimum=1, maximum=MAX_PAGE_SIZE),
 					"page": i("Page number", minimum=1),
