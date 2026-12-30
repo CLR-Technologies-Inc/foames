@@ -68,6 +68,12 @@ Each entry carries the SHA-256 hash of its own content chained to the previous e
 
 To read the trail for one order: the Write Audit Log list filtered by Work Order or Job Card, `foames.foames_kernel.write_gate.get_write_audit_trail(work_order=...)`, or the MCP tool `foames_get_write_audit_trail`.
 
+### Provenance export (W3C PROV)
+
+Each Pending Write exports as a W3C PROV document, in PROV-JSON or PROV-N: the request, every signature attempt, the sign-off and its electronic signature, the release or execution, and the result, with the people, the connector and the write gate as agents. For readers of the Write Audit Log, every activity carries the audit entry it was read from and that entry's chain hashes, so the export can be checked with Verify Chain and Verify Seal; other readers get the chain as the Pending Write records it, without failed attempts or audit hashes. Get it from the Pending Write's **Provenance** menu, `foames.foames_kernel.write_provenance.get_write_provenance(pending_write, fmt)`, or the MCP tool `foames_get_write_provenance`.
+
+The export keeps the reader's permissions: it needs read on the Pending Write and on its machine, includes the audit entries only for readers of the Write Audit Log, and includes the outbox posting only for readers of that posting. Payloads and results appear as hashes. The mapping and the `foames:` vocabulary are on the wiki page [PROV export](wiki/Reference-PROV-export.md); the mapping is pure, in `foames/foames_kernel/provenance.py`.
+
 ## The approval path for a regulated plant
 
 Read-only mode is built so that a plant under 21 CFR Part 11, EU GMP Annex 11 or a similar regime can bring connectors in one step at a time. It is a set of controls, not a validation: the site validates FoaMES for its intended use as it would any computerised system. A typical path:
@@ -97,6 +103,6 @@ The site still owns procedures (who holds the sign-off role, training, periodic 
 ## For integrators and agents
 
 - **New write paths go through the gate.** An adapter outbox is listed in the `foames_write_gated_outboxes` hook (outbox DocType to connector key, or `field:<fieldname>` when rows name their connector) and calls `write_gate.outbox_may_send(doc)` in its `claim` before it marks a row Sending. A write that does not go through an outbox is registered in `foames_write_actions` (action key to dotted path) and requested with `write_gate.request_write(connector, action, arguments, context=...)`, which runs it, holds it or refuses it and says which.
-- **MCP.** `foames_get_write_mode`, `foames_list_pending_writes` and `foames_get_write_audit_trail` read the mode, the held writes and the trail. A writing tool called while read-only answers `{"status": "Awaiting Sign-off", "pending_write": ...}`; an agent should report that and not call the tool again. No tool signs: a signature needs a person and their password.
+- **MCP.** `foames_get_write_mode`, `foames_list_pending_writes`, `foames_get_write_audit_trail` and `foames_get_write_provenance` read the mode, the held writes, the trail and one write's PROV document. A writing tool called while read-only answers `{"status": "Awaiting Sign-off", "pending_write": ...}`; an agent should report that and not call the tool again. No tool signs: a signature needs a person and their password.
 - **Pure rules.** The decision, the context extraction, the hashes and the signature checks are in `foames/foames_kernel/write_policy.py`, with no Frappe import, tested in `test_write_policy.py`. The Frappe side is `foames/foames_kernel/write_gate.py`, tested in `test_write_gate.py`.
 - **Bridges** (Bluesky, the historian bridge) read their source and post observations to the webhook; they write nothing to the source. A bridge that ever needs to write back registers the write as an action and requests it through the gate.
