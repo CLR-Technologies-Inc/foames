@@ -1299,7 +1299,9 @@
 			element(
 				"p",
 				`${forage.title} grows on the same plot as forage. ${group.group_name} ` +
-					`(${group.head_count} ${group.species.toLowerCase()}, ${group.total_tlu} TLU) ` +
+					`(${group.head_count} ${group.species.toLowerCase()}, ${
+						group.total_tlu
+					} TLU) ` +
 					`is housed in ${group.current_zone}.`,
 				"sample-note"
 			),
@@ -1406,7 +1408,9 @@
 			contents.push(sampleSection(`Crop season ${season.title}`, crop));
 			const group = agriculture.livestock_group;
 			if (group)
-				contents.push(sampleSection("Coffee and livestock", livestockDetails(agriculture)));
+				contents.push(
+					sampleSection("Coffee and livestock", livestockDetails(agriculture))
+				);
 		}
 		contents.push(
 			definitionDetails(

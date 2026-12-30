@@ -92,6 +92,10 @@ CROP_PLAN_TASKS = (
 	("cultivation", "Scout for pests and disease", 120, 240),
 	("harvest", "Harvest ripe cherry selectively", 270, 330),
 )
+AGRICULTURE_NOTE = (
+	"Sample records only. The season lot is the replay's planted row; no task has started, so no "
+	"Work Instruction Run exists and every task stays Pending. Dates are a teaching assumption."
+)
 # Forage grown between the coffee rows: a 120-day Napier grass season cut for the dairy group.
 FORAGE_PLAN_TASKS = (
 	("cultivation", "Plant Napier grass cuttings between the coffee rows", 1, 7),
@@ -1168,10 +1172,7 @@ def _agriculture(assets):
 	}
 	livestock = _livestock(plot, season)
 	return {
-		"note": (
-			"Sample records only. The season lot is the replay's planted row; no task has started, so no "
-			"Work Instruction Run exists and every task stays Pending. Dates are a teaching assumption."
-		),
+		"note": AGRICULTURE_NOTE,
 		"plan": plan,
 		"season": season,
 		**livestock,
