@@ -281,7 +281,7 @@ class TestFarmTransfer(IntegrationTestCase):
 		out = herds.farm_cycle(livestock_group=self.group.name)
 		herd = out["groups"][self.group.name]
 		self.assertEqual((herd["farm_feed_kg"], herd["bought_feed_kg"], herd["manure_kg"]), (600, 200, 2000))
-		coffee = next(r for r in out["fields"] if r["name"] == self.coffee.name)
+		coffee = {r["name"]: r for r in out["fields"]}[self.coffee.name]
 		self.assertAlmostEqual(coffee["manure_kg_per_ha"], round(2000 / self.coffee.total_area_ha, 1))
 		self.assertEqual(
 			herds.farm_cycle(from_date="2026-07-01", livestock_group=self.group.name)["transfers"], 0
