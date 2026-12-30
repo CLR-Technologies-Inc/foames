@@ -56,6 +56,32 @@ def _closed(ring):
 	return [*out, out[0]]
 
 
+def _polygon_geometry(polygons, area_ha):
+	"""A Polygon, or a MultiPolygon for several, with the plot's area and errors."""
+	if any(len(rings) > 1 for rings in polygons):
+		return None, 0.0, ["has a polygon with a hole, which the EU information system refuses"]
+	coords = [[_closed(rings[0])] for rings in polygons]
+	if len(coords) == 1:
+		return {"type": "Polygon", "coordinates": coords[0]}, float(area_ha or 0), []
+	return {"type": "MultiPolygon", "coordinates": coords}, float(area_ha or 0), []
+
+
+def _point_geometry(shapes, marks, area_ha, cattle):
+	"""A Point for a plot drawn as a circle or marked by a point, with its area and errors."""
+	circles = [value for kind, value in shapes if kind == "circle"]
+	if circles:
+		lon, lat, radius = circles[0]
+		point, area = (lon, lat), math.pi * radius * radius / geo.SQUARE_METRES_PER_HECTARE
+	elif marks:
+		point, area = marks[0], float(area_ha or 0)
+	else:
+		return None, 0.0, ["has no boundary or point"]
+	area = round(area, 4)
+	if area > POLYGON_ABOVE_HA and not cattle:
+		return None, area, [f"covers {area} ha, and plots over {POLYGON_ABOVE_HA:g} ha need a polygon"]
+	return {"type": "Point", "coordinates": _round(point)}, area, []
+
+
 def plot_geometry(boundary, area_ha=0.0, cattle=False):
 	"""One plot's geometry for the information system and the problems with it.
 
@@ -69,24 +95,8 @@ def plot_geometry(boundary, area_ha=0.0, cattle=False):
 		return None, 0.0, [str(exc)]
 	polygons = [rings for kind, rings in shapes if kind == "polygon"]
 	if polygons:
-		if any(len(rings) > 1 for rings in polygons):
-			return None, 0.0, ["has a polygon with a hole, which the EU information system refuses"]
-		coords = [[_closed(rings[0])] for rings in polygons]
-		if len(coords) == 1:
-			return {"type": "Polygon", "coordinates": coords[0]}, float(area_ha or 0), []
-		return {"type": "MultiPolygon", "coordinates": coords}, float(area_ha or 0), []
-	circles = [value for kind, value in shapes if kind == "circle"]
-	if circles:
-		lon, lat, radius = circles[0]
-		point, area = (lon, lat), math.pi * radius * radius / geo.SQUARE_METRES_PER_HECTARE
-	elif marks:
-		point, area = marks[0], float(area_ha or 0)
-	else:
-		return None, 0.0, ["has no boundary or point"]
-	area = round(area, 4)
-	if area > POLYGON_ABOVE_HA and not cattle:
-		return None, area, [f"covers {area} ha, and plots over {POLYGON_ABOVE_HA:g} ha need a polygon"]
-	return {"type": "Point", "coordinates": _round(point)}, area, []
+		return _polygon_geometry(polygons, area_ha)
+	return _point_geometry(shapes, marks, area_ha, cattle)
 
 
 def plot_feature(plot, producer=None, country=None, cattle=False):

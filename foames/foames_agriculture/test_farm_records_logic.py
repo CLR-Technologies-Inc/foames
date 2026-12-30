@@ -116,7 +116,9 @@ class TestLotGeolocation(unittest.TestCase):
 		]
 		geojson, errors = eudr.lot_geolocation(plots, "Sample Growers", "ug")
 		self.assertEqual(geojson["type"], "FeatureCollection")
-		first, second = geojson["features"]
+		features = geojson["features"]
+		self.assertEqual(len(features), 2)
+		first, second = features[0], features[1]
 		self.assertEqual(
 			first["properties"],
 			{"ProductionPlace": "Upper block", "ProducerName": "Sample Growers", "ProducerCountry": "UG"},
