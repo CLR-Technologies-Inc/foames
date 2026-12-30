@@ -119,7 +119,7 @@ def _machine_readable(machine: str) -> bool:
 	readable only for a reader with read on Machine and no User Permissions at all."""
 	if frappe.db.exists("Machine", machine):
 		return bool(frappe.has_permission("Machine", "read", machine))
-	return bool(frappe.has_permission("Machine", "read")) and not get_user_permissions()
+	return bool(frappe.has_permission("Machine", "read")) and not get_user_permissions(frappe.session.user)
 
 
 def _full_names(pending: dict, entries: list[dict] | None) -> dict[str, str]:
