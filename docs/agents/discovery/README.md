@@ -22,6 +22,7 @@ They are adoption files for agents that set FoaMES up at a plant. Each skill is 
 | Emerson DeltaV Edge | DCS edge replica | [deltav_edge/SKILL.md](deltav_edge/SKILL.md) | `foames-discover-deltav-edge` |
 | ERPNext | ERP | [erpnext/SKILL.md](erpnext/SKILL.md) | `foames-discover-erpnext` |
 | Rockwell FactoryTalk ProductionCentre and PharmaSuite | MES / MOM | [factorytalk_productioncentre/SKILL.md](factorytalk_productioncentre/SKILL.md) | `foames-discover-factorytalk-productioncentre` |
+| Fiix by Rockwell Automation | CMMS | [fiix/SKILL.md](fiix/SKILL.md) | `foames-discover-fiix` |
 | Process historians: AVEVA PI, InfluxDB, Ignition Tag Historian, TimescaleDB and SQL | Historian | [historian/SKILL.md](historian/SKILL.md) | `foames-discover-historian` |
 | Ignition | SCADA | [ignition/SKILL.md](ignition/SKILL.md) | `foames-discover-ignition` |
 | Siemens Insights Hub (Opcenter Intelligence) | Industrial data platform | [insights_hub/SKILL.md](insights_hub/SKILL.md) | `foames-discover-insights-hub` |
