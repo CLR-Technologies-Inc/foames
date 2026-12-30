@@ -59,6 +59,7 @@ These ship in the app today. They are **alpha**: built against the vendors' publ
 | Körber Werum PAS-X MES | MES (REST profile) | [docs/vendors/koerber_pasx/](docs/vendors/koerber_pasx/README.md) |
 | Proficy Smart Factory MES (Velotic) | MES (REST profile) | [docs/vendors/proficy/](docs/vendors/proficy/README.md) |
 | Ignition (Inductive Automation) | SCADA, through Sparkplug B, OPC UA or a gateway script | [docs/vendors/ignition/](docs/vendors/ignition/README.md) |
+| Kepware (PTC / Velotic) | Connectivity platform, read-only Configuration API for the tag inventory | [docs/vendors/kepware/](docs/vendors/kepware/README.md) |
 | WireGuard | Native VPN transport with a read-only topology collector outside the app | [docs/vendors/wireguard/](docs/vendors/wireguard/README.md) |
 | Open Industry Project simulator | Simulated conveyor and sorting lines for demos and tests, read-only over OPC UA or MQTT, through a bridge outside the app | [docs/vendors/open_industry/](docs/vendors/open_industry/README.md) |
 | Bluesky and Tiled (NSLS-II) | Lab and beamline data acquisition, through a bridge outside the app | [docs/vendors/bluesky/](docs/vendors/bluesky/README.md) |
@@ -78,9 +79,9 @@ Not built yet; listed so contributors can see where help is wanted. Each would f
 
 | Area | Systems |
 | --- | --- |
-| Other ERPs | Odoo; Microsoft Dynamics 365 (Business Central, Supply Chain Management); Epicor Kinetic; Infor CloudSuite and SyteLine; Oracle NetSuite |
-| Industrial data and SCADA | PTC Kepware and ThingWorx; AVEVA PI System beyond reading tag history (AF event frames as runs and batches); HighByte Intelligence Hub; Litmus Edge; Rockwell FactoryTalk Optix |
-| Maintenance (CMMS) | IBM Maximo; SAP Plant Maintenance; UpKeep |
+| Other ERPs | Microsoft Dynamics 365 (Business Central, Supply Chain Management); Epicor Kinetic; Infor CloudSuite and SyteLine; Oracle NetSuite |
+| Industrial data and SCADA | ThingWorx; AVEVA PI System beyond reading tag history (AF event frames as runs and batches); HighByte Intelligence Hub; Litmus Edge; Rockwell FactoryTalk Optix |
+| Maintenance (CMMS) | SAP Plant Maintenance; UpKeep |
 
 To propose another, open an issue or a pull request.
 
