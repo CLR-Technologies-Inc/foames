@@ -72,9 +72,10 @@ def farm_cycle(
 	)
 	seasons = sorted({t.crop_season for t in transfers if t.crop_season})
 	zones = sorted({t.facility_zone for t in transfers if t.facility_zone and not t.crop_season})
+	# Areas come from the seasons and zones the user can read; others get totals without per-hectare rates.
 	season_areas = (
 		dict(
-			frappe.get_all(
+			frappe.get_list(
 				"Crop Season",
 				filters={"name": ["in", seasons]},
 				fields=["name", "total_area_ha"],
@@ -86,7 +87,7 @@ def farm_cycle(
 	)
 	zone_areas = {}
 	if zones:
-		for zone in frappe.get_all(
+		for zone in frappe.get_list(
 			"Facility Zone",
 			filters={"name": ["in", zones]},
 			fields=["name", "boundary_area_ha", "floor_area"],
@@ -115,14 +116,36 @@ def active_groups():
 		group["placements"] = frappe.get_all(
 			"Livestock Placement",
 			filters={"parenttype": "Livestock Group", "parent": group["name"]},
-			fields=["facility_zone", "placement_type", "from_date", "to_date"],
+			fields=["facility_zone", "placement_type", "from_date", "to_date", "stocking_rate"],
 			order_by="idx asc",
 		)
 	return groups
 
 
+def refresh_current_placements(groups, today):
+	"""Set each group's current zone and stocking rate for ``today``, so a placement that starts or ends
+	shows on the group without anyone saving it."""
+	for group in groups:
+		current = livestock.current_placements(group["placements"], today)
+		zone = current[0]["facility_zone"] if current else None
+		rate = flt(current[0].get("stocking_rate")) if current else 0
+		stored = frappe.db.get_value(
+			"Livestock Group", group["name"], ["current_zone", "current_stocking_rate"], as_dict=True
+		)
+		if stored and (stored.current_zone != zone or flt(stored.current_stocking_rate) != rate):
+			frappe.db.set_value(
+				"Livestock Group",
+				group["name"],
+				{"current_zone": zone, "current_stocking_rate": rate},
+				update_modified=False,
+			)
+
+
 def check_livestock():
-	"""Daily: suggestions for overdue care tasks and for groups with no placement in use today."""
+	"""Daily: refresh each group's current placement, and raise suggestions for overdue care tasks and
+	for groups with no placement in use today."""
 	from foames.foames_mes.doctype.agent_suggestion.agent_suggestion import raise_suggestions
 
-	return raise_suggestions(livestock.findings(active_groups(), nowdate()), agent=AGENT)
+	groups, today = active_groups(), nowdate()
+	refresh_current_placements(groups, today)
+	return raise_suggestions(livestock.findings(groups, today), agent=AGENT)

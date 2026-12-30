@@ -158,6 +158,8 @@ class TestTransfers(unittest.TestCase):
 		self.assertIn("Manure goes onto", cycle.transfer_errors(manure)[0])
 		wrong_plot = {**feed, "facility_zone": "Plot 9"}
 		self.assertIn("not a plot", cycle.transfer_errors(wrong_plot, ["Plot 1"])[0])
+		# A season without plots holds no plot, so any named plot is refused.
+		self.assertIn("not a plot", cycle.transfer_errors(wrong_plot, [])[0])
 		errors = cycle.transfer_errors({"transfer_type": "Bedding", "quantity": 0, "nitrogen_kg": -1})
 		self.assertEqual(len(errors), 4)
 

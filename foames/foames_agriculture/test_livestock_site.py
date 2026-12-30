@@ -123,6 +123,42 @@ class TestLivestockGroup(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			make_group("T-HERD Lot", lot_id=season.lot_id)
 
+	def test_species_change_takes_the_new_factor_and_keeps_a_set_one(self):
+		group = make_group("T-HERD Switch")
+		self.assertEqual(group.tlu_per_head, 0.7)
+		group.species = "Goat"
+		group.save()
+		self.assertEqual(group.tlu_per_head, 0.1)
+		group.tlu_per_head = 0.12
+		group.save()
+		group.species = "Sheep"
+		group.save()
+		self.assertEqual(group.tlu_per_head, 0.12)
+
+	def test_daily_check_refreshes_the_current_placement(self):
+		today = getdate()
+		group = make_group(
+			"T-HERD Rotate",
+			placements=[
+				{
+					"facility_zone": self.plot.name,
+					"from_date": add_days(today, -10),
+					"to_date": add_days(today, 1),
+				},
+				{
+					"facility_zone": self.shed.name,
+					"from_date": add_days(today, 2),
+					"placement_type": "Housing",
+				},
+			],
+		)
+		self.assertEqual(group.current_zone, self.plot.name)
+		frappe.db.set_value("Livestock Placement", group.placements[0].name, "to_date", add_days(today, -1))
+		frappe.db.set_value("Livestock Placement", group.placements[1].name, "from_date", today)
+		herds.check_livestock()
+		group.reload()
+		self.assertEqual(group.current_zone, self.shed.name)
+
 	def test_moved_out_tag_may_join_another_group(self):
 		first = make_group(animals=[{"tag_id": "UG-201"}])
 		first.animals[0].status = "Moved Out"
@@ -264,6 +300,8 @@ class TestFarmTransfer(IntegrationTestCase):
 			)
 		with self.assertRaises(frappe.ValidationError):
 			transfer("Feed", self.group.name, crop_season=self.forage.name, quantity=0)
+		with self.assertRaises(frappe.ValidationError):
+			make_plan("T-CYCLE Negative", interval=-5)
 		frappe.local.message_log = []
 		transfer(
 			"Manure", self.group.name, crop_season=self.coffee.name, quantity=100, transfer_date="2026-11-01"

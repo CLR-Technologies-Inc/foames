@@ -27,7 +27,7 @@ class CropPlan(Document):
 	def validate(self):
 		self.plan_name = (self.plan_name or "").strip()
 		self.crop = (self.crop or "").strip()
-		for field in ("row_spacing_m", "plant_spacing_m"):
+		for field in ("row_spacing_m", "plant_spacing_m", "raw_manure_interval_days"):
 			if (self.get(field) or 0) < 0:
 				frappe.throw(_("{0} cannot be negative").format(_(self.meta.get_label(field))))
 		errors = plan_errors([row.as_dict() for row in self.tasks], self.period_days)

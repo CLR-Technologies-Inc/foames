@@ -47,7 +47,8 @@ def to_kg(quantity, uom):
 
 
 def transfer_errors(transfer, season_plots=()):
-	"""Problems with a transfer, as messages. ``season_plots`` are the plots of its crop season."""
+	"""Problems with a transfer, as messages. ``season_plots`` are the plots of its crop season; a plot
+	named with a season must be one of them."""
 	errors = []
 	kind = transfer.get("transfer_type")
 	if kind not in (FEED, MANURE):
@@ -61,7 +62,7 @@ def transfer_errors(transfer, season_plots=()):
 		errors.append("Feed comes from a crop season, a plot or a feed item")
 	if kind == MANURE and not (season or zone):
 		errors.append("Manure goes onto a crop season or a plot")
-	if season and zone and season_plots and zone not in season_plots:
+	if season and zone and zone not in (season_plots or ()):
 		errors.append(f"{zone} is not a plot of crop season {season}")
 	for field in NUTRIENTS:
 		if float(transfer.get(field) or 0) < 0:

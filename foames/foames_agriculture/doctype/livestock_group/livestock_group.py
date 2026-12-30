@@ -33,6 +33,11 @@ class LivestockGroup(Document):
 		self.head_count = livestock.head_count([a.as_dict() for a in self.animals], self.head_count)
 		if flt(self.tlu_per_head) < 0:
 			frappe.throw(_("TLU per Head cannot be negative"))
+		before = self.get_doc_before_save()
+		if before and before.species != self.species:
+			# A factor that came from the old species follows the new one; a factor people set stays.
+			if flt(self.tlu_per_head) == livestock.tlu_factor(before.species):
+				self.tlu_per_head = 0
 		self.tlu_per_head = livestock.tlu_factor(self.species, self.tlu_per_head)
 		self.total_tlu = round(self.head_count * self.tlu_per_head, 3)
 		self._set_placements()
