@@ -1,0 +1,40 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+id: text-classification
+version: 1.0.0
+family: text
+description: >-
+  Assign a downtime reason to an operator's free-text downtime note. The model chooses one
+  label from the closed list given with every item.
+input_schema:
+  type: object
+  required: [note, labels]
+  properties:
+    note: {type: string, description: "The operator's downtime note."}
+    machine: {type: string}
+    labels: {type: array, items: {type: string}, description: The allowed downtime reasons.}
+output_schema:
+  type: object
+  required: [label]
+  properties:
+    label: {type: string, description: One of the input labels.}
+dataset: downtime-notes-synthetic
+split: test
+primary_metric: macro_f1
+secondary_metrics: [accuracy]
+baseline: majority-class
+license: Apache-2.0
