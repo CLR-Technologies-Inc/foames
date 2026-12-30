@@ -37,6 +37,13 @@ class FarmLockedDocument:
 	record's own row, so every save locks in one order (farm lock, own row, other farm records) and a
 	save that claims this record's lot waits for this save instead of deadlocking with it."""
 
+	def load_from_db(self, *args, **kwargs):
+		# A locking load (a REST update reads the record with for_update) locks the record's row, so
+		# the farm lock comes first there too.
+		if self.flags.for_update:
+			hold_farm_lock()
+		return super().load_from_db(*args, **kwargs)
+
 	def save(self, *args, **kwargs):
 		hold_farm_lock()
 		return super().save(*args, **kwargs)

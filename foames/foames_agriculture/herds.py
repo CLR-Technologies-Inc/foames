@@ -83,11 +83,11 @@ def farm_cycle(
 				limit_page_length=0,
 			)
 		)
-		if seasons
+		if seasons and frappe.has_permission("Crop Season", "read")
 		else {}
 	)
 	zone_areas = {}
-	if zones:
+	if zones and frappe.has_permission("Facility Zone", "read"):
 		for zone in frappe.get_list(
 			"Facility Zone",
 			filters={"name": ["in", zones]},
