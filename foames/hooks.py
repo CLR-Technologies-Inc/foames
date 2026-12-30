@@ -45,6 +45,8 @@ foames_erp_adapters = [
 	"foames.foames_adapters.acumatica.adapter.AcumaticaAdapter",
 	# Odoo ERP: External JSON-2 API, read-only reference resolution and reads.
 	"foames.foames_adapters.odoo.adapter.OdooAdapter",
+	# Oracle Fusion Cloud SCM: read-only over the Fusion SCM REST resources.
+	"foames.foames_adapters.oracle_fusion.adapter.OracleFusionAdapter",
 	# Other MES and MOM systems, each a profile over the shared REST framework in foames_adapters.mes.
 	"foames.foames_adapters.plex.adapter.PlexAdapter",
 	"foames.foames_adapters.factorytalk_productioncentre.adapter.FactoryTalkProductionCentreAdapter",
@@ -164,6 +166,8 @@ foames_mcp_tools = [
 	"foames.foames_adapters.acumatica.reads.mcp_tools",
 	# Odoo: products, stock locations, work centers, manufacturing and work orders. Reads only.
 	"foames.foames_adapters.odoo.reads.mcp_tools",
+	# Oracle Fusion: items, work orders and work order operations, read-only.
+	"foames.foames_adapters.oracle_fusion.reads.mcp_tools",
 	# Building management: facility assets, building alarms, point history, utility consumption.
 	"foames.foames_bms.api.mcp_tools",
 	# Unit trace: a produced unit's machine visits, AI calls (tokens, cost, traces) and measurements.
