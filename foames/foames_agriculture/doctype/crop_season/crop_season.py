@@ -22,6 +22,7 @@ from frappe.model.document import Document
 from frappe.utils import add_days, flt, getdate
 
 from foames.foames_agriculture.crops import schedule, season_end, season_status
+from foames.foames_agriculture.locks import hold_farm_lock
 from foames.foames_agriculture.task_rows import keep_started_tasks, sync_task_statuses
 
 
@@ -58,11 +59,14 @@ class CropSeason(Document):
 
 	def _set_lot(self):
 		self.lot_id = (self.lot_id or "").strip() or self.name
-		other = frappe.db.get_value("Crop Season", {"lot_id": self.lot_id, "name": ["!=", self.name]}, "name")
+		# Seasons and groups check lots in turn on one lock row, then read current rows with locking
+		# reads, so one lot never names both a season and a group.
+		hold_farm_lock()
+		other = frappe.db.get_value(
+			"Crop Season", {"lot_id": self.lot_id, "name": ["!=", self.name]}, "name", for_update=True
+		)
 		if other:
 			frappe.throw(_("Lot {0} already belongs to Crop Season {1}").format(self.lot_id, other))
-		# A locking read on the group's unique lot index makes a group saved at the same moment with
-		# this lot wait for this save, or fail, so one lot never names both a season and a group.
 		group = frappe.db.get_value("Livestock Group", {"lot_id": self.lot_id}, "name", for_update=True)
 		if group:
 			frappe.throw(_("Lot {0} already belongs to Livestock Group {1}").format(self.lot_id, group))

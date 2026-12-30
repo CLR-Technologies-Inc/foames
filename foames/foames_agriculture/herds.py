@@ -128,7 +128,8 @@ def refresh_current_placements(groups, today):
 	"""Set each group's current zone and stocking rate for ``today``, so a placement that starts or ends
 	shows on the group without anyone saving it."""
 	for group in groups:
-		# Lock the group first and read its placements again, so a save that lands during the check
+		# Lock the group first and read its placements again with a locking read, which reads the
+		# current rows rather than the transaction's snapshot, so a save that lands during the check
 		# keeps the zone and rate it wrote.
 		stored = frappe.db.get_value(
 			"Livestock Group",
@@ -137,11 +138,21 @@ def refresh_current_placements(groups, today):
 			as_dict=True,
 			for_update=True,
 		)
-		placements = frappe.get_all(
-			"Livestock Placement",
-			filters={"parenttype": "Livestock Group", "parent": group["name"]},
-			fields=["facility_zone", "placement_type", "from_date", "to_date", "stocking_rate"],
-			order_by="idx asc",
+		placement = frappe.qb.DocType("Livestock Placement")
+		placements = (
+			frappe.qb.from_(placement)
+			.select(
+				placement.facility_zone,
+				placement.placement_type,
+				placement.from_date,
+				placement.to_date,
+				placement.stocking_rate,
+			)
+			.where(placement.parenttype == "Livestock Group")
+			.where(placement.parent == group["name"])
+			.orderby(placement.idx)
+			.for_update()
+			.run(as_dict=True)
 		)
 		current = livestock.current_placements(placements, today)
 		zone = current[0]["facility_zone"] if current else None

@@ -22,6 +22,7 @@ from frappe.model.document import Document
 from frappe.utils import flt, nowdate
 
 from foames.foames_agriculture import livestock
+from foames.foames_agriculture.locks import hold_farm_lock
 from foames.foames_agriculture.task_rows import keep_started_tasks, sync_task_statuses
 
 
@@ -52,13 +53,16 @@ class LivestockGroup(Document):
 	def _set_lot(self):
 		"""Sets the lot and keeps it unique across groups and crop seasons."""
 		self.set("lot_id", (self.lot_id or "").strip() or self.group_name or self.name)
+		# Lot and tag checks take turns on one lock row, then read current rows with locking reads.
+		hold_farm_lock()
 		other = frappe.db.get_value(
-			"Livestock Group", {"lot_id": self.lot_id, "name": ["!=", self.name or ""]}, "name"
+			"Livestock Group",
+			{"lot_id": self.lot_id, "name": ["!=", self.name or ""]},
+			"name",
+			for_update=True,
 		)
 		if other:
 			frappe.throw(_("Lot {0} already belongs to Livestock Group {1}").format(self.lot_id, other))
-		# A locking read on the season's unique lot index makes a season saved at the same moment with
-		# this lot wait for this save, or fail, so one lot never names both a season and a group.
 		season = frappe.db.get_value("Crop Season", {"lot_id": self.lot_id}, "name", for_update=True)
 		if season:
 			frappe.throw(_("Lot {0} already belongs to Crop Season {1}").format(self.lot_id, season))
@@ -74,8 +78,8 @@ class LivestockGroup(Document):
 		active = [a.tag_id for a in self.animals if a.status == livestock.ACTIVE]
 		if not active:
 			return
-		# Locking the tags on their index makes another group saving one of them at the same moment
-		# wait for this save, or fail, so an active tag stays in one group.
+		# _set_lot already holds the farm lock, so a group saving one of these tags at the same moment
+		# waits for this save; the locking read sees tags that committed before it.
 		animal = frappe.qb.DocType("Livestock Animal")
 		other = (
 			frappe.qb.from_(animal)
