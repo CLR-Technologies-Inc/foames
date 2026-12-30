@@ -19,9 +19,9 @@
 
   HAWK_LOG_ROOTS="$RUNNER_TEMP/hawk-logs:$HOME" python benchmarks/scripts/check_hawk_smoke.py
 
-Finds the newest .eval or .json Inspect logs under the directories in $HAWK_LOG_ROOTS (separated by
-the path separator; default: the working directory) and requires the no-op control: every expected
-task present once, every sample graded by the FoaMES grader (its scores in the metadata) as a failure, and no sample error.
+Finds the newest .eval or .json Inspect log of the benchmark under the directories in $HAWK_LOG_ROOTS
+(separated by the path separator; default: the working directory), so older runs in the same
+directories never count, and requires the no-op control: every expected task present exactly once, every sample graded by the FoaMES grader (its scores in the metadata) as a failure, and no sample error.
 Prints a summary line per sample and exits non-zero when any requirement is unmet.
 """
 
@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections import Counter
 from pathlib import Path
 
 EXPECTED = {"counter-reset", "oee-unknown-time"}
@@ -64,15 +65,15 @@ def _check_sample(sample) -> list[str]:
 	return problems
 
 
-def _check_log(log_path: Path, seen: set[str]) -> list[str]:
-	"""Check one Inspect log, adding its sample ids to ``seen``."""
+def _check_log(log_path: Path, seen: Counter) -> list[str]:
+	"""Check one Inspect log, counting its sample ids in ``seen``."""
 	from inspect_ai.log import read_eval_log
 
 	log = read_eval_log(str(log_path))
 	print(f"{log_path}: status {log.status}")
 	problems = [] if log.status == "success" else [f"{log_path.name}: status {log.status}"]
 	for sample in log.samples or []:
-		seen.add(str(sample.id))
+		seen[str(sample.id)] += 1
 		problems.extend(_check_sample(sample))
 	return problems
 
@@ -82,17 +83,18 @@ def main() -> int:
 	if not logs:
 		print("no foames_bench Inspect log found under HAWK_LOG_ROOTS")
 		return 1
-	seen: set[str] = set()
-	problems: list[str] = []
-	for log_path in logs:
-		problems.extend(_check_log(log_path, seen))
-	missing = EXPECTED - seen
+	seen: Counter = Counter()
+	problems = _check_log(logs[-1], seen)
+	missing = EXPECTED - set(seen)
 	if missing:
-		problems.append(f"tasks missing from the logs: {', '.join(sorted(missing))}")
+		problems.append(f"tasks missing from the log: {', '.join(sorted(missing))}")
+	repeated = sorted(task for task in EXPECTED if seen[task] > 1)
+	if repeated:
+		problems.append(f"tasks graded more than once: {', '.join(repeated)}")
 	for problem in problems:
 		print(f"FAIL {problem}")
 	if not problems:
-		print(f"Hawk smoke run passed: {len(seen)} samples, all scored as no-op failures")
+		print(f"Hawk smoke run passed: {sum(seen.values())} samples, all scored as no-op failures")
 	return 1 if problems else 0
 
 

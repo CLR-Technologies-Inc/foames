@@ -49,7 +49,7 @@ from inspect_ai import Task, task
 from inspect_ai.dataset import Sample
 from inspect_ai.scorer import Score, Target, mean, scorer
 from inspect_ai.solver import Generate, TaskState, solver
-from inspect_ai.util import sandbox
+from inspect_ai.util import OutputLimitExceededError, sandbox
 
 from foames_bench import grading, scoring, transfer, workspace
 from foames_bench import sandbox as bench_sandbox
@@ -75,7 +75,7 @@ def _prepare_on_host(repo: Path, task_id: str) -> tuple[Path, bytes]:
 def _grade_on_host(repo: Path, task_id: str, host_dir: Path, returned: bytes, grade_sandbox: str) -> dict:
 	task_obj = tasks_mod.select([task_id])[0]
 	graded_ws = transfer.rebuild(host_dir / "workspace", returned, host_dir / "graded")
-	change = workspace.collect(graded_ws)
+	change = transfer.collect(graded_ws)
 	box = bench_sandbox.make(grade_sandbox, repo)
 	graded = grading.grade(task_obj, graded_ws, repo, change, sandbox=box)
 	scores = scoring.score(task_obj, graded, 0.0, None)
@@ -109,8 +109,10 @@ def prepare_workspace(repo: str = ""):
 			if not result.success:
 				raise RuntimeError(f"could not unpack the workspace in the sandbox: {result.stderr[-1000:]}")
 		except BaseException:
-			# The scorer never runs after a failed setup, so the host copy is removed here.
-			await anyio.to_thread.run_sync(_discard, host_dir)
+			# The scorer never runs after a failed setup, so the host copy is removed here, shielded
+			# so that a cancelled sample still removes it.
+			with anyio.CancelScope(shield=True):
+				await anyio.to_thread.run_sync(_discard, host_dir)
 			raise
 		state.store.set(STORE_KEY, str(host_dir))
 		return state
@@ -146,8 +148,14 @@ def foames_grader(repo: str = "", grade_sandbox: str = "auto"):
 				raise transfer.TransferError(
 					f"the returned workspace is {size} bytes, over {transfer.MAX_RETURN_BYTES}"
 				)
-			returned = await box.read_file(out, text=False)
-			await box.exec(["rm", "-f", out])
+			try:
+				returned = await box.read_file(out, text=False)
+			except OutputLimitExceededError as error:
+				raise transfer.TransferError(
+					f"the returned workspace is over Inspect's read limit: {error}"
+				) from error
+			finally:
+				await box.exec(["rm", "-f", out])
 			grade = functools.partial(
 				_grade_on_host,
 				repo_root(repo or None),
@@ -160,7 +168,8 @@ def foames_grader(repo: str = "", grade_sandbox: str = "auto"):
 		except transfer.TransferError as error:
 			return Score(value=0.0, answer="fail", explanation=f"returned workspace refused: {error}")
 		finally:
-			await anyio.to_thread.run_sync(_discard, host_dir)
+			with anyio.CancelScope(shield=True):
+				await anyio.to_thread.run_sync(_discard, host_dir)
 		scores = result["scores"]
 		return Score(
 			value=scores["quality"],
@@ -170,6 +179,15 @@ def foames_grader(repo: str = "", grade_sandbox: str = "auto"):
 		)
 
 	return score
+
+
+async def discard_host_workspace(state: TaskState) -> None:
+	"""Task cleanup: remove the host copy when the scorer never ran (a solver error, a limit or a
+	cancellation). Inspect runs it after every sample; removing an absent directory is a no-op."""
+	host_value = state.store.get(STORE_KEY)
+	if host_value:
+		with anyio.CancelScope(shield=True):
+			await anyio.to_thread.run_sync(_discard, Path(host_value))
 
 
 def _packed_archive(stdout: str) -> tuple[int, str]:
@@ -216,6 +234,7 @@ def foames_bench(
 	return Task(
 		dataset=dataset,
 		setup=prepare_workspace(repo),
+		cleanup=discard_host_workspace,
 		scorer=foames_grader(repo, grade_sandbox),
 		sandbox=_sandbox(sandbox_type),
 		**solver_kwargs,
