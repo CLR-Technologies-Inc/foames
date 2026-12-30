@@ -41,6 +41,12 @@ foames_erp_adapters = [
 	"foames.foames_adapters.deltav_edge.adapter.DeltaVEdgeAdapter",
 	# Fiix: Rockwell Automation's cloud CMMS, read-only over its signed POST API.
 	"foames.foames_adapters.fiix.adapter.FiixAdapter",
+	# Acumatica ERP: contract-based REST API, read-only reference resolution and reads.
+	"foames.foames_adapters.acumatica.adapter.AcumaticaAdapter",
+	# Odoo ERP: External JSON-2 API, read-only reference resolution and reads.
+	"foames.foames_adapters.odoo.adapter.OdooAdapter",
+	# Oracle Fusion Cloud SCM: read-only over the Fusion SCM REST resources.
+	"foames.foames_adapters.oracle_fusion.adapter.OracleFusionAdapter",
 	# Other MES and MOM systems, each a profile over the shared REST framework in foames_adapters.mes.
 	"foames.foames_adapters.plex.adapter.PlexAdapter",
 	"foames.foames_adapters.factorytalk_productioncentre.adapter.FactoryTalkProductionCentreAdapter",
@@ -52,6 +58,8 @@ foames_erp_adapters = [
 	"foames.foames_adapters.aegis_factorylogix.adapter.AegisFactoryLogixAdapter",
 	"foames.foames_adapters.koerber_pasx.adapter.KoerberPASXAdapter",
 	"foames.foames_adapters.proficy.adapter.ProficyAdapter",
+	# IBM Maximo Manage: a read-only client over its REST/JSON (OSLC) API.
+	"foames.foames_adapters.maximo.adapter.MaximoAdapter",
 ]
 
 # IDocs received from S/4HANA, by message type. Each handler is called with the S4HANA Inbound IDoc
@@ -156,8 +164,18 @@ foames_mcp_tools = [
 	"foames.foames_adapters.deltav_edge.reads.mcp_tools",
 	# Fiix: ping, object finds and lookups by id.
 	"foames.foames_adapters.fiix.reads.mcp_tools",
+	# Acumatica: stock items, warehouses, work centers and production orders. Reads only.
+	"foames.foames_adapters.acumatica.reads.mcp_tools",
+	# Odoo: products, stock locations, work centers, manufacturing and work orders. Reads only.
+	"foames.foames_adapters.odoo.reads.mcp_tools",
+	# Oracle Fusion: items, work orders and work order operations, read-only.
+	"foames.foames_adapters.oracle_fusion.reads.mcp_tools",
+	# Maximo: object-structure listings and filtered collections.
+	"foames.foames_adapters.maximo.reads.mcp_tools",
 	# Building management: facility assets, building alarms, point history, utility consumption.
 	"foames.foames_bms.api.mcp_tools",
+	# Kepware: the Configuration API's channels, devices, tag groups and tags.
+	"foames.foames_adapters.kepware.reads.mcp_tools",
 	# Unit trace: a produced unit's machine visits, AI calls (tokens, cost, traces) and measurements.
 	"foames.foames_unit_trace.api.mcp_tools",
 	# ISO 23247: what each record twins, and which ones lack a data path, fresh data or an ERP link.

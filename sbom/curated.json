@@ -766,6 +766,42 @@
 			]
 		},
 		{
+			"bom-ref": "crypto:material:acumatica-oauth-token",
+			"type": "cryptographic-asset",
+			"name": "Acumatica OAuth access token",
+			"description": "The bearer token Acumatica's /identity/connect/token endpoint returns for the resource-owner password grant. Held in memory by the REST client for the lifetime Acumatica states in expires_in and sent as a bearer credential; never stored or logged.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "token"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/acumatica/rest.py"
+				}
+			]
+		},
+		{
+			"bom-ref": "crypto:material:odoo-api-key",
+			"type": "cryptographic-asset",
+			"name": "Odoo API key",
+			"description": "The bearer API key of the Odoo integration user, sent as the Authorization header on every JSON-2 API call. Stored in a Password field of Odoo Settings and read with get_password; never logged. Odoo 19 caps key lifetimes at about three months.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "token"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/odoo/rest.py"
+				}
+			]
+		},
+		{
 			"bom-ref": "crypto:material:deltav-edge-bearer-token",
 			"type": "cryptographic-asset",
 			"name": "DeltaV Edge bearer token",
@@ -798,6 +834,78 @@
 				{
 					"name": "foames:crypto:sourceLocation",
 					"value": "foames/foames_adapters/fiix/client.py"
+				}
+			]
+		},
+		{
+			"bom-ref": "crypto:material:oracle-fusion-access-token",
+			"type": "cryptographic-asset",
+			"name": "Oracle Fusion OAuth access token",
+			"description": "The bearer token the pod's IDCS /oauth2/v1/token endpoint returns to a client-credentials grant. Held in memory by the REST client until shortly before it expires and sent as a bearer credential; never stored or logged.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "token"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/oracle_fusion/rest.py"
+				}
+			]
+		},
+		{
+			"bom-ref": "crypto:material:kepware-basic-password",
+			"type": "cryptographic-asset",
+			"name": "Kepware Configuration API password",
+			"description": "The password of the Kepware user the Configuration API client signs in with over HTTP Basic. Held in a Password field on Kepware Settings and sent only in the Authorization header; never stored elsewhere or logged.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "password"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/kepware/client.py"
+				}
+			]
+		},
+		{
+			"bom-ref": "crypto:material:kepware-bearer-token",
+			"type": "cryptographic-asset",
+			"name": "Kepware Configuration API bearer token",
+			"description": "The bearer token used when the Kepware server's Configuration API is configured for token-based (Active Directory) authentication. Held in a Password field on Kepware Settings and sent only in the Authorization header; never stored elsewhere or logged.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "token"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/kepware/client.py"
+				}
+			]
+		},
+		{
+			"bom-ref": "crypto:material:maximo-api-credential",
+			"type": "cryptographic-asset",
+			"name": "Maximo API key and MAXAUTH credential",
+			"description": "The API key of the Maximo integration user, sent as the apikey header, or the base64 user:password pair sent as the maxauth header on MAXAUTH deployments. Held in Password fields of Maximo Settings and read with get_password; never logged.",
+			"cryptoProperties": {
+				"assetType": "related-crypto-material",
+				"relatedCryptoMaterialProperties": {
+					"type": "token"
+				}
+			},
+			"properties": [
+				{
+					"name": "foames:crypto:sourceLocation",
+					"value": "foames/foames_adapters/maximo/client.py"
 				}
 			]
 		}
@@ -982,6 +1090,51 @@
 			]
 		},
 		{
+			"bom-ref": "service:acumatica-erp",
+			"name": "Acumatica ERP contract-based REST API",
+			"description": "Optional. The Acumatica adapter resolves External References against contract entities and exposes read methods over the instance's /entity/{Endpoint}/{Version}/{Entity} API, authenticated by an OAuth 2.0 access token from the same instance's /identity/connect/token endpoint (resource-owner password grant). Read-only: the adapter sends no writes or actions.",
+			"endpoints": [
+				"https://acme.example.com/AcumaticaDB/entity/",
+				"https://acme.example.com/AcumaticaDB/identity/connect/token"
+			],
+			"authenticated": true,
+			"x-trust-boundary": true,
+			"data": [
+				{
+					"flow": "inbound",
+					"classification": "business-transactional"
+				}
+			],
+			"externalReferences": [
+				{
+					"type": "documentation",
+					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/acumatica/README.md"
+				}
+			]
+		},
+		{
+			"bom-ref": "service:odoo-json2-api",
+			"name": "Odoo External JSON-2 API",
+			"description": "Optional. The Odoo adapter resolves External References against Odoo models and exposes read methods over the database's /json/2/{model}/{method} API (Odoo 19+), authenticated by the integration user's bearer API key. Read-only: the adapter sends no create, write or unlink calls.",
+			"endpoints": [
+				"https://odoo.example.com/json/2/"
+			],
+			"authenticated": true,
+			"x-trust-boundary": true,
+			"data": [
+				{
+					"flow": "inbound",
+					"classification": "business-transactional"
+				}
+			],
+			"externalReferences": [
+				{
+					"type": "documentation",
+					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/odoo/README.md"
+				}
+			]
+		},
+		{
 			"bom-ref": "service:emerson-deltav-edge",
 			"name": "Emerson DeltaV Edge REST API",
 			"description": "Optional. The DeltaV Edge adapter resolves graph entities as External References and reads parameter values, cached history, alarms, events and batch events, all read-only over HTTPS with a bearer token from the node's Login/GetAuthToken endpoint. The Edge publishes live streams over MQTT/NATS and serves OPC UA, which the site's gateways may consume separately; this service entry covers the REST API only.",
@@ -1026,6 +1179,50 @@
 			]
 		},
 		{
+			"bom-ref": "service:oracle-fusion-cloud-scm",
+			"name": "Oracle Fusion Cloud SCM REST API",
+			"description": "Optional. The Oracle Fusion adapter resolves items, work orders and work order operations as External References and serves reads over HTTPS with OAuth 2.0 client credentials or HTTP Basic; it issues GET requests only.",
+			"endpoints": [
+				"https://fusion-pod.example/fscmRestApi/"
+			],
+			"authenticated": true,
+			"x-trust-boundary": true,
+			"data": [
+				{
+					"flow": "inbound",
+					"classification": "machine-operational"
+				}
+			],
+			"externalReferences": [
+				{
+					"type": "documentation",
+					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/oracle_fusion/README.md"
+				}
+			]
+		},
+		{
+			"bom-ref": "service:kepware-configuration-api",
+			"name": "Kepware Configuration API",
+			"description": "Optional. The Kepware adapter reads a Kepware server's project configuration — channels, devices, tag groups and tags — read-only over HTTPS with HTTP Basic or a bearer token, so a site can map Kepware tags onto FoaMES machines and node maps. Live tag data still arrives through the existing gateways (Sparkplug B over MQTT, OPC UA, signed webhook); this entry covers the Configuration API only.",
+			"endpoints": [
+				"https://kepware.example:57512/config/v1/"
+			],
+			"authenticated": true,
+			"x-trust-boundary": true,
+			"data": [
+				{
+					"flow": "inbound",
+					"classification": "machine-operational"
+				}
+			],
+			"externalReferences": [
+				{
+					"type": "documentation",
+					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/kepware/README.md"
+				}
+			]
+		},
+		{
 			"bom-ref": "service:other-mes-rest-apis",
 			"name": "Other MES and MOM systems' REST APIs",
 			"description": "Optional, one connection per system. The MES profiles (Rockwell Plex and FactoryTalk ProductionCentre, SAP Digital Manufacturing, DELMIA Apriso, AVEVA MES, Critical Manufacturing, Tulip, Aegis FactoryLogix, Körber PAS-X, Proficy) resolve mapped references and send outbox writes over HTTPS with Basic, bearer token, API key header or OAuth 2.0 client credentials authentication, as each MES Connection is configured. Endpoints are per installation; the examples are the vendors' public gateways.",
@@ -1047,6 +1244,28 @@
 				{
 					"type": "documentation",
 					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/mes-adapters.md"
+				}
+			]
+		},
+		{
+			"bom-ref": "service:ibm-maximo-oslc",
+			"name": "IBM Maximo Manage OSLC REST API",
+			"description": "Optional. The Maximo adapter resolves External References against Maximo object structures and reads records over the instance's /maximo/oslc OSLC REST API with an apikey, maxauth or basic credential. Read-only: the adapter sends GET requests only.",
+			"endpoints": [
+				"https://maximo.example.com/maximo/oslc/"
+			],
+			"authenticated": true,
+			"x-trust-boundary": true,
+			"data": [
+				{
+					"flow": "inbound",
+					"classification": "business-transactional"
+				}
+			],
+			"externalReferences": [
+				{
+					"type": "documentation",
+					"url": "https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/maximo/README.md"
 				}
 			]
 		}

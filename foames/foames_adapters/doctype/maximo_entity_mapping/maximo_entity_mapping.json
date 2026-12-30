@@ -1,0 +1,56 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-26 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "reference_type",
+  "object_structure",
+  "key_fields",
+  "label_fields"
+ ],
+ "fields": [
+  {
+   "fieldname": "reference_type",
+   "fieldtype": "Select",
+   "label": "Reference Type",
+   "options": "Item\nUnit of Measure\nBatch\nSerial Number\nWork Order\nOperation\nLocation\nStock Movement\nJob Card\nBill of Materials\nRouting\nWorkstation\nAsset",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "object_structure",
+   "fieldtype": "Data",
+   "label": "Object Structure",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "The Maximo object structure the reference resolves against, for example mxapiasset or mxapiitem. Names are in IBM's Maximo Manage REST API documentation."
+  },
+  {
+   "fieldname": "key_fields",
+   "fieldtype": "Data",
+   "label": "Key Fields",
+   "description": "Comma-separated attributes tried in order as oslc.where equality matches for the External ID, for example assetnum or itemnum."
+  },
+  {
+   "fieldname": "label_fields",
+   "fieldtype": "Data",
+   "label": "Label Fields",
+   "description": "Comma-separated attributes shown as the record's label, for example description,assetnum."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-26 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Adapters",
+ "name": "Maximo Entity Mapping",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "editable_grid": 1,
+ "istable": 1,
+ "permissions": []
+}

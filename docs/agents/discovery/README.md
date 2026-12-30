@@ -15,20 +15,25 @@ They are adoption files for agents that set FoaMES up at a plant. Each skill is 
 | System | Kind | Skill | Name |
 | --- | --- | --- | --- |
 | Aegis FactoryLogix | MES / MOM | [aegis_factorylogix/SKILL.md](aegis_factorylogix/SKILL.md) | `foames-discover-aegis-factorylogix` |
+| Acumatica | ERP, customer-hosted | [acumatica/SKILL.md](acumatica/SKILL.md) | `foames-discover-acumatica` |
 | AVEVA Manufacturing Execution System | MES / MOM | [aveva_mes/SKILL.md](aveva_mes/SKILL.md) | `foames-discover-aveva-mes` |
+| Odoo | ERP | [odoo/SKILL.md](odoo/SKILL.md) | `foames-discover-odoo` |
 | Bluesky and Tiled | Lab and beamline data acquisition | [bluesky/SKILL.md](bluesky/SKILL.md) | `foames-discover-bluesky` |
 | Critical Manufacturing MES | MES / MOM | [critical_manufacturing/SKILL.md](critical_manufacturing/SKILL.md) | `foames-discover-critical-manufacturing` |
 | Dassault Systèmes DELMIA Apriso | MES / MOM | [delmia_apriso/SKILL.md](delmia_apriso/SKILL.md) | `foames-discover-delmia-apriso` |
 | Emerson DeltaV Edge | DCS edge replica | [deltav_edge/SKILL.md](deltav_edge/SKILL.md) | `foames-discover-deltav-edge` |
 | ERPNext | ERP | [erpnext/SKILL.md](erpnext/SKILL.md) | `foames-discover-erpnext` |
+| IBM Maximo Manage | EAM/CMMS | [maximo/SKILL.md](maximo/SKILL.md) | `foames-discover-maximo` |
 | Rockwell FactoryTalk ProductionCentre and PharmaSuite | MES / MOM | [factorytalk_productioncentre/SKILL.md](factorytalk_productioncentre/SKILL.md) | `foames-discover-factorytalk-productioncentre` |
 | Fiix by Rockwell Automation | CMMS | [fiix/SKILL.md](fiix/SKILL.md) | `foames-discover-fiix` |
 | Process historians: AVEVA PI, InfluxDB, Ignition Tag Historian, TimescaleDB and SQL | Historian | [historian/SKILL.md](historian/SKILL.md) | `foames-discover-historian` |
 | Ignition | SCADA | [ignition/SKILL.md](ignition/SKILL.md) | `foames-discover-ignition` |
 | Siemens Insights Hub (Opcenter Intelligence) | Industrial data platform | [insights_hub/SKILL.md](insights_hub/SKILL.md) | `foames-discover-insights-hub` |
 | Körber Werum PAS-X MES | MES / MOM | [koerber_pasx/SKILL.md](koerber_pasx/SKILL.md) | `foames-discover-koerber-pasx` |
+| Kepware (PTC / Velotic) | Connectivity platform | [kepware/SKILL.md](kepware/SKILL.md) | `foames-discover-kepware` |
 | MTConnect agents (CNC machine tools) | Machine data | [mtconnect/SKILL.md](mtconnect/SKILL.md) | `foames-discover-mtconnect` |
 | Open Industry Project simulator (OPC UA server or MQTT publisher) | Simulator, virtual plant | [open_industry/SKILL.md](open_industry/SKILL.md) | `foames-discover-open-industry` |
+| Oracle Fusion Cloud SCM | ERP | [oracle_fusion/SKILL.md](oracle_fusion/SKILL.md) | `foames-discover-oracle-fusion` |
 | Rockwell Plex Smart Manufacturing Platform | MES / MOM | [plex/SKILL.md](plex/SKILL.md) | `foames-discover-plex` |
 | Proficy Smart Factory MES (Velotic) | MES / MOM | [proficy/SKILL.md](proficy/SKILL.md) | `foames-discover-proficy` |
 | SAP S/4HANA | ERP | [s4hana/SKILL.md](s4hana/SKILL.md) | `foames-discover-s4hana` |
