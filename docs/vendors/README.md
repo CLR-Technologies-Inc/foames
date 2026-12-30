@@ -6,8 +6,12 @@ Everything specific to one vendor's product lives here, one folder per vendor. T
 | --- | --- | --- | --- |
 | SAP S/4HANA | ERP | [s4hana/](s4hana/README.md) | OData resolution, the posting outbox, inbound IDocs, day-to-day operation; [setup.md](s4hana/setup.md) for users, communication arrangements and OAuth; [postings.md](s4hana/postings.md) for confirmations, goods movements and cancellations |
 | ERPNext | ERP | [erpnext/](erpnext/README.md) | Setup, reads, the ERPNext Outbox, roll-ups to Job Cards, following Job Cards, Workstation status and downtime, Quality Inspections |
+| Acumatica | ERP, customer-hosted | [acumatica/](acumatica/README.md) | Contract REST API resolution and reads, OAuth setup, entity mappings; read-only |
+| Odoo | ERP | [odoo/](odoo/README.md) | JSON-2 API resolution and reads, API-key setup, model mappings; read-only |
 | Siemens Insights Hub (Opcenter Intelligence) | Industrial data platform | [insights_hub/](insights_hub/README.md) | Assets as references, machine production as time series, state changes as events, the outbox, setup on both sides |
 | Emerson DeltaV Edge | DCS edge replica, read-only REST | [deltav_edge/](deltav_edge/README.md) | Graph entities as references, parameter values and history, alarms and batch events, entity-kind mappings, setup |
+| Oracle Fusion Cloud SCM | ERP, read-only REST | [oracle_fusion/](oracle_fusion/README.md) | Items, work orders and work order operations as references and reads, entity mappings, OAuth 2.0 or basic setup |
+| IBM Maximo Manage | EAM/CMMS, read-only OSLC REST API | [maximo/](maximo/README.md) | Object structures as references, oslc.where lookups, structure mappings, API key or MAXAUTH setup |
 | Rockwell Plex Smart Manufacturing Platform | MES / MOM, on the [shared REST framework](../mes-adapters.md) | [plex/](plex/README.md) | Key, connection style, what the profile ships, system notes |
 | Rockwell FactoryTalk ProductionCentre and PharmaSuite | MES / MOM, on the [shared REST framework](../mes-adapters.md) | [factorytalk_productioncentre/](factorytalk_productioncentre/README.md) | Key, connection style, what the profile ships, system notes |
 | SAP Digital Manufacturing | MES / MOM, on the [shared REST framework](../mes-adapters.md) | [sap_dmc/](sap_dmc/README.md) | Key, connection style, what the profile ships, system notes |
@@ -20,6 +24,7 @@ Everything specific to one vendor's product lives here, one folder per vendor. T
 | Proficy Smart Factory MES (Velotic) | MES / MOM, on the [shared REST framework](../mes-adapters.md) | [proficy/](proficy/README.md) | Key, connection style, what the profile ships, system notes |
 | Fiix by Rockwell Automation | CMMS, read-only signed POST API | [fiix/](fiix/README.md) | Object classes as references, finds and lookups, entity-class mappings, setup |
 | Ignition | SCADA | [ignition/](ignition/README.md) | Connecting an Ignition gateway through Sparkplug B, OPC UA or a gateway script |
+| Kepware (PTC / Velotic) | Connectivity platform, read-only Configuration API | [kepware/](kepware/README.md) | Listing channels, devices, tag groups and tags to map onto machines and node maps; live data still via the gateways |
 | WireGuard | Native VPN transport and read-only topology collector | [wireguard/](wireguard/README.md) | OS-managed tunnels alongside existing data paths, interface and peer observations, handshake limits |
 | Bluesky and Tiled | Lab and beamline data acquisition, through a bridge | [bluesky/](bluesky/README.md) | Bluesky runs, live or from a Tiled catalog, as Measurement events with run provenance, for SPC |
 | FreeCAD | CAD, read-only document inspection, through a bridge | [freecad/](freecad/README.md) | `.FCStd` object tree, placements and bounding boxes as a versioned manifest, isolated from Frappe |
