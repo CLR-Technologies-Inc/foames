@@ -80,6 +80,7 @@ def farm_cycle(
 				filters={"name": ["in", seasons]},
 				fields=["name", "total_area_ha"],
 				as_list=True,
+				limit_page_length=0,
 			)
 		)
 		if seasons
@@ -91,6 +92,7 @@ def farm_cycle(
 			"Facility Zone",
 			filters={"name": ["in", zones]},
 			fields=["name", "boundary_area_ha", "floor_area"],
+			limit_page_length=0,
 		):
 			zone_areas[zone.name] = flt(zone.boundary_area_ha) or flt(zone.floor_area) / 10000.0
 	summary = cycle.cycle_summary(transfers, season_areas, zone_areas)
