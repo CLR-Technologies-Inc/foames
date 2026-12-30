@@ -1,0 +1,38 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+id: assembly-step-animation-synthetic
+version: 1.0.0
+title: Synthetic circuit-board assembly steps with reference clips
+source:
+  type: synthetic
+  description: >-
+    Drawings of a circuit board with one empty footprint for a named component (capacitor,
+    relay, fuse, connector or heat sink), an instruction naming the edge it comes from, and
+    an eight-frame reference clip of it sliding in. Every component and edge pair is used
+    once. Written for this suite.
+generator: generate.py
+seed: 20270113
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: c9944d24303aac53d5ca7c071891cb4bd30393258e36749c618f84b788a3ff41
+splits:
+  dev: {items: 6}
+  test: {items: 14}
+split_rule: group
+group_key: board and instruction (one per item; each component and edge pair appears once)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

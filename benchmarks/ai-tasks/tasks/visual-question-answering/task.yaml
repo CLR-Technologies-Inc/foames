@@ -1,0 +1,41 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+id: visual-question-answering
+version: 1.0.0
+family: mixed-input
+description: >-
+  Answer a question about a photo of a circuit assembly: whether a named component is fitted
+  (yes or no) or how many components are missing (a number). An empty footprint shows as a
+  white outline.
+input_schema:
+  type: object
+  required: [image, question]
+  properties:
+    image: {type: string, format: path, description: "64 x 64 colour PNG of the board."}
+    question: {type: string}
+    components: {type: array, items: {type: string}, description: The components the board should carry.}
+output_schema:
+  type: object
+  required: [answer]
+  properties:
+    answer: {type: string, description: "yes, no, or a number written in digits."}
+dataset: assembly-check-synthetic
+split: test
+primary_metric: answer_accuracy
+secondary_metrics: [yes_no_accuracy, count_accuracy]
+baseline: dev-majority-answer
+license: Apache-2.0
