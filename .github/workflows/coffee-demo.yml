@@ -28,6 +28,7 @@ on:
       - foames/foames_mes/doctype/work_instruction_step/**
       - foames/foames_bms/doctype/facility_asset/**
       - foames/foames_bms/doctype/facility_zone/**
+      - foames/foames_agriculture/**
       - foames/foames_life_sciences/**
       - foames/foames_validation/doctype/validation_protocol/**
       - foames/foames_validation/doctype/validation_acceptance_criterion/**

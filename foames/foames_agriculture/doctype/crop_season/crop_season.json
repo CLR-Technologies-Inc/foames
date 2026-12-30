@@ -9,6 +9,7 @@
   "title",
   "crop_plan",
   "crop",
+  "crop_use",
   "status",
   "cb_head",
   "start_date",
@@ -53,6 +54,15 @@
    "fetch_from": "crop_plan.crop",
    "read_only": 1,
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "crop_use",
+   "fieldtype": "Data",
+   "label": "Use",
+   "fetch_from": "crop_plan.crop_use",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "description": "From the plan: a forage season on a coffee plot feeds the farm's livestock"
   },
   {
    "fieldname": "status",
@@ -132,7 +142,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 04:00:00.000000",
+ "modified": "2026-12-30 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "FoaMES Agriculture",
  "name": "Crop Season",

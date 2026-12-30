@@ -393,7 +393,7 @@ A site, building, floor, room, area, field or plot, as a tree
 | Field | Fieldname | Type | Notes |
 | --- | --- | --- | --- |
 | Zone Name | `zone_name` | Data | required; unique |
-| Zone Type | `zone_type` | Select | Site, Building, Floor, Room, Area, Utility Yard, Outdoor, Field, Plot; default `Area` |
+| Zone Type | `zone_type` | Select | Site, Building, Floor, Room, Area, Utility Yard, Outdoor, Field, Plot, Pasture, Animal Housing; default `Area` |
 | Parent Zone | `parent_facility_zone` | Link | → Facility Zone |
 | Is Group | `is_group` | Check |  |
 | Production Line | `line` | Data |  |
@@ -512,7 +512,7 @@ A building point past one of its limits or no longer reporting, from raise to ac
 
 ## FoaMES Agriculture
 
-Farm records: crop plans, crop seasons on plots and their dated tasks. See [docs/agriculture.md](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/agriculture.md).
+Farm records: crop plans, crop seasons on plots and their dated tasks, livestock groups, and the feed and manure transfers between plots and livestock. See [docs/agriculture.md](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/agriculture.md).
 
 ### Crop Plan
 
@@ -524,11 +524,13 @@ A crop's season template: its length, spacing, produce and the dated tasks every
 | Crop | `crop` | Data | required |
 | Variety | `variety` | Data |  |
 | Scientific Name | `scientific_name` | Data |  |
+| Use | `crop_use` | Select | Harvest, Forage, Shade, Cover; default `Harvest` |
 | Cycle | `cycle_type` | Select | Annual, Biennial, Perennial; default `Annual` |
 | Season Length (days) | `period_days` | Int | required |
 | Row Spacing (m) | `row_spacing_m` | Float |  |
 | Plant Spacing (m) | `plant_spacing_m` | Float |  |
 | Produce | `produce` | Link | → External Reference |
+| Raw Manure Interval (days) | `raw_manure_interval_days` | Int | days raw manure needs before the season's end; a closer Farm Transfer warns |
 | Disabled | `disabled` | Check |  |
 | Tasks | `tasks` | Table | → Crop Plan Task (task, work instruction, start day, end day, notes) |
 | Description | `description` | Text |  |
@@ -542,6 +544,7 @@ One season of a crop plan on its plots: dated tasks carried out as work-instruct
 | Title | `title` | Data |  |
 | Crop Plan | `crop_plan` | Link | → Crop Plan; required |
 | Crop | `crop` | Data | read only; from the plan |
+| Use | `crop_use` | Data | read only; from the plan |
 | Status | `status` | Select | Planned, Active, Completed, Cancelled; default `Planned` |
 | Start Date | `start_date` | Date | required |
 | End Date | `end_date` | Date | read only |
@@ -550,6 +553,53 @@ One season of a crop plan on its plots: dated tasks carried out as work-instruct
 | Plots | `plots` | Table | → Crop Season Plot (plot → Facility Zone, area, planted quantity and unit) |
 | Tasks | `tasks` | Table | → Crop Season Task (task, work instruction, planned start and end, status, run → Work Instruction Run) |
 | Notes | `notes` | Text |  |
+
+### Livestock Group
+
+A herd, flock or single animal: its animals, where it grazes and is housed, and its care tasks run as work instructions
+
+| Field | Fieldname | Type | Notes |
+| --- | --- | --- | --- |
+| Group Name | `group_name` | Data | required; unique |
+| Species | `species` | Select | Cattle, Goat, Sheep, Pig, Poultry, Camel, Horse, Donkey, Mule, Rabbit, Fish, Bees, Other; required |
+| Breed | `breed` | Data |  |
+| Purpose | `purpose` | Select | Dairy, Meat, Eggs, Breeding, Draught, Manure, Mixed; default `Mixed` |
+| Status | `status` | Select | Active, Closed; default `Active` |
+| Head Count | `head_count` | Int | counted from the Active animals when listed |
+| TLU per Head | `tlu_per_head` | Float | from the species when empty |
+| Total TLU | `total_tlu` | Float | read only |
+| Group Lot | `lot_id` | Data | unique across groups and seasons; the group's name when empty |
+| Produce | `produce` | Link | → External Reference |
+| Current Zone | `current_zone` | Link | → Facility Zone; read only |
+| Current Stocking Rate (TLU/ha) | `current_stocking_rate` | Float | read only |
+| Placements | `placements` | Table | → Livestock Placement (type Grazing or Housing, zone → Facility Zone, from, to, head, area, stocking rate) |
+| Animals | `animals` | Table | → Livestock Animal (tag, name, sex, birth date, dam and sire tags, status, status date, withdrawal until, notes) |
+| Care Tasks | `tasks` | Table | → Crop Season Task (task, work instruction, planned start and end, status, run → Work Instruction Run) |
+| Notes | `notes` | Text |  |
+
+### Farm Transfer
+
+One movement in the farm cycle: feed from a plot to livestock, or manure from livestock back onto a plot, with its lots
+
+| Field | Fieldname | Type | Notes |
+| --- | --- | --- | --- |
+| Transfer Type | `transfer_type` | Select | Feed, Manure; required |
+| Date | `transfer_date` | Date | required; default today |
+| Livestock Group | `livestock_group` | Link | → Livestock Group; required |
+| Crop Season | `crop_season` | Link | → Crop Season |
+| Plot | `facility_zone` | Link | → Facility Zone; the season's plot when it has one |
+| Item | `item` | Link | → External Reference |
+| Quantity | `quantity` | Float | required |
+| Unit | `uom` | Data | default `kg` |
+| Quantity (kg) | `quantity_kg` | Float | read only |
+| Composted | `composted` | Check | manure only |
+| Nitrogen (kg N) | `nitrogen_kg` | Float |  |
+| Phosphorus (kg P) | `phosphorus_kg` | Float |  |
+| Potassium (kg K) | `potassium_kg` | Float |  |
+| Source Lot | `source_lot` | Data | read only |
+| Destination Lot | `destination_lot` | Data | read only |
+| Work Instruction Run | `work_instruction_run` | Link | → Work Instruction Run |
+| Notes | `notes` | Small Text |  |
 
 ## FoaMES Adapters
 
