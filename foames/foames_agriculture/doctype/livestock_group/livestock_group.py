@@ -27,25 +27,25 @@ from foames.foames_agriculture.task_rows import keep_started_tasks, sync_task_st
 
 class LivestockGroup(Document):
 	def validate(self):
-		self.group_name = (self.group_name or "").strip()
+		self.set("group_name", (self.group_name or "").strip())
 		self._set_lot()
 		self._check_animals()
-		self.head_count = livestock.head_count([a.as_dict() for a in self.animals], self.head_count)
+		self.set("head_count", livestock.head_count([a.as_dict() for a in self.animals], self.head_count))
 		if flt(self.tlu_per_head) < 0:
 			frappe.throw(_("TLU per Head cannot be negative"))
 		before = self.get_doc_before_save()
 		if before and before.species != self.species:
 			# A factor that came from the old species follows the new one; a factor people set stays.
 			if flt(self.tlu_per_head) == livestock.tlu_factor(before.species):
-				self.tlu_per_head = 0
-		self.tlu_per_head = livestock.tlu_factor(self.species, self.tlu_per_head)
-		self.total_tlu = round(self.head_count * self.tlu_per_head, 3)
+				self.set("tlu_per_head", 0)
+		self.set("tlu_per_head", livestock.tlu_factor(self.species, self.tlu_per_head))
+		self.set("total_tlu", round(self.head_count * self.tlu_per_head, 3))
 		self._set_placements()
 		keep_started_tasks(self)
 		sync_task_statuses(self)
 
 	def _set_lot(self):
-		self.lot_id = (self.lot_id or "").strip() or self.group_name or self.name
+		self.set("lot_id", (self.lot_id or "").strip() or self.group_name or self.name)
 		other = frappe.db.get_value(
 			"Livestock Group", {"lot_id": self.lot_id, "name": ["!=", self.name or ""]}, "name"
 		)
@@ -96,5 +96,5 @@ class LivestockGroup(Document):
 			head = row.head_count or self.head_count
 			row.stocking_rate = livestock.stocking_rate(head * self.tlu_per_head, row.area_ha)
 		current = livestock.current_placements(self.placements, nowdate())
-		self.current_zone = current[0].facility_zone if current else None
-		self.current_stocking_rate = current[0].stocking_rate if current else 0
+		self.set("current_zone", current[0].facility_zone if current else None)
+		self.set("current_stocking_rate", current[0].stocking_rate if current else 0)

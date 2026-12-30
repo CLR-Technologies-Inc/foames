@@ -134,7 +134,7 @@ class CoffeeExplorerTests(unittest.TestCase):
 		)
 		cycle = agriculture["cycle"]
 		self.assertEqual(cycle["groups"][group["name"]]["farm_feed_share"], 1.0)
-		coffee_row = next(r for r in cycle["fields"] if r["name"] == coffee["name"])
+		coffee_row = {r["name"]: r for r in cycle["fields"]}[coffee["name"]]
 		self.assertAlmostEqual(coffee_row["manure_kg_per_ha"], 3000 / coffee["total_area_ha"], delta=0.1)
 
 	def test_every_stage_has_typed_asset_and_consistent_instruction_links(self):

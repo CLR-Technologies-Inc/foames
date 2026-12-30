@@ -26,30 +26,15 @@ from foames.foames_agriculture import cycle
 
 class FarmTransfer(Document):
 	def validate(self):
-		self.uom = (self.uom or "").strip() or "kg"
-		if self.transfer_type != cycle.MANURE:
-			self.composted = 0
 		season = self._season()
-		plots = [row.facility_zone for row in season.plots] if season else []
-		if season and not self.facility_zone and len(plots) == 1:
-			self.facility_zone = plots[0]
-		errors = cycle.transfer_errors(self.as_dict(), plots)
+		self._normalize(season)
+		errors = cycle.transfer_errors(
+			self.as_dict(), [row.facility_zone for row in season.plots] if season else []
+		)
 		if errors:
 			frappe.throw("<br>".join(errors), title=_("Check the transfer"))
-		group_lot = frappe.db.get_value("Livestock Group", self.livestock_group, "lot_id")
-		self.source_lot, self.destination_lot = cycle.lots(
-			self.as_dict(), season.lot_id if season else None, group_lot or self.livestock_group
-		)
-		kg = cycle.to_kg(self.quantity, self.uom)
-		self.quantity_kg = kg or 0
-		if kg is None:
-			frappe.msgprint(
-				_("{0} has no kilogram conversion, so this transfer stays out of the kilogram totals").format(
-					self.uom
-				),
-				indicator="orange",
-				alert=True,
-			)
+		self._set_lots(season)
+		self._set_kilograms()
 		if season and self.transfer_type == cycle.MANURE:
 			self._warn_raw_manure(season)
 
@@ -59,6 +44,34 @@ class FarmTransfer(Document):
 		season = frappe.get_doc("Crop Season", self.crop_season)
 		season.check_permission("read")
 		return season
+
+	def _normalize(self, season):
+		"""The unit defaults to kg, only manure is composted, and a one-plot season names its plot."""
+		self.set("uom", (self.uom or "").strip() or "kg")
+		if self.transfer_type != cycle.MANURE:
+			self.set("composted", 0)
+		if season and not self.facility_zone and len(season.plots) == 1:
+			self.set("facility_zone", season.plots[0].facility_zone)
+
+	def _set_lots(self, season):
+		group_lot = frappe.db.get_value("Livestock Group", self.livestock_group, "lot_id")
+		source, destination = cycle.lots(
+			self.as_dict(), season.lot_id if season else None, group_lot or self.livestock_group
+		)
+		self.set("source_lot", source)
+		self.set("destination_lot", destination)
+
+	def _set_kilograms(self):
+		kg = cycle.to_kg(self.quantity, self.uom)
+		self.set("quantity_kg", kg or 0)
+		if kg is None:
+			frappe.msgprint(
+				_("{0} has no kilogram conversion, so this transfer stays out of the kilogram totals").format(
+					self.uom
+				),
+				indicator="orange",
+				alert=True,
+			)
 
 	def _warn_raw_manure(self, season):
 		interval = frappe.db.get_value("Crop Plan", season.crop_plan, "raw_manure_interval_days")

@@ -1295,24 +1295,18 @@
 		const sources = agriculture.source_definitions;
 		const herd = element("div");
 		const transfers = Object.fromEntries(agriculture.transfers.map((row) => [row.name, row]));
+		const size = `${group.head_count} ${group.species.toLowerCase()}, ${group.total_tlu} TLU`;
+		const summary = `${forage.title} grows on the same plot as forage.`;
+		const housed = `${group.group_name} (${size}) is housed in ${group.current_zone}.`;
+		const line = (row) => {
+			const amount = `${row.quantity} ${row.uom}`;
+			const route = `from ${row.source_lot} to ${row.destination_lot}`;
+			const note = row.composted ? " (composted)" : "";
+			return `${row.transfer_date} ${row.transfer_type}: ${amount} ${route}${note}`;
+		};
 		herd.append(
-			element(
-				"p",
-				`${forage.title} grows on the same plot as forage. ${group.group_name} ` +
-					`(${group.head_count} ${group.species.toLowerCase()}, ${
-						group.total_tlu
-					} TLU) ` +
-					`is housed in ${group.current_zone}.`,
-				"sample-note"
-			),
-			bullets(
-				agriculture.transfers.map(
-					(row) =>
-						`${row.transfer_date} ${row.transfer_type}: ${row.quantity} ${row.uom} ` +
-						`from ${row.source_lot} to ${row.destination_lot}` +
-						(row.composted ? " (composted)" : "")
-				)
-			),
+			element("p", `${summary} ${housed}`, "sample-note"),
+			bullets(agriculture.transfers.map(line)),
 			definitionDetails("Livestock Group", group, sources.livestock_group),
 			definitionDetails("Crop Season", forage, sources.forage_season),
 			definitionDetails("Farm Transfer", transfers, sources.transfers)

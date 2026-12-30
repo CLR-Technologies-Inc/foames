@@ -31,7 +31,7 @@ class CropSeason(Document):
 		if plan.disabled and self.is_new():
 			frappe.throw(_("Crop Plan {0} is disabled").format(plan.name))
 		self.crop = plan.crop
-		self.crop_use = plan.crop_use or "Harvest"
+		self.set("crop_use", plan.crop_use or "Harvest")
 		self._set_end_date(plan)
 		self.title = (self.title or "").strip() or f"{plan.plan_name} {getdate(self.start_date).isoformat()}"
 		self._set_lot()
@@ -112,4 +112,4 @@ class CropSeason(Document):
 
 	def sync_runs(self):
 		"""Each task's status from its run, and the season's from its tasks."""
-		self.status = season_status(self.status, sync_task_statuses(self))
+		self.set("status", season_status(self.status, sync_task_statuses(self)))
