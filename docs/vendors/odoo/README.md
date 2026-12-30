@@ -22,7 +22,7 @@ An External Reference's `external_id` is the value of the mapped model's **looku
 | Location | `stock.location` | `complete_name`, restricted to `usage = internal` | `display_name` |
 | Workstation | `mrp.workcenter` | `name` | `display_name` |
 | Work Order | `mrp.production` | `name` | `display_name` |
-| Job Card | `mrp.workorder` | `name` | `display_name` |
+| Job Card | `mrp.workorder` | `id` (a work order's `name` is its operation name, shared across manufacturing orders) | `display_name` |
 
 Check model and field names against the database's `/doc` page and correct any row in **Odoo Settings → Model Mappings** (model, lookup field, label fields, optional JSON domain). Bill of Materials, Routing, Operation, Batch, Serial Number, Stock Movement, Unit of Measure and Asset have no default.
 

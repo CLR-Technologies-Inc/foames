@@ -15,7 +15,7 @@ A remote adapter, registered under the key `ODOO` (`adapter.py`, class `OdooAdap
 ## Rules specific to this adapter
 
 - **No Odoo code, client library or instance metadata in the repository.** Model and field names in `entities.py` come from Odoo's documented models; every database's `/doc` page is the per-instance reference and a site corrects mappings in Odoo Settings.
-- **Defaults are conservative.** `entities.py` maps only Item→`product.product` (lookup `default_code`), Location→internal `stock.location` (`complete_name`), Workstation→`mrp.workcenter`, Work Order→`mrp.production` and Job Card→`mrp.workorder` (all by `name`). Bill of Materials, Routing, Operation, Batch, Serial Number, Stock Movement, Unit of Measure and Asset have no default.
+- **Defaults are conservative.** `entities.py` maps only Item→`product.product` (lookup `default_code`), Location→internal `stock.location` (`complete_name`), Workstation→`mrp.workcenter`, Work Order→`mrp.production` (by `name`) and Job Card→`mrp.workorder` (by database `id`, since a work order's name is its operation name). Bill of Materials, Routing, Operation, Batch, Serial Number, Stock Movement, Unit of Measure and Asset have no default.
 - **An External Reference id is the lookup field's value**, not necessarily the record id; `lookup_field: id` compares as an integer. The resolved `external_id` is the record id when the lookup is `id`, otherwise the given value.
 - **Secrets:** the API key is a Password field of Odoo Settings, read with `get_password`; never logged.
 - **Licensing:** Odoo Community is LGPL-3.0 and the adapter does not link or vendor Odoo code; the external API's plan availability is the customer's contract question, documented in the guide.

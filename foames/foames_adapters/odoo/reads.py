@@ -150,8 +150,14 @@ def get_manufacturing_order(name: str) -> dict | None:
 
 @frappe.whitelist()
 def get_workorder(name: str) -> dict | None:
-	"""One work order (`mrp.workorder`, a Job Card) by name."""
-	rows = _call(_client().search_read, "mrp.workorder", domain=_eq("name", name), limit=1)
+	"""One work order (`mrp.workorder`, a Job Card) by its database id, or by name when the
+	name is unique. A work order's name is its operation name, so one shared by several
+	manufacturing orders is refused rather than guessed."""
+	text = str(name or "").strip()
+	domain = [["id", "=", int(text)]] if text.isdigit() else _eq("name", text)
+	rows = _call(_client().search_read, "mrp.workorder", domain=domain, limit=2)
+	if len(rows) > 1:
+		frappe.throw(_("More than one Odoo work order is named {0}; pass its id").format(text))
 	return rows[0] if rows else None
 
 
@@ -206,8 +212,8 @@ def mcp_tools():
 		Tool(
 			name="foames_odoo_get_workorder",
 			title="Get Odoo work order",
-			description="One Odoo work order (mrp.workorder) by name. Reads only.",
+			description="One Odoo work order (mrp.workorder) by id, or by name when the name is unique. Reads only.",
 			method=f"{base}.get_workorder",
-			input_schema=schema({"name": s("Odoo work order name")}, ["name"]),
+			input_schema=schema({"name": s("Odoo work order id, or a unique work order name")}, ["name"]),
 		),
 	]

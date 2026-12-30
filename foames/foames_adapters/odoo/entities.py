@@ -19,7 +19,7 @@
 Odoo's External JSON-2 API addresses records by model and method
 (`/json/2/{model}/search_read`), so an External Reference's `external_id` is the value of
 one lookup field on the mapped model — `default_code` for an Item, `complete_name` for a
-Location, `name` for a work center, production order or work order. The mapping row can
+Location, `name` for a work center or production order, the database `id` for a work order. The mapping row can
 change the model, the lookup field, the label fields and an extra domain.
 
 The defaults map only where the correspondence is defensible from Odoo's documented
@@ -64,7 +64,9 @@ DEFAULT_MODELS: dict[str, ModelSpec] = {
 	),
 	"Workstation": ModelSpec(model="mrp.workcenter", lookup_field="name"),
 	"Work Order": ModelSpec(model="mrp.production", lookup_field="name"),
-	"Job Card": ModelSpec(model="mrp.workorder", lookup_field="name"),
+	# A work order's `name` is its operation name, repeated across manufacturing orders, so a
+	# Job Card is looked up by its database id.
+	"Job Card": ModelSpec(model="mrp.workorder", lookup_field="id"),
 }
 
 

@@ -101,10 +101,13 @@ class TestAdapter(unittest.TestCase):
 		resolved = adapter().resolve("Work Order", "WH/MO/00001")
 		self.assertEqual(resolved.label, "WH/MO/00001")
 
-	def test_job_card_resolves_a_workorder(self):
-		resolved = adapter().resolve("Job Card", "WH/MO/00001/OP1")
-		self.assertEqual(resolved.external_id, "WH/MO/00001/OP1")
+	def test_job_card_resolves_a_workorder_by_id(self):
+		resolved = adapter().resolve("Job Card", "40")
+		self.assertEqual(resolved.external_id, "40")
 		self.assertEqual(resolved.label, "WH/MO/00001/OP1")
+
+	def test_job_card_is_not_looked_up_by_its_shared_operation_name(self):
+		self.assertIsNone(adapter().resolve("Job Card", "WH/MO/00001/OP1"))
 
 	def test_unavailable_without_instance_url(self):
 		self.assertFalse(adapter(instance_url="").is_available())
