@@ -49,6 +49,7 @@ TLU_PER_HEAD = {
 
 
 def _as_date(value):
+	"""A date from a date, a datetime or an ISO string; None when empty."""
 	if value in (None, ""):
 		return None
 	if isinstance(value, date):
@@ -92,6 +93,7 @@ def animal_errors(animals):
 
 
 def _span(row):
+	"""A placement's from and to dates."""
 	return _as_date(row.get("from_date")), _as_date(row.get("to_date"))
 
 
@@ -160,6 +162,7 @@ def findings(groups, today):
 
 
 def _unplaced(group, today):
+	"""A finding when an active group has placements but none covers today."""
 	placements = [p for p in group.get("placements") or [] if _span(p)[0]]
 	if not placements or current_placements(placements, today):
 		return

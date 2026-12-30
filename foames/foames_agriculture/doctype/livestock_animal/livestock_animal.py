@@ -18,4 +18,4 @@ from frappe.model.document import Document
 
 
 class LivestockAnimal(Document):
-	pass
+	"""One tagged animal in a livestock group."""

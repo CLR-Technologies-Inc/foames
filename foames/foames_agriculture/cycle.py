@@ -31,6 +31,7 @@ NUTRIENTS = ("nitrogen_kg", "phosphorus_kg", "potassium_kg")
 
 
 def _as_date(value):
+	"""A date from a date, a datetime or an ISO string; None when empty."""
 	if value in (None, ""):
 		return None
 	if isinstance(value, date):
@@ -53,6 +54,7 @@ def transfer_errors(transfer, season_plots=()):
 
 
 def _basic_errors(transfer):
+	"""Type, group and quantity checks."""
 	if transfer.get("transfer_type") not in (FEED, MANURE):
 		yield "The transfer type must be Feed or Manure"
 	if not transfer.get("livestock_group"):
@@ -62,6 +64,7 @@ def _basic_errors(transfer):
 
 
 def _route_errors(transfer, season_plots):
+	"""Checks on where the feed comes from or where the manure goes."""
 	kind = transfer.get("transfer_type")
 	season, zone = transfer.get("crop_season"), transfer.get("facility_zone")
 	if kind == FEED and not (season or zone or transfer.get("item")):
@@ -73,6 +76,7 @@ def _route_errors(transfer, season_plots):
 
 
 def _nutrient_errors(transfer):
+	"""Nutrient amounts are zero or more."""
 	for field in NUTRIENTS:
 		if float(transfer.get(field) or 0) < 0:
 			yield f"{field.split('_')[0].title()} cannot be negative"
@@ -105,10 +109,12 @@ def raw_manure_warning(transfer_date, composted, season_end, interval_days):
 
 
 def _zero():
+	"""Empty totals for one field."""
 	return {"transfers": 0, "kg": 0.0, **{n: 0.0 for n in NUTRIENTS}}
 
 
 def _add(totals, transfer):
+	"""Adds a transfer's kilograms and nutrients to a set of totals."""
 	totals["transfers"] += 1
 	totals["kg"] = round(totals["kg"] + float(transfer.get("quantity_kg") or 0), 3)
 	for n in NUTRIENTS:
@@ -116,6 +122,7 @@ def _add(totals, transfer):
 
 
 def _field_key(transfer):
+	"""The record a transfer counts against: its crop season, else its plot."""
 	season = transfer.get("crop_season")
 	return ("Crop Season", season) if season else ("Facility Zone", transfer.get("facility_zone"))
 
@@ -145,6 +152,7 @@ def cycle_summary(transfers, season_areas=None, zone_areas=None):
 
 
 def _add_to_group(groups, transfer):
+	"""Adds a transfer to its livestock group's feed and manure totals."""
 	group = groups.setdefault(
 		transfer["livestock_group"],
 		{"farm_feed_kg": 0.0, "bought_feed_kg": 0.0, "manure_kg": 0.0, "transfers": 0},
@@ -159,6 +167,7 @@ def _add_to_group(groups, transfer):
 
 
 def _field_row(doctype, name, totals, area):
+	"""One field's totals as a row, with per-hectare values when the area is known."""
 	manure = totals["manure"]
 	row = {
 		"doctype": doctype,

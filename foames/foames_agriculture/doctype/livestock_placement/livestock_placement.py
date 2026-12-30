@@ -18,4 +18,4 @@ from frappe.model.document import Document
 
 
 class LivestockPlacement(Document):
-	pass
+	"""A period a livestock group spends on a pasture or in animal housing."""

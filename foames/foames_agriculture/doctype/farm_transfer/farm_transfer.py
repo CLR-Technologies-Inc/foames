@@ -25,7 +25,10 @@ from foames.foames_agriculture import cycle
 
 
 class FarmTransfer(Document):
+	"""Feed from a crop season, plot or item to a livestock group, or manure back to the land."""
+
 	def validate(self):
+		"""Checks the transfer and fills its lots, kilograms and raw manure warning."""
 		season = self._season()
 		self._normalize(season)
 		errors = cycle.transfer_errors(
@@ -39,6 +42,7 @@ class FarmTransfer(Document):
 			self._warn_raw_manure(season)
 
 	def _season(self):
+		"""The transfer's crop season, read with the user's permission, or None."""
 		if not self.crop_season:
 			return None
 		season = frappe.get_doc("Crop Season", self.crop_season)
@@ -54,6 +58,7 @@ class FarmTransfer(Document):
 			self.set("facility_zone", season.plots[0].facility_zone)
 
 	def _set_lots(self, season):
+		"""Sets the source and destination lots from the season and the group."""
 		group_lot = frappe.db.get_value("Livestock Group", self.livestock_group, "lot_id")
 		source, destination = cycle.lots(
 			self.as_dict(), season.lot_id if season else None, group_lot or self.livestock_group
@@ -62,6 +67,7 @@ class FarmTransfer(Document):
 		self.set("destination_lot", destination)
 
 	def _set_kilograms(self):
+		"""Converts the quantity to kilograms, refusing a unit with no mass conversion."""
 		kg = cycle.to_kg(self.quantity, self.uom)
 		self.set("quantity_kg", kg or 0)
 		if kg is None:
@@ -74,6 +80,7 @@ class FarmTransfer(Document):
 			)
 
 	def _warn_raw_manure(self, season):
+		"""Warns when raw manure goes on inside the plan's interval before harvest."""
 		interval = frappe.db.get_value("Crop Plan", season.crop_plan, "raw_manure_interval_days")
 		message = cycle.raw_manure_warning(self.transfer_date, self.composted, season.end_date, interval)
 		if message:

@@ -125,6 +125,7 @@ def on_run_update(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler
 
 
 def _apply_run(parenttype, parent, run, status):
+	"""Writes a run's status onto its task row and, for a crop season, the season status."""
 	current = frappe.db.get_value(parenttype, parent, "status", for_update=True)
 	rows = frappe.db.get_values(
 		"Crop Season Task",

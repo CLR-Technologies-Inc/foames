@@ -26,7 +26,10 @@ from foames.foames_agriculture.task_rows import keep_started_tasks, sync_task_st
 
 
 class LivestockGroup(Document):
+	"""A herd or flock kept and fed as one unit, with its animals, placements and care tasks."""
+
 	def validate(self):
+		"""Checks the group and fills its head count, livestock units, lot and placements."""
 		self.set("group_name", (self.group_name or "").strip())
 		self._set_lot()
 		self._check_animals()
@@ -45,6 +48,7 @@ class LivestockGroup(Document):
 		sync_task_statuses(self)
 
 	def _set_lot(self):
+		"""Sets the lot and keeps it unique across groups and crop seasons."""
 		self.set("lot_id", (self.lot_id or "").strip() or self.group_name or self.name)
 		other = frappe.db.get_value(
 			"Livestock Group", {"lot_id": self.lot_id, "name": ["!=", self.name or ""]}, "name"
@@ -56,6 +60,7 @@ class LivestockGroup(Document):
 			frappe.throw(_("Lot {0} already belongs to Crop Season {1}").format(self.lot_id, season))
 
 	def _check_animals(self):
+		"""Refuses an active tag that another group already holds."""
 		for row in self.animals:
 			row.tag_id = (row.tag_id or "").strip()
 		errors = livestock.animal_errors([a.as_dict() for a in self.animals])
@@ -83,6 +88,7 @@ class LivestockGroup(Document):
 			)
 
 	def _set_placements(self):
+		"""Checks placements and fills each one's area and stocking rate."""
 		errors = livestock.placement_errors([p.as_dict() for p in self.placements])
 		if errors:
 			frappe.throw("<br>".join(errors), title=_("Check the placements"))
