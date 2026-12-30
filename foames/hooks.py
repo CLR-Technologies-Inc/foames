@@ -58,6 +58,8 @@ foames_erp_adapters = [
 	"foames.foames_adapters.aegis_factorylogix.adapter.AegisFactoryLogixAdapter",
 	"foames.foames_adapters.koerber_pasx.adapter.KoerberPASXAdapter",
 	"foames.foames_adapters.proficy.adapter.ProficyAdapter",
+	# IBM Maximo Manage: a read-only client over its REST/JSON (OSLC) API.
+	"foames.foames_adapters.maximo.adapter.MaximoAdapter",
 ]
 
 # IDocs received from S/4HANA, by message type. Each handler is called with the S4HANA Inbound IDoc
@@ -168,6 +170,8 @@ foames_mcp_tools = [
 	"foames.foames_adapters.odoo.reads.mcp_tools",
 	# Oracle Fusion: items, work orders and work order operations, read-only.
 	"foames.foames_adapters.oracle_fusion.reads.mcp_tools",
+	# Maximo: object-structure listings and filtered collections.
+	"foames.foames_adapters.maximo.reads.mcp_tools",
 	# Building management: facility assets, building alarms, point history, utility consumption.
 	"foames.foames_bms.api.mcp_tools",
 	# Kepware: the Configuration API's channels, devices, tag groups and tags.
