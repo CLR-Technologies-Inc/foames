@@ -1,0 +1,160 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-23 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "connection_section",
+  "instance_url",
+  "api_version",
+  "timeout",
+  "ca_bundle",
+  "column_break_connection",
+  "auth_method",
+  "token_url",
+  "scope",
+  "auth_section",
+  "client_id",
+  "client_secret",
+  "username",
+  "password",
+  "mapping_section",
+  "entity_mappings"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "0",
+   "description": "Turns on reference resolution and the Oracle Fusion read methods. The adapter only reads; writes to Fusion are not implemented."
+  },
+  {
+   "fieldname": "connection_section",
+   "fieldtype": "Section Break",
+   "label": "Connection"
+  },
+  {
+   "fieldname": "instance_url",
+   "fieldtype": "Data",
+   "label": "Instance URL",
+   "options": "URL",
+   "mandatory_depends_on": "enabled",
+   "description": "The Fusion pod address, for example https://acme.fa.us2.oraclecloud.com. REST resources are reached as <Instance URL>/fscmRestApi/resources/{version}/{resource}."
+  },
+  {
+   "fieldname": "api_version",
+   "fieldtype": "Data",
+   "label": "REST Resource Version",
+   "default": "11.13.18.05",
+   "mandatory_depends_on": "enabled",
+   "description": "The fscmRestApi resource version of the pod, for example 11.13.18.05. Check the pod's REST resources documentation for the versions it offers."
+  },
+  {
+   "fieldname": "timeout",
+   "fieldtype": "Int",
+   "label": "Timeout (seconds)",
+   "default": "30"
+  },
+  {
+   "fieldname": "ca_bundle",
+   "fieldtype": "Data",
+   "label": "CA Bundle Path",
+   "description": "Path on this server to a PEM file, when the pod's certificate is issued by a private CA or an inspecting proxy."
+  },
+  {
+   "fieldname": "column_break_connection",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "auth_method",
+   "fieldtype": "Select",
+   "label": "Authentication",
+   "options": "oauth2\nbasic",
+   "default": "oauth2",
+   "description": "OAuth 2.0 client credentials against the pod's IDCS token endpoint, or HTTP Basic with the integration user's name and password when the pod's security policy allows it."
+  },
+  {
+   "fieldname": "token_url",
+   "fieldtype": "Data",
+   "label": "Token URL",
+   "options": "URL",
+   "description": "The IDCS OAuth2 token endpoint, for example https://idcs-xxxx.identity.oraclecloud.com/oauth2/v1/token. OAuth 2.0 only."
+  },
+  {
+   "fieldname": "scope",
+   "fieldtype": "Data",
+   "label": "Scope",
+   "description": "Optional OAuth scope requested with the token, when the client application was registered with one."
+  },
+  {
+   "fieldname": "auth_section",
+   "fieldtype": "Section Break",
+   "label": "Credentials"
+  },
+  {
+   "fieldname": "client_id",
+   "fieldtype": "Data",
+   "label": "Client ID",
+   "description": "The OAuth2 client application's ID in IDCS. OAuth 2.0 only."
+  },
+  {
+   "fieldname": "client_secret",
+   "fieldtype": "Password",
+   "label": "Client Secret",
+   "description": "The OAuth2 client application's secret. OAuth 2.0 only."
+  },
+  {
+   "fieldname": "username",
+   "fieldtype": "Data",
+   "label": "User Name",
+   "description": "The Fusion integration user. Required for HTTP Basic; under OAuth 2.0 the client application carries the access."
+  },
+  {
+   "fieldname": "password",
+   "fieldtype": "Password",
+   "label": "Password",
+   "description": "The integration user's password. HTTP Basic only."
+  },
+  {
+   "fieldname": "mapping_section",
+   "fieldtype": "Section Break",
+   "label": "Reference Mapping"
+  },
+  {
+   "fieldname": "entity_mappings",
+   "fieldtype": "Table",
+   "label": "Entity Mappings",
+   "options": "Oracle Fusion Entity Mapping",
+   "description": "Which Fusion resource each kernel reference type resolves to. Rows replace the defaults for their reference type; check field names against the pod's resource metadata."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-23 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Adapters",
+ "name": "Oracle Fusion Settings",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1,
+ "track_changes": 1,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ]
+}

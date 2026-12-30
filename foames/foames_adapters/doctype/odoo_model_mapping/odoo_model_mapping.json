@@ -1,0 +1,64 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-22 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "reference_type",
+  "model",
+  "lookup_field",
+  "label_fields",
+  "domain"
+ ],
+ "fields": [
+  {
+   "fieldname": "reference_type",
+   "fieldtype": "Select",
+   "label": "Reference Type",
+   "options": "Item\nUnit of Measure\nBatch\nSerial Number\nWork Order\nOperation\nLocation\nStock Movement\nJob Card\nBill of Materials\nRouting\nWorkstation\nAsset",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "model",
+   "fieldtype": "Data",
+   "label": "Model",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "The Odoo model name as listed on the database's /doc page, for example product.product or mrp.production."
+  },
+  {
+   "fieldname": "lookup_field",
+   "fieldtype": "Data",
+   "label": "Lookup Field",
+   "default": "id",
+   "description": "The field the External Reference's id matches, for example default_code, complete_name or name. Use id for the record's database id."
+  },
+  {
+   "fieldname": "label_fields",
+   "fieldtype": "Data",
+   "label": "Label Fields",
+   "description": "Comma-separated fields tried for the record's display label, in order. Defaults to display_name."
+  },
+  {
+   "fieldname": "domain",
+   "fieldtype": "Data",
+   "label": "Domain",
+   "description": "JSON list of extra Odoo domain clauses ANDed into every lookup, for example [[\"usage\",\"=\",\"internal\"]]."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Adapters",
+ "name": "Odoo Model Mapping",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "editable_grid": 1,
+ "istable": 1,
+ "permissions": []
+}

@@ -306,7 +306,9 @@ def main(argv=None):
 		dest = kept / src.parent.name
 		shutil.rmtree(dest, ignore_errors=True)
 		dest.mkdir(parents=True)
-		for f in [src, *src.parent.glob("manifest.json"), *src.parent.glob("*.txt")]:
+		# model-manifest.json holds the full model digest that the run's AI SBOM records.
+		extra = [*src.parent.glob("manifest.json"), *src.parent.glob("model-manifest.json")]
+		for f in [src, *extra, *src.parent.glob("*.txt")]:
 			shutil.copy2(f, dest / f.name)
 	if opts.raw_only:
 		print(f"added run files under {kept}; run again without --raw-only to rebuild the report")

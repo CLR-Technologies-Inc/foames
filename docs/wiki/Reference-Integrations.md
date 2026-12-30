@@ -7,6 +7,12 @@ Every integration below ships on `main` and is **alpha**: built against the vend
 | ERPNext | `ERPNext` | Same site, direct reads, ERPNext Outbox | [Connect ERPNext](How-to-Connect-ERPNext) |
 | SAP S/4HANA | `S4HANA` | OData V2, IDoc XML over HTTP, S4HANA Outbox | [Connect SAP S/4HANA](How-to-Connect-SAP-S4HANA) |
 | Siemens Insights Hub (Opcenter Intelligence) | `INSIGHTS_HUB` | REST, time series, Insights Hub Outbox | [docs/vendors/insights_hub](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/insights_hub/README.md) |
+| Emerson DeltaV Edge | `DELTAV_EDGE` | Read-only REST against the DeltaV Edge replica | [docs/vendors/deltav_edge](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/deltav_edge/README.md) |
+| Acumatica (customer-hosted) | `ACUMATICA` | Read-only contract-based REST API, OAuth 2.0 | [docs/vendors/acumatica](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/acumatica/README.md) |
+| Odoo | `ODOO` | Read-only External JSON-2 API, API key | [docs/vendors/odoo](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/odoo/README.md) |
+| Oracle Fusion Cloud SCM | `ORACLE_FUSION` | Read-only Fusion SCM REST resources, OAuth 2.0 or Basic | [docs/vendors/oracle_fusion](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/oracle_fusion/README.md) |
+| Fiix CMMS | `FIIX` | Read-only signed POST API | [docs/vendors/fiix](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/fiix/README.md) |
+| IBM Maximo Manage | `MAXIMO` | Read-only OSLC REST API, API key or MAXAUTH | [docs/vendors/maximo](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/maximo/README.md) |
 
 ## MES, MOM and frontline platforms (shared REST framework)
 
@@ -35,6 +41,7 @@ How the framework works: [Connect an MES or Tulip](How-to-Connect-an-MES-or-Tuli
 | Open Industry Project simulator | Read-only bridge outside the app, OPC UA or MQTT | [Run a simulated line](How-to-Run-a-simulated-line) |
 | Bluesky and Tiled (NSLS-II) | Bridge outside the app, Measurement events | [docs/vendors/bluesky](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/bluesky/README.md) |
 | Building automation (BMS / BAS) controllers and meters | BACnet/IP or Modbus TCP, read-only gateway outside the app, building point readings | [Monitor building systems](How-to-Monitor-building-systems) |
+| Kepware (PTC / Velotic) | Read-only Configuration API: channels, devices, tag groups and tags to map onto machines | [docs/vendors/kepware](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/vendors/kepware/README.md) |
 | Any PLC, gateway or IoT bridge | Webhook, MQTT, Sparkplug B or OPC UA | [Send machine data](How-to-Send-machine-data) |
 
 ## Kernel reference types
@@ -45,4 +52,4 @@ What each vendor's published terms allow, and where each integration sits on the
 
 ## Planned
 
-Odoo, Microsoft Dynamics 365, Epicor Kinetic, Infor, Oracle NetSuite and Fusion; Kepware and ThingWorx, HighByte, Litmus Edge, FactoryTalk Optix; IBM Maximo, SAP Plant Maintenance and UpKeep. None is built yet. To propose another, open an issue.
+Microsoft Dynamics 365, Epicor Kinetic, Infor, Oracle NetSuite; ThingWorx, HighByte, Litmus Edge, FactoryTalk Optix; SAP Plant Maintenance and UpKeep. None is built yet. To propose another, open an issue.
