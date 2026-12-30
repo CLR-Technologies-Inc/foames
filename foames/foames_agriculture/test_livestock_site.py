@@ -290,7 +290,9 @@ class TestFarmTransfer(IntegrationTestCase):
 		self.assertAlmostEqual(coffee["manure_kg_per_ha"], round(2000 / self.coffee.total_area_ha, 1))
 		# The feed transfers fall on today and the manure on 1 June, so a window from tomorrow holds none.
 		self.assertEqual(
-			herds.farm_cycle(from_date=add_days(getdate(), 1), livestock_group=self.group.name)["transfers"],
+			herds.farm_cycle(from_date=str(add_days(getdate(), 1)), livestock_group=self.group.name)[
+				"transfers"
+			],
 			0,
 		)
 
