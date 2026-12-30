@@ -54,6 +54,17 @@ See [Installation](README.md#installation) and [Contributing](README.md#contribu
 - Add a changelog fragment under [`changelog.d/`](changelog.d/README.md) for a user-facing change, for example `changelog.d/81.added.md`. Do not edit `CHANGELOG.md` or the version: both change only at release time ([docs/versioning.md](docs/versioning.md)).
 - Credit any third-party code you include and keep its license notice with it. Only code under a license compatible with Apache-2.0 can be included, and GPL code (ERPNext included) cannot be copied into FoaMES. See [docs/licensing.md](docs/licensing.md).
 
+## Translations
+
+FoaMES ships its user interface in French (`fr`), German (`de`), Japanese (`ja`), Spanish (`es`) and Portuguese (`pt`, written in Brazilian usage). The gettext catalogs live in [`foames/locale/`](foames/locale/): `main.pot` holds every user-facing string, and each `<language>.po` holds its translations. Frappe serves a regional language from its base catalog, so a user set to `pt-BR` or `es-MX` reads `pt.po` or `es.po`.
+
+- Wrap every new user-facing string in `_()` in Python and `__()` in JavaScript, with format fields such as `{0}` for the values filled in, so the whole sentence can be translated.
+- After changing strings, refresh the catalogs with `bench generate-pot-file --app foames` and `bench update-po-files --app foames`, then fill in the new `msgstr` entries. An empty `msgstr` shows the English text.
+- A site picks up new translations after `bench compile-po-to-mo --app foames --force` and a restart.
+- `python .github/scripts/check_locale.py` (run in CI) confirms each catalog parses, every language holds the same messages as `main.pot`, and each translation keeps the format fields, markup and edge spaces of its source text, which Frappe needs to use it.
+
+To add a language, copy `main.pot` to `foames/locale/<language>.po`, set `Language` and `Plural-Forms` in its header, and translate.
+
 ## Keeping private information out
 
 FoaMES is public, so every commit, pull request title and description is public too.

@@ -1,0 +1,1 @@
+The user interface is translated into French, German, Japanese, Spanish and Portuguese (Brazilian usage): labels, options, messages and reports. Run `bench compile-po-to-mo --app foames --force` after updating to load the translations.
