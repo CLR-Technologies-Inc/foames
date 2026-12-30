@@ -72,7 +72,17 @@ GIT = [
 
 
 def _git(workspace: Path, *args: str, check: bool = True) -> str:
-	result = subprocess.run([*GIT, *args], cwd=workspace, capture_output=True, text=True, check=check)
+	# Agents can leave files that are not UTF-8; their bytes show as U+FFFD in the patch rather than
+	# failing the decode, so the rest of the change is still recorded and graded.
+	result = subprocess.run(
+		[*GIT, *args],
+		cwd=workspace,
+		capture_output=True,
+		text=True,
+		encoding="utf-8",
+		errors="replace",
+		check=check,
+	)
 	return result.stdout
 
 

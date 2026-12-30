@@ -177,6 +177,21 @@ class TestTransfer(unittest.TestCase):
 		with self.assertRaises(transfer.TransferError):
 			transfer.collect(tree)
 
+	def test_non_utf8_file_is_still_collected(self):
+		tree = self.root / "tree"
+		tree.mkdir()
+		(tree / "a.py").write_text("A = 1\n", encoding="utf-8")
+		workspace._git(tree, "init", "-q", "-b", "main")
+		workspace._git(tree, "add", "-A")
+		workspace._git(
+			tree, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "start"
+		)
+		workspace._git(tree, "tag", "task-start")
+		(tree / "notes.txt").write_bytes(b"caf\xe9\n")
+		change = transfer.collect(tree)
+		self.assertIn(("A", "notes.txt"), {(c["status"], c["path"]) for c in change["changed"]})
+		self.assertIn("caf\ufffd", change["patch"])
+
 	def _source_tree(self) -> Path:
 		source = self.root / "src"
 		(source / "pkg").mkdir(parents=True)
