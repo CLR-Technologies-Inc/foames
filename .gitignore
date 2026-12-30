@@ -60,3 +60,7 @@ secrets/
 
 # Local MCP server config can hold tokens; never commit it.
 .devin/mcp_config.local.json
+
+# AI task suite: generated datasets and local runs
+benchmarks/ai-tasks/.data/
+benchmarks/ai-tasks/runs/

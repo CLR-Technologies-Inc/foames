@@ -379,6 +379,8 @@ scheduler_events = {
 		"foames.foames_risk.tasks.check_risks",
 		# Raises suggestions for overdue crop season tasks, seasons due to start and seasons ready to close.
 		"foames.foames_agriculture.tasks.check_crop_seasons",
+		# Raises suggestions for overdue livestock care tasks and groups whose last placement has ended.
+		"foames.foames_agriculture.tasks.check_livestock",
 		"foames.foames_mes.tasks.compute_daily_oee",
 		# Looks up External References that are still Unverified or Missing in their ERP.
 		"foames.foames_kernel.tasks.refresh_external_references",

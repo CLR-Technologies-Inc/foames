@@ -1,0 +1,38 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+id: spoken-note-questions-synthetic
+version: 1.0.0
+title: Synthetic spoken operator notes with fact questions
+source:
+  type: synthetic
+  description: >-
+    Template operator notes spoken by the voice chosen at generation time over light machine
+    noise (10 to 20 dB SNR), each with one question about a fact in the note. Written for this
+    suite.
+generator: generate.py
+seed: 20270101
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256:
+  surrogate: aa47cf05f09abcd2704168651349cebbfa63259e0ba17ce19dc7d246d5fed93c
+splits:
+  dev: {items: 24}
+  test: {items: 36}
+split_rule: group
+group_key: machine type named in the note
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (synthetic voices only; no person is recorded)

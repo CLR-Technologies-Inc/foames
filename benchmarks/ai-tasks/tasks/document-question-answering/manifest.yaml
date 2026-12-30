@@ -1,0 +1,37 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+id: material-certificates-synthetic
+version: 1.0.0
+title: Synthetic scanned material test certificates with value questions
+source:
+  type: synthetic
+  description: >-
+    Invented certificate numbers, heat numbers, grades and mechanical properties in four
+    certificate layouts, rendered as noisy scans with the suite's bitmap font. Written for this
+    suite; no real certificate or supplier format is copied.
+generator: generate.py
+seed: 20261222
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 18c5bc7e3f33a9c94a518218955ec329cf181c7214bb9755fc79d8208c4d6cab
+splits:
+  dev: {items: 32}
+  test: {items: 48}
+split_rule: group
+group_key: certificate layout (dev and test layouts are disjoint)
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or shown)

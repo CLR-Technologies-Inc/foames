@@ -1,0 +1,256 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-30 19:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "group_name",
+  "species",
+  "breed",
+  "purpose",
+  "status",
+  "cb_head",
+  "head_count",
+  "tlu_per_head",
+  "total_tlu",
+  "lot_id",
+  "produce",
+  "sb_place",
+  "current_zone",
+  "current_stocking_rate",
+  "placements",
+  "sb_animals",
+  "animals",
+  "sb_tasks",
+  "tasks",
+  "sb_notes",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "group_name",
+   "fieldtype": "Data",
+   "label": "Group Name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "species",
+   "fieldtype": "Select",
+   "label": "Species",
+   "options": "Cattle\nGoat\nSheep\nPig\nPoultry\nCamel\nHorse\nDonkey\nMule\nRabbit\nFish\nBees\nOther",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "breed",
+   "fieldtype": "Data",
+   "label": "Breed"
+  },
+  {
+   "fieldname": "purpose",
+   "fieldtype": "Select",
+   "label": "Purpose",
+   "options": "Dairy\nMeat\nEggs\nBreeding\nDraught\nManure\nMixed",
+   "default": "Mixed",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Active\nClosed",
+   "default": "Active",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "People close a group when it no longer keeps animals"
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "head_count",
+   "fieldtype": "Int",
+   "label": "Head Count",
+   "in_list_view": 1,
+   "description": "Counted from the Active animals when the group lists them; enter it for a flock without tags"
+  },
+  {
+   "fieldname": "tlu_per_head",
+   "fieldtype": "Float",
+   "label": "TLU per Head",
+   "description": "Tropical Livestock Units per animal (250 kg live weight = 1); taken from the species when left empty"
+  },
+  {
+   "fieldname": "total_tlu",
+   "fieldtype": "Float",
+   "label": "Total TLU",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lot_id",
+   "fieldtype": "Data",
+   "label": "Group Lot",
+   "unique": 1,
+   "description": "The lot identity measurements, products and farm transfers use for this group, unique across groups; the group's name when left empty"
+  },
+  {
+   "fieldname": "produce",
+   "fieldtype": "Link",
+   "label": "Produce",
+   "options": "External Reference",
+   "description": "The ERP item milk, eggs, meat or manure is received as"
+  },
+  {
+   "fieldname": "sb_place",
+   "fieldtype": "Section Break",
+   "label": "Where the group is"
+  },
+  {
+   "fieldname": "current_zone",
+   "fieldtype": "Link",
+   "label": "Current Zone",
+   "options": "Facility Zone",
+   "read_only": 1,
+   "description": "Today's grazing zone, else today's housing"
+  },
+  {
+   "fieldname": "current_stocking_rate",
+   "fieldtype": "Float",
+   "label": "Current Stocking Rate (TLU/ha)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "placements",
+   "fieldtype": "Table",
+   "label": "Placements",
+   "options": "Livestock Placement"
+  },
+  {
+   "fieldname": "sb_animals",
+   "fieldtype": "Section Break",
+   "label": "Animals",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "animals",
+   "fieldtype": "Table",
+   "label": "Animals",
+   "options": "Livestock Animal"
+  },
+  {
+   "fieldname": "sb_tasks",
+   "fieldtype": "Section Break",
+   "label": "Care Tasks"
+  },
+  {
+   "fieldname": "tasks",
+   "fieldtype": "Table",
+   "label": "Care Tasks",
+   "options": "Crop Season Task",
+   "description": "Vaccination, deworming, weighing and other dated care, each carried out as a work-instruction run"
+  },
+  {
+   "fieldname": "sb_notes",
+   "fieldtype": "Section Break",
+   "label": "Notes",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Text",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 19:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Agriculture",
+ "name": "Livestock Group",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Maintenance",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Safety",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Integration",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:group_name",
+ "title_field": "group_name",
+ "track_changes": 1,
+ "search_fields": "species,status,lot_id",
+ "description": "A herd, flock or single animal: its animals, where it grazes and is housed, and its care tasks run as work instructions"
+}

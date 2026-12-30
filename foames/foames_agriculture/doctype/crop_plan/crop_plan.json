@@ -10,11 +10,13 @@
   "variety",
   "scientific_name",
   "cb_head",
+  "crop_use",
   "cycle_type",
   "period_days",
   "row_spacing_m",
   "plant_spacing_m",
   "produce",
+  "raw_manure_interval_days",
   "disabled",
   "sb_tasks",
   "tasks",
@@ -55,6 +57,16 @@
    "fieldtype": "Column Break"
   },
   {
+   "fieldname": "crop_use",
+   "fieldtype": "Select",
+   "label": "Use",
+   "options": "Harvest\nForage\nShade\nCover",
+   "default": "Harvest",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Forage feeds livestock, for example grass or legumes between coffee rows; shade and cover crops protect the main crop and soil"
+  },
+  {
    "fieldname": "cycle_type",
    "fieldtype": "Select",
    "label": "Cycle",
@@ -87,6 +99,12 @@
    "description": "The ERP item the harvest is received as"
   },
   {
+   "fieldname": "raw_manure_interval_days",
+   "fieldtype": "Int",
+   "label": "Raw Manure Interval (days)",
+   "description": "Days raw manure needs between application and the season's end (its harvest); FoaMES warns when a farm transfer comes closer"
+  },
+  {
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
@@ -117,7 +135,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 04:00:00.000000",
+ "modified": "2026-12-30 19:00:00.000000",
  "modified_by": "Administrator",
  "module": "FoaMES Agriculture",
  "name": "Crop Plan",

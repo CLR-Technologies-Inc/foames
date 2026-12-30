@@ -1,0 +1,40 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+id: text-to-speech
+version: 1.0.0
+family: audio
+description: >-
+  Read a work-instruction sentence aloud. The audio is transcribed by a speech recognition
+  judge, and the transcript is compared with the sentence.
+input_schema:
+  type: object
+  required: [text]
+  properties:
+    text: {type: string}
+output_schema:
+  type: object
+  required: [audio]
+  properties:
+    audio: {type: string, format: path, description: "Mono WAV, any rate (16-bit PCM), 0.2 to 30 s."}
+judges:
+  - {role: asr, task: automatic-speech-recognition, field: audio, as: audio}
+dataset: instruction-sentences-synthetic
+split: test
+primary_metric: wer
+secondary_metrics: [cer]
+baseline: silence
+license: Apache-2.0

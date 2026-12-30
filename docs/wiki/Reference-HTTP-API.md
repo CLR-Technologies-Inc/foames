@@ -31,6 +31,8 @@ Whitelisted methods are called as `/api/method/<dotted path>`. Authentication is
 | `foames.foames_bms.api.list_facility_assets`, `get_facility_asset`, `list_building_alarms`, `get_point_history`, `get_utility_consumption`, `get_facility_summary` | GET | read on the DocType concerned | Building management reads |
 | `foames.foames_agriculture.seasons.start_task` | POST | read on Crop Season and create on Work Instruction Run | Start the Released revision of a season task's work instruction as a run (`season`, `task` row name or number, `machine`) and link it; a Stopped task starts again |
 | `foames.foames_agriculture.seasons.locate_plot` | GET | read on Facility Zone | The zones whose boundary holds a point (`longitude` from -180 to 180, `latitude` from -90 to 90), smallest first |
+| `foames.foames_agriculture.herds.start_care_task` | POST | read on Livestock Group and create on Work Instruction Run | Start the Released revision of a livestock care task's work instruction as a run (`group`, `task` row name or number, `machine`) and link it; a Stopped task starts again |
+| `foames.foames_agriculture.herds.farm_cycle` | GET | read on Farm Transfer | Feed and manure totals per livestock group and per crop season or plot (`from_date`, `to_date`, `livestock_group`, `crop_season`, all optional), with kg per hectare and nutrients |
 | `foames.foames_bms.doctype.building_alarm.building_alarm.acknowledge` | POST | write on Building Alarm | Acknowledge a building alarm (`alarm`, `note`) |
 | `foames.foames_mcp.reads.*` | GET | read on the DocType concerned | Agent-friendly reads used by the MCP tools |
 | `foames.foames_mcp.api.mcp` | POST | logged in; each tool checks its own | The MCP endpoint ([MCP tools](Reference-MCP-tools)) |
