@@ -74,6 +74,8 @@ def farm_cycle(
 	seasons = sorted({t.crop_season for t in transfers if t.crop_season})
 	zones = sorted({t.facility_zone for t in transfers if t.facility_zone and not t.crop_season})
 	# Areas come from the seasons and zones the user can read; others get totals without per-hectare rates.
+	read_seasons = frappe.has_permission("Crop Season", "read")
+	read_zones = frappe.has_permission("Facility Zone", "read")
 	season_areas = (
 		dict(
 			frappe.get_list(
@@ -84,11 +86,11 @@ def farm_cycle(
 				limit_page_length=0,
 			)
 		)
-		if seasons and frappe.has_permission("Crop Season", "read")
+		if seasons and read_seasons
 		else {}
 	)
 	zone_areas = {}
-	if zones and frappe.has_permission("Facility Zone", "read"):
+	if zones and read_zones:
 		for zone in frappe.get_list(
 			"Facility Zone",
 			filters={"name": ["in", zones]},
