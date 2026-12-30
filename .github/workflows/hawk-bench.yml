@@ -65,7 +65,8 @@ jobs:
     # The free-models run reads a secret, so it runs only from the default branch.
     if: (inputs.config || 'smoke') == 'smoke' || github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    # The smoke set grades two no-op samples; the free-models set needs GitHub's full six hours.
+    timeout-minutes: ${{ (inputs.config || 'smoke') == 'smoke' && 120 || 360 }}
     env:
       CONFIG: ${{ inputs.config || 'smoke' }}
       FOAMES_REPO: ${{ github.workspace }}

@@ -78,7 +78,12 @@ def _grade_on_host(repo: Path, task_id: str, host_dir: Path, returned: bytes, gr
 	change = workspace.collect(graded_ws)
 	box = bench_sandbox.make(grade_sandbox, repo)
 	graded = grading.grade(task_obj, graded_ws, repo, change, sandbox=box)
-	return {"scores": scoring.score(task_obj, graded, 0.0, None), "sandbox": box.name}
+	scores = scoring.score(task_obj, graded, 0.0, None)
+	# Inspect records the sample's time, tokens and cost itself; the grader sees neither here, so the
+	# efficiency and composite it would derive from them are left out instead of reported as perfect.
+	for unmeasured in ("efficiency", "composite"):
+		scores.pop(unmeasured, None)
+	return {"scores": scores, "sandbox": box.name}
 
 
 def _discard(host_dir: Path) -> None:
@@ -96,13 +101,18 @@ def prepare_workspace(repo: str = ""):
 	async def solve(state: TaskState, generate: Generate) -> TaskState:  # skipcq: PYL-W0613
 		checkout = repo_root(repo or None)
 		host_dir, packed = await anyio.to_thread.run_sync(_prepare_on_host, checkout, state.metadata["task"])
+		try:
+			box = sandbox()
+			await box.write_file(START_ARCHIVE, packed)
+			result = await box.exec(["tar", "-xzf", START_ARCHIVE])
+			await box.exec(["rm", "-f", START_ARCHIVE])
+			if not result.success:
+				raise RuntimeError(f"could not unpack the workspace in the sandbox: {result.stderr[-1000:]}")
+		except BaseException:
+			# The scorer never runs after a failed setup, so the host copy is removed here.
+			await anyio.to_thread.run_sync(_discard, host_dir)
+			raise
 		state.store.set(STORE_KEY, str(host_dir))
-		box = sandbox()
-		await box.write_file(START_ARCHIVE, packed)
-		result = await box.exec(["tar", "-xzf", START_ARCHIVE])
-		await box.exec(["rm", "-f", START_ARCHIVE])
-		if not result.success:
-			raise RuntimeError(f"could not unpack the workspace in the sandbox: {result.stderr[-1000:]}")
 		return state
 
 	return solve
@@ -121,12 +131,21 @@ def foames_grader(repo: str = "", grade_sandbox: str = "auto"):
 			box = sandbox()
 			excludes = [f"--exclude=./{name}" for name in transfer.HOST_OWNED]
 			# mktemp inside the sandbox picks the archive path, outside the working tree being packed.
-			pack_script = 'out=$(mktemp) && tar "$@" -czf "$out" . && printf %s "$out"'
+			# The script prints the archive's size with its path, so an oversized tree is refused
+			# before the host reads any of it into memory.
+			pack_script = (
+				'out=$(mktemp) && tar "$@" -czf "$out" . && printf "%s %s" "$(wc -c < "$out")" "$out"'
+			)
 			packed = await box.exec(["sh", "-c", pack_script, "sh", *excludes])
 			if not packed.success:
 				why = f"could not pack the workspace: {packed.stderr[-1000:]}"
 				return Score(value=0.0, answer="fail", explanation=why)
-			out = packed.stdout.strip()
+			size, out = _packed_archive(packed.stdout)
+			if size > transfer.MAX_RETURN_BYTES:
+				await box.exec(["rm", "-f", out])
+				raise transfer.TransferError(
+					f"the returned workspace is {size} bytes, over {transfer.MAX_RETURN_BYTES}"
+				)
 			returned = await box.read_file(out, text=False)
 			await box.exec(["rm", "-f", out])
 			grade = functools.partial(
@@ -151,6 +170,14 @@ def foames_grader(repo: str = "", grade_sandbox: str = "auto"):
 		)
 
 	return score
+
+
+def _packed_archive(stdout: str) -> tuple[int, str]:
+	"""The size and path the sandbox's pack script printed, as "<bytes> <path>"."""
+	size, _, out = stdout.strip().partition(" ")
+	if not size.isdigit() or not out:
+		raise transfer.TransferError(f"unexpected output from the sandbox's pack step: {stdout[-200:]!r}")
+	return int(size), out
 
 
 def _agent(name: str):

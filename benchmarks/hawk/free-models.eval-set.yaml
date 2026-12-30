@@ -40,13 +40,17 @@ agents:
     items:
       - name: opencode
 models:
+  # Hawk names each model "<name>/<item>", so name selects Inspect's openrouter provider (which uses
+  # the openai package as its client) and each item is an OpenRouter model id.
   - package: openai
-    name: openai
+    name: openrouter
     items:
       # Free coding models listed on openrouter.ai/collections/free-models on 2026-12-24. The free
       # list changes often: check it before a run and edit these names to match.
-      - name: openrouter/z-ai/glm-5.3:free
-      - name: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
-max_samples: 1
+      - name: z-ai/glm-5.3:free
+      - name: nvidia/nemotron-3-ultra-550b-a55b:free
+# Two samples at a time keep the full set (six tasks, two models, up to 30 minutes each) inside the
+# workflow's six-hour job limit and the free tier's request rate.
+max_samples: 2
 time_limit: 1800
 message_limit: 200
