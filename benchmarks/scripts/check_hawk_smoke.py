@@ -46,33 +46,46 @@ def _logs() -> list[Path]:
 	return sorted(set(found), key=lambda p: p.stat().st_mtime)
 
 
-def main() -> int:
+def _check_sample(sample) -> list[str]:
+	"""Print one sample's summary and return what it fails of the no-op control."""
+	scores = list((sample.scores or {}).values())
+	first = scores[0] if scores else None
+	answer = first.answer if first else None
+	print(f"  {sample.id}: answer {answer}, value {first.value if first else None}")
+	if first and first.explanation:
+		print(f"    {first.explanation[:2000]}")
+	problems = []
+	if first is None or "success" not in (first.metadata or {}):
+		problems.append(f"{sample.id}: the FoaMES grader never ran (see the explanation above)")
+	if sample.error:
+		problems.append(f"{sample.id}: error {sample.error.message}")
+	if answer != "fail":
+		problems.append(f"{sample.id}: the no-op attempt scored {answer!r}, expected 'fail'")
+	return problems
+
+
+def _check_log(log_path: Path, seen: set[str]) -> list[str]:
+	"""Check one Inspect log, adding its sample ids to ``seen``."""
 	from inspect_ai.log import read_eval_log
 
+	log = read_eval_log(str(log_path))
+	print(f"{log_path}: status {log.status}")
+	problems = [] if log.status == "success" else [f"{log_path.name}: status {log.status}"]
+	for sample in log.samples or []:
+		seen.add(str(sample.id))
+		problems.extend(_check_sample(sample))
+	return problems
+
+
+def main() -> int:
 	logs = _logs()
 	if not logs:
 		print("no foames_bench Inspect log found under HAWK_LOG_ROOTS")
 		return 1
-	seen, problems = set(), []
+	seen: set[str] = set()
+	problems: list[str] = []
 	for log_path in logs:
-		log = read_eval_log(str(log_path))
-		print(f"{log_path}: status {log.status}")
-		if log.status != "success":
-			problems.append(f"{log_path.name}: status {log.status}")
-		for sample in log.samples or []:
-			seen.add(str(sample.id))
-			scores = list((sample.scores or {}).values())
-			answer = scores[0].answer if scores else None
-			graded = bool(scores) and "success" in (scores[0].metadata or {})
-			print(f"  {sample.id}: answer {answer}, value {scores[0].value if scores else None}")
-			if scores and scores[0].explanation:
-				print(f"    {scores[0].explanation[:2000]}")
-			if not graded:
-				problems.append(f"{sample.id}: the FoaMES grader never ran (see the explanation above)")
-			if sample.error:
-				problems.append(f"{sample.id}: error {sample.error.message}")
-			if answer != "fail":
-				problems.append(f"{sample.id}: the no-op attempt scored {answer!r}, expected 'fail'")
+		problems.extend(_check_log(log_path, seen))
 	missing = EXPECTED - seen
 	if missing:
 		problems.append(f"tasks missing from the logs: {', '.join(sorted(missing))}")
