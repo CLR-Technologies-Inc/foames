@@ -3,19 +3,21 @@
 
 # Agricultural records and Frappe Agriculture
 
-FoaMES records the land side of a process with the same records it uses on a plant floor. A plot is a Facility Zone with its boundary drawn on a map. A crop season is a **Crop Season** on those plots, whose dated tasks run as work instructions. A lab result is a measurement against the season lot, and a weather station is a building point. The [coffee example](../examples/coffee/README.md) follows one fictional lot from land to cup this way.
+FoaMES records the land side of a process with the same records it uses on a plant floor. A plot is a Facility Zone with its boundary drawn on a map. A crop season is a **Crop Season** on those plots, whose dated tasks run as work instructions. A lab result is a measurement against the season lot, and a weather station is a building point. Livestock graze and are housed on zones of the same tree, eat forage cut from the plots and return manure to them, and each of those movements is a **Farm Transfer** between lots. The [coffee example](../examples/coffee/README.md) follows one fictional lot from land to cup this way.
 
-Everything here lives in the **FoaMES Agriculture** module (`foames/foames_agriculture`), with the pure rules in `geo.py` (boundaries, areas, which plot holds a point) and `crops.py` (the schedule, task status and findings).
+Everything here lives in the **FoaMES Agriculture** module (`foames/foames_agriculture`), with the pure rules in `geo.py` (boundaries, areas, which plot holds a point), `crops.py` (the schedule, task status and findings), `livestock.py` (head counts, livestock units, placements, stocking rates and findings) and `cycle.py` (feed and manure transfers, their lots and totals).
 
 ## Plots and boundaries
 
-Give each farm a Facility Zone tree: a **Site** for the farm, **Field** zones under it and **Plot** zones under those. Draw a zone's **Boundary** on its map; FoaMES stores it as GeoJSON and calculates **Boundary Area (ha)** on save. Polygons with holes, several polygons and drawn circles all count. A zone without a boundary takes its area from **Floor Area (m²)**.
+Give each farm a Facility Zone tree: a **Site** for the farm, **Field** zones under it and **Plot** zones under those. **Pasture** zones hold dedicated grazing land and **Animal Housing** zones hold sheds, kraals, coops and zero-grazing units. Draw a zone's **Boundary** on its map; FoaMES stores it as GeoJSON and calculates **Boundary Area (ha)** on save. Polygons with holes, several polygons and drawn circles all count. A zone without a boundary takes its area from **Floor Area (m²)**.
 
 `foames.foames_agriculture.seasons.locate_plot` takes a longitude and latitude and returns the zones whose boundary holds that point, smallest first, so the first answer is the plot a soil sample, scouting note or sensor reading belongs to.
 
 ## Crop plans
 
-A **Crop Plan** is the template for a crop: common name, variety, cycle (annual, biennial, perennial), **Season Length (days)**, row and plant spacing, and the ERP item the harvest is received as (an External Reference). Its **Tasks** each run from a start day to an end day of the season, where day 1 is the season's start date, and each can name the [Work Instruction](work-instructions.md) that carries it out: soil preparation, planting, scouting, fertilizing, harvest. FoaMES refuses a plan whose tasks start before day 1, end before they start or run past the season's length.
+A **Crop Plan** is the template for a crop: common name, variety, **Use** (Harvest, Forage, Shade or Cover), cycle (annual, biennial, perennial), **Season Length (days)**, row and plant spacing, and the ERP item the harvest is received as (an External Reference). Its **Tasks** each run from a start day to an end day of the season, where day 1 is the season's start date, and each can name the [Work Instruction](work-instructions.md) that carries it out: soil preparation, planting, scouting, fertilizing, harvest. FoaMES refuses a plan whose tasks start before day 1, end before they start or run past the season's length.
+
+**Raw Manure Interval (days)** sets how long raw manure needs between application and the season's end, which is its harvest. A Farm Transfer of raw manure onto the season inside that interval shows a warning on save, so the person composts it, spreads it on another plot or moves the harvest. Local food-safety rules and certification schemes set the number; the USDA National Organic Program, for example, uses 120 days for crops whose edible part touches the soil and 90 days for other crops.
 
 ## Crop seasons
 
@@ -26,6 +28,36 @@ A **Crop Season** applies a plan from a **Start Date** to one or more plots:
 - **Season lot.** The **Season Lot** (the season's name unless you set one) is the season's own lot identity, unique across seasons: send lab results and field measurements with it as their `unit_id`, and use it as the parent of the harvest lots.
 - **Running tasks.** `foames.foames_agriculture.seasons.start_task` starts the Released revision of a task's work instruction as a [Work Instruction Run](work-instructions.md) and links it to the task, so a season planned on an earlier revision runs the revision in use on the day. Starting one needs read on the season and create on Work Instruction Run, so operators start field work the same way they start floor work. Each task's status follows its run (In Progress, Done when the run completes, Stopped when it is aborted), and a Planned season becomes Active when its first task starts. A Stopped task starts again with a new run and stays on the overdue list until its work is done. A started task keeps its place, name, dates and run on the season, and the season keeps the length it was planned with when the crop plan changes later. People mark a season Completed or Cancelled.
 - **Daily check.** `foames.foames_agriculture.tasks.check_crop_seasons` raises [Agent Suggestions](machine-data.md) for a task still open past its planned end, for a Planned season whose first task is due, and for an Active season past its end date with every task finished. People decide what happens next.
+
+## Intercropping: forage, shade and cover
+
+Several seasons can share one plot, so a coffee season and the forage, shade or cover crop grown between its rows each keep their own plan, tasks and season lot on the same Facility Zone. A forage season (a plan whose Use is Forage, such as Napier grass or a legume planted between coffee rows) is the farm's own feed source. Crop Season shows the plan's Use, so a list of forage seasons is one filter away.
+
+## Livestock
+
+A **Livestock Group** is a herd, a flock or a single animal:
+
+- **Species, breed and purpose.** Purpose is Dairy, Meat, Eggs, Breeding, Draught, Manure or Mixed. **Produce** names the ERP item its milk, eggs, meat or manure is received as (an External Reference).
+- **Animals.** Each row carries a tag, name, sex, birth date, dam and sire tags, status (Active, Sold, Died, Slaughtered, Moved Out) and **Withdrawal Until**, the date until which milk, eggs and meat from a treated animal stay out of food. An active tag belongs to one group at a time: mark an animal Moved Out in its old group before it joins another. A flock without tags enters its **Head Count** directly; a group that lists its animals counts the Active ones.
+- **Livestock units.** **TLU per Head** takes the Tropical Livestock Unit factor for the species (one TLU is an animal of 250 kg live weight; cattle 0.7, camels 1.0, horses 0.8, mules 0.7, donkeys 0.5, pigs 0.2, sheep and goats 0.1, poultry 0.01, after Jahnke, 1982), and the group shows its **Total TLU**. Set your own factor where a local survey gives a better one; species without a listed factor count 0 until you do.
+- **Group lot.** The **Group Lot** (the group's name unless you set one) is unique across groups and seasons. Send weights, milk yields and body condition scores as measurements with the group lot as their `unit_id`, or with an animal's tag as a `Serial` unit, and chart them with [SPC](spc.md).
+- **Placements.** Each row places the group on a zone from a date, with an optional end date and head count: **Grazing** on a pasture or between the rows of a plot, **Housing** in its shed. A group holds one grazing and one housing placement at a time, so a herd can graze a plot by day and sleep in its shed at night. Each placement shows its area and its stocking rate in TLU per hectare, and the group shows today's zone and stocking rate.
+- **Care tasks.** Vaccination, deworming, hoof care and weighing are dated tasks in the same table Crop Seasons use. `foames.foames_agriculture.herds.start_care_task` starts the Released revision of a task's work instruction as a Work Instruction Run, with the same permissions and restart rules as a season task, and the task's status follows its run.
+- **Daily check.** `foames.foames_agriculture.tasks.check_livestock` raises Agent Suggestions for a care task still open past its planned end and for a group whose last placement has ended with no new one recorded.
+
+## Feed and manure: the farm cycle
+
+A **Farm Transfer** records one movement between plots and livestock:
+
+- **Feed** goes to a Livestock Group from a Crop Season (cut-and-carry forage, crop residues), a plot or pasture, or a bought feed **Item**.
+- **Manure** goes from a Livestock Group onto a Crop Season or plot, marked **Composted** or raw, with its nitrogen, phosphorus and potassium in kilograms when a lab result or a reference table gives them.
+
+A transfer to a season with one plot takes that plot; a plot named with a season must be one of the season's plots. FoaMES converts kg, g, t and lb to **Quantity (kg)**; other units keep their quantity and stay out of the kilogram totals. Each transfer sets its **Source Lot** and **Destination Lot** (feed runs from the season lot, or the plot, or the item, to the group lot; manure runs from the group lot to the season lot or plot), so genealogy follows forage into the herd and manure back into the coffee. **Work Instruction Run** links the run that cut, carried or spread it. Operators create transfers, the same way they record floor work.
+
+`foames.foames_agriculture.herds.farm_cycle` totals the transfers the user can read, optionally between two dates and for one group or season:
+
+- per livestock group, the feed from the farm's own seasons and plots, the feed bought in, the share grown on the farm and the manure returned;
+- per crop season or plot, the manure and nutrients applied, in kilograms and per hectare where the area is known, and the feed taken off it.
 
 ## Provenance
 

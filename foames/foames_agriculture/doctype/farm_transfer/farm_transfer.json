@@ -1,0 +1,270 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-30 19:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "transfer_type",
+  "transfer_date",
+  "livestock_group",
+  "cb_head",
+  "crop_season",
+  "facility_zone",
+  "item",
+  "sb_quantity",
+  "quantity",
+  "uom",
+  "quantity_kg",
+  "composted",
+  "cb_quantity",
+  "nitrogen_kg",
+  "phosphorus_kg",
+  "potassium_kg",
+  "sb_trace",
+  "source_lot",
+  "destination_lot",
+  "cb_trace",
+  "work_instruction_run",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "FT-.YYYY.-",
+   "default": "FT-.YYYY.-",
+   "hidden": 1
+  },
+  {
+   "fieldname": "transfer_type",
+   "fieldtype": "Select",
+   "label": "Transfer Type",
+   "options": "Feed\nManure",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Feed goes from a crop season, plot or feed item to the group; manure goes from the group onto a crop season or plot"
+  },
+  {
+   "fieldname": "transfer_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "reqd": 1,
+   "default": "Today",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "livestock_group",
+   "fieldtype": "Link",
+   "label": "Livestock Group",
+   "options": "Livestock Group",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "crop_season",
+   "fieldtype": "Link",
+   "label": "Crop Season",
+   "options": "Crop Season",
+   "in_standard_filter": 1,
+   "description": "Feed: the season it was cut or grazed from. Manure: the season it goes onto"
+  },
+  {
+   "fieldname": "facility_zone",
+   "fieldtype": "Link",
+   "label": "Plot",
+   "options": "Facility Zone",
+   "description": "The plot or pasture; the season's plot when it has one"
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Link",
+   "label": "Item",
+   "options": "External Reference",
+   "description": "A bought feed, or the ERP item of the material moved"
+  },
+  {
+   "fieldname": "sb_quantity",
+   "fieldtype": "Section Break",
+   "label": "Quantity"
+  },
+  {
+   "fieldname": "quantity",
+   "fieldtype": "Float",
+   "label": "Quantity",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Data",
+   "label": "Unit",
+   "default": "kg",
+   "in_list_view": 1,
+   "description": "kg, g, t or lb count towards the kilogram totals"
+  },
+  {
+   "fieldname": "quantity_kg",
+   "fieldtype": "Float",
+   "label": "Quantity (kg)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "composted",
+   "fieldtype": "Check",
+   "label": "Composted",
+   "depends_on": "eval:doc.transfer_type=='Manure'",
+   "description": "Raw manure is held back from a season inside its plan's raw manure interval"
+  },
+  {
+   "fieldname": "cb_quantity",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "nitrogen_kg",
+   "fieldtype": "Float",
+   "label": "Nitrogen (kg N)"
+  },
+  {
+   "fieldname": "phosphorus_kg",
+   "fieldtype": "Float",
+   "label": "Phosphorus (kg P)"
+  },
+  {
+   "fieldname": "potassium_kg",
+   "fieldtype": "Float",
+   "label": "Potassium (kg K)"
+  },
+  {
+   "fieldname": "sb_trace",
+   "fieldtype": "Section Break",
+   "label": "Traceability"
+  },
+  {
+   "fieldname": "source_lot",
+   "fieldtype": "Data",
+   "label": "Source Lot",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "destination_lot",
+   "fieldtype": "Data",
+   "label": "Destination Lot",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_trace",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "work_instruction_run",
+   "fieldtype": "Link",
+   "label": "Work Instruction Run",
+   "options": "Work Instruction Run",
+   "description": "The run that carried out the cutting, carrying or spreading"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 19:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Agriculture",
+ "name": "Farm Transfer",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Maintenance",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Safety",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Integration",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "naming_series:",
+ "track_changes": 1,
+ "search_fields": "transfer_type,livestock_group,crop_season",
+ "description": "One movement in the farm cycle: feed from a plot to livestock, or manure from livestock back onto a plot, with its lots"
+}

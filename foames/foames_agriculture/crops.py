@@ -110,7 +110,7 @@ def findings(seasons, today):
 	for season in seasons:
 		if season.get("status") not in OPEN_SEASONS:
 			continue
-		out.extend(_overdue(season, today))
+		out.extend(overdue_tasks(season, today))
 		out.extend(_ready_to_close(season, today))
 		out.extend(_due_to_start(season, today))
 	return out
@@ -120,9 +120,12 @@ def _label(season):
 	return season["name"], season.get("title") or season["name"]
 
 
-def _overdue(season, today):
-	name, title = _label(season)
-	for task in season.get("tasks") or []:
+def overdue_tasks(record, today, doctype="Crop Season", rule="crop-season-overdue"):
+	"""A Warning for each task of ``record`` past its planned end that is not Done. Crop Seasons and
+	Livestock Groups share the task table, so both use this rule with their own DocType and key."""
+	today = _as_date(today)
+	name, title = _label(record)
+	for task in record.get("tasks") or []:
 		if task.get("status") == DONE or not task.get("planned_end"):
 			continue
 		end = _as_date(task["planned_end"])
@@ -130,7 +133,7 @@ def _overdue(season, today):
 			continue
 		yield {
 			# The task row's own name stays with the task when rows above it are removed.
-			"rule_key": f"crop-season-overdue:{name}:{task.get('name') or task['idx']}",
+			"rule_key": f"{rule}:{name}:{task.get('name') or task['idx']}",
 			"title": f"{title}: {task['task_name']} is overdue",
 			"category": "Schedule",
 			"severity": "Warning",
@@ -139,7 +142,7 @@ def _overdue(season, today):
 				f"{task.get('status') or PENDING}. Start, restart or finish its work "
 				"instruction, or record why it moved."
 			),
-			"reference_doctype": "Crop Season",
+			"reference_doctype": doctype,
 			"reference_name": name,
 			"evidence": {
 				"task": task["task_name"],

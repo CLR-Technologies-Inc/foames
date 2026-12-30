@@ -21,11 +21,8 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_days, flt, getdate
 
-from foames.foames_agriculture.crops import STOPPED, schedule, season_end, season_status, task_status
-
-# A started task keeps these as they were; a restarted Stopped task takes a new run and revision.
-KEPT_WHEN_STARTED = ("task_name", "planned_start", "planned_end")
-KEPT_WHILE_RUNNING = ("work_instruction", "work_instruction_run")
+from foames.foames_agriculture.crops import schedule, season_end, season_status
+from foames.foames_agriculture.task_rows import keep_started_tasks, sync_task_statuses
 
 
 class CropSeason(Document):
@@ -34,6 +31,7 @@ class CropSeason(Document):
 		if plan.disabled and self.is_new():
 			frappe.throw(_("Crop Plan {0} is disabled").format(plan.name))
 		self.crop = plan.crop
+		self.crop_use = plan.crop_use or "Harvest"
 		self._set_end_date(plan)
 		self.title = (self.title or "").strip() or f"{plan.plan_name} {getdate(self.start_date).isoformat()}"
 		self._set_lot()
@@ -63,6 +61,9 @@ class CropSeason(Document):
 		other = frappe.db.get_value("Crop Season", {"lot_id": self.lot_id, "name": ["!=", self.name]}, "name")
 		if other:
 			frappe.throw(_("Lot {0} already belongs to Crop Season {1}").format(self.lot_id, other))
+		group = frappe.db.get_value("Livestock Group", {"lot_id": self.lot_id}, "name")
+		if group:
+			frappe.throw(_("Lot {0} already belongs to Livestock Group {1}").format(self.lot_id, group))
 
 	def _set_plots(self):
 		seen = set()
@@ -107,64 +108,8 @@ class CropSeason(Document):
 					row.planned_end = add_days(getdate(row.planned_end), days)
 
 	def _keep_started_tasks(self):
-		"""A task with a run stays on the season with its name and dates, and its instruction and run
-		stay linked. A Stopped task takes a new run only through ``start_task``, which names the row
-		it restarts in ``flags.restarting_task``."""
-		before = self.get_doc_before_save()
-		if not before:
-			return
-		rows = {row.name: row for row in self.tasks}
-		for old in before.tasks:
-			if not old.work_instruction_run:
-				continue
-			row = rows.get(old.name)
-			if not row:
-				frappe.throw(
-					_("{0} has run {1}, so it stays on the season").format(
-						old.task_name, old.work_instruction_run
-					)
-				)
-			restarted = (
-				old.status == STOPPED
-				and self.flags.restarting_task == old.name
-				and row.work_instruction_run
-				and row.work_instruction_run != old.work_instruction_run
-			)
-			kept = KEPT_WHEN_STARTED if restarted else KEPT_WHEN_STARTED + KEPT_WHILE_RUNNING
-			for field in kept:
-				if _plain(old.get(field)) != _plain(row.get(field)):
-					frappe.throw(
-						_("{0} has run {1}, so its {2} stays as it is").format(
-							old.task_name,
-							old.work_instruction_run,
-							_(frappe.get_meta("Crop Season Task").get_label(field)),
-						)
-					)
+		keep_started_tasks(self)
 
 	def sync_runs(self):
 		"""Each task's status from its run, and the season's from its tasks."""
-		names = [row.work_instruction_run for row in self._started()]
-		statuses = (
-			dict(
-				frappe.get_all(
-					"Work Instruction Run",
-					filters={"name": ["in", names]},
-					fields=["name", "status"],
-					as_list=True,
-				)
-			)
-			if names
-			else {}
-		)
-		for row in self.tasks:
-			row.status = task_status(statuses.get(row.work_instruction_run))
-		self.status = season_status(self.status, [row.status for row in self.tasks])
-
-
-def _plain(value):
-	"""A field value in one comparable form: dates as ISO text, empty as None."""
-	if value in (None, ""):
-		return None
-	if hasattr(value, "isoformat"):
-		return value.isoformat()[:10]
-	return str(value)
+		self.status = season_status(self.status, sync_task_statuses(self))

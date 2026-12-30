@@ -20,3 +20,10 @@ def check_crop_seasons():
 	from foames.foames_agriculture.seasons import check_crop_seasons as check
 
 	check()
+
+
+def check_livestock():
+	"""Daily: overdue livestock care tasks and groups with no placement in use today."""
+	from foames.foames_agriculture.herds import check_livestock as check
+
+	check()

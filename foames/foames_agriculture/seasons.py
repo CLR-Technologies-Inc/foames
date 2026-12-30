@@ -42,17 +42,24 @@ def start_task(season: str, task: str | int, machine: str | None = None) -> dict
 	Instruction Run. The run uses the Released revision of the task's instruction code, so a season
 	planned on an earlier revision runs the revision in use today. A Stopped task (its run was
 	aborted) starts again with a new run."""
+	doc, row, run = start_row_task("Crop Season", season, task, machine, OPEN_SEASONS)
+	return {"season": doc.name, "status": doc.status, "task": row.idx, "run": run}
+
+
+def start_row_task(doctype, name, task, machine, open_statuses):
+	"""Start a task row of a Crop Season or Livestock Group (both use the Crop Season Task table) as a
+	Work Instruction Run and link it. Returns the saved document, the row and the run payload."""
 	from foames.foames_mes.doctype.work_instruction_run.work_instruction_run import start_run
 
-	# Lock the season so two starts of one task create one run.
-	frappe.db.get_value("Crop Season", season, "name", for_update=True)
-	doc = frappe.get_doc("Crop Season", season)
+	# Lock the parent so two starts of one task create one run.
+	frappe.db.get_value(doctype, name, "name", for_update=True)
+	doc = frappe.get_doc(doctype, name)
 	doc.check_permission("read")
-	if doc.status not in OPEN_SEASONS:
-		frappe.throw(_("Crop Season {0} is {1}").format(doc.name, _(doc.status)))
+	if doc.status not in open_statuses:
+		frappe.throw(_("{0} {1} is {2}").format(_(doctype), doc.name, _(doc.status)))
 	row = next((r for r in doc.tasks if r.name == task or str(r.idx) == str(task)), None)
 	if not row:
-		frappe.throw(_("Crop Season {0} has no task {1}").format(doc.name, task))
+		frappe.throw(_("{0} {1} has no task {2}").format(_(doctype), doc.name, task))
 	current_run = frappe.db.get_value("Crop Season Task", row.name, "work_instruction_run", for_update=True)
 	if current_run and row.status != STOPPED:
 		frappe.throw(_("{0} already has run {1}").format(row.task_name, current_run))
@@ -63,12 +70,13 @@ def start_task(season: str, task: str | int, machine: str | None = None) -> dict
 	row.work_instruction = instruction
 	row.work_instruction_run = run["name"]
 	row.status = IN_PROGRESS
-	doc.status = season_status(doc.status, [r.status for r in doc.tasks])
+	if doctype == "Crop Season":
+		doc.status = season_status(doc.status, [r.status for r in doc.tasks])
 	# The run is the permission-checked act; linking it back is bookkeeping.
 	doc.flags.ignore_permissions = True
 	doc.flags.restarting_task = row.name
 	doc.save()
-	return {"season": doc.name, "status": doc.status, "task": row.idx, "run": run}
+	return doc, row, run
 
 
 def released_revision(work_instruction: str) -> str:
@@ -95,38 +103,45 @@ def released_revision(work_instruction: str) -> str:
 	return current[0]
 
 
-def on_run_update(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler signature
-	"""Work Instruction Run hook: set the season tasks this run carries out to the run's status.
+# The DocTypes whose task rows (Crop Season Task) run as work instructions.
+TASK_PARENTS = ("Crop Season", "Livestock Group")
 
-	The season and its tasks are read with locking reads, which return the latest committed values,
-	so runs that change together update a season one after the other. Only the status of this run's
-	tasks and the season's status are written; every other field stays as the season holds it."""
+
+def on_run_update(doc, method=None):  # skipcq: PYL-W0613 — doc_events handler signature
+	"""Work Instruction Run hook: set the season and livestock care tasks this run carries out to the
+	run's status.
+
+	The parent and its tasks are read with locking reads, which return the latest committed values,
+	so runs that change together update a parent one after the other. Only the status of this run's
+	tasks and a season's status are written; every other field stays as the parent holds it."""
 	parents = frappe.get_all(
 		"Crop Season Task",
-		filters={"parenttype": "Crop Season", "work_instruction_run": doc.name},
-		pluck="parent",
+		filters={"parenttype": ["in", list(TASK_PARENTS)], "work_instruction_run": doc.name},
+		fields=["parenttype", "parent"],
 	)
 	status = task_status(doc.status)
-	for name in sorted(set(parents)):
-		_apply_run(name, doc.name, status)
+	for parenttype, name in sorted({(p.parenttype, p.parent) for p in parents}):
+		_apply_run(parenttype, name, doc.name, status)
 
 
-def _apply_run(season, run, status):
-	current = frappe.db.get_value("Crop Season", season, "status", for_update=True)
+def _apply_run(parenttype, parent, run, status):
+	current = frappe.db.get_value(parenttype, parent, "status", for_update=True)
 	rows = frappe.db.get_values(
 		"Crop Season Task",
-		{"parenttype": "Crop Season", "parent": season},
+		{"parenttype": parenttype, "parent": parent},
 		["name", "status", "work_instruction_run"],
 		as_dict=True,
 		for_update=True,
 	)
 	changed = [row.name for row in rows if row.work_instruction_run == run and row.status != status]
-	statuses = [status if row.work_instruction_run == run else row.status for row in rows]
-	new_status = season_status(current, statuses)
 	for row in changed:
 		frappe.db.set_value("Crop Season Task", row, "status", status, update_modified=False)
+	if parenttype != "Crop Season":
+		return
+	statuses = [status if row.work_instruction_run == run else row.status for row in rows]
+	new_status = season_status(current, statuses)
 	if changed or new_status != current:
-		frappe.db.set_value("Crop Season", season, "status", new_status)
+		frappe.db.set_value("Crop Season", parent, "status", new_status)
 
 
 def _coordinate(value, label: str, limit: float) -> float:

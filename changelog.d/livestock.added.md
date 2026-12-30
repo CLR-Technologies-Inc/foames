@@ -1,0 +1,3 @@
+FoaMES Agriculture records livestock: Livestock Groups with tagged animals, Tropical Livestock Units, grazing and housing placements with stocking rates, and care tasks that start as Work Instruction Runs and follow them, with a daily check for overdue care and unplaced groups.
+Farm Transfers record feed from forage seasons, plots or bought items to livestock and manure from livestock back onto crop seasons or plots, with source and destination lots and nutrients, and `farm_cycle` totals them per group and per season or plot.
+Crop Plans gain a Use (Harvest, Forage, Shade, Cover) and a Raw Manure Interval that warns when raw manure goes onto a season too close to its harvest; Facility Zones gain the Pasture and Animal Housing types.

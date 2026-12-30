@@ -110,6 +110,33 @@ class CoffeeExplorerTests(unittest.TestCase):
 			self.assertLessEqual(season["start_date"], row["planned_start"])
 			self.assertLessEqual(row["planned_end"], season["end_date"])
 
+	def test_livestock_sample_closes_the_feed_and_manure_cycle(self):
+		agriculture = self.explorer["agriculture"]
+		for key in ("forage_plan", "forage_season", "housing", "livestock_group"):
+			with self.subTest(record=key):
+				self.assert_document_matches_schema(agriculture[key])
+				self.assertTrue((ROOT / agriculture["source_definitions"][key]).is_file())
+		for row in agriculture["transfers"]:
+			self.assert_document_matches_schema(row)
+		coffee, forage = agriculture["season"], agriculture["forage_season"]
+		group = agriculture["livestock_group"]
+		self.assertEqual(agriculture["forage_plan"]["crop_use"], "Forage")
+		# Forage and coffee share the teaching plot.
+		self.assertEqual(
+			[r["facility_zone"] for r in forage["plots"]], [r["facility_zone"] for r in coffee["plots"]]
+		)
+		self.assertEqual(agriculture["housing"]["zone_type"], "Animal Housing")
+		self.assertEqual((group["head_count"], group["total_tlu"]), (2, 1.4))
+		feed, manure = agriculture["transfers"]
+		self.assertEqual((feed["source_lot"], feed["destination_lot"]), (forage["lot_id"], group["lot_id"]))
+		self.assertEqual(
+			(manure["source_lot"], manure["destination_lot"]), (group["lot_id"], coffee["lot_id"])
+		)
+		cycle = agriculture["cycle"]
+		self.assertEqual(cycle["groups"][group["name"]]["farm_feed_share"], 1.0)
+		coffee_row = next(r for r in cycle["fields"] if r["name"] == coffee["name"])
+		self.assertAlmostEqual(coffee_row["manure_kg_per_ha"], 3000 / coffee["total_area_ha"], delta=0.1)
+
 	def test_every_stage_has_typed_asset_and_consistent_instruction_links(self):
 		assets = {a["id"]: a for a in self.explorer["assets"]}
 		instructions = {i["id"]: i for i in self.explorer["work_instructions"]}

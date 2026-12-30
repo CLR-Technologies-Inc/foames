@@ -1289,6 +1289,34 @@
 			);
 		return links;
 	}
+	function livestockDetails(agriculture) {
+		const group = agriculture.livestock_group;
+		const forage = agriculture.forage_season;
+		const sources = agriculture.source_definitions;
+		const herd = element("div");
+		const transfers = Object.fromEntries(agriculture.transfers.map((row) => [row.name, row]));
+		herd.append(
+			element(
+				"p",
+				`${forage.title} grows on the same plot as forage. ${group.group_name} ` +
+					`(${group.head_count} ${group.species.toLowerCase()}, ${group.total_tlu} TLU) ` +
+					`is housed in ${group.current_zone}.`,
+				"sample-note"
+			),
+			bullets(
+				agriculture.transfers.map(
+					(row) =>
+						`${row.transfer_date} ${row.transfer_type}: ${row.quantity} ${row.uom} ` +
+						`from ${row.source_lot} to ${row.destination_lot}` +
+						(row.composted ? " (composted)" : "")
+				)
+			),
+			definitionDetails("Livestock Group", group, sources.livestock_group),
+			definitionDetails("Crop Season", forage, sources.forage_season),
+			definitionDetails("Farm Transfer", transfers, sources.transfers)
+		);
+		return herd;
+	}
 	function definitionDetails(title, document, sourcePath) {
 		const details = element("details", null, "sample-record-definition");
 		details.append(
@@ -1376,6 +1404,9 @@
 				definitionDetails("Crop Season", season, agriculture.source_definitions.season)
 			);
 			contents.push(sampleSection(`Crop season ${season.title}`, crop));
+			const group = agriculture.livestock_group;
+			if (group)
+				contents.push(sampleSection("Coffee and livestock", livestockDetails(agriculture)));
 		}
 		contents.push(
 			definitionDetails(

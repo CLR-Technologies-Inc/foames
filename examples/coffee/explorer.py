@@ -32,7 +32,9 @@ from filling import filling_instructions, make_filling_line
 from rtd_filling import make_rtd_filling_line, rtd_filling_instructions
 
 from foames.foames_agriculture.crops import schedule, season_end
+from foames.foames_agriculture.cycle import cycle_summary, lots, to_kg
 from foames.foames_agriculture.geo import EARTH_RADIUS_M, area_hectares
+from foames.foames_agriculture.livestock import head_count, stocking_rate, tlu_factor
 from foames.foames_life_sciences.npi import STAGES as NPI_STAGES
 from foames.foames_life_sciences.npi import stage_progress
 from foames.foames_life_sciences.requirements import trace_matrix
@@ -90,6 +92,14 @@ CROP_PLAN_TASKS = (
 	("cultivation", "Scout for pests and disease", 120, 240),
 	("harvest", "Harvest ripe cherry selectively", 270, 330),
 )
+# Forage grown between the coffee rows: a 120-day Napier grass season cut for the dairy group.
+FORAGE_PLAN_TASKS = (
+	("cultivation", "Plant Napier grass cuttings between the coffee rows", 1, 7),
+	("harvest", "Cut and carry forage to the dairy shed", 60, 120),
+)
+# A fictional two-cow dairy group, housed in a zero-grazing shed and fed from the forage season; its
+# manure is composted and spread back on the coffee rows.
+DAIRY_TAGS = (("DEMO-COW-01", "Female", "2022-03-14"), ("DEMO-COW-02", "Female", "2023-06-02"))
 
 # stage, silhouette, label, document type, equipment class
 ASSET_SPECS = (
@@ -1010,7 +1020,7 @@ def _coverage(assets):
 		(
 			"Agricultural records",
 			"Sample",
-			"The teaching plot carries a one-hectare boundary, and a sample Crop Plan and Crop Season date its land-to-harvest tasks against their work instructions. No task has started; the crosswalk from Frappe's earlier Agriculture app is in the guide.",
+			"The teaching plot carries a one-hectare boundary, and a sample Crop Plan and Crop Season date its land-to-harvest tasks against their work instructions. Napier grass grows between the coffee rows as a forage season that feeds a two-cow dairy group, whose composted manure returns to the coffee as Farm Transfers. No task has started; the crosswalk from Frappe's earlier Agriculture app is in the guide.",
 			["land", "nursery", "cultivation", "harvest"],
 			"agriculture",
 		),
@@ -1107,6 +1117,7 @@ def _agriculture(assets):
 		"name": "DEMO-CROP-PLAN-COFFEE",
 		"plan_name": "DEMO-CROP-PLAN-COFFEE",
 		"crop": "Coffee",
+		"crop_use": "Harvest",
 		"cycle_type": "Perennial",
 		"period_days": 365,
 		"description": SAMPLE_NOTE,
@@ -1128,6 +1139,7 @@ def _agriculture(assets):
 		"title": "Teaching plot harvest year",
 		"crop_plan": plan["name"],
 		"crop": plan["crop"],
+		"crop_use": "Harvest",
 		"status": "Planned",
 		"start_date": SEASON_START.isoformat(),
 		"end_date": season_end(SEASON_START, plan["period_days"]).isoformat(),
@@ -1154,6 +1166,7 @@ def _agriculture(assets):
 		],
 		"notes": SAMPLE_NOTE,
 	}
+	livestock = _livestock(plot, season)
 	return {
 		"note": (
 			"Sample records only. The season lot is the replay's planted row; no task has started, so no "
@@ -1161,10 +1174,138 @@ def _agriculture(assets):
 		),
 		"plan": plan,
 		"season": season,
+		**livestock,
 		"source_definitions": {
 			"plan": "foames/foames_agriculture/doctype/crop_plan/crop_plan.json",
 			"season": "foames/foames_agriculture/doctype/crop_season/crop_season.json",
+			"forage_plan": "foames/foames_agriculture/doctype/crop_plan/crop_plan.json",
+			"forage_season": "foames/foames_agriculture/doctype/crop_season/crop_season.json",
+			"housing": "foames/foames_bms/doctype/facility_zone/facility_zone.json",
+			"livestock_group": "foames/foames_agriculture/doctype/livestock_group/livestock_group.json",
+			"transfers": "foames/foames_agriculture/doctype/farm_transfer/farm_transfer.json",
 		},
+	}
+
+
+def _livestock(plot, coffee):
+	"""Forage between the coffee rows, a dairy group fed from it and its manure back on the coffee,
+	computed with FoaMES's own livestock and farm-cycle code."""
+	area = plot["document"]["boundary_area_ha"]
+	forage_plan = {
+		"doctype": "Crop Plan",
+		"name": "DEMO-CROP-PLAN-NAPIER",
+		"plan_name": "DEMO-CROP-PLAN-NAPIER",
+		"crop": "Napier grass",
+		"crop_use": "Forage",
+		"cycle_type": "Perennial",
+		"period_days": 120,
+		"description": SAMPLE_NOTE,
+		"tasks": [
+			{
+				"doctype": "Crop Plan Task",
+				"task_name": task,
+				"work_instruction": f"DEMO-WI-{stage.upper()}",
+				"start_day": first,
+				"end_day": last,
+			}
+			for stage, task, first, last in FORAGE_PLAN_TASKS
+		],
+	}
+	forage = {
+		"doctype": "Crop Season",
+		"name": "DEMO-FORAGE-SEASON",
+		"title": "Napier grass between the coffee rows",
+		"crop_plan": forage_plan["name"],
+		"crop": forage_plan["crop"],
+		"crop_use": "Forage",
+		"status": "Planned",
+		"start_date": SEASON_START.isoformat(),
+		"end_date": season_end(SEASON_START, forage_plan["period_days"]).isoformat(),
+		"lot_id": "DEMO-FORAGE-01",
+		"total_area_ha": area,
+		"plots": [{"doctype": "Crop Season Plot", "facility_zone": plot["id"], "area_ha": area}],
+		"tasks": [
+			{
+				"doctype": "Crop Season Task",
+				**row,
+				"planned_start": row["planned_start"].isoformat(),
+				"planned_end": row["planned_end"].isoformat(),
+				"status": "Pending",
+			}
+			for row in schedule(SEASON_START, forage_plan["tasks"])
+		],
+		"notes": SAMPLE_NOTE,
+	}
+	housing = {
+		"doctype": "Facility Zone",
+		"name": "DEMO-ZONE-SHED",
+		"zone_name": "DEMO-ZONE-SHED",
+		"zone_type": "Animal Housing",
+		"floor_area": 40,
+		"description": "Fictional zero-grazing shed beside the teaching plot",
+	}
+	animals = [
+		{"doctype": "Livestock Animal", "tag_id": tag, "sex": sex, "birth_date": born, "status": "Active"}
+		for tag, sex, born in DAIRY_TAGS
+	]
+	heads = head_count(animals)
+	per_head = tlu_factor("Cattle")
+	housed_ha = housing["floor_area"] / 10000.0
+	group = {
+		"doctype": "Livestock Group",
+		"name": "DEMO-DAIRY-GROUP",
+		"group_name": "DEMO-DAIRY-GROUP",
+		"species": "Cattle",
+		"purpose": "Dairy",
+		"status": "Active",
+		"head_count": heads,
+		"tlu_per_head": per_head,
+		"total_tlu": round(heads * per_head, 3),
+		"lot_id": "DEMO-DAIRY-01",
+		"current_zone": housing["name"],
+		"current_stocking_rate": stocking_rate(heads * per_head, housed_ha),
+		"placements": [
+			{
+				"doctype": "Livestock Placement",
+				"placement_type": "Housing",
+				"facility_zone": housing["name"],
+				"from_date": SEASON_START.isoformat(),
+				"area_ha": housed_ha,
+				"stocking_rate": stocking_rate(heads * per_head, housed_ha),
+			}
+		],
+		"animals": animals,
+		"notes": SAMPLE_NOTE,
+	}
+	transfers = []
+	for kind, day, quantity, unit, season, composted in (
+		("Feed", 60, 1.2, "t", forage, 0),
+		("Manure", 150, 3, "t", coffee, 1),
+	):
+		row = {
+			"doctype": "Farm Transfer",
+			"name": f"DEMO-TRANSFER-{kind.upper()}",
+			"transfer_type": kind,
+			"transfer_date": (SEASON_START + timedelta(days=day - 1)).isoformat(),
+			"livestock_group": group["name"],
+			"crop_season": season["name"],
+			"facility_zone": plot["id"],
+			"quantity": quantity,
+			"uom": unit,
+			"quantity_kg": to_kg(quantity, unit),
+			"composted": composted,
+			"notes": SAMPLE_NOTE,
+		}
+		row["source_lot"], row["destination_lot"] = lots(row, season["lot_id"], group["lot_id"])
+		transfers.append(row)
+	summary = cycle_summary(transfers, {coffee["name"]: area, forage["name"]: area})
+	return {
+		"forage_plan": forage_plan,
+		"forage_season": forage,
+		"housing": housing,
+		"livestock_group": group,
+		"transfers": transfers,
+		"cycle": summary,
 	}
 
 
