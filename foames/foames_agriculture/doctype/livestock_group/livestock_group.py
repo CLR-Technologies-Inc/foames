@@ -71,6 +71,8 @@ class LivestockGroup(FarmLockedDocument, Document):
 		"""Refuses an active tag that another group already holds."""
 		for row in self.animals:
 			row.tag_id = (row.tag_id or "").strip()
+			row.national_id = (row.national_id or "").strip()
+			row.id_scheme = (row.id_scheme or "").strip()
 			row.status = row.status or livestock.ACTIVE
 		errors = livestock.animal_errors([a.as_dict() for a in self.animals])
 		if errors:

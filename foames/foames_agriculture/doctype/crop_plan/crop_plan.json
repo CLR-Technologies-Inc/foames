@@ -17,6 +17,9 @@
   "plant_spacing_m",
   "produce",
   "raw_manure_interval_days",
+  "eudr_commodity",
+  "rarely_consumed_raw",
+  "food_traceability_list",
   "disabled",
   "sb_tasks",
   "tasks",
@@ -131,11 +134,30 @@
    "fieldname": "description",
    "fieldtype": "Text",
    "label": "Description"
+  },
+  {
+   "fieldname": "eudr_commodity",
+   "fieldtype": "Select",
+   "label": "EUDR Commodity",
+   "options": "\nCoffee\nCocoa\nOil Palm\nRubber\nSoya\nWood",
+   "description": "Seasons of a crop the EU Deforestation Regulation covers record their deforestation-free checks"
+  },
+  {
+   "fieldname": "rarely_consumed_raw",
+   "fieldtype": "Check",
+   "label": "Rarely Consumed Raw",
+   "description": "On the FDA Produce Safety Rule's list of produce rarely consumed raw (21 CFR 112.2(a)(1)), such as coffee beans"
+  },
+  {
+   "fieldname": "food_traceability_list",
+   "fieldtype": "Check",
+   "label": "On the Food Traceability List",
+   "description": "A food on FDA's Food Traceability List (21 CFR Part 1, Subpart S); the season's lot is its traceability lot code"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-30 19:00:00.000000",
+ "modified": "2026-12-30 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "FoaMES Agriculture",
  "name": "Crop Plan",

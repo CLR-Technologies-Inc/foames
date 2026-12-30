@@ -1,0 +1,314 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-30 20:00:00.000000",
+ "description": "One crop protection or fertilizer application on a season's plot, with its re-entry time and harvest date",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "crop_season",
+  "facility_zone",
+  "applied_at",
+  "input_type",
+  "cb_head",
+  "product_name",
+  "registration_number",
+  "active_ingredient",
+  "target",
+  "sb_amount",
+  "rate",
+  "rate_uom",
+  "area_treated_ha",
+  "cb_amount",
+  "quantity_used",
+  "quantity_uom",
+  "sb_intervals",
+  "reentry_interval_hours",
+  "reentry_from",
+  "cb_intervals",
+  "preharvest_interval_days",
+  "harvest_from",
+  "national_list_status",
+  "sb_applicator",
+  "applicator",
+  "applicator_license",
+  "cb_applicator",
+  "weather",
+  "work_instruction_run",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "CIA-.YYYY.-",
+   "default": "CIA-.YYYY.-",
+   "hidden": 1
+  },
+  {
+   "fieldname": "crop_season",
+   "fieldtype": "Link",
+   "label": "Crop Season",
+   "options": "Crop Season",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "facility_zone",
+   "fieldtype": "Link",
+   "label": "Plot",
+   "options": "Facility Zone",
+   "in_standard_filter": 1,
+   "description": "One of the season's plots; a one-plot season fills it in"
+  },
+  {
+   "fieldname": "applied_at",
+   "fieldtype": "Datetime",
+   "label": "Applied At",
+   "reqd": 1,
+   "default": "Now",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "input_type",
+   "fieldtype": "Select",
+   "label": "Input Type",
+   "options": "Insecticide\nFungicide\nHerbicide\nNematicide\nRodenticide\nGrowth Regulator\nFertilizer\nSoil Amendment\nOther",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "product_name",
+   "fieldtype": "Data",
+   "label": "Product",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "registration_number",
+   "fieldtype": "Data",
+   "label": "Registration Number",
+   "description": "The product's registration number with the national regulator, such as an EPA registration number"
+  },
+  {
+   "fieldname": "active_ingredient",
+   "fieldtype": "Data",
+   "label": "Active Ingredient"
+  },
+  {
+   "fieldname": "target",
+   "fieldtype": "Data",
+   "label": "Target",
+   "description": "The pest, disease, weed or nutrient need the application is for"
+  },
+  {
+   "fieldname": "sb_amount",
+   "fieldtype": "Section Break",
+   "label": "Amount"
+  },
+  {
+   "fieldname": "rate",
+   "fieldtype": "Float",
+   "label": "Rate"
+  },
+  {
+   "fieldname": "rate_uom",
+   "fieldtype": "Data",
+   "label": "Rate Unit",
+   "description": "For example L/ha or kg/ha"
+  },
+  {
+   "fieldname": "area_treated_ha",
+   "fieldtype": "Float",
+   "label": "Area Treated (ha)"
+  },
+  {
+   "fieldname": "cb_amount",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "quantity_used",
+   "fieldtype": "Float",
+   "label": "Quantity Used"
+  },
+  {
+   "fieldname": "quantity_uom",
+   "fieldtype": "Data",
+   "label": "Quantity Unit"
+  },
+  {
+   "fieldname": "sb_intervals",
+   "fieldtype": "Section Break",
+   "label": "Re-entry and harvest"
+  },
+  {
+   "fieldname": "reentry_interval_hours",
+   "fieldtype": "Float",
+   "label": "Restricted-entry Interval (hours)",
+   "description": "From the product label"
+  },
+  {
+   "fieldname": "reentry_from",
+   "fieldtype": "Datetime",
+   "label": "Re-entry From",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_intervals",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "preharvest_interval_days",
+   "fieldtype": "Int",
+   "label": "Pre-harvest Interval (days)",
+   "description": "From the product label"
+  },
+  {
+   "fieldname": "harvest_from",
+   "fieldtype": "Date",
+   "label": "Harvest From",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "The season's harvest hold runs to the latest of these dates"
+  },
+  {
+   "fieldname": "national_list_status",
+   "fieldtype": "Select",
+   "label": "National List Status",
+   "options": "Not Checked\nAllowed\nRestricted\nProhibited",
+   "default": "Not Checked",
+   "description": "For organic seasons: the input's status on the National List (7 CFR 205.601 to 205.606)"
+  },
+  {
+   "fieldname": "sb_applicator",
+   "fieldtype": "Section Break",
+   "label": "Applicator"
+  },
+  {
+   "fieldname": "applicator",
+   "fieldtype": "Data",
+   "label": "Applicator"
+  },
+  {
+   "fieldname": "applicator_license",
+   "fieldtype": "Data",
+   "label": "Applicator Licence"
+  },
+  {
+   "fieldname": "cb_applicator",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "weather",
+   "fieldtype": "Small Text",
+   "label": "Weather",
+   "description": "Wind, temperature and rain at the time of application"
+  },
+  {
+   "fieldname": "work_instruction_run",
+   "fieldtype": "Link",
+   "label": "Work Instruction Run",
+   "options": "Work Instruction Run"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 20:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Agriculture",
+ "name": "Crop Input Application",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Maintenance",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Safety",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Integration",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "search_fields": "crop_season,product_name,input_type",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -72,10 +72,10 @@ def head_count(animals, entered=None):
 
 
 def animal_errors(animals):
-	"""Problems with a group's animal rows, as messages: missing or repeated active tags, a status
-	date before birth."""
+	"""Problems with a group's animal rows, as messages: missing or repeated active tags, a national ID
+	listed twice in one scheme, a status date before birth."""
 	errors = []
-	seen = set()
+	seen, national = set(), set()
 	for i, animal in enumerate(animals, start=1):
 		tag = (animal.get("tag_id") or "").strip()
 		if not tag:
@@ -86,6 +86,12 @@ def animal_errors(animals):
 			errors.append(f"Animal {tag} is listed twice")
 		if active:
 			seen.add(tag.casefold())
+		national_id = (animal.get("national_id") or "").strip().casefold()
+		if active and national_id:
+			key = ((animal.get("id_scheme") or "").strip().casefold(), national_id)
+			if key in national:
+				errors.append(f"Animal {tag}: national ID {animal['national_id'].strip()} is listed twice")
+			national.add(key)
 		born, changed = _as_date(animal.get("birth_date")), _as_date(animal.get("status_date"))
 		if born and changed and changed < born:
 			errors.append(f"Animal {tag}: the status date falls before the birth date")
