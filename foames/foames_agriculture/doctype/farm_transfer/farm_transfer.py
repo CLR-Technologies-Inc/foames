@@ -59,7 +59,10 @@ class FarmTransfer(Document):
 
 	def _set_lots(self, season):
 		"""Sets the source and destination lots from the season and the group."""
-		group_lot = frappe.db.get_value("Livestock Group", self.livestock_group, "lot_id")
+		group_lot = None
+		if self.livestock_group:
+			frappe.has_permission("Livestock Group", "read", doc=self.livestock_group, throw=True)
+			group_lot = frappe.db.get_value("Livestock Group", self.livestock_group, "lot_id")
 		source, destination = cycle.lots(
 			self.as_dict(), season.lot_id if season else None, group_lot or self.livestock_group
 		)

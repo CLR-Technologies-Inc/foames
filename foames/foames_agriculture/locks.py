@@ -30,3 +30,13 @@ def hold_farm_lock():
 	gap lock on a value no row holds yet. A second save that checks a lot or a tag waits here until
 	the first commits, and its own locking reads then see what the first wrote."""
 	frappe.db.get_value("DocType", LOCK_ROW, "name", for_update=True)
+
+
+class FarmLockedDocument:
+	"""Mixin for Crop Season and Livestock Group: a save takes the farm lock before Frappe locks the
+	record's own row, so every save locks in one order (farm lock, own row, other farm records) and a
+	save that claims this record's lot waits for this save instead of deadlocking with it."""
+
+	def save(self, *args, **kwargs):
+		hold_farm_lock()
+		return super().save(*args, **kwargs)

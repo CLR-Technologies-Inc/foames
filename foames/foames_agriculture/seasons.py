@@ -30,6 +30,7 @@ from foames.foames_agriculture.crops import (
 	season_status,
 	task_status,
 )
+from foames.foames_agriculture.locks import hold_farm_lock
 
 AGENT = "foames-agriculture"
 
@@ -51,7 +52,9 @@ def start_row_task(doctype, name, task, machine, open_statuses):
 	Work Instruction Run and link it. Returns the saved document, the row and the run payload."""
 	from foames.foames_mes.doctype.work_instruction_run.work_instruction_run import start_run
 
-	# Lock the parent so two starts of one task create one run.
+	# The farm lock first, as every season and group save takes it, then the parent, so two starts of
+	# one task create one run.
+	hold_farm_lock()
 	frappe.db.get_value(doctype, name, "name", for_update=True)
 	doc = frappe.get_doc(doctype, name)
 	doc.check_permission("read")

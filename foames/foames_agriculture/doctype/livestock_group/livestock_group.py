@@ -22,11 +22,11 @@ from frappe.model.document import Document
 from frappe.utils import flt, nowdate
 
 from foames.foames_agriculture import livestock
-from foames.foames_agriculture.locks import hold_farm_lock
+from foames.foames_agriculture.locks import FarmLockedDocument, hold_farm_lock
 from foames.foames_agriculture.task_rows import keep_started_tasks, sync_task_statuses
 
 
-class LivestockGroup(Document):
+class LivestockGroup(FarmLockedDocument, Document):
 	"""A herd or flock kept and fed as one unit, with its animals, placements and care tasks."""
 
 	def validate(self):

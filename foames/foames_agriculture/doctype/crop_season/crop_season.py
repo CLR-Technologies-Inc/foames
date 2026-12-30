@@ -22,11 +22,11 @@ from frappe.model.document import Document
 from frappe.utils import add_days, flt, getdate
 
 from foames.foames_agriculture.crops import schedule, season_end, season_status
-from foames.foames_agriculture.locks import hold_farm_lock
+from foames.foames_agriculture.locks import FarmLockedDocument, hold_farm_lock
 from foames.foames_agriculture.task_rows import keep_started_tasks, sync_task_statuses
 
 
-class CropSeason(Document):
+class CropSeason(FarmLockedDocument, Document):
 	def validate(self):
 		plan = frappe.get_doc("Crop Plan", self.crop_plan)
 		if plan.disabled and self.is_new():
