@@ -113,6 +113,17 @@ class TestTransfer(unittest.TestCase):
 			"hard link": [("a", "file", "x"), ("b", "hardlink", "a")],
 			"fifo": [("pipe", "fifo", None)],
 			"write through link": [("d", "dir", None), ("ln", "symlink", "d"), ("ln/x.py", "file", "x")],
+			# Each link text stays in the tree, but "s" resolves through "a/up" to the parent of the tree.
+			"link chain out of tree": [
+				("a", "dir", None),
+				("a/up", "symlink", ".."),
+				("s", "symlink", "a/up/.."),
+			],
+			"link to a link out of tree": [
+				("a", "dir", None),
+				("a/up", "symlink", ".."),
+				("s", "symlink", "a/up/../x"),
+			],
 		}
 		for label, members in cases.items():
 			with self.subTest(label), self.assertRaises(transfer.TransferError):

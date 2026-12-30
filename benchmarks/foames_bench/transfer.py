@@ -106,7 +106,21 @@ def unpack(data: bytes, destination: Path, *, skip: tuple[str, ...] = HOST_OWNED
 				if destination.joinpath(*parts[:depth]).is_symlink():
 					raise TransferError(f"{member.name!r} would be written through a link")
 			total += _write_member(archive, member, parts, target, total)
+	_check_resolved_links(destination)
 	return sorted(dropped)
+
+
+def _check_resolved_links(destination: Path) -> None:
+	"""Every unpacked link, with any chain of links it passes through resolved, must land inside
+	destination. The per-member check reads link text only, and links that pass through other links
+	can still lead out of the tree once the whole archive is on disk."""
+	root = Path(os.path.realpath(destination))
+	for directory, dirnames, filenames in os.walk(destination):
+		for name in dirnames + filenames:
+			path = Path(directory, name)
+			if path.is_symlink() and not Path(os.path.realpath(path)).is_relative_to(root):
+				relative = path.relative_to(destination).as_posix()
+				raise TransferError(f"link {relative!r} resolves outside the workspace")
 
 
 def _write_member(archive: tarfile.TarFile, member: tarfile.TarInfo, parts, target: Path, total: int) -> int:

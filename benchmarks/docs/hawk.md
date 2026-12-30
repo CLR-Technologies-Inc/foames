@@ -12,7 +12,7 @@ This page covers the free ways to run it: `hawk local` on your own machine and t
 | Agent works on the workspace | Inspect sandbox: Docker with [sandbox/compose.yaml](../sandbox/compose.yaml), the same image as `foames-bench run` |
 | Grade with hidden tests, regression tests and manufacturing invariants | Host, in the benchmark's own sandbox (Docker or Linux namespaces), the same grader as `foames-bench run` |
 
-The sandbox receives only a packed copy of the workspace. When the agent stops, its working tree comes back as an archive that is checked member by member: paths and links must stay inside the workspace, and the host's own Git directory and harness files replace the agent's copies before grading. The hidden tests, reference solutions and the checkout stay on the host for the whole run.
+The sandbox receives only a packed copy of the workspace. When the agent stops, its working tree comes back as an archive that is checked member by member: paths must stay inside the workspace, every link must resolve inside it once the whole tree is unpacked, and the host's own Git directory and harness files replace the agent's copies before grading. The hidden tests, reference solutions and the checkout stay on the host for the whole run.
 
 ## Install
 
