@@ -1,0 +1,1 @@
+Read-only adapters for Acumatica ERP (customer-hosted), Odoo (JSON-2 API), Oracle Fusion Cloud SCM, IBM Maximo Manage (OSLC REST API) and a Kepware Configuration API reader, each with settings, entity mappings, MCP read tools and a vendor guide.

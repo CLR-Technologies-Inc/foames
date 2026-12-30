@@ -1,0 +1,114 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-22 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "connection_section",
+  "instance_url",
+  "database",
+  "column_break_connection",
+  "timeout",
+  "ca_bundle",
+  "auth_section",
+  "api_key",
+  "mapping_section",
+  "model_mappings"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "0",
+   "description": "Turns on reference resolution and the Odoo read methods. The adapter only reads; writes to Odoo are not implemented."
+  },
+  {
+   "fieldname": "connection_section",
+   "fieldtype": "Section Break",
+   "label": "Connection"
+  },
+  {
+   "fieldname": "instance_url",
+   "fieldtype": "Data",
+   "label": "Instance URL",
+   "options": "URL",
+   "mandatory_depends_on": "enabled",
+   "description": "The Odoo server's address, for example https://odoo.example.com. The API is reached as <Instance URL>/json/2/{Model}/{Method}."
+  },
+  {
+   "fieldname": "database",
+   "fieldtype": "Data",
+   "label": "Database",
+   "mandatory_depends_on": "enabled",
+   "description": "The Odoo database name, sent as the X-Odoo-Database header on every call."
+  },
+  {
+   "fieldname": "column_break_connection",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "timeout",
+   "fieldtype": "Int",
+   "label": "Timeout (seconds)",
+   "default": "30"
+  },
+  {
+   "fieldname": "ca_bundle",
+   "fieldtype": "Data",
+   "label": "CA Bundle Path",
+   "description": "Path on this server to a PEM file, when the Odoo certificate is issued by a private CA."
+  },
+  {
+   "fieldname": "auth_section",
+   "fieldtype": "Section Break",
+   "label": "Authentication"
+  },
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Password",
+   "label": "API Key",
+   "description": "An API key of the integration user (Preferences, Account Security, New API Key). Sent as the bearer token on every call."
+  },
+  {
+   "fieldname": "mapping_section",
+   "fieldtype": "Section Break",
+   "label": "Reference Mapping"
+  },
+  {
+   "fieldname": "model_mappings",
+   "fieldtype": "Table",
+   "label": "Model Mappings",
+   "options": "Odoo Model Mapping",
+   "description": "Which Odoo model each kernel reference type resolves to. Rows replace the defaults for their reference type; check model and field names against the database's /doc page."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Adapters",
+ "name": "Odoo Settings",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1,
+ "track_changes": 1,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ]
+}
