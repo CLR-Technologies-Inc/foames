@@ -20,7 +20,7 @@ keeps its place and dates, and each task's status follows its work-instruction r
 import frappe
 from frappe import _
 
-from foames.foames_agriculture.crops import STOPPED, task_status
+from foames.foames_agriculture.crops import DONE, STOPPED, task_status
 
 # A started task keeps these as they were; a restarted Stopped task takes a new run and revision.
 KEPT_WHEN_STARTED = ("task_name", "planned_start", "planned_end")
@@ -78,9 +78,32 @@ def sync_task_statuses(doc):
 		if names
 		else {}
 	)
+	stored = _stored_finishes(doc)
 	for row in doc.tasks:
-		row.status = task_status(statuses.get(row.work_instruction_run))
+		status = task_status(statuses.get(row.work_instruction_run))
+		# The run hook writes Done or Stopped onto the row after the parent's row lock, which this save
+		# already holds. A finish stored for the same run is current, so it stays even when this
+		# transaction's snapshot still reads the run as in progress.
+		finished = stored.get(row.name)
+		if finished and finished[0] == row.work_instruction_run and row.work_instruction_run:
+			status = finished[1]
+		row.status = status
 	return [row.status for row in doc.tasks]
+
+
+def _stored_finishes(doc):
+	"""The rows of ``doc`` stored as Done or Stopped, as ``{row: (run, status)}``, read with a locking
+	read so they show what the run hook last committed."""
+	if doc.is_new():
+		return {}
+	rows = frappe.db.get_values(
+		"Crop Season Task",
+		{"parenttype": doc.doctype, "parent": doc.name},
+		["name", "status", "work_instruction_run"],
+		as_dict=True,
+		for_update=True,
+	)
+	return {r.name: (r.work_instruction_run, r.status) for r in rows if r.status in (DONE, STOPPED)}
 
 
 def _plain(value):

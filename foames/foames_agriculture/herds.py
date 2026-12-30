@@ -126,7 +126,8 @@ def active_groups():
 
 def refresh_current_placements(groups, today):
 	"""Set each group's current zone and stocking rate for ``today``, so a placement that starts or ends
-	shows on the group without anyone saving it."""
+	shows on the group without anyone saving it. Each group's ``placements`` become the rows read under
+	its lock."""
 	for group in groups:
 		# Lock the group first and read its placements again with a locking read, which reads the
 		# current rows rather than the transaction's snapshot, so a save that lands during the check
@@ -154,6 +155,8 @@ def refresh_current_placements(groups, today):
 			.for_update()
 			.run(as_dict=True)
 		)
+		# The findings read these rows too, so the suggestion and the current zone agree.
+		group["placements"] = placements
 		current = livestock.current_placements(placements, today)
 		zone = current[0]["facility_zone"] if current else None
 		rate = flt(current[0].get("stocking_rate")) if current else 0
