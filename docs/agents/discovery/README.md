@@ -15,6 +15,7 @@ They are adoption files for agents that set FoaMES up at a plant. Each skill is 
 | System | Kind | Skill | Name |
 | --- | --- | --- | --- |
 | Aegis FactoryLogix | MES / MOM | [aegis_factorylogix/SKILL.md](aegis_factorylogix/SKILL.md) | `foames-discover-aegis-factorylogix` |
+| Acumatica | ERP, customer-hosted | [acumatica/SKILL.md](acumatica/SKILL.md) | `foames-discover-acumatica` |
 | AVEVA Manufacturing Execution System | MES / MOM | [aveva_mes/SKILL.md](aveva_mes/SKILL.md) | `foames-discover-aveva-mes` |
 | Bluesky and Tiled | Lab and beamline data acquisition | [bluesky/SKILL.md](bluesky/SKILL.md) | `foames-discover-bluesky` |
 | Critical Manufacturing MES | MES / MOM | [critical_manufacturing/SKILL.md](critical_manufacturing/SKILL.md) | `foames-discover-critical-manufacturing` |

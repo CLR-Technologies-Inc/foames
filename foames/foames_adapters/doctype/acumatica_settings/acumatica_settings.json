@@ -1,0 +1,156 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-22 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "connection_section",
+  "instance_url",
+  "company",
+  "column_break_connection",
+  "api_endpoint",
+  "api_version",
+  "timeout",
+  "ca_bundle",
+  "auth_section",
+  "client_id",
+  "client_secret",
+  "username",
+  "password",
+  "scope",
+  "mapping_section",
+  "entity_mappings"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "0",
+   "description": "Turns on reference resolution and the Acumatica read methods. The adapter only reads; writes to Acumatica are not implemented."
+  },
+  {
+   "fieldname": "connection_section",
+   "fieldtype": "Section Break",
+   "label": "Connection"
+  },
+  {
+   "fieldname": "instance_url",
+   "fieldtype": "Data",
+   "label": "Instance URL",
+   "options": "URL",
+   "mandatory_depends_on": "enabled",
+   "description": "The Acumatica instance address including the instance name when it is not installed in the root, for example https://acme.example.com/AcumaticaDB. The API is reached as <Instance URL>/entity/{Endpoint}/{Version}/{Entity}."
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Data",
+   "label": "Company",
+   "description": "Tenant name, when the instance hosts more than one. Sent as the company parameter on every API call."
+  },
+  {
+   "fieldname": "column_break_connection",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "api_endpoint",
+   "fieldtype": "Data",
+   "label": "Contract Endpoint",
+   "default": "Default",
+   "description": "The contract endpoint entities are read from unless a mapping row overrides it, for example Default or MANUFACTURING. Listed on Web Service Endpoints (SM207060)."
+  },
+  {
+   "fieldname": "api_version",
+   "fieldtype": "Data",
+   "label": "Contract Version",
+   "default": "26.200.001",
+   "mandatory_depends_on": "enabled",
+   "description": "The contract version of the endpoint, for example 26.200.001. Check Web Service Endpoints (SM207060) for the versions the instance offers."
+  },
+  {
+   "fieldname": "timeout",
+   "fieldtype": "Int",
+   "label": "Timeout (seconds)",
+   "default": "30"
+  },
+  {
+   "fieldname": "ca_bundle",
+   "fieldtype": "Data",
+   "label": "CA Bundle Path",
+   "description": "Path on this server to a PEM file, when the Acumatica certificate is issued by a private CA."
+  },
+  {
+   "fieldname": "auth_section",
+   "fieldtype": "Section Break",
+   "label": "Authentication"
+  },
+  {
+   "fieldname": "client_id",
+   "fieldtype": "Data",
+   "label": "Client ID",
+   "description": "The registered OAuth client application's ID, in the form Acumatica issued it, for example 88358B02-...@MyTenant."
+  },
+  {
+   "fieldname": "client_secret",
+   "fieldtype": "Password",
+   "label": "Client Secret"
+  },
+  {
+   "fieldname": "username",
+   "fieldtype": "Data",
+   "label": "User Name",
+   "description": "The Acumatica user the adapter signs in as; it needs read access to the mapped entities."
+  },
+  {
+   "fieldname": "password",
+   "fieldtype": "Password",
+   "label": "Password"
+  },
+  {
+   "fieldname": "scope",
+   "fieldtype": "Data",
+   "label": "Scope",
+   "description": "Optional OAuth scope requested with the token, when the client application was registered with one."
+  },
+  {
+   "fieldname": "mapping_section",
+   "fieldtype": "Section Break",
+   "label": "Reference Mapping"
+  },
+  {
+   "fieldname": "entity_mappings",
+   "fieldtype": "Table",
+   "label": "Entity Mappings",
+   "options": "Acumatica Entity Mapping",
+   "description": "Which contract entity each kernel reference type resolves to. Rows replace the defaults for their reference type; check field names against the endpoint's swagger.json."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-22 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Adapters",
+ "name": "Acumatica Settings",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1,
+ "track_changes": 1,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ]
+}
