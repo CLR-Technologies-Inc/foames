@@ -59,6 +59,23 @@ A transfer to a season with one plot takes that plot; a plot named with a season
 - per livestock group, the feed from the farm's own seasons and plots, the feed bought in, the share grown on the farm and the manure returned;
 - per crop season or plot, the manure and nutrients applied, in kilograms and per hectare where the area is known, and the feed taken off it.
 
+## USDA organic records (7 CFR Part 205)
+
+An organic farm shows its certifying agent an organic system plan and the records behind it. FoaMES keeps those records in the same DocTypes the farm uses day to day:
+
+| 7 CFR 205 | What the rule asks for | Where FoaMES keeps it |
+| --- | --- | --- |
+| 205.103 | Records of production and handling, kept at least 5 years | Crop Seasons, Livestock Groups, Farm Transfers, Work Instruction Runs, signed writes and the audit log |
+| 205.201 | Organic system plan: practices and their frequency, inputs, monitoring, recordkeeping, commingling barriers | Crop Plan tasks and timing, [SOP](wiki/How-to-Control-SOPs.md) revisions, Farm Transfer inputs, care tasks |
+| 205.203(c)(1) | Raw manure 120 days before harvest of crops whose edible part touches the soil, 90 days otherwise, unless composted | Crop Plan **Raw Manure Interval**, Farm Transfer **Composted** and the raw manure warning |
+| 205.236 | Origin of livestock, with records that keep each animal's identity | Livestock Animal tag, birth date, dam and sire tags and status |
+| 205.237 | Organic feed; ruminants graze at least 120 days a year | Feed transfers from the farm's own seasons and plots and bought feed; Grazing placements |
+| 205.238 | Preventive health care; treated animals recorded and kept out of organic sale | Care tasks and their runs; **Withdrawal Until** on the animal |
+| 205.239, 205.240 | Outdoor access, pasture and the grazing season | Livestock Placements and their stocking rate |
+| 205.272 | No commingling and no contact with prohibited substances | Unique season and group lots, with source and destination lots on every transfer |
+
+Certification comes from a USDA-accredited certifying agent; FoaMES holds the plan, records and audit trail the agent inspects. Organic status on plots and lots, National List input checks, an organic system plan export, mass balance by lot, supplier and import certificates and grazing dry matter intake are tracked in [issue #256](https://github.com/CLR-Technologies-Inc/foames/issues/256).
+
 ## Provenance
 
 | Item | Value |
