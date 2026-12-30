@@ -179,6 +179,15 @@ jobs:
           ollama --version | tee notes/ollama-version.txt
           DIGEST=$(ollama list | awk -v m="$MODEL" '$1==m{print $2}')
           echo "Ollama $MODEL digest $DIGEST, pulled $(date -u +%Y-%m-%d)" | tee notes/model-digest.txt
+          # The full manifest digest and the model's details, for the run's AI SBOM (sbom/build_aibom.py).
+          curl -fsS -o notes/ollama-tags.json http://127.0.0.1:11434/api/tags
+          MODEL="$MODEL" python3 -c '
+          import json, os
+          tags = json.load(open("notes/ollama-tags.json"))["models"]
+          m = next((t for t in tags if t["name"] == os.environ["MODEL"]), None)
+          print(json.dumps({"name": m["name"], "digest": m["digest"], "size": m.get("size"), "details": m.get("details") or {}} if m else {}, indent=1))
+          ' | tee notes/model-manifest.json
+          rm notes/ollama-tags.json
           free -g
       - name: Pick the model, with its id and date (hosted)
         if: "!startsWith(matrix.agent, 'aider-ollama-')"
@@ -216,7 +225,10 @@ jobs:
           python -m foames_bench run --agents "$AGENT" --reps "$REPS" \
             --tasks "${task_args[@]}" --sandbox docker --out "$OUT"
           cp ../notes/*.txt "$OUT/"
+          cp ../notes/*.json "$OUT/" 2>/dev/null || true
           python -m foames_bench report "$OUT" || true
+          # One CycloneDX 1.7 AI SBOM for the run: model, training data disclosure, service, harness, hardware.
+          python ../sbom/build_aibom.py --runs "$OUT" --out-dir "$OUT/aibom"
           cat "$OUT/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
           # The end of each agent transcript, in the log, for debugging a failed run.
           for f in "$OUT"/*/*/rep-*/agent.std*; do echo "::group::$f"; tail -c 6000 "$f"; echo "::endgroup::"; done

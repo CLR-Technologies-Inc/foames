@@ -1,0 +1,132 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-26 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "connection_section",
+  "base_url",
+  "column_break_connection",
+  "timeout",
+  "ca_bundle",
+  "auth_section",
+  "auth_method",
+  "api_key",
+  "username",
+  "password",
+  "mapping_section",
+  "entity_mappings"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "0",
+   "description": "Turns on reference resolution and the Maximo read methods. The credentials are read-only here; nothing is written to Maximo."
+  },
+  {
+   "fieldname": "connection_section",
+   "fieldtype": "Section Break",
+   "label": "Connection"
+  },
+  {
+   "fieldname": "base_url",
+   "fieldtype": "Data",
+   "label": "Base URL",
+   "options": "URL",
+   "mandatory_depends_on": "enabled",
+   "description": "The Maximo context root, for example https://maximo.example.com/maximo. Object structures are reached as <Base URL>/oslc/os/<structure>."
+  },
+  {
+   "fieldname": "column_break_connection",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "timeout",
+   "fieldtype": "Int",
+   "label": "Timeout (seconds)",
+   "default": "30"
+  },
+  {
+   "fieldname": "ca_bundle",
+   "fieldtype": "Data",
+   "label": "CA Bundle Path",
+   "description": "Path on this server to a PEM file, when the Maximo certificate is issued by a private CA."
+  },
+  {
+   "fieldname": "auth_section",
+   "fieldtype": "Section Break",
+   "label": "Authentication"
+  },
+  {
+   "fieldname": "auth_method",
+   "fieldtype": "Select",
+   "label": "Auth Method",
+   "options": "API Key\nMAXAUTH",
+   "default": "API Key",
+   "description": "API Key sends the key in the apikey header (the mode Maximo Manage supports). MAXAUTH sends base64 user:password in the maxauth header for older Manage deployments."
+  },
+  {
+   "fieldname": "api_key",
+   "fieldtype": "Password",
+   "label": "API Key",
+   "description": "The integration user's API key from Maximo's API Keys application. Sent as the apikey header on every request.",
+   "depends_on": "eval:doc.auth_method=='API Key'"
+  },
+  {
+   "fieldname": "username",
+   "fieldtype": "Data",
+   "label": "User Name",
+   "description": "The Maximo user ID, for MAXAUTH sign-in.",
+   "depends_on": "eval:doc.auth_method=='MAXAUTH'"
+  },
+  {
+   "fieldname": "password",
+   "fieldtype": "Password",
+   "label": "Password",
+   "description": "The Maximo user's password, for MAXAUTH sign-in.",
+   "depends_on": "eval:doc.auth_method=='MAXAUTH'"
+  },
+  {
+   "fieldname": "mapping_section",
+   "fieldtype": "Section Break",
+   "label": "Reference Mapping"
+  },
+  {
+   "fieldname": "entity_mappings",
+   "fieldtype": "Table",
+   "label": "Entity Mappings",
+   "options": "Maximo Entity Mapping",
+   "description": "Which Maximo object structure each kernel reference type resolves to. Rows replace the defaults for their reference type."
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-26 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Adapters",
+ "name": "Maximo Settings",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1,
+ "track_changes": 1,
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  }
+ ]
+}
