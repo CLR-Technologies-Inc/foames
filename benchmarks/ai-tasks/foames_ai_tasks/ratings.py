@@ -32,7 +32,8 @@ Tasks whose primary metric is a rubric (``scoring: rated``) are scored by raters
 
 The score's ``source`` is ``human`` when at least two human raters rated every scored item,
 ``model_judge`` when the ratings come from models (reported under that label, never as a human
-score), and ``not_measured`` otherwise. Rater agreement is Krippendorff's alpha (interval) on
+score), ``automatic`` when every item failed (each then scores the scale minimum and nobody
+rated anything), and ``not_measured`` otherwise. Each rater gives one row per item. Rater agreement is Krippendorff's alpha (interval) on
 the per-rater item means, and is reported with every rated score.
 """
 
@@ -173,8 +174,10 @@ def load_ratings(task: Task, run: Path, files: list[Path]) -> dict:
 	lo, hi = rubric["scale"]["min"], rubric["scale"]["max"]
 	crits = [c["id"] for c in rubric["criteria"]]
 	out: dict[str, list[dict]] = {}
+	seen: set[tuple[str, str, str]] = set()
 	for f in files:
-		with Path(f).open(newline="", encoding="utf-8") as fh:
+		# utf-8-sig: spreadsheet programs often save CSV with a byte-order mark
+		with Path(f).open(newline="", encoding="utf-8-sig") as fh:
 			for row in csv.DictReader(fh):
 				blind = (row.get("blind_id") or "").strip()
 				if blind not in key:
@@ -192,6 +195,9 @@ def load_ratings(task: Task, run: Path, files: list[Path]) -> dict:
 					if not lo <= v <= hi:
 						raise RatingError(f"{f}: {blind} {c}={v} is outside {lo}-{hi}")
 					scores[c] = v
+				if (blind, kind, rater) in seen:
+					raise RatingError(f"{f}: {rater} rated {blind} more than once; keep one row per rater")
+				seen.add((blind, kind, rater))
 				out.setdefault(key[blind], []).append({"rater": rater, "type": kind, "scores": scores})
 	return out
 
@@ -221,6 +227,10 @@ def _item_means(task: Task, items: list[Item], outputs: list, ratings: dict | No
 
 
 def primary_from_ratings(task: Task, items: list[Item], outputs: list, ratings: dict | None) -> dict:
+	if items and all(out is None for out in outputs):
+		# Every item failed, so nothing was rated: each scores the scale minimum by rule.
+		lo = float(load_rubric(task)["scale"]["min"])
+		return {"value": lo, "source": "automatic", "extra": {"raters": 0}}
 	for kind, source in (("human", "human"), ("model", "model_judge")):
 		per_item, per_rater, complete = _item_means(task, items, outputs, ratings, kind)
 		if complete and per_item and not any(math.isnan(v) for v in per_item):
@@ -263,7 +273,9 @@ def rating_interval(task: Task, items: list[Item], outputs: list, ratings: dict 
 	rated = primary_from_ratings(task, items, outputs, ratings)
 	if rated["value"] is None:
 		return None
-	kind = rated["extra"]["rater_type"]
+	kind = rated["extra"].get("rater_type")
+	if kind is None:  # every item failed, so every item sits at the scale minimum
+		return [rated["value"], rated["value"]]
 	per_item, _, _ = _item_means(task, items, outputs, ratings, kind)
 	rng = Rng(seed)
 	n = len(per_item)

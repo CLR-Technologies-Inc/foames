@@ -289,6 +289,108 @@ class RunnerTests(unittest.TestCase):
 		self.assertFalse(r["publishable"])
 		self.assertTrue(any("judge is the mock adapter" in x for x in r["unpublishable_reasons"]))
 
+	def test_output_naming_another_items_file_is_malformed(self):
+		mod = self.tmp / "borrower.py"
+		mod.write_text(
+			textwrap.dedent(
+				"""
+                import pathlib
+
+                class Borrower:
+                    first = None
+
+                    def hello(self, request):
+                        return {"name": "borrower", "revision": "r6", "adapter_version": "0.1"}
+
+                    def predict(self, request):
+                        out = pathlib.Path(request["output_dir"])
+                        if Borrower.first is None:
+                            Borrower.first = out / "image.png"
+                            Borrower.first.write_bytes(b"not used")
+                        return {"output": {"image": str(Borrower.first)}}
+                """
+			)
+		)
+		self.run_task(f"py:{mod}:Borrower", "borrow", task="image-text-to-image", limit=3)
+		rows = [json.loads(x) for x in (self.tmp / "borrow" / "predictions.jsonl").read_text().splitlines()]
+		self.assertEqual([r["status"] for r in rows[1:]], ["malformed", "malformed"])
+		self.assertIn("outside this item's output folder", rows[1]["error"])
+
+	def test_failed_calls_count_in_latency(self):
+		mod = self.tmp / "slow_fail.py"
+		mod.write_text(
+			textwrap.dedent(
+				"""
+                class AlwaysFails:
+                    def hello(self, request):
+                        return {"name": "fails", "revision": "r7", "adapter_version": "0.1"}
+
+                    def predict(self, request):
+                        raise TimeoutError("no answer")
+                """
+			)
+		)
+		r = self.run_task(f"py:{mod}:AlwaysFails", "fails", limit=4)
+		self.assertEqual(r["latency_ms"]["calls"], 4)
+		run = json.loads((self.tmp / "fails" / "run.json").read_text())
+		self.assertEqual(len(run["latencies_ms"]), 4)
+
+	def test_peak_memory_held_by_an_earlier_child_is_not_the_adapters(self):
+		real = runner._children_peak_mb
+		runner._children_peak_mb = lambda: 900.0
+		try:
+			memory = runner._peak_memory(False, {}, children_before=900.0)
+		finally:
+			runner._children_peak_mb = real
+		self.assertIsNone(memory["value"])
+		self.assertIn("not separable", memory["method"])
+
+	def test_judge_that_cannot_start_keeps_predictions(self):
+		r = runner.run_task(
+			"text-to-speech",
+			"mock:oracle",
+			self.tmp / "nojudge",
+			limit=2,
+			judges={"asr": "cmd:" + str(self.tmp / "no-such-judge")},
+		)
+		self.assertTrue((self.tmp / "nojudge" / "predictions.jsonl").is_file())
+		self.assertIn("asr judge failed to start", r["unpublishable_reasons"])
+		self.assertEqual(r["judges"]["asr"]["name"], "failed to start")
+
+	def test_judge_request_carries_the_protocol_fields(self):
+		from foames_ai_tasks import adapters as A
+
+		seen = []
+		real = A.open_adapter
+
+		def spy(spec, *args, **kw):
+			adapter = real(spec, *args, **kw)
+			predict = adapter.predict
+			adapter.predict = lambda req: seen.append(req) or predict(req)
+			return adapter
+
+		A.open_adapter = spy
+		try:
+			self.run_task("mock:oracle", "judged2", task="text-to-speech", limit=1)
+		finally:
+			A.open_adapter = real
+		judge_calls = [req for req in seen if req["task"] == "automatic-speech-recognition"]
+		self.assertTrue(judge_calls)
+		for key in ("task_version", "input_schema", "output_schema", "output_dir"):
+			self.assertIn(key, judge_calls[0])
+
+	def test_report_gives_each_dataset_its_own_table(self):
+		self.run_task("mock:oracle", "one")
+		path = self.tmp / "one" / "result.json"
+		other = json.loads(path.read_text())
+		other["dataset"]["sha256"] = "f" * 64
+		other["model"]["name"] = "other-voice"
+		(self.tmp / "two").mkdir()
+		(self.tmp / "two" / "result.json").write_text(json.dumps(other))
+		text, summary = R.build([path, self.tmp / "two" / "result.json"], include_unpublishable=True)
+		self.assertEqual(text.count(f"## {TASK} "), 2)
+		self.assertEqual(len({row["dataset_sha256"] for row in summary["tasks"][TASK]}), 2)
+
 	def test_episodic_task(self):
 		r = self.run_task("mock:oracle", "robot", task="robotics", limit=2)
 		self.assertEqual(r["scores"]["primary"]["metric"], "success_rate")

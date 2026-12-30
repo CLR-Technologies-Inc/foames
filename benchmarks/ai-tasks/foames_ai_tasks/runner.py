@@ -75,8 +75,8 @@ def _view(value: Any) -> Any:
 def _normalise_output(task: T.Task, output: Any, out_dir: Path, run_dir: Path) -> Any:
 	"""Make the generated-file paths in an output relative to the run folder.
 
-	A path outside the item's output folder is left as it is; the scorer then rejects it as
-	malformed, because a prediction may name only files the adapter wrote for this item.
+	A prediction may name only files the adapter wrote for this item, so a path outside the
+	item's output folder raises ``Malformed``.
 	"""
 	locations = jsonschema.path_fields(task.spec["output_schema"])
 
@@ -88,7 +88,7 @@ def _normalise_output(task: T.Task, output: Any, out_dir: Path, run_dir: Path) -
 			p = p.resolve()
 			p.relative_to(out_dir.resolve())
 		except (OSError, ValueError):
-			return path
+			raise S.Malformed(f"output path {path!r} is outside this item's output folder") from None
 		return p.relative_to(run_dir.resolve()).as_posix()
 
 	return jsonschema.map_paths(output, locations, fix) if locations else output
@@ -122,6 +122,7 @@ def run_task(
 	in_process = not adapter_spec.startswith("cmd:")
 	if in_process:
 		tracemalloc.start()
+	children_before = _children_peak_mb()  # e.g. voice synthesis while the dataset was made
 	adapter = A.open_adapter(adapter_spec, adapter_options, timeout_s=timeout_s)
 	if hasattr(adapter, "bind"):
 		adapter.bind(task, root, split)
@@ -141,13 +142,14 @@ def run_task(
 			"error": None,
 		}
 		resolved = D.resolve_input(item.input, root, input_paths)
-		start = time.perf_counter()
+		elapsed = None
 		try:
 			if task.kind == "episodic":
 				rec.update(_run_episode(task, adapter, item, resolved, latencies))
-				elapsed = None
 			else:
-				answer = adapter.predict(
+				answer = _timed(
+					latencies,
+					adapter.predict,
 					{
 						"type": "predict",
 						"task": task.id,
@@ -157,10 +159,9 @@ def run_task(
 						"input_schema": task.spec["input_schema"],
 						"output_schema": task.spec["output_schema"],
 						"output_dir": str(out_dir.resolve()),
-					}
+					},
 				)
-				elapsed = (time.perf_counter() - start) * 1000
-				latencies.append(elapsed)
+				elapsed = latencies[-1]
 				if answer.get("refused"):
 					rec["status"] = "refused"
 					rec["error"] = str(answer.get("reason") or "refused")
@@ -171,11 +172,16 @@ def run_task(
 					rec["status"] = "malformed"
 					rec["error"] = "answer has no output"
 				else:
-					rec["output"] = _normalise_output(task, answer["output"], out_dir, out)
+					try:
+						rec["output"] = _normalise_output(task, answer["output"], out_dir, out)
+					except S.Malformed as exc:
+						rec["status"] = "malformed"
+						rec["error"] = str(exc)[:500]
 				if answer.get("cost_usd") is not None:
 					rec["cost_usd"] = answer["cost_usd"]
 		except Exception as exc:  # an in-process adapter may raise anything; the item is an error
-			elapsed = (time.perf_counter() - start) * 1000
+			if task.kind != "episodic":
+				elapsed = latencies[-1]  # _timed records the failed call too
 			rec["status"] = "error"
 			rec["error"] = (str(exc) if isinstance(exc, A.AdapterError) else f"{type(exc).__name__}: {exc}")[
 				:500
@@ -197,13 +203,12 @@ def run_task(
 		rec["latency_ms"] = elapsed
 		records.append(rec)
 	closing = A.close_adapter(adapter)
-	memory = _peak_memory(in_process, closing)
+	memory = _peak_memory(in_process, closing, children_before)
 	if in_process:
 		tracemalloc.stop()
+	_write_predictions(out, records)  # kept even if judging stops the run
 	judge_info = _run_judges(task, records, out, judges or {}, timeout_s)
-	with (out / "predictions.jsonl").open("w", encoding="utf-8", newline="\n") as fh:
-		for rec in records:
-			fh.write(json.dumps(rec, sort_keys=True, ensure_ascii=False) + "\n")
+	_write_predictions(out, records)
 	costs = [r.get("cost_usd") for r in records]
 	if closing.get("cost_usd") is not None:
 		cost = {"value": float(closing["cost_usd"]), "known": True}
@@ -234,20 +239,46 @@ def run_task(
 	return score_run(out)
 
 
-def _peak_memory(in_process: bool, closing: dict) -> dict:
+def _write_predictions(out: Path, records: list[dict]) -> None:
+	with (out / "predictions.jsonl").open("w", encoding="utf-8", newline="\n") as fh:
+		for rec in records:
+			fh.write(json.dumps(rec, sort_keys=True, ensure_ascii=False) + "\n")
+
+
+def _timed(latencies: list[float], call, request: dict) -> dict:
+	"""Call the adapter and record its latency, also when the call fails or times out."""
+	start = time.perf_counter()
+	try:
+		return call(request)
+	finally:
+		latencies.append((time.perf_counter() - start) * 1000)
+
+
+def _children_peak_mb() -> float | None:
+	"""Largest resident set of any finished child process so far, in MB, where the OS reports it."""
+	try:
+		import resource
+
+		rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+	except (ImportError, OSError):
+		return None
+	return rss / 2**20 if sys.platform == "darwin" else rss / 1024
+
+
+def _peak_memory(in_process: bool, closing: dict, children_before: float | None = None) -> dict:
 	if closing.get("peak_memory_mb") is not None:
 		return {"value": float(closing["peak_memory_mb"]), "method": "reported by the adapter"}
 	if in_process:
 		_, peak = tracemalloc.get_traced_memory()
 		return {"value": round(peak / 2**20, 2), "method": "Python allocations in process (tracemalloc)"}
-	try:
-		import resource
-
-		rss = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
-		mb = rss / 2**20 if sys.platform == "darwin" else rss / 1024
-		return {"value": round(mb, 2), "method": "peak resident set of child processes (getrusage)"}
-	except (ImportError, OSError):
+	after = _children_peak_mb()
+	if after is None:
 		return {"value": None, "method": "not available on this platform"}
+	if children_before and after <= children_before:
+		# The OS keeps one maximum over all children. When an earlier child (such as a voice
+		# command) holds it, the adapter's own peak cannot be told apart.
+		return {"value": None, "method": "not separable from earlier child processes (getrusage)"}
+	return {"value": round(after, 2), "method": "peak resident set of child processes (getrusage)"}
 
 
 def _run_episode(task: T.Task, adapter: A.Adapter, item: T.Item, resolved: dict, latencies: list) -> dict:
@@ -257,8 +288,9 @@ def _run_episode(task: T.Task, adapter: A.Adapter, item: T.Item, resolved: dict,
 	actions = []
 	status, error = "ok", None
 	while not env.done and len(actions) < max_steps:
-		start = time.perf_counter()
-		answer = adapter.act(
+		answer = _timed(
+			latencies,
+			adapter.act,
 			{
 				"type": "act",
 				"task": task.id,
@@ -268,9 +300,8 @@ def _run_episode(task: T.Task, adapter: A.Adapter, item: T.Item, resolved: dict,
 				"config": resolved,
 				"observation": env.observe(),
 				"action_schema": action_schema,
-			}
+			},
 		)
-		latencies.append((time.perf_counter() - start) * 1000)
 		if answer.get("refused"):
 			status, error = "refused", str(answer.get("reason") or "refused")
 			break
@@ -309,10 +340,20 @@ def _run_judges(task: T.Task, records: list[dict], out: Path, chosen: dict, time
 			# recorded, so publishability sees which judge the task would use.
 			info[name] = {"spec": spec, "name": "not called", "revision": "", "task": role["task"]}
 			continue
-		judge = A.open_adapter(spec, timeout_s=timeout_s)
-		hello = judge.hello(
-			{"type": "hello", "protocol": A.PROTOCOL, "suite": __version__, "task": role["task"]}
-		)
+		judge_task = T.load(role["task"])
+		try:
+			judge = A.open_adapter(spec, timeout_s=timeout_s)
+		except Exception as exc:  # a judge that cannot start leaves the items unjudged
+			_judge_failed(info, name, spec, role, pending, exc)
+			continue
+		try:
+			hello = judge.hello(
+				{"type": "hello", "protocol": A.PROTOCOL, "suite": __version__, "task": role["task"]}
+			)
+		except Exception as exc:
+			_judge_failed(info, name, spec, role, pending, exc)
+			A.close_adapter(judge)
+			continue
 		info[name] = {
 			"spec": spec,
 			"name": str(hello.get("name") or "unknown"),
@@ -326,9 +367,11 @@ def _run_judges(task: T.Task, records: list[dict], out: Path, chosen: dict, time
 					{
 						"type": "predict",
 						"task": role["task"],
+						"task_version": judge_task.version,
 						"item_id": rec["id"],
 						"input": {role["as"]: str(path)},
-						"output_schema": T.load(role["task"]).spec["output_schema"],
+						"input_schema": judge_task.spec["input_schema"],
+						"output_schema": judge_task.spec["output_schema"],
 						"output_dir": str((out / "judges" / S._safe(rec["id"])).resolve()),
 					}
 				)
@@ -341,6 +384,19 @@ def _run_judges(task: T.Task, records: list[dict], out: Path, chosen: dict, time
 			)
 		A.close_adapter(judge)
 	return info
+
+
+def _judge_failed(info: dict, name: str, spec: str, role: dict, pending: list[dict], exc: Exception) -> None:
+	error = str(exc) if isinstance(exc, A.AdapterError) else f"{type(exc).__name__}: {exc}"
+	info[name] = {
+		"spec": spec,
+		"name": "failed to start",
+		"revision": "",
+		"task": role["task"],
+		"error": error,
+	}
+	for rec in pending:
+		rec.setdefault("judges", {})[name] = {"error": f"judge failed to start: {error}"[:500]}
 
 
 def _outputs(task: T.Task, items: list[T.Item], records: dict, ctx: S.Ctx) -> tuple[list, dict]:
@@ -449,6 +505,7 @@ def score_run(run_dir: Path, ratings_files: list[Path] | None = None) -> dict:
 		}
 		for it, o in zip(items, b_outputs, strict=False)
 	]
+	b_judges: dict = {}
 	if task.spec.get("judges"):
 		# The baseline's outputs go to the same judges as the model's, so both are scored alike.
 		# Judge answers saved by an earlier scoring are reused while the baseline output is the
@@ -456,10 +513,15 @@ def score_run(run_dir: Path, ratings_files: list[Path] | None = None) -> dict:
 		saved = {r["id"]: r for r in D._read_jsonl(b_path)}
 		for rec in b_records:
 			old = saved.get(rec["id"])
-			if old and old.get("output") == rec["output"] and old.get("judges"):
-				rec["judges"] = old["judges"]
+			kept = {
+				role: answer
+				for role, answer in ((old or {}).get("judges") or {}).items()
+				if not (isinstance(answer, dict) and "error" in answer)  # failed answers are retried
+			}
+			if old and old.get("output") == rec["output"] and kept:
+				rec["judges"] = kept
 		chosen = {role: j["spec"] for role, j in (run.get("judges") or {}).items()}
-		_run_judges(task, b_records, run_dir, chosen, float(task.spec.get("timeout_s") or 600))
+		b_judges = _run_judges(task, b_records, run_dir, chosen, float(task.spec.get("timeout_s") or 600))
 		bctx.judges = {r["id"]: r["judges"] for r in b_records if r.get("judges")}
 	with b_path.open("w", encoding="utf-8", newline="\n") as fh:
 		for row in b_records:
@@ -484,11 +546,15 @@ def score_run(run_dir: Path, ratings_files: list[Path] | None = None) -> dict:
 	if run.get("limit"):
 		reasons.append("run on a subset of the split (--limit)")
 	run_judges = run.get("judges") or {}
-	for role in [r["role"] for r in task.spec.get("judges") or []] + [r for r in run_judges]:
+	for role in [r["role"] for r in task.spec.get("judges") or []] + list(run_judges):
 		spec = (run_judges.get(role) or {}).get("spec") or DEFAULT_JUDGES.get(role) or ""
 		reason = f"{role} judge is the mock adapter"
 		if A.is_mock(spec) and reason not in reasons:
 			reasons.append(reason)
+		failed = f"{role} judge failed to start"
+		started = [(run_judges.get(role) or {}).get("error"), (b_judges.get(role) or {}).get("error")]
+		if any(started) and failed not in reasons:
+			reasons.append(failed)
 	measured = [b for b in [primary, *secondary] if b["source"] != "not_measured"]
 	if not measured:
 		reasons.append("no metric was measured")

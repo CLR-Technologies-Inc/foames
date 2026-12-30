@@ -20,7 +20,7 @@ schema, and the suite checks every result it writes or reads against it.
 | `hardware` | `platform`, `machine`, `processor`, `cpu_count`, `python` of the machine running the suite, plus any `hardware` object the adapter's `hello` answer reports (for example GPU model) |
 | `scores` | `primary` and `secondary`: each with `metric`, `value`, `ci95` (95 % bootstrap interval), `higher_is_better` and `source` |
 | `baseline` | the task's trivial baseline on the same items: `name`, `primary`, `secondary`, `failures` |
-| `latency_ms` | `median`, `p95` and `calls`, per adapter call |
+| `latency_ms` | `median`, `p95` and `calls`, per adapter call, failed and timed-out calls included |
 | `peak_memory_mb` | `value` and the `method` it was measured with |
 | `cost_usd` | `value` and `known` (true when the adapter reported a run total, or a cost for every call) |
 | `failures` | `count`, `refused`, `malformed`, `error`, `judge` and the failed `items` |
@@ -32,7 +32,7 @@ schema, and the suite checks every result it writes or reads against it.
 
 ## Score sources
 
-- `automatic`: computed by the scorer from the outputs and the references.
+- `automatic`: computed by the scorer from the outputs and the references. A rated task whose items all failed gets the scale minimum under this label, with `raters: 0`.
 - `human`: from at least two blinded human raters, with agreement in `extra`.
 - `model_judge`: from a model rater, or from an automatic metric that depends on a judge model.
 - `not_measured`: the value is null, for example a rated task before ratings exist.

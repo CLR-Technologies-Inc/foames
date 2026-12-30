@@ -184,8 +184,10 @@ def decode_png(blob: bytes) -> Image:
 		out[y * stride : (y + 1) * stride] = line
 		prev = line
 	if is_palette:
-		if palette is None:
-			raise MediaError("palette PNG without PLTE")
+		if palette is None or len(palette) % 3:
+			raise MediaError("palette PNG without a valid PLTE")
+		if out and max(out) >= len(palette) // 3:
+			raise MediaError("palette PNG uses an index outside its palette")
 		rgb = bytearray()
 		for idx in out:
 			rgb += palette[idx * 3 : idx * 3 + 3]

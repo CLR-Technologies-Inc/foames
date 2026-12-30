@@ -19,7 +19,7 @@
 import typing
 import unittest
 
-from foames_ai_tasks import schema, yamlsub
+from foames_ai_tasks import media, schema, yamlsub
 
 from tests import helpers
 
@@ -101,6 +101,36 @@ class SchemaSubset(unittest.TestCase):
 			},
 		}
 		self.assertEqual(sorted(schema.path_fields(s)), [("image",), ("meta", "mask")])
+
+
+class PngReader(unittest.TestCase):
+	@staticmethod
+	def _palette_png(index: int) -> bytes:
+		import struct
+		import zlib
+
+		def chunk(kind, data):
+			body = kind + data
+			return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+		ihdr = struct.pack(">IIBBBBB", 1, 1, 8, 3, 0, 0, 0)
+		plte = bytes([255, 0, 0])  # one entry
+		idat = zlib.compress(bytes([0, index]))
+		return (
+			b"\x89PNG\r\n\x1a\n"
+			+ chunk(b"IHDR", ihdr)
+			+ chunk(b"PLTE", plte)
+			+ chunk(b"IDAT", idat)
+			+ chunk(b"IEND", b"")
+		)
+
+	def test_palette_png_reads(self):
+		img = media.decode_png(self._palette_png(0))
+		self.assertEqual(bytes(img.data), bytes([255, 0, 0]))
+
+	def test_palette_index_outside_the_palette_is_rejected(self):
+		with self.assertRaises(media.MediaError):
+			media.decode_png(self._palette_png(5))
 
 
 if __name__ == "__main__":

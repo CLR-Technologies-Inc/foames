@@ -123,7 +123,8 @@ Sent once, last.
 Both fields are optional. A reported `peak_memory_mb` is recorded as the adapter gave it.
 Otherwise the suite measures memory itself: Python allocations for a `py:` adapter, and the
 peak resident memory of the child process for a `cmd:` adapter where the platform reports it.
-The result names the method. A `cost_usd` here is the run's total cost and takes the place of
+When an earlier child process, such as a voice command, already holds that peak, the value is
+null and the method says so. The result names the method. A `cost_usd` here is the run's total cost and takes the place of
 the per-call costs.
 
 ## Judges
@@ -131,7 +132,9 @@ the per-call costs.
 Some tasks score an output with a second model, for example `text-to-speech`, which
 re-transcribes the generated speech. The judge is another adapter, chosen with
 `--judge asr=cmd:...`, and receives ordinary `predict` requests for the judging task. Scores
-that depend on a judge are labelled `model_judge` in the result.
+that depend on a judge are labelled `model_judge` in the result. A judge that fails to start
+leaves its items unjudged, the model's predictions are kept, and the result is marked
+unpublishable.
 
 ## A minimal adapter
 

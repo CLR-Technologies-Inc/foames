@@ -64,9 +64,16 @@ def collect(paths: list[Path]) -> list[dict]:
 def build(paths: list[Path], include_unpublishable: bool = False) -> tuple[str, dict]:
 	entries = collect(paths)
 	kept = [e for e in entries if include_unpublishable or e["result"]["publishable"]]
-	by_task: dict[str, list[dict]] = {}
+	# One table per task version and dataset: rows compare only on the same data and split. A
+	# speech task run with two different voices has two datasets, and so two tables.
+	groups: dict[tuple, list[dict]] = {}
 	for e in kept:
-		by_task.setdefault(e["result"]["task"]["id"], []).append(e["result"])
+		r = e["result"]
+		key = (r["task"]["id"], r["task"]["version"], r["dataset"]["sha256"], r["dataset"]["split"])
+		groups.setdefault(key, []).append(r)
+	per_task: dict[str, int] = {}
+	for key in groups:
+		per_task[key[0]] = per_task.get(key[0], 0) + 1
 	lines = [
 		"# FoaMES AI task suite results",
 		"",
@@ -85,13 +92,17 @@ def build(paths: list[Path], include_unpublishable: bool = False) -> tuple[str, 
 			"",
 		]
 	summary = {"notice": NOTICE, "tasks": {}}
-	for task_id in sorted(by_task):
-		rows = by_task[task_id]
+	for key in sorted(groups):
+		task_id = key[0]
+		rows = groups[key]
 		first = rows[0]
 		prim = first["scores"]["primary"]
 		arrow = "higher is better" if prim["higher_is_better"] else "lower is better"
+		heading = f"## {task_id} (v{first['task']['version']})"
+		if per_task[task_id] > 1:
+			heading += f", dataset {first['dataset']['sha256'][:12]}, split {first['dataset']['split']}"
 		lines += [
-			f"## {task_id} (v{first['task']['version']})",
+			heading,
 			"",
 			" ".join(
 				(
@@ -153,8 +164,11 @@ def build(paths: list[Path], include_unpublishable: bool = False) -> tuple[str, 
 				+ ".",
 			]
 		lines.append("")
-		summary["tasks"][task_id] = [
+		summary["tasks"].setdefault(task_id, []).extend(
 			{
+				"task_version": r["task"]["version"],
+				"dataset_sha256": r["dataset"]["sha256"],
+				"split": r["dataset"]["split"],
 				"model": r["model"],
 				"primary": r["scores"]["primary"],
 				"baseline": r["baseline"]["primary"],
@@ -162,7 +176,7 @@ def build(paths: list[Path], include_unpublishable: bool = False) -> tuple[str, 
 				"publishable": r["publishable"],
 			}
 			for r in rows
-		]
+		)
 	return "\n".join(lines).rstrip() + "\n", summary
 
 
