@@ -45,7 +45,8 @@ class TestVersions(unittest.TestCase):
 			with self.assertRaises(ValueError, msg=bad):
 				release.parse_version(bad)
 
-	def test_repo_version_is_valid(self):
+	@staticmethod
+	def test_repo_version_is_valid():
 		root = Path(__file__).resolve().parents[2]
 		release.parse_version(release.read_version(root))
 

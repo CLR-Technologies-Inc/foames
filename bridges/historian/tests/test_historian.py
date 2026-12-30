@@ -601,20 +601,25 @@ class SQLTests(unittest.TestCase):
 		seen = {}
 
 		class Cursor:
-			def execute(self, sql, params):
+			@staticmethod
+			def execute(sql, params):
 				seen["sql"], seen["params"] = sql, params
 
-			def fetchall(self):
+			@staticmethod
+			def fetchall():
 				return [(T0, 71.75), (at(1), None)]
 
-			def close(self):
+			@staticmethod
+			def close():
 				pass  # the fake cursor holds no resources
 
 		class Connection:
-			def cursor(self):
+			@staticmethod
+			def cursor():
 				return Cursor()
 
-			def close(self):
+			@staticmethod
+			def close():
 				seen["closed"] = True
 
 		source = SQLSource("tsdb", Connection, table="metrics", dialect="timescale")
@@ -642,7 +647,8 @@ class SQLTests(unittest.TestCase):
 
 
 class MappingTests(unittest.TestCase):
-	def mapper(self):
+	@staticmethod
+	def mapper():
 		return SampleMapper("pi-main", "pi")
 
 	def test_measurement_event(self):
@@ -795,7 +801,8 @@ class FakeSource:
 			return bucket(samples, start, end, interval, aggregate or "mean")
 		return samples
 
-	def close(self):
+	@staticmethod
+	def close():
 		pass  # the fake source holds no resources
 
 
@@ -1158,7 +1165,8 @@ class CommandLineTests(unittest.TestCase):
 	def tearDown(self):
 		self.tmp.cleanup()
 
-	def run_cli(self, *argv, **kwargs):
+	@staticmethod
+	def run_cli(*argv, **kwargs):
 		out, err = io.StringIO(), io.StringIO()
 		with redirect_stderr(err):
 			code = main(list(argv), env={}, out=out, **kwargs)

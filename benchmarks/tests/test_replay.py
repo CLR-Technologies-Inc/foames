@@ -286,7 +286,8 @@ class TestReplayCLI(unittest.TestCase):
 				self.assertEqual(result.returncode, 2)
 				self.assertNotIn("Traceback", result.stderr)
 
-	def test_command_needs_no_frappe_or_network(self):
+	@staticmethod
+	def test_command_needs_no_frappe_or_network():
 		code = """
 import builtins, socket
 real_import = builtins.__import__

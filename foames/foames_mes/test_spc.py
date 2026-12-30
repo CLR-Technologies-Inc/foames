@@ -123,7 +123,8 @@ class TestCharts(unittest.TestCase):
 class TestRunRules(unittest.TestCase):
 	"""cl 0, limits +-3, so each unit is one sigma."""
 
-	def rules(self, points, rules="Nelson"):
+	@staticmethod
+	def rules(points, rules="Nelson"):
 		return spc.run_rules(points, 0.0, 3.0, -3.0, rules)
 
 	def test_n1_beyond_the_limits_but_not_on_them(self):

@@ -55,7 +55,8 @@ class ProviderError(Exception):
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
 	"""Send a bearer token only to the configured provider URL."""
 
-	def redirect_request(self, req, fp, code, msg, headers, newurl):
+	@staticmethod
+	def redirect_request(req, fp, code, msg, headers, newurl):
 		raise urllib.error.HTTPError(
 			req.full_url, code, f"provider redirected to {newurl}; configure its final URL", headers, fp
 		)

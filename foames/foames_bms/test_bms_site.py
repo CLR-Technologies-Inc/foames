@@ -122,7 +122,8 @@ class TestBMSWebhook(IntegrationTestCase):
 		self.other_point = make_point("T-BMS.WEBHOOK.2", asset.name)
 		make_collector("test-bms-collector", BUILDING_POINT_READINGS, "bms-secret", [self.point.name])
 
-	def post(self, payload, secret):
+	@staticmethod
+	def post(payload, secret):
 		body = json.dumps(payload).encode()
 		with as_user("Guest"), fake_request(body, signed_headers(body, secret)):
 			return api.ingest_point_readings()

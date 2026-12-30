@@ -279,7 +279,8 @@ class TestPhaseReview(IntegrationTestCase):
 			make_user(user, "FoaMES Engineer")
 		self.board = make_board()
 
-	def open_review(self, program, **votes):
+	@staticmethod
+	def open_review(program, **votes):
 		with as_user(ENGINEER):
 			review = frappe.get_doc({"doctype": "Phase Review", "npi_program": program.name}).insert()
 		for a in review.attendees:
@@ -462,7 +463,8 @@ class TestPDSimulationStudy(IntegrationTestCase):
 		super().setUp()
 		make_user(ENGINEER, "FoaMES Engineer")
 
-	def make_study(self):
+	@staticmethod
+	def make_study():
 		with as_user(ENGINEER):
 			return frappe.get_doc(
 				{

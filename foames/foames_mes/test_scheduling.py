@@ -213,7 +213,8 @@ class TestSchedule(unittest.TestCase):
 
 
 class TestFollowingThePlan(unittest.TestCase):
-	def slot(self, name, start, end):
+	@staticmethod
+	def slot(name, start, end):
 		return {"name": name, "job": "WO-1", "operation": "Cut", "start": start, "end": end}
 
 	def test_current_and_next(self):

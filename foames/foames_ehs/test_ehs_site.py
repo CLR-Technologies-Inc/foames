@@ -271,7 +271,8 @@ class TestHazardAndExposure(IntegrationTestCase):
 		super().setUp()
 		make_machine("T-EHS")
 
-	def make_hazard(self, **overrides):
+	@staticmethod
+	def make_hazard(**overrides):
 		values = {
 			"doctype": "Hazard Assessment",
 			"title": "Nip point at the infeed rollers",

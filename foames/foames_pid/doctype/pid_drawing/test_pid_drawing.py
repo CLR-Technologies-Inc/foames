@@ -55,7 +55,8 @@ def measure(machine, name, value, minutes_ago=5):
 
 
 class TestDexpiImport(IntegrationTestCase):
-	def import_fixture(self, number="PID-100-001", name="feed_system_dexpi13.xml"):
+	@staticmethod
+	def import_fixture(number="PID-100-001", name="feed_system_dexpi13.xml"):
 		drawing = make_drawing(number, source_format="DEXPI")
 		file = frappe.get_doc(
 			{

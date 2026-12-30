@@ -69,10 +69,12 @@ class ERPNextAdapter(ERPAdapter):
 	label = "ERPNext"
 	reference_map = {reference_type: doctype for reference_type, (doctype, _) in ERPNEXT_DOCTYPES.items()}  # noqa: RUF012
 
-	def is_available(self) -> bool:
+	@staticmethod
+	def is_available() -> bool:
 		return erpnext_installed()
 
-	def fetch(self, erp_type: str, reference_type: str, external_id: str) -> ResolvedReference | None:
+	@staticmethod
+	def fetch(erp_type: str, reference_type: str, external_id: str) -> ResolvedReference | None:
 		from foames.foames_adapters.erpnext.details import get_details
 
 		label_field = ERPNEXT_DOCTYPES[reference_type][1]

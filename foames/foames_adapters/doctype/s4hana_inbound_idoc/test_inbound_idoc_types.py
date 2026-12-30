@@ -59,7 +59,8 @@ class TestInboundIDocTypes(IntegrationTestCase):
 		frappe.db.set_single_value("FoaMES Settings", "skip_resolution_on_save", 1)
 		frappe.db.delete("S4HANA Inbound IDoc")
 
-	def reference_of(self, name):
+	@staticmethod
+	def reference_of(name):
 		return frappe.get_doc(
 			"External Reference", frappe.db.get_value("S4HANA Inbound IDoc", name, "external_reference")
 		)
@@ -152,7 +153,8 @@ class TestReceiveIDocEndpoint(IntegrationTestCase):
 		)
 		frappe.db.set_single_value("S4HANA Settings", "inbound_idoc_sender", "S4HCLNT100")
 
-	def post(self, body, user="foames-idoc-integration@example.com"):
+	@staticmethod
+	def post(body, user="foames-idoc-integration@example.com"):
 		with as_user(user), fake_request(body, {"Content-Type": "application/xml"}):
 			return receive_idoc()
 

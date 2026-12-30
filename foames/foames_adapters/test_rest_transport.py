@@ -39,7 +39,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
 		self.end_headers()
 		self.wfile.write(b"{}")
 
-	def log_message(self, *args):
+	@staticmethod
+	def log_message(*args):
 		pass
 
 

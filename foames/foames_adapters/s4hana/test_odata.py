@@ -101,7 +101,8 @@ class TestHeaders(unittest.TestCase):
 
 
 class TestOAuth(unittest.TestCase):
-	def oauth_client(self, fake, **kw):
+	@staticmethod
+	def oauth_client(fake, **kw):
 		return client(
 			fake,
 			auth="OAuth 2.0 Client Credentials",
@@ -111,7 +112,8 @@ class TestOAuth(unittest.TestCase):
 			**kw,
 		)
 
-	def token(self, **data):
+	@staticmethod
+	def token(**data):
 		data.setdefault("access_token", "abc")
 		return Response(200, {}, json.dumps(data).encode())
 

@@ -72,7 +72,8 @@ def ingest_url(site: str, *, allow_loopback_http: bool = False) -> str:
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
 	"""Keep an authenticated POST on the exact origin selected by the operator."""
 
-	def redirect_request(self, req, fp, code, msg, headers, newurl):
+	@staticmethod
+	def redirect_request(req, fp, code, msg, headers, newurl):
 		raise urllib.error.HTTPError(
 			req.full_url, code, f"redirected to {newurl}; give the final address instead", headers, fp
 		)

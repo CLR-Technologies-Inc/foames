@@ -118,7 +118,8 @@ class ValidationExecution(Document):
 			criterion = {"check_type": "Numeric Range", "lower_limit": lower, "upper_limit": upper}
 			self.store(row, q.evaluate(criterion, observation))
 
-	def store(self, row, outcome, evaluated=False):
+	@staticmethod
+	def store(row, outcome, evaluated=False):
 		row.result = outcome["result"]
 		row.summary = outcome["summary"]
 		row.points = outcome["points"]

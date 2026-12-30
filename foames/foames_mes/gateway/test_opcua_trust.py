@@ -78,7 +78,8 @@ class TestServerCertificateValidation(unittest.TestCase):
 		)
 		cls.stranger, _ = make_cert("Somebody Else", uri=SERVER_URI)
 
-	def validate(self, cert, trusted, **kwargs):
+	@staticmethod
+	def validate(cert, trusted, **kwargs):
 		kwargs.setdefault("now", NOW)
 		return opcua_trust.validate_server_certificate(cert, trusted, **kwargs)
 

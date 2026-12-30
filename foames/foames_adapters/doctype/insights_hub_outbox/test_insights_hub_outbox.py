@@ -57,7 +57,8 @@ class TestInsightsHubOutbox(IntegrationTestCase):
 		frappe.db.delete("Insights Hub Outbox")
 		self.addCleanup(self.clean_up)
 
-	def clean_up(self):
+	@staticmethod
+	def clean_up():
 		# The outbox commits after each posting, so a rollback alone does not undo a test.
 		frappe.db.rollback()
 		frappe.db.delete("Insights Hub Outbox")

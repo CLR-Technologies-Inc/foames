@@ -65,7 +65,8 @@ class TestDowntimeByReason(IntegrationTestCase):
 		self.since = get_datetime("2026-10-20 08:00:00")
 		self.until = get_datetime("2026-10-20 16:00:00")
 
-	def downtime(self, start, end, reason="T-FL-JAM", machine="T-FL-DT"):
+	@staticmethod
+	def downtime(start, end, reason="T-FL-JAM", machine="T-FL-DT"):
 		return frappe.get_doc(
 			{
 				"doctype": "Downtime Record",

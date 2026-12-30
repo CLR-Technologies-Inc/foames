@@ -42,7 +42,8 @@ class FakeUDP:
 		self.answers = list(answers)
 		self.sent = []
 
-	def settimeout(self, _t):
+	@staticmethod
+	def settimeout(_t):
 		pass  # the fake socket ignores timeouts
 
 	def sendto(self, data, addr):
@@ -60,7 +61,8 @@ class FakeUDP:
 			addr = self.sent[-1][1]
 		return answer, addr
 
-	def close(self):
+	@staticmethod
+	def close():
 		pass  # the fake socket holds no resources
 
 
@@ -170,7 +172,8 @@ class FakeTCP:
 		out, self.buffer = self.buffer[:n], self.buffer[n:]
 		return out
 
-	def close(self):
+	@staticmethod
+	def close():
 		pass  # the fake socket holds no resources
 
 

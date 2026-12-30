@@ -24,10 +24,12 @@ class Backend:
 
 	name = "base"
 
-	def load(self, model_path: str, manifest: dict) -> None:
+	@staticmethod
+	def load(model_path: str, manifest: dict) -> None:
 		raise NotImplementedError
 
-	def infer(self, inputs: list):
+	@staticmethod
+	def infer(inputs: list):
 		raise NotImplementedError
 
 	@staticmethod

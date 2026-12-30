@@ -84,7 +84,8 @@ class TestSetState(IntegrationTestCase):
 	def at(self, minutes):
 		return add_to_date(self.t0, minutes=minutes)
 
-	def open_downtime(self):
+	@staticmethod
+	def open_downtime():
 		return frappe.get_all("Downtime Record", {"machine": "T-MC-STATE", "status": "Open"}, pluck="name")
 
 	def test_running_to_down_opens_one_downtime(self):
@@ -128,7 +129,8 @@ class TestStaleMachines(IntegrationTestCase):
 		super().setUp()
 		frappe.db.set_single_value("Machine Data Settings", "stale_after_minutes", 15)
 
-	def seen(self, code, minutes_ago, status, **overrides):
+	@staticmethod
+	def seen(code, minutes_ago, status, **overrides):
 		machine = make_machine(code, **overrides)
 		machine.db_set(
 			{"status": status, "last_seen": add_to_date(now_datetime(), minutes=-minutes_ago)},

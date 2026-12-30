@@ -28,5 +28,6 @@ class WriteAuditLog(Document):
 		if not self.flags.foames_audit:
 			frappe.throw(_("Audit entries are written by the write gate only"))
 
-	def on_trash(self):
+	@staticmethod
+	def on_trash():
 		frappe.throw(_("Audit entries cannot be deleted"))

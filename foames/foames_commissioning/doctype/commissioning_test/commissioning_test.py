@@ -77,7 +77,8 @@ class CommissioningTest(Document):
 			self.witnessed_on = now_datetime()
 		self.completed_on = (self.completed_on or now_datetime()) if self.status == "Passed" else None
 
-	def evaluate(self, step):
+	@staticmethod
+	def evaluate(step):
 		for field in ("low_limit", "high_limit", "measured_value"):
 			value = (step.get(field) or "").strip() if isinstance(step.get(field), str) else step.get(field)
 			step.set(field, value)

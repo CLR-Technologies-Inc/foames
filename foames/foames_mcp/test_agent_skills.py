@@ -45,7 +45,8 @@ WRITES = {"foames_post_suggestion", "foames_run_suggestion_rules", "foames_set_c
 
 @unittest.skipUnless(AGENTS.exists(), "docs/ is not next to the app")
 class TestAgentSkills(unittest.TestCase):
-	def read(self, skill: str) -> str:
+	@staticmethod
+	def read(skill: str) -> str:
 		return (AGENTS / skill / "SKILL.md").read_text(encoding="utf-8")
 
 	def test_front_matter(self):

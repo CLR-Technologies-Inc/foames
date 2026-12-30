@@ -738,7 +738,8 @@ class RunnerPathTests(unittest.TestCase):
 
 
 class WindowsStopTests(unittest.TestCase):
-	def test_force_stop_kills_the_process_on_windows(self):
+	@staticmethod
+	def test_force_stop_kills_the_process_on_windows():
 		proc = mock.Mock()
 		with mock.patch.object(runner.os, "name", "nt"):
 			runner._signal_group(proc, force=True)

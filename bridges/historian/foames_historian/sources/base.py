@@ -60,13 +60,15 @@ class Source:
 		samples = self._read_aggregated(tag, start, end, interval, how)
 		return sorted((s for s in samples if start <= s.timestamp < end), key=lambda s: s.timestamp)
 
-	def _read_raw(self, tag, start, end) -> list[Sample]:
+	@staticmethod
+	def _read_raw(tag, start, end) -> list[Sample]:
 		raise NotImplementedError
 
 	def _read_aggregated(self, tag, start, end, interval, how) -> list[Sample]:
 		return aggregate(self._read_raw(tag, start, end), start, end, interval, how)
 
-	def close(self):
+	@staticmethod
+	def close():
 		pass  # sources without a session have nothing to close
 
 	def __enter__(self):

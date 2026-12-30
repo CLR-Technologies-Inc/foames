@@ -65,7 +65,8 @@ class TestBases(unittest.TestCase):
 
 
 class TestEvaluate(unittest.TestCase):
-	def plan(self, **values):
+	@staticmethod
+	def plan(**values):
 		return {"basis": mon.FIXED, "fixed_count": 50, **WINDOW, **values}
 
 	def test_statuses(self):

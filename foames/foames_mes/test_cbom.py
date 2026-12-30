@@ -68,7 +68,8 @@ class TestSiteCbom(unittest.TestCase):
 			cbom.certificate_status(self.gateway, NOW - dt.timedelta(days=5))[0], "not-yet-valid"
 		)
 
-	def build(self, **kwargs):
+	@staticmethod
+	def build(**kwargs):
 		kwargs.setdefault(
 			"security", {"mode": "SignAndEncrypt", "policy": "Basic256Sha256", "endpoint": "opc.tcp://x:4840"}
 		)

@@ -105,7 +105,8 @@ class TestLabels(unittest.TestCase):
 		label_text=("to_Description", "Language", "ProductDescription"),
 	)
 
-	def entity(self, *texts, **extra):
+	@staticmethod
+	def entity(*texts, **extra):
 		entity = {"Product": "FG-1", "to_Description": {"results": [dict(t) for t in texts]}}
 		entity.update(extra)
 		return entity

@@ -89,7 +89,8 @@ class TestNaming(unittest.TestCase):
 
 
 class TestSignOff(unittest.TestCase):
-	def rows(self):
+	@staticmethod
+	def rows():
 		return [
 			{"role": "FoaMES Supervisor", "signed_by": None},
 			{"role": "FoaMES Quality", "signed_by": None},
@@ -184,7 +185,8 @@ class TestApplicability(unittest.TestCase):
 
 
 class TestFindings(unittest.TestCase):
-	def sop(self, **overrides):
+	@staticmethod
+	def sop(**overrides):
 		values = {
 			"name": "SOP-PRS-004-R2",
 			"code": "SOP-PRS-004",

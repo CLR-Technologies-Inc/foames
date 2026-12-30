@@ -199,7 +199,8 @@ def member(user, role="Member", present=1, vote=None):
 
 
 class TestPhaseReviewDiscipline(unittest.TestCase):
-	def criteria(self, met=True):
+	@staticmethod
+	def criteria(met=True):
 		return [
 			{"stage": s, "kind": k, "criterion": c, "required": 1, "met": met}
 			for s, k, c in phase_review.criteria_template()

@@ -302,7 +302,8 @@ class SiteStandIn:
 		stand_in = self
 
 		class Handler(BaseHTTPRequestHandler):
-			def log_message(self, *args):
+			@staticmethod
+			def log_message(*args):
 				pass  # silence request logging in tests
 
 			def do_POST(self):

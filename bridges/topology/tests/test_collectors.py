@@ -36,7 +36,8 @@ def example(name):
 
 
 class TestNetwork(unittest.TestCase):
-	def report(self, **kw):
+	@staticmethod
+	def report(**kw):
 		return network.report_from_status(
 			network.read_status(example("tailscale-status.json")), provider="net", now=NOW, **kw
 		)

@@ -30,5 +30,6 @@ class PendingWrite(Document):
 		if not self.is_new() and not self.flags.ignore_permissions:
 			frappe.throw(_("A Pending Write is changed only by signing it off"))
 
-	def on_trash(self):
+	@staticmethod
+	def on_trash():
 		frappe.throw(_("Pending Writes are part of the audit record and cannot be deleted"))

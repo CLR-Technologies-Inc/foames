@@ -74,7 +74,8 @@ class TestStateHistoryInAWindow(IntegrationTestCase):
 		make_machine("T-OW", ideal_cycle_seconds=30)
 		make_reason("T-OW-PM", "Planned")
 
-	def events(self, *specs):
+	@staticmethod
+	def events(*specs):
 		record_events(
 			[
 				{"machine": "T-OW", "type": "State", "state": state, "timestamp": f"{DAY} {at}"}

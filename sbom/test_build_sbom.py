@@ -251,7 +251,8 @@ class TestBuildSbom(unittest.TestCase):
 				if prop["name"] == "foames:crypto:sourceLocation":
 					self.assertTrue((build_sbom.REPO_ROOT / prop["value"]).is_file(), prop["value"])
 
-	def test_output_is_json_serialisable(self):
+	@staticmethod
+	def test_output_is_json_serialisable():
 		json.dumps(build())
 
 

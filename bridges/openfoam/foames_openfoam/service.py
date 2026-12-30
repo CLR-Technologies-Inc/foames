@@ -551,7 +551,8 @@ def make_handler(provider: Provider):
 				)
 			self._send(404, {"ok": False, "error": "not found"})
 
-		def log_message(self, *args):
+		@staticmethod
+		def log_message(*args):
 			# silenced: request logs are noise in tests and the worker journal
 			pass
 

@@ -54,7 +54,8 @@ def fake_transport(routes):
 
 
 class ClientTests(unittest.TestCase):
-	def client(self, routes, **kw):
+	@staticmethod
+	def client(routes, **kw):
 		values = {"base_url": "https://worker:8765", "token": "t0k", "timeout": 5}
 		values.update(kw)
 		return ProviderClient(transport=fake_transport(routes), **values)

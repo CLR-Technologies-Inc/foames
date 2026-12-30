@@ -24,7 +24,8 @@ from foames.tests_compat import IntegrationTestCase
 
 
 class TestMESConnection(IntegrationTestCase):
-	def connection(self, adapter="SAP_DMC", **values):
+	@staticmethod
+	def connection(adapter="SAP_DMC", **values):
 		if frappe.db.exists("MES Connection", adapter):
 			doc = frappe.get_doc("MES Connection", adapter)
 		else:
