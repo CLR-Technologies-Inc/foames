@@ -21,6 +21,7 @@ import frappe
 from frappe.utils import flt, getdate, nowdate
 
 from foames.foames_agriculture import cycle, livestock
+from foames.foames_agriculture.locks import hold_farm_lock
 from foames.foames_agriculture.seasons import start_row_task
 
 AGENT = "foames-agriculture"
@@ -126,8 +127,11 @@ def active_groups():
 
 def refresh_current_placements(groups, today):
 	"""Set each group's current zone and stocking rate for ``today``, so a placement that starts or ends
-	shows on the group without anyone saving it. Each group's ``placements`` become the rows read under
-	its lock."""
+	shows on the group without anyone saving it. Each group's status, ``tasks`` and ``placements`` become
+	the rows read under its lock; returns the groups still active then."""
+	# The farm lock first, as every season and group save takes it, then each group's row.
+	hold_farm_lock()
+	active = []
 	for group in groups:
 		# Lock the group first and read its placements again with a locking read, which reads the
 		# current rows rather than the transaction's snapshot, so a save that lands during the check
@@ -135,9 +139,22 @@ def refresh_current_placements(groups, today):
 		stored = frappe.db.get_value(
 			"Livestock Group",
 			group["name"],
-			["current_zone", "current_stocking_rate"],
+			["status", "current_zone", "current_stocking_rate"],
 			as_dict=True,
 			for_update=True,
+		)
+		if not stored or stored.status != livestock.ACTIVE:
+			continue
+		group["status"] = stored.status
+		task = frappe.qb.DocType("Crop Season Task")
+		group["tasks"] = (
+			frappe.qb.from_(task)
+			.select(task.name, task.idx, task.task_name, task.planned_start, task.planned_end, task.status)
+			.where(task.parenttype == "Livestock Group")
+			.where(task.parent == group["name"])
+			.orderby(task.idx)
+			.for_update()
+			.run(as_dict=True)
 		)
 		placement = frappe.qb.DocType("Livestock Placement")
 		placements = (
@@ -160,13 +177,15 @@ def refresh_current_placements(groups, today):
 		current = livestock.current_placements(placements, today)
 		zone = current[0]["facility_zone"] if current else None
 		rate = flt(current[0].get("stocking_rate")) if current else 0
-		if stored and (stored.current_zone != zone or flt(stored.current_stocking_rate) != rate):
+		if stored.current_zone != zone or flt(stored.current_stocking_rate) != rate:
 			frappe.db.set_value(
 				"Livestock Group",
 				group["name"],
 				{"current_zone": zone, "current_stocking_rate": rate},
 				update_modified=False,
 			)
+		active.append(group)
+	return active
 
 
 def check_livestock():
@@ -174,6 +193,6 @@ def check_livestock():
 	for active groups whose last placement has ended with no current placement."""
 	from foames.foames_mes.doctype.agent_suggestion.agent_suggestion import raise_suggestions
 
-	groups, today = active_groups(), nowdate()
-	refresh_current_placements(groups, today)
+	today = nowdate()
+	groups = refresh_current_placements(active_groups(), today)
 	return raise_suggestions(livestock.findings(groups, today), agent=AGENT)
