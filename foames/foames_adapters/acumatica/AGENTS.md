@@ -18,7 +18,7 @@ A remote adapter, registered under the key `ACUMATICA` (`adapter.py`, class `Acu
 - **Defaults are conservative.** `entities.py` maps only Item→StockItem, Location→Warehouse, Workstation→WorkCenter, Work Order→ProductionOrder and Job Card→a production order's `Operations` expansion (`ORDER|OPERATION_NBR`). Bill of Materials, Routing, Operation, Batch, Serial Number, Stock Movement, Unit of Measure and Asset have no defensible default; sites map them deliberately.
 - **An External Reference id is `|`-separated key values** in the order `key_fields` lists them; a composite mapping can end with a `child_key` picked from `child_expand` (the Job Card shape).
 - **Secrets are Password fields** of Acumatica Settings (`client_secret`, `password`), read with `get_password`; the bearer token is held in memory only. Never log either.
-- **On-premises only.** Acumatica's cloud service terms are a counsel question (competitor clauses); this adapter targets customer-hosted instances. Do not extend it to `*.acumatica.com` cloud tenants without that review — see [docs/vendor-interoperability.md](../../../docs/vendor-interoperability.md).
+- **On-premises only.** This adapter targets customer-hosted instances; Acumatica's cloud service is governed by its Subscription SaaS Agreement and sits on the roadmap as **Later**. Do not extend it to `*.acumatica.com` cloud tenants — see [docs/vendor-interoperability.md](../../../docs/vendor-interoperability.md).
 
 ## Package map
 

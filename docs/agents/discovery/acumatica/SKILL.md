@@ -21,7 +21,7 @@ Load [the discovery baseline](../baseline/SKILL.md) first; where this file and t
 
 ## When to use
 
-Use before filling in **Acumatica Settings** on a customer-hosted instance. Contract endpoints, their versions, the tenant companies, and the entity and field names are particular to each instance's release level and configuration. **Acumatica's cloud service is out of scope** until counsel reviews the Subscription SaaS Agreement — do not run this against `*.acumatica.com` tenants. The FoaMES guide is [docs/vendors/acumatica/](../../../vendors/acumatica/README.md).
+Use before filling in **Acumatica Settings** on a customer-hosted instance. Contract endpoints, their versions, the tenant companies, and the entity and field names are particular to each instance's release level and configuration. **Acumatica's cloud service is out of scope** for this adapter, which targets customer-hosted instances — do not run this against `*.acumatica.com` tenants. The FoaMES guide is [docs/vendors/acumatica/](../../../vendors/acumatica/README.md).
 
 ## What this installation decides
 
@@ -65,7 +65,7 @@ Use before filling in **Acumatica Settings** on a customer-hosted instance. Cont
 
 ## Cautions for this system
 
-- **Customer-hosted only.** Do not run this against `*.acumatica.com` tenants: the SaaS agreement's competitor clause keeps Acumatica cloud on hold pending counsel.
+- **Customer-hosted only.** Do not run this against `*.acumatica.com` tenants; the Subscription SaaS Agreement governs those, and the cloud service is on the roadmap as **Later**.
 - Contract versions differ per release level; a 404 on an entity usually means the wrong endpoint or version, not a missing record.
 - `swagger.json` is the field reference — entity and field names are not guessed.
 - Bearer tokens expire; the adapter refreshes them. Never log tokens or secrets.
