@@ -25,6 +25,7 @@ from foames.foames_adapters.kepware.client import (
 	name_of,
 )
 from foames.foames_adapters.kepware.fake import FakeKepware
+from foames.foames_adapters.rest_transport import HttpResponse
 
 
 def tree():
@@ -128,6 +129,15 @@ class TestRows(unittest.TestCase):
 		self.assertEqual(name_of({"common.ALLTYPES_NAME": "A"}), "A")
 		self.assertEqual(name_of({"_name": "B"}), "B")
 		self.assertEqual(name_of({}), "")
+
+
+class TestRedirects(unittest.TestCase):
+	def test_a_redirect_is_an_error_and_not_an_empty_read(self):
+		def transport(method, url, headers, body, timeout):
+			return HttpResponse(302, {"Location": "https://elsewhere.example.net/"}, b"")
+
+		with self.assertRaises(KepwareError):
+			client(transport).project()
 
 
 if __name__ == "__main__":

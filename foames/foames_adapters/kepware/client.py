@@ -123,7 +123,7 @@ class ConfigClient:
 			response = self.transport("GET", url, self.headers(), None, self.timeout)
 		except OSError as e:
 			raise KepwareError(f"Could not reach Kepware: {e}", transient=True)
-		if response.status >= 400:
+		if response.status >= 300:
 			raise error_from_response(response)
 		try:
 			return response.json()

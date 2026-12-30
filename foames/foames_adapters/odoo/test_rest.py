@@ -125,5 +125,14 @@ class TestDomain(unittest.TestCase):
 		)
 
 
+class TestRedirects(unittest.TestCase):
+	def test_a_redirect_is_an_error_and_not_an_empty_read(self):
+		def transport(method, url, headers, body, timeout):
+			return Response(302, {"Location": "https://elsewhere.example.net/"}, b"")
+
+		with self.assertRaises(OdooError):
+			client(transport).search_read("res.users", domain=[], fields=["name"], limit=1)
+
+
 if __name__ == "__main__":
 	unittest.main()

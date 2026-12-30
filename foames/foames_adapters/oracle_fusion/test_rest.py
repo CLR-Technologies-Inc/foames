@@ -160,5 +160,18 @@ class TestHelpers(unittest.TestCase):
 		self.assertEqual(q_clause("ItemNumber", 'A"B'), 'ItemNumber="A\\"B"')
 
 
+class TestRedirects(unittest.TestCase):
+	def test_a_redirect_is_an_error_and_not_an_empty_read(self):
+		fake = FakeFusion({"items": []})
+
+		def transport(method, url, headers, body, timeout):
+			if "oauth2/v1/token" in url:
+				return fake(method, url, headers, body, timeout)
+			return Response(302, {"Location": "https://elsewhere.example.net/"}, b"")
+
+		with self.assertRaises(FusionError):
+			client(transport).find("items")
+
+
 if __name__ == "__main__":
 	unittest.main()

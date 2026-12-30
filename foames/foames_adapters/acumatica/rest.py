@@ -177,7 +177,7 @@ class RestClient:
 			return self.get(path, query, _retried=True)
 		if response.status == 404:
 			return None
-		if response.status >= 400:
+		if response.status >= 300:
 			raise error_from_response(response)
 		return response.json()
 

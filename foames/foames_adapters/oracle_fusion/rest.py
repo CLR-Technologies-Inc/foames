@@ -178,7 +178,7 @@ class RestClient:
 		if response.status == 401 and not _retried and self.connection.auth_method == AUTH_OAUTH2:
 			self._token = None
 			return self.get(url, query, _retried=True)
-		if response.status >= 400:
+		if response.status >= 300:
 			raise error_from_response(response)
 		return response.json()
 

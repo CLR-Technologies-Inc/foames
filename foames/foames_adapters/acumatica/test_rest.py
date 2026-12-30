@@ -155,5 +155,18 @@ class TestHelpers(unittest.TestCase):
 		self.assertEqual(odata_quote("O'Brien"), "'O''Brien'")
 
 
+class TestRedirects(unittest.TestCase):
+	def test_a_redirect_is_an_error_and_not_an_empty_read(self):
+		fake = FakeAcumatica()
+
+		def transport(method, url, headers, body, timeout):
+			if "/identity/connect/token" in url:
+				return fake(method, url, headers, body, timeout)
+			return Response(302, {"Location": "https://elsewhere.example.net/"}, b"")
+
+		with self.assertRaises(AcumaticaError):
+			client(transport).get("entity/Default/26.200.001/StockItem")
+
+
 if __name__ == "__main__":
 	unittest.main()

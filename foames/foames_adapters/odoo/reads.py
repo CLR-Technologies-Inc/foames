@@ -154,10 +154,15 @@ def get_workorder(name: str) -> dict | None:
 	name is unique. A work order's name is its operation name, so one shared by several
 	manufacturing orders is refused rather than guessed."""
 	text = str(name or "").strip()
-	domain = [["id", "=", int(text)]] if text.isdigit() else _eq("name", text)
+	if text.isdigit():
+		# A digit-only value may be an id or a numeric name; match either, and refuse when
+		# the two name different work orders.
+		domain = ["|", ["id", "=", int(text)], ["name", "=", text]]
+	else:
+		domain = _eq("name", text)
 	rows = _call(_client().search_read, "mrp.workorder", domain=domain, limit=2)
 	if len(rows) > 1:
-		frappe.throw(_("More than one Odoo work order is named {0}; pass its id").format(text))
+		frappe.throw(_("More than one Odoo work order matches {0}; pass its id").format(text))
 	return rows[0] if rows else None
 
 

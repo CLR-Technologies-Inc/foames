@@ -121,7 +121,7 @@ class RestClient:
 			self.headers(),
 			json.dumps(params or {}).encode(),
 		)
-		if response.status >= 400:
+		if response.status >= 300:
 			raise error_from_response(response)
 		return response.json()
 
