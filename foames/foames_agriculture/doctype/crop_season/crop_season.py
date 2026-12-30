@@ -61,7 +61,9 @@ class CropSeason(Document):
 		other = frappe.db.get_value("Crop Season", {"lot_id": self.lot_id, "name": ["!=", self.name]}, "name")
 		if other:
 			frappe.throw(_("Lot {0} already belongs to Crop Season {1}").format(self.lot_id, other))
-		group = frappe.db.get_value("Livestock Group", {"lot_id": self.lot_id}, "name")
+		# A locking read on the group's unique lot index makes a group saved at the same moment with
+		# this lot wait for this save, or fail, so one lot never names both a season and a group.
+		group = frappe.db.get_value("Livestock Group", {"lot_id": self.lot_id}, "name", for_update=True)
 		if group:
 			frappe.throw(_("Lot {0} already belongs to Livestock Group {1}").format(self.lot_id, group))
 

@@ -1296,7 +1296,7 @@
 		const herd = element("div");
 		const transfers = Object.fromEntries(agriculture.transfers.map((row) => [row.name, row]));
 		const size = `${group.head_count} ${group.species.toLowerCase()}, ${group.total_tlu} TLU`;
-		const summary = `${forage.title} grows on the same plot as forage.`;
+		const summary = `${forage.title} grows on the same plot as coffee.`;
 		const housed = `${group.group_name} (${size}) is housed in ${group.current_zone}.`;
 		const line = (row) => {
 			const amount = `${row.quantity} ${row.uom}`;

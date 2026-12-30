@@ -122,7 +122,7 @@
    "fieldtype": "Check",
    "label": "Composted",
    "depends_on": "eval:doc.transfer_type=='Manure'",
-   "description": "Raw manure is held back from a season inside its plan's raw manure interval"
+   "description": "Saving raw manure onto a season inside its plan's raw manure interval shows a warning"
   },
   {
    "fieldname": "cb_quantity",
@@ -181,7 +181,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-30 19:00:00.000000",
+ "modified": "2026-12-30 19:40:00.000000",
  "modified_by": "Administrator",
  "module": "FoaMES Agriculture",
  "name": "Farm Transfer",

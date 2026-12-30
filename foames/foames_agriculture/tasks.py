@@ -23,7 +23,7 @@ def check_crop_seasons():
 
 
 def check_livestock():
-	"""Daily: overdue livestock care tasks and groups with no placement in use today."""
+	"""Daily: overdue livestock care tasks and groups whose last placement has ended."""
 	from foames.foames_agriculture.herds import check_livestock as check
 
 	check()

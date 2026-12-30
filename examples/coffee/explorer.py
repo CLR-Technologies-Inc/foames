@@ -96,10 +96,11 @@ AGRICULTURE_NOTE = (
 	"Sample records only. The season lot is the replay's planted row; no task has started, so no "
 	"Work Instruction Run exists and every task stays Pending. Dates are a teaching assumption."
 )
-# Forage grown between the coffee rows: a 120-day Napier grass season cut for the dairy group.
+# Forage grown between the coffee rows: a 120-day Napier grass season cut for the dairy group. The
+# coffee work instructions check cherries and trees, so these tasks carry none; a farm links its own.
 FORAGE_PLAN_TASKS = (
-	("cultivation", "Plant Napier grass cuttings between the coffee rows", 1, 7),
-	("harvest", "Cut and carry forage to the dairy shed", 60, 120),
+	("Plant Napier grass cuttings between the coffee rows", 1, 7),
+	("Cut and carry forage to the dairy shed", 60, 120),
 )
 # A fictional two-cow dairy group, housed in a zero-grazing shed and fed from the forage season; its
 # manure is composted and spread back on the coffee rows.
@@ -1205,11 +1206,10 @@ def _livestock(plot, coffee):
 			{
 				"doctype": "Crop Plan Task",
 				"task_name": task,
-				"work_instruction": f"DEMO-WI-{stage.upper()}",
 				"start_day": first,
 				"end_day": last,
 			}
-			for stage, task, first, last in FORAGE_PLAN_TASKS
+			for task, first, last in FORAGE_PLAN_TASKS
 		],
 	}
 	forage = {

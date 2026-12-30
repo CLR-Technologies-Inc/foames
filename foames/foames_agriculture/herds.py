@@ -128,12 +128,24 @@ def refresh_current_placements(groups, today):
 	"""Set each group's current zone and stocking rate for ``today``, so a placement that starts or ends
 	shows on the group without anyone saving it."""
 	for group in groups:
-		current = livestock.current_placements(group["placements"], today)
+		# Lock the group first and read its placements again, so a save that lands during the check
+		# keeps the zone and rate it wrote.
+		stored = frappe.db.get_value(
+			"Livestock Group",
+			group["name"],
+			["current_zone", "current_stocking_rate"],
+			as_dict=True,
+			for_update=True,
+		)
+		placements = frappe.get_all(
+			"Livestock Placement",
+			filters={"parenttype": "Livestock Group", "parent": group["name"]},
+			fields=["facility_zone", "placement_type", "from_date", "to_date", "stocking_rate"],
+			order_by="idx asc",
+		)
+		current = livestock.current_placements(placements, today)
 		zone = current[0]["facility_zone"] if current else None
 		rate = flt(current[0].get("stocking_rate")) if current else 0
-		stored = frappe.db.get_value(
-			"Livestock Group", group["name"], ["current_zone", "current_stocking_rate"], as_dict=True
-		)
 		if stored and (stored.current_zone != zone or flt(stored.current_stocking_rate) != rate):
 			frappe.db.set_value(
 				"Livestock Group",
@@ -145,7 +157,7 @@ def refresh_current_placements(groups, today):
 
 def check_livestock():
 	"""Daily: refresh each group's current placement, and raise suggestions for overdue care tasks and
-	for groups with no placement in use today."""
+	for active groups whose last placement has ended with no current placement."""
 	from foames.foames_mes.doctype.agent_suggestion.agent_suggestion import raise_suggestions
 
 	groups, today = active_groups(), nowdate()

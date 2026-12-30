@@ -38,8 +38,10 @@ class LivestockGroup(Document):
 			frappe.throw(_("TLU per Head cannot be negative"))
 		before = self.get_doc_before_save()
 		if before and before.species != self.species:
-			# A factor that came from the old species follows the new one; a factor people set stays.
-			if flt(self.tlu_per_head) == livestock.tlu_factor(before.species):
+			# A factor that came from the old species follows the new one; a factor people set, or
+			# enter with the new species, stays.
+			unchanged = flt(self.tlu_per_head) == flt(before.tlu_per_head)
+			if unchanged and flt(self.tlu_per_head) == livestock.tlu_factor(before.species):
 				self.set("tlu_per_head", 0)
 		self.set("tlu_per_head", livestock.tlu_factor(self.species, self.tlu_per_head))
 		self.set("total_tlu", round(self.head_count * self.tlu_per_head, 3))
@@ -55,7 +57,9 @@ class LivestockGroup(Document):
 		)
 		if other:
 			frappe.throw(_("Lot {0} already belongs to Livestock Group {1}").format(self.lot_id, other))
-		season = frappe.db.get_value("Crop Season", {"lot_id": self.lot_id}, "name")
+		# A locking read on the season's unique lot index makes a season saved at the same moment with
+		# this lot wait for this save, or fail, so one lot never names both a season and a group.
+		season = frappe.db.get_value("Crop Season", {"lot_id": self.lot_id}, "name", for_update=True)
 		if season:
 			frappe.throw(_("Lot {0} already belongs to Crop Season {1}").format(self.lot_id, season))
 
@@ -63,22 +67,25 @@ class LivestockGroup(Document):
 		"""Refuses an active tag that another group already holds."""
 		for row in self.animals:
 			row.tag_id = (row.tag_id or "").strip()
+			row.status = row.status or livestock.ACTIVE
 		errors = livestock.animal_errors([a.as_dict() for a in self.animals])
 		if errors:
 			frappe.throw("<br>".join(errors), title=_("Check the animals"))
-		active = [a.tag_id for a in self.animals if (a.status or "Active") == "Active"]
+		active = [a.tag_id for a in self.animals if a.status == livestock.ACTIVE]
 		if not active:
 			return
-		other = frappe.get_all(
-			"Livestock Animal",
-			filters={
-				"parenttype": "Livestock Group",
-				"parent": ["!=", self.name or ""],
-				"tag_id": ["in", active],
-				"status": "Active",
-			},
-			fields=["tag_id", "parent"],
-			limit_page_length=1,
+		# Locking the tags on their index makes another group saving one of them at the same moment
+		# wait for this save, or fail, so an active tag stays in one group.
+		animal = frappe.qb.DocType("Livestock Animal")
+		other = (
+			frappe.qb.from_(animal)
+			.select(animal.tag_id, animal.parent)
+			.where(animal.parenttype == "Livestock Group")
+			.where(animal.parent != (self.name or ""))
+			.where(animal.tag_id.isin(active))
+			.where(animal.status == livestock.ACTIVE)
+			.for_update()
+			.run(as_dict=True)
 		)
 		if other:
 			frappe.throw(

@@ -134,6 +134,11 @@ class TestLivestockGroup(IntegrationTestCase):
 		group.species = "Sheep"
 		group.save()
 		self.assertEqual(group.tlu_per_head, 0.12)
+		# A factor entered with the new species stays, even when it equals the old species' default.
+		group.species = "Cattle"
+		group.tlu_per_head = 0.1
+		group.save()
+		self.assertEqual(group.tlu_per_head, 0.1)
 
 	def test_daily_check_refreshes_the_current_placement(self):
 		today = getdate()
