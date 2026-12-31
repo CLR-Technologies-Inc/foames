@@ -119,7 +119,7 @@ class NPIProgram(Document):
 			for c in self.criteria
 		]
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def record_gate_decision(
 		self,
 		decision: str,
@@ -185,7 +185,7 @@ class NPIProgram(Document):
 		self.save_decision()
 		return {"current_stage": self.current_stage, "status": self.status}
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def close_gate_conditions(self, stage: str):
 		"""Mark the conditions of a Conditional Go as met."""
 		self.check_permission("write")

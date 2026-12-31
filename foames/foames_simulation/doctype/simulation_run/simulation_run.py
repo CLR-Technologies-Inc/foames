@@ -47,7 +47,7 @@ class SimulationRun(Document):
 		if not self.title:
 			self.title = f"{self.case or 'simulation'} {self.run_id or ''}"
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def refresh(self):
 		"""Pull the provider's current status onto this record."""
 		from foames.foames_simulation.api import simulation_status

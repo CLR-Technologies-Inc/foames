@@ -171,7 +171,7 @@ class CommissioningPackage(Document):
 
 	# Actions
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def accept(self, side: str):
 		"""The named acceptor for operations or maintenance accepts the equipment. Only possible once
 		nothing but acceptance blocks the handover."""
@@ -195,7 +195,7 @@ class CommissioningPackage(Document):
 		self.save()
 		return self.get(accepted_field)
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def hand_over(self):
 		"""Hand the equipment over to operations and maintenance. Needs every blocker cleared and both
 		acceptances. Deferred category B punch items stay open and go with the equipment."""

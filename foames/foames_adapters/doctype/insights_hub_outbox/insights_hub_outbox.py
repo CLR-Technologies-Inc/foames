@@ -101,7 +101,7 @@ class InsightsHubOutbox(Document):
 	def verify_first(self) -> bool:
 		return bool(self.flags.verify_first) or self.status == "Unknown"
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def requeue(self):
 		"""Send a failed posting again, after the cause has been fixed in Insights Hub or the payload."""
 		frappe.only_for(("System Manager", "FoaMES Engineer"))
@@ -113,7 +113,7 @@ class InsightsHubOutbox(Document):
 		self.next_attempt_at = None
 		self.save()
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def cancel_posting(self):
 		"""Drop a posting that will not be sent, which unblocks the rest of its sequence group."""
 		frappe.only_for(("System Manager", "FoaMES Engineer"))

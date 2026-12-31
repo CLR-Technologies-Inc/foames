@@ -113,7 +113,7 @@ def get_document(document_id: str) -> dict:
 	return ref.to_dict()
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def link_reference(
 	target_doctype: str,
 	target_name: str,

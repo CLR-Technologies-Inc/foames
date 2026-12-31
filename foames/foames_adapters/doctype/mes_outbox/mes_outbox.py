@@ -122,7 +122,7 @@ class MESOutbox(Document):
 	def verify_first(self) -> bool:
 		return bool(self.flags.verify_first) or self.status == "Unknown"
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def requeue(self):
 		"""Send a posting again after a person has fixed the cause, or checked the system for a posting
 		that stopped as Unknown and found nothing."""
@@ -139,7 +139,7 @@ class MESOutbox(Document):
 		self.next_attempt_at = None
 		self.save()
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def mark_posted(self, document: str = ""):
 		"""A person found the record the unclear send created: record it instead of sending again."""
 		frappe.only_for(("System Manager", "FoaMES Engineer"))
@@ -153,7 +153,7 @@ class MESOutbox(Document):
 		self.last_error = None
 		self.save()
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def cancel_posting(self):
 		"""Drop a posting that will not be sent, which unblocks the rest of its sequence group."""
 		frappe.only_for(("System Manager", "FoaMES Engineer"))

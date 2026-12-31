@@ -56,7 +56,7 @@ class AccessReview(Document):
 				title=_("Open items"),
 			)
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def load_accounts(self):
 		"""Fill the accounts table from the site's users, keeping decisions already made."""
 		from foames.foames_validation.system_oq_api import account_rows

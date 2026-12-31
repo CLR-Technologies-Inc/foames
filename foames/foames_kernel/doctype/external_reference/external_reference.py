@@ -104,7 +104,7 @@ class ExternalReference(Document):
 			self.status = "Missing"
 			self.label = None
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def resolve(self):
 		"""Look the record up in its ERP now and save the result."""
 		try:

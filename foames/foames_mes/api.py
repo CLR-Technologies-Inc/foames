@@ -175,7 +175,7 @@ def get_floor_snapshot(days: int = 1, offset: int = 0, limit: int = 0) -> dict:
 	return floor_snapshot(int(days), for_user=True, offset=offset, limit=page)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def run_suggestion_rules(days: int = 1) -> list[str]:
 	"""Run the built-in and registered rules now and return the suggestions created."""
 	from foames.foames_mes.doctype.agent_suggestion.agent_suggestion import raise_suggestions
@@ -187,7 +187,7 @@ def run_suggestion_rules(days: int = 1) -> list[str]:
 	return readable("Agent Suggestion", raise_suggestions(collect_findings(floor_snapshot(int(days)))))
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def post_suggestion(
 	title: str,
 	category: str,

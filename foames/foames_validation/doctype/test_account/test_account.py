@@ -29,7 +29,7 @@ class TestAccount(Document):
 
 
 # A real action on the Test Account record (validation test users), not a test-only endpoint.
-@frappe.whitelist()  # nosemgrep
+@frappe.whitelist(methods=["POST"])  # nosemgrep
 def disable(test_account: str) -> None:
 	"""Disable the test account's user and record who did it and when."""
 	doc = frappe.get_doc("Test Account", test_account)

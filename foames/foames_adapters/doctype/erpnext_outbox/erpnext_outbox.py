@@ -135,7 +135,7 @@ class ERPNextOutbox(Document):
 			# The posting stands even if the reference cannot be recorded now.
 			frappe.log_error(title=_("ERPNext outbox: could not record External Reference"))
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def requeue(self):
 		"""Send a failed posting again, after the cause has been fixed in ERPNext or the payload."""
 		frappe.only_for(("System Manager", "FoaMES Engineer"))
@@ -147,7 +147,7 @@ class ERPNextOutbox(Document):
 		self.last_error = None
 		self.save()
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def cancel_posting(self):
 		"""Drop a posting that will not be sent, which unblocks the rest of its sequence group."""
 		frappe.only_for(("System Manager", "FoaMES Engineer"))

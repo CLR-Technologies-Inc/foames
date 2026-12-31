@@ -83,7 +83,7 @@ class Concession(Document):
 			self.status = status
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def record_use(concession: str, quantity: float, note: str | None = None) -> dict:
 	"""Record `quantity` used under an approved concession. Refused when the concession is not
 	Active or the quantity would exceed its limit; the caller raises a deviation for that use."""
@@ -102,7 +102,7 @@ def record_use(concession: str, quantity: float, note: str | None = None) -> dic
 	return {"quantity_used": used, "status": doc.status}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def withdraw(concession: str) -> str:
 	"""End an approved concession early."""
 	doc = frappe.get_doc("Concession", concession)

@@ -330,7 +330,7 @@ def building_point_series(point: str, since, until) -> list[tuple]:
 	return [(get_datetime(t), float(v)) for t, v in rows]
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def evaluate(name: str) -> dict:
 	"""Evaluate an execution's machine-data criteria now and save the results."""
 	doc = frappe.get_doc("Validation Execution", name)

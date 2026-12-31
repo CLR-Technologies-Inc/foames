@@ -62,7 +62,7 @@ def simulation_cases() -> list:
 		return []
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def simulation_submit(manifest: str | dict, requester: str = "") -> str:
 	"""Submit a case manifest; returns the local Simulation Run name.
 
@@ -118,7 +118,7 @@ def simulation_status(run_name: str) -> dict:
 	return response.get("run") or {}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def simulation_cancel(run_name: str) -> str:
 	"""Ask the provider to cancel a queued or running Simulation Run."""
 	frappe.only_for(WRITE_ROLES)
