@@ -143,6 +143,62 @@ class TestTransfer(unittest.TestCase):
 		with self.assertRaises(transfer.TransferError):
 			transfer.unpack(_tar([("big.txt", "file", "x" * 100)]), self.root / "dest")
 
+	def test_damaged_archive_is_refused(self):
+		data = transfer.pack(self._source_tree())
+		cases = {
+			"truncated": data[: len(data) // 2],
+			"not gzip": b"plain text, not an archive",
+			"corrupt body": data[:20] + bytes(b ^ 0xFF for b in data[20:60]) + data[60:],
+		}
+		for label, damaged in cases.items():
+			with self.subTest(label), self.assertRaises(transfer.TransferError):
+				transfer.unpack(damaged, self.root / label.replace(" ", "-"))
+
+	def test_nested_git_directory_is_dropped(self):
+		data = _tar(
+			[
+				("pkg/a.py", "file", "A = 1\n"),
+				("pkg/sub/.git/HEAD", "file", "ref: refs/heads/main\n"),
+				("pkg/sub/.git/config", "file", "[core]\n"),
+				("pkg/sub/b.py", "file", "B = 1\n"),
+			]
+		)
+		dest = self.root / "dest"
+		self.assertEqual(transfer.unpack(data, dest), ["pkg/sub/.git"])
+		self.assertFalse((dest / "pkg" / "sub" / ".git").exists())
+		self.assertTrue((dest / "pkg" / "sub" / "b.py").is_file())
+
+	def test_git_refusing_the_tree_is_a_transfer_error(self):
+		tree = self.root / "tree"
+		tree.mkdir()
+		(tree / "a.py").write_text("A = 1\n", encoding="utf-8")
+		workspace._git(tree, "init", "-q", "-b", "main")
+		# No task-start tag, so recording the change fails inside Git.
+		with self.assertRaises(transfer.TransferError):
+			transfer.collect(tree)
+
+	def test_non_utf8_file_is_still_collected(self):
+		tree = self.root / "tree"
+		tree.mkdir()
+		(tree / "a.py").write_text("A = 1\n", encoding="utf-8")
+		workspace._git(tree, "init", "-q", "-b", "main")
+		workspace._git(tree, "add", "-A")
+		workspace._git(
+			tree, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "start"
+		)
+		workspace._git(tree, "tag", "task-start")
+		(tree / "notes.txt").write_bytes(b"caf\xe9\n")
+		change = transfer.collect(tree)
+		self.assertIn(("A", "notes.txt"), {(c["status"], c["path"]) for c in change["changed"]})
+		self.assertIn("caf\ufffd", change["patch"])
+
+	def _source_tree(self) -> Path:
+		source = self.root / "src"
+		(source / "pkg").mkdir(parents=True)
+		for index in range(20):
+			(source / "pkg" / f"mod{index}.py").write_text(f"X = {index}\n" * 200, encoding="utf-8")
+		return source
+
 	def test_rebuild_grades_agent_tree_with_host_git(self):
 		host = self.root / "host"
 		host.mkdir()

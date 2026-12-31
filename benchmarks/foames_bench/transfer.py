@@ -23,16 +23,26 @@ the agent stops, only its working tree comes back: the returned archive is check
 and the host's own Git directory and harness files replace whatever the agent left there, so the
 grader never runs Git against configuration the agent wrote."""
 
+import gzip
 import io
 import os
 import shutil
+import subprocess
 import tarfile
+import zlib
 from pathlib import Path, PurePosixPath, PureWindowsPath
+
+from foames_bench import workspace
 
 # Kept from the host's copy of the workspace; the agent's versions are ignored.
 HOST_OWNED = (".git", ".foames-bench")
-# A returned tree larger than this is refused rather than unpacked.
-MAX_RETURN_BYTES = 1 << 30
+# A returned archive larger than this is refused before the host reads it. Inspect's sandbox
+# read_file() refuses files over 100 MiB by default, so the cap stays below that.
+MAX_RETURN_BYTES = 96 << 20
+# A returned tree that unpacks to more than this is refused part way through.
+MAX_UNPACKED_BYTES = 1 << 30
+# What a damaged or truncated gzip tar raises while it is opened, iterated or read.
+_DECODE_ERRORS = (tarfile.TarError, EOFError, zlib.error, gzip.BadGzipFile)
 
 
 class TransferError(RuntimeError):
@@ -85,29 +95,39 @@ def unpack(data: bytes, destination: Path, *, skip: tuple[str, ...] = HOST_OWNED
 		raise TransferError(f"the returned workspace is {len(data)} bytes, over {MAX_RETURN_BYTES}")
 	destination = Path(destination)
 	destination.mkdir(parents=True, exist_ok=True)
-	dropped = set()
-	total = 0
+	dropped: set[str] = set()
 	try:
-		archive = tarfile.open(fileobj=io.BytesIO(data), mode="r:*")
-	except tarfile.TarError as error:
-		raise TransferError(f"the returned workspace is not a tar archive: {error}") from error
-	with archive:
-		for member in archive:
-			# GNU tar run on "." stores the root itself as "./"; it carries nothing to unpack.
-			if member.isdir() and member.name.rstrip("/") in ("", "."):
-				continue
-			parts = _member_parts(member.name)
-			if parts[0] in skip:
-				dropped.add(parts[0])
-				continue
-			target = destination.joinpath(*parts)
-			# Never write through a link that an earlier member created.
-			for depth in range(1, len(parts)):
-				if destination.joinpath(*parts[:depth]).is_symlink():
-					raise TransferError(f"{member.name!r} would be written through a link")
-			total += _write_member(archive, member, parts, target, total)
+		with tarfile.open(fileobj=io.BytesIO(data), mode="r:*") as archive:
+			_unpack_members(archive, destination, skip, dropped)
+	except _DECODE_ERRORS as error:
+		raise TransferError(f"the returned workspace is not a readable tar archive: {error!r}") from error
 	_check_resolved_links(destination)
 	return sorted(dropped)
+
+
+def _unpack_members(
+	archive: tarfile.TarFile, destination: Path, skip: tuple[str, ...], dropped: set[str]
+) -> None:
+	total = 0
+	for member in archive:
+		# GNU tar run on "." stores the root itself as "./"; it carries nothing to unpack.
+		if member.isdir() and member.name.rstrip("/") in ("", "."):
+			continue
+		parts = _member_parts(member.name)
+		if parts[0] in skip:
+			dropped.add(parts[0])
+			continue
+		# A Git directory deeper in the tree is the agent's own repository: Git would refuse to
+		# record it, or record only a link to it, so it is dropped like the top-level one.
+		if ".git" in parts[1:]:
+			dropped.add("/".join(parts[: parts.index(".git", 1) + 1]))
+			continue
+		target = destination.joinpath(*parts)
+		# Never write through a link that an earlier member created.
+		for depth in range(1, len(parts)):
+			if destination.joinpath(*parts[:depth]).is_symlink():
+				raise TransferError(f"{member.name!r} would be written through a link")
+		total += _write_member(archive, member, parts, target, total)
 
 
 def _check_resolved_links(destination: Path) -> None:
@@ -137,8 +157,8 @@ def _write_member(archive: tarfile.TarFile, member: tarfile.TarInfo, parts, targ
 		return 0
 	if not member.isfile():
 		raise TransferError(f"unsupported entry in the returned workspace: {member.name!r}")
-	if total + member.size > MAX_RETURN_BYTES:
-		raise TransferError(f"the returned workspace unpacks to over {MAX_RETURN_BYTES} bytes")
+	if total + member.size > MAX_UNPACKED_BYTES:
+		raise TransferError(f"the returned workspace unpacks to over {MAX_UNPACKED_BYTES} bytes")
 	target.parent.mkdir(parents=True, exist_ok=True)
 	if target.is_symlink() or target.is_dir():
 		raise TransferError(f"{member.name!r} would replace a link or a directory")
@@ -162,3 +182,13 @@ def rebuild(host_workspace: Path, returned: bytes, destination: Path) -> Path:
 		if source.is_dir():
 			shutil.copytree(source, destination / name, symlinks=True)
 	return destination
+
+
+def collect(graded: Path) -> dict:
+	"""What the agent changed in the rebuilt tree (workspace.collect). Git refusing the agent's tree
+	is the agent's outcome, so it is raised as a TransferError."""
+	try:
+		return workspace.collect(graded)
+	except subprocess.CalledProcessError as error:
+		detail = (error.stderr or "").strip()[-500:] or f"exit status {error.returncode}"
+		raise TransferError(f"Git could not record the returned workspace: {detail}") from error
