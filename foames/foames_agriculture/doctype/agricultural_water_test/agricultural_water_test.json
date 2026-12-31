@@ -1,0 +1,192 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-30 20:00:00.000000",
+ "description": "One test of an agricultural water source for generic E. coli",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "water_source",
+  "water_use",
+  "sampled_on",
+  "cb_head",
+  "result_date",
+  "e_coli_per_100ml",
+  "result",
+  "sb_lab",
+  "method",
+  "cb_lab",
+  "laboratory",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "AWT-.YYYY.-",
+   "default": "AWT-.YYYY.-",
+   "hidden": 1
+  },
+  {
+   "fieldname": "water_source",
+   "fieldtype": "Link",
+   "label": "Water Source",
+   "options": "Facility Zone",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "A Facility Zone of type Water Source"
+  },
+  {
+   "fieldname": "water_use",
+   "fieldtype": "Select",
+   "label": "Water Use",
+   "options": "Growing\nHarvest and Post-harvest",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sampled_on",
+   "fieldtype": "Date",
+   "label": "Sampled On",
+   "reqd": 1,
+   "default": "Today",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "result_date",
+   "fieldtype": "Date",
+   "label": "Result Date"
+  },
+  {
+   "fieldname": "e_coli_per_100ml",
+   "fieldtype": "Float",
+   "label": "Generic E. coli (CFU or MPN per 100 mL)"
+  },
+  {
+   "fieldname": "result",
+   "fieldtype": "Data",
+   "label": "Result",
+   "read_only": 1,
+   "in_list_view": 1,
+   "description": "Harvest and post-harvest water with detectable generic E. coli is Do Not Use (21 CFR 112.44(a))"
+  },
+  {
+   "fieldname": "sb_lab",
+   "fieldtype": "Section Break",
+   "label": "Laboratory"
+  },
+  {
+   "fieldname": "method",
+   "fieldtype": "Data",
+   "label": "Method"
+  },
+  {
+   "fieldname": "cb_lab",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "laboratory",
+   "fieldtype": "Data",
+   "label": "Laboratory"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 20:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Agriculture",
+ "name": "Agricultural Water Test",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Maintenance",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Safety",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Integration",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "search_fields": "water_source,water_use",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

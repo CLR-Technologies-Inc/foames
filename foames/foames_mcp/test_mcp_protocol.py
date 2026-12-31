@@ -394,6 +394,13 @@ class TestBridge(unittest.TestCase):
 			response = json.loads(b.forward(json.dumps(request("ping"))))
 		self.assertEqual(response["error"]["code"], bridge.UPSTREAM_ERROR)
 
+	def test_bridge_refuses_non_http_urls(self):
+		for url in ("file:///etc/passwd", "ftp://mes.example.com/x", "mes.example.com", "https:///no-host"):
+			with self.subTest(url=url), self.assertRaises(ValueError):
+				bridge.Bridge(url, "k", "s")
+		with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+			bridge.build(["--url", "file:///etc", "--api-key", "k", "--api-secret", "s"])
+
 	def test_build_requires_credentials(self):
 		with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
 			bridge.build(["--url", self.site.url])

@@ -1,0 +1,5 @@
+Crop Input Applications record crop protection and fertilizer applications on a season's plot, with the re-entry time and harvest date from the label's intervals, a National List status for organic seasons, and the season's Harvest Hold Until.
+Livestock Treatments record veterinary treatments of an animal or a whole group, with milk and meat withdrawal dates that set each animal's Withdrawal Until and the group's withdrawal dates; Livestock Animals gain a National ID and ID Scheme.
+Agricultural Water Tests record generic E. coli results for Water Source zones, marking harvest and post-harvest water with detectable E. coli Do Not Use; Crop Plans mark produce rarely consumed raw and foods on FDA's Food Traceability List.
+Crop seasons of an EUDR commodity and cattle groups record their EU Deforestation Regulation checks and statement reference, and `lot_geolocation` exports their plots as the GeoJSON the EU information system imports.
+The agriculture guide maps farm records to the Produce Safety and Food Traceability Rules, the EU Deforestation Regulation, Rainforest Alliance, 4C, Fairtrade, GLOBALG.A.P., EU organic and the East African Organic Products Standard.

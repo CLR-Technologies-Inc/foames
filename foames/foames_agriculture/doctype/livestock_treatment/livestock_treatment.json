@@ -1,0 +1,246 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-12-30 20:00:00.000000",
+ "description": "One veterinary treatment of an animal or a whole livestock group, with its milk and meat withdrawal dates",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "naming_series",
+  "livestock_group",
+  "animal_tag",
+  "treated_on",
+  "reason",
+  "cb_head",
+  "product_name",
+  "active_ingredient",
+  "registration_number",
+  "dose",
+  "route",
+  "sb_withdrawal",
+  "milk_withdrawal_days",
+  "milk_until",
+  "cb_withdrawal",
+  "meat_withdrawal_days",
+  "meat_until",
+  "sb_prescription",
+  "prescribed_by",
+  "cb_prescription",
+  "prescription_reference",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "LT-.YYYY.-",
+   "default": "LT-.YYYY.-",
+   "hidden": 1
+  },
+  {
+   "fieldname": "livestock_group",
+   "fieldtype": "Link",
+   "label": "Livestock Group",
+   "options": "Livestock Group",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "animal_tag",
+   "fieldtype": "Data",
+   "label": "Animal Tag",
+   "in_list_view": 1,
+   "description": "Leave blank when the whole group is treated"
+  },
+  {
+   "fieldname": "treated_on",
+   "fieldtype": "Date",
+   "label": "Treated On",
+   "reqd": 1,
+   "default": "Today",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Data",
+   "label": "Reason"
+  },
+  {
+   "fieldname": "cb_head",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "product_name",
+   "fieldtype": "Data",
+   "label": "Product",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "active_ingredient",
+   "fieldtype": "Data",
+   "label": "Active Ingredient"
+  },
+  {
+   "fieldname": "registration_number",
+   "fieldtype": "Data",
+   "label": "Registration Number"
+  },
+  {
+   "fieldname": "dose",
+   "fieldtype": "Data",
+   "label": "Dose"
+  },
+  {
+   "fieldname": "route",
+   "fieldtype": "Select",
+   "label": "Route",
+   "options": "\nOral\nInjection\nTopical\nIntramammary\nIn Feed\nIn Water\nOther"
+  },
+  {
+   "fieldname": "sb_withdrawal",
+   "fieldtype": "Section Break",
+   "label": "Withdrawal"
+  },
+  {
+   "fieldname": "milk_withdrawal_days",
+   "fieldtype": "Int",
+   "label": "Milk Withdrawal (days)"
+  },
+  {
+   "fieldname": "milk_until",
+   "fieldtype": "Date",
+   "label": "Milk Withdrawal Until",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_withdrawal",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "meat_withdrawal_days",
+   "fieldtype": "Int",
+   "label": "Meat Withdrawal (days)"
+  },
+  {
+   "fieldname": "meat_until",
+   "fieldtype": "Date",
+   "label": "Meat Withdrawal Until",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_prescription",
+   "fieldtype": "Section Break",
+   "label": "Prescription"
+  },
+  {
+   "fieldname": "prescribed_by",
+   "fieldtype": "Data",
+   "label": "Prescribed By"
+  },
+  {
+   "fieldname": "cb_prescription",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "prescription_reference",
+   "fieldtype": "Data",
+   "label": "Prescription Reference",
+   "description": "The veterinary prescription or Veterinary Feed Directive number"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 20:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Agriculture",
+ "name": "Livestock Treatment",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Engineer",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Supervisor",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "FoaMES Operator",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "FoaMES Quality",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Maintenance",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Safety",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  },
+  {
+   "role": "FoaMES Integration",
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "search_fields": "livestock_group,animal_tag,product_name",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
