@@ -71,24 +71,41 @@ def head_count(animals, entered=None):
 	return max(int(entered or 0), 0)
 
 
+def _repeated(seen, key):
+	"""Whether ``key`` is already in ``seen``; adds it."""
+	if key in seen:
+		return True
+	seen.add(key)
+	return False
+
+
 def animal_errors(animals):
-	"""Problems with a group's animal rows, as messages: missing or repeated active tags, a status
-	date before birth."""
+	"""Problems with a group's animal rows, as messages: missing or repeated active tags, a national ID
+	listed twice in one scheme, a status date before birth."""
 	errors = []
-	seen = set()
+	seen, national = set(), set()
 	for i, animal in enumerate(animals, start=1):
 		tag = (animal.get("tag_id") or "").strip()
 		if not tag:
 			errors.append(f"Animal row {i}: the tag is required")
 			continue
-		active = (animal.get("status") or ANIMAL_ACTIVE) == ANIMAL_ACTIVE
-		if active and tag.casefold() in seen:
-			errors.append(f"Animal {tag} is listed twice")
-		if active:
-			seen.add(tag.casefold())
+		if (animal.get("status") or ANIMAL_ACTIVE) == ANIMAL_ACTIVE:
+			errors.extend(_active_animal_errors(animal, tag, seen, national))
 		born, changed = _as_date(animal.get("birth_date")), _as_date(animal.get("status_date"))
 		if born and changed and changed < born:
 			errors.append(f"Animal {tag}: the status date falls before the birth date")
+	return errors
+
+
+def _active_animal_errors(animal, tag, seen, national):
+	"""A repeated tag or national ID among a group's active animals."""
+	errors = []
+	if _repeated(seen, tag.casefold()):
+		errors.append(f"Animal {tag} is listed twice")
+	national_id = (animal.get("national_id") or "").strip()
+	scheme = (animal.get("id_scheme") or "").strip().casefold()
+	if national_id and _repeated(national, (scheme, national_id.casefold())):
+		errors.append(f"Animal {tag}: national ID {national_id} is listed twice")
 	return errors
 
 

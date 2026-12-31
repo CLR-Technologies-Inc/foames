@@ -5,11 +5,11 @@
 
 FoaMES records the land side of a process with the same records it uses on a plant floor. A plot is a Facility Zone with its boundary drawn on a map. A crop season is a **Crop Season** on those plots, whose dated tasks run as work instructions. A lab result is a measurement against the season lot, and a weather station is a building point. Livestock graze and are housed on zones of the same tree, eat forage cut from the plots and return manure to them, and each of those movements is a **Farm Transfer** between lots. The [coffee example](../examples/coffee/README.md) follows one fictional lot from land to cup this way.
 
-Everything here lives in the **FoaMES Agriculture** module (`foames/foames_agriculture`), with the pure rules in `geo.py` (boundaries, areas, which plot holds a point), `crops.py` (the schedule, task status and findings), `livestock.py` (head counts, livestock units, placements, stocking rates and findings) and `cycle.py` (feed and manure transfers, their lots and totals).
+Everything here lives in the **FoaMES Agriculture** module (`foames/foames_agriculture`), with the pure rules in `geo.py` (boundaries, areas, which plot holds a point), `crops.py` (the schedule, task status and findings), `livestock.py` (head counts, livestock units, placements, stocking rates and findings), `cycle.py` (feed and manure transfers, their lots and totals), `safety.py` (input application holds, withdrawal dates and water results) and `eudr.py` (plot geolocation and lot readiness for the EU Deforestation Regulation).
 
 ## Plots and boundaries
 
-Give each farm a Facility Zone tree: a **Site** for the farm, **Field** zones under it and **Plot** zones under those. **Pasture** zones hold dedicated grazing land and **Animal Housing** zones hold sheds, kraals, coops and zero-grazing units. Draw a zone's **Boundary** on its map; FoaMES stores it as GeoJSON and calculates **Boundary Area (ha)** on save. Polygons with holes, several polygons and drawn circles all count. A zone without a boundary takes its area from **Floor Area (m²)**.
+Give each farm a Facility Zone tree: a **Site** for the farm, **Field** zones under it and **Plot** zones under those. **Pasture** zones hold dedicated grazing land and **Animal Housing** zones hold sheds, kraals, coops and zero-grazing units, and **Water Source** zones hold wells, springs, ponds and intakes. Draw a zone's **Boundary** on its map; FoaMES stores it as GeoJSON and calculates **Boundary Area (ha)** on save. Polygons with holes, several polygons and drawn circles all count. A zone without a boundary takes its area from **Floor Area (m²)**.
 
 `foames.foames_agriculture.seasons.locate_plot` takes a longitude and latitude and returns the zones whose boundary holds that point, smallest first, so the first answer is the plot a soil sample, scouting note or sensor reading belongs to.
 
@@ -70,11 +70,61 @@ An organic farm shows its certifying agent an organic system plan and the record
 | 205.203(c)(1) | Raw manure 120 days before harvest of crops whose edible part touches the soil, 90 days otherwise, unless composted | Crop Plan **Raw Manure Interval**, Farm Transfer **Composted** and the raw manure warning |
 | 205.236 | Origin of livestock, with records that keep each animal's identity | Livestock Animal tag, birth date, dam and sire tags and status |
 | 205.237 | Organic feed; ruminants graze at least 120 days a year | Feed transfers from the farm's own seasons and plots and bought feed; Grazing placements |
-| 205.238 | Preventive health care; treated animals recorded and kept out of organic sale | Care tasks and their runs; **Withdrawal Until** on the animal |
+| 205.206 | Pest, weed and disease management, with National List substances only where other practices fall short | Crop Input Applications and their **National List Status** |
+| 205.238 | Preventive health care; treated animals recorded and kept out of organic sale | Care tasks and their runs; Livestock Treatments and **Withdrawal Until** on the animal |
 | 205.239, 205.240 | Outdoor access, pasture and the grazing season | Livestock Placements and their stocking rate |
 | 205.272 | No commingling and no contact with prohibited substances | Unique season and group lots, with source and destination lots on every transfer |
 
 Certification comes from a USDA-accredited certifying agent; FoaMES holds the plan, records and audit trail the agent inspects. Organic status on plots and lots, National List input checks, an organic system plan export, mass balance by lot, supplier and import certificates and grazing dry matter intake are tracked in [issue #256](https://github.com/CLR-Technologies-Inc/foames/issues/256).
+
+## Crop protection and fertilizer applications
+
+A **Crop Input Application** records one product applied to a Crop Season's plot: the date and time, **Input Type** (insecticide, fungicide, herbicide, nematicide, rodenticide, growth regulator, fertilizer, soil amendment or other), the product, its **Registration Number** with the national regulator, active ingredient, target, rate, area treated and quantity used, the applicator and their licence, the weather, and the Work Instruction Run that carried it out. A one-plot season fills in its plot, and a plot named on the application must be one of the season's plots.
+
+The label's **Restricted-entry Interval (hours)** gives **Re-entry From**, the time workers may enter the plot again without protective equipment, as worker protection rules such as the EPA Worker Protection Standard (40 CFR Part 170) require. The label's **Pre-harvest Interval (days)** gives **Harvest From**, and the season shows **Harvest Hold Until**, the latest Harvest From date of its applications, so harvest planning reads one date. Organic seasons record each input's **National List Status** (Not Checked, Allowed, Restricted or Prohibited) for the certifying agent.
+
+## Animal treatments and national ID
+
+A **Livestock Treatment** records one veterinary treatment of a tagged animal, or of the whole group when the tag is blank: the date, product, active ingredient, registration number, dose, route, reason, who prescribed it and the prescription or Veterinary Feed Directive number. **Milk Withdrawal (days)** and **Meat Withdrawal (days)** give the dates milk and meat may enter the food chain again. Each treated animal's **Withdrawal Until** follows the latest of its treatments, and the group shows its **Milk Withdrawal Until** and **Meat Withdrawal Until** so the milking and sales plan reads one date per group. Under 7 CFR 205.238 a treated animal leaves the organic herd, and the treatment record is the evidence.
+
+Each Livestock Animal also carries its **National ID** and the **ID Scheme** that issued it, so tags on the farm match the national identification and traceability register. A national ID appears once per scheme among a group's active animals.
+
+## Water and produce safety
+
+Vegetables, herbs and fruit grown beside coffee can fall under the FDA Produce Safety Rule (21 CFR Part 112). Coffee beans are on its list of produce rarely consumed raw (21 CFR 112.2(a)(1)), and a Crop Plan marks such crops with **Rarely Consumed Raw**. An **Agricultural Water Test** records a sample from a Water Source zone: its use (Growing, or Harvest and Post-harvest), the sampling date, the result date, generic E. coli per 100 mL, the method and the laboratory. A test shows Awaiting Result until its result date is in. Water for harvest and post-harvest use with detectable generic E. coli shows **Do Not Use**, after 21 CFR 112.44(a); the annual assessment of growing water under 21 CFR 112.43 draws on the same tests.
+
+A Crop Plan marks foods on FDA's Food Traceability List (21 CFR Part 1, Subpart S) with **On the Food Traceability List**. For those crops the season lot is the traceability lot code, and the key data elements of the first tracking events come from records FoaMES already keeps:
+
+| Tracking event | Key data elements | Where FoaMES keeps them |
+| --- | --- | --- |
+| Harvesting | Farm and field, commodity and variety, quantity and unit, harvest date | Crop Season plots, Crop Plan crop and variety, harvest measurements against the season lot, the harvest task's run |
+| Cooling, initial packing | Traceability lot code, location, quantity, date | Season lot and the harvest lots under it, Work Instruction Runs at the packhouse zone |
+| Shipping, receiving | Lot, quantity, source and destination | Farm Transfers and the ERP receipts named by External Reference |
+
+FDA enforces the Food Traceability Rule from 20 July 2028.
+
+## Deforestation-free lots (EUDR)
+
+The EU Deforestation Regulation (Regulation (EU) 2023/1115, amended by Regulation (EU) 2025/2650) covers coffee, cocoa, oil palm, rubber, soya, wood and cattle placed on the EU market or exported from it. It applies from 30 December 2026 to large and medium operators and from 30 June 2027 to micro and small operators. Each lot needs the geolocation of the plots it came from, a check that the land was not deforested after 31 December 2020, a check that it was produced under the laws of the country of production, and the reference of its due diligence statement.
+
+A Crop Plan names its **EUDR Commodity**, and its seasons show a **Deforestation-free (EUDR)** section; a Livestock Group of cattle shows the same section. The section records the **Country of Production**, the **Producer**, the **Land Check**, the **Legality Check**, the **Statement Reference** (the due diligence statement reference number, or the identifier of a micro or small primary operator's simplified declaration), the **Verification Number** and the **Evidence**.
+
+`foames.foames_agriculture.deforestation.lot_geolocation` returns the lot's plots as the GeoJSON the EU information system imports: a FeatureCollection in WGS 84, longitude then latitude, six decimals, with **ProductionPlace**, **ProducerName**, **ProducerCountry** and, for points, **Area** in hectares. A season exports its plots and a cattle group exports every zone it was placed in. Polygons export as Polygon or MultiPolygon and a plot marked by a point or circle exports as a Point with its area. A plot over 4 ha needs a polygon, except for cattle, and the information system refuses polygons with holes, so the answer lists those plots with what each one needs. It also lists what the lot still needs before its statement.
+
+## Buyer and regional schemes
+
+Coffee, produce and livestock buyers audit farms against their own schemes. Each one reads the farm and plot register, the input and treatment records, the lots and their transfers, and the water and worker records listed above:
+
+| Scheme | Where it applies | Records it reads | Where FoaMES keeps them |
+| --- | --- | --- | --- |
+| Rainforest Alliance Sustainable Agriculture Standard | Coffee, cocoa, tea and other crops sold under the seal | Farm and plot register with geodata, risk assessment, integrated pest management and agrochemical use, traceability of certified volumes | Facility Zone boundaries, Crop Seasons, Crop Input Applications, Farm Transfers and lots |
+| 4C Code of Conduct | Green coffee | Farm register, good agricultural practices, agrochemical use, traceability of 4C volumes | Facility Zones, Crop Plan tasks and their runs, Crop Input Applications, season lots |
+| Fairtrade Standard for Small-scale Producer Organizations | Cooperatives of smallholders | Member register, environmental practice and hazardous materials, traceability of Fairtrade volumes | Facility Zone tree per member farm, Crop Input Applications, season lots and Farm Transfers |
+| GLOBALG.A.P. Integrated Farm Assurance | Fresh produce, flowers, other crops and livestock for retail | Site and plot register, plant protection and fertilizer records, water and hygiene, animal health and treatments, traceability and mass balance | Facility Zones, Crop Input Applications, Agricultural Water Tests, Livestock Treatments, lots and transfers |
+| EU organic production, Regulation (EU) 2018/848 | Organic products sold in the EU | Conversion periods, inputs allowed by the regulation, animal treatments, separation of organic and non-organic lots | Crop Seasons and their inputs, Livestock Treatments, unique lots with source and destination on every transfer |
+| East African Organic Products Standard (EAS 456) | Organic products in the East African Community, including participatory guarantee systems | Organic management of land and animals, inputs, records of production and sales | The same records as the 7 CFR 205 table above |
+
+Certification comes from each scheme's approved certification bodies; FoaMES holds the records and audit trail they inspect.
 
 ## Provenance
 

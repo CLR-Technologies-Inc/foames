@@ -393,7 +393,7 @@ A site, building, floor, room, area, field or plot, as a tree
 | Field | Fieldname | Type | Notes |
 | --- | --- | --- | --- |
 | Zone Name | `zone_name` | Data | required; unique |
-| Zone Type | `zone_type` | Select | Site, Building, Floor, Room, Area, Utility Yard, Outdoor, Field, Plot, Pasture, Animal Housing; default `Area` |
+| Zone Type | `zone_type` | Select | Site, Building, Floor, Room, Area, Utility Yard, Outdoor, Field, Plot, Pasture, Animal Housing, Water Source; default `Area` |
 | Parent Zone | `parent_facility_zone` | Link | → Facility Zone |
 | Is Group | `is_group` | Check |  |
 | Production Line | `line` | Data |  |
@@ -512,7 +512,7 @@ A building point past one of its limits or no longer reporting, from raise to ac
 
 ## FoaMES Agriculture
 
-Farm records: crop plans, crop seasons on plots and their dated tasks, livestock groups, and the feed and manure transfers between plots and livestock. See [docs/agriculture.md](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/agriculture.md).
+Farm records: crop plans, crop seasons on plots and their dated tasks, livestock groups, the feed and manure transfers between plots and livestock, crop input applications, animal treatments, agricultural water tests, and deforestation-free lot records. See [docs/agriculture.md](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/agriculture.md).
 
 ### Crop Plan
 
@@ -531,6 +531,9 @@ A crop's season template: its length, spacing, produce and the dated tasks every
 | Plant Spacing (m) | `plant_spacing_m` | Float |  |
 | Produce | `produce` | Link | → External Reference |
 | Raw Manure Interval (days) | `raw_manure_interval_days` | Int | days raw manure needs before the season's end; a closer Farm Transfer warns |
+| EUDR Commodity | `eudr_commodity` | Select | Coffee, Cocoa, Oil Palm, Rubber, Soya, Wood |
+| Rarely Consumed Raw | `rarely_consumed_raw` | Check | on the list in 21 CFR 112.2(a)(1) |
+| On the Food Traceability List | `food_traceability_list` | Check | the season lot is the traceability lot code |
 | Disabled | `disabled` | Check |  |
 | Tasks | `tasks` | Table | → Crop Plan Task (task, work instruction, start day, end day, notes) |
 | Description | `description` | Text |  |
@@ -550,8 +553,17 @@ One season of a crop plan on its plots: dated tasks carried out as work-instruct
 | End Date | `end_date` | Date | read only |
 | Season Lot | `lot_id` | Data | unique; the season's name when empty |
 | Planted Area (ha) | `total_area_ha` | Float | read only |
+| Harvest Hold Until | `harvest_hold_until` | Date | read only; the latest Harvest From of the season's Crop Input Applications |
+| EUDR Commodity | `eudr_commodity` | Data | read only; from the plan |
 | Plots | `plots` | Table | → Crop Season Plot (plot → Facility Zone, area, planted quantity and unit) |
 | Tasks | `tasks` | Table | → Crop Season Task (task, work instruction, planned start and end, status, run → Work Instruction Run) |
+| Country of Production | `eudr_country` | Link | → Country |
+| Producer | `eudr_producer` | Data |  |
+| Land Check | `eudr_land_check` | Select | Not Checked, Deforestation-free, Deforested After Cutoff; default `Not Checked` |
+| Legality Check | `eudr_legality_check` | Select | Not Checked, Legally Produced, Not Legally Produced; default `Not Checked` |
+| Statement Reference | `eudr_reference` | Data | due diligence statement reference or simplified declaration identifier |
+| Verification Number | `eudr_verification` | Data |  |
+| Evidence | `eudr_evidence` | Attach |  |
 | Notes | `notes` | Text |  |
 
 ### Livestock Group
@@ -573,8 +585,17 @@ A herd, flock or single animal: its animals, where it grazes and is housed, and 
 | Current Zone | `current_zone` | Link | → Facility Zone; read only |
 | Current Stocking Rate (TLU/ha) | `current_stocking_rate` | Float | read only |
 | Placements | `placements` | Table | → Livestock Placement (type Grazing or Housing, zone → Facility Zone, from, to, head, area, stocking rate) |
-| Animals | `animals` | Table | → Livestock Animal (tag, name, sex, birth date, dam and sire tags, status, status date, withdrawal until, notes) |
+| Animals | `animals` | Table | → Livestock Animal (tag, national ID and scheme, name, sex, birth date, dam and sire tags, status, status date, withdrawal until, notes) |
+| Milk Withdrawal Until | `milk_hold_until` | Date | read only; from the group's Livestock Treatments |
+| Meat Withdrawal Until | `meat_hold_until` | Date | read only; from the group's Livestock Treatments |
 | Care Tasks | `tasks` | Table | → Crop Season Task (task, work instruction, planned start and end, status, run → Work Instruction Run) |
+| Country of Production | `eudr_country` | Link | → Country |
+| Producer | `eudr_producer` | Data |  |
+| Land Check | `eudr_land_check` | Select | Not Checked, Deforestation-free, Deforested After Cutoff; default `Not Checked` |
+| Legality Check | `eudr_legality_check` | Select | Not Checked, Legally Produced, Not Legally Produced; default `Not Checked` |
+| Statement Reference | `eudr_reference` | Data | due diligence statement reference or simplified declaration identifier |
+| Verification Number | `eudr_verification` | Data |  |
+| Evidence | `eudr_evidence` | Attach |  |
 | Notes | `notes` | Text |  |
 
 ### Farm Transfer
@@ -599,6 +620,75 @@ One movement in the farm cycle: feed from a plot to livestock, or manure from li
 | Source Lot | `source_lot` | Data | read only |
 | Destination Lot | `destination_lot` | Data | read only |
 | Work Instruction Run | `work_instruction_run` | Link | → Work Instruction Run |
+| Notes | `notes` | Small Text |  |
+
+### Crop Input Application
+
+One crop protection or fertilizer application on a season's plot, with its re-entry time and harvest date
+
+| Field | Fieldname | Type | Notes |
+| --- | --- | --- | --- |
+| Crop Season | `crop_season` | Link | → Crop Season; required |
+| Plot | `facility_zone` | Link | → Facility Zone; one of the season's plots |
+| Applied At | `applied_at` | Datetime | required; default now |
+| Input Type | `input_type` | Select | Insecticide, Fungicide, Herbicide, Nematicide, Rodenticide, Growth Regulator, Fertilizer, Soil Amendment, Other; required |
+| Product | `product_name` | Data | required |
+| Registration Number | `registration_number` | Data |  |
+| Active Ingredient | `active_ingredient` | Data |  |
+| Target | `target` | Data |  |
+| Rate | `rate` | Float |  |
+| Rate Unit | `rate_uom` | Data |  |
+| Area Treated (ha) | `area_treated_ha` | Float |  |
+| Quantity Used | `quantity_used` | Float |  |
+| Quantity Unit | `quantity_uom` | Data |  |
+| Restricted-entry Interval (hours) | `reentry_interval_hours` | Float |  |
+| Re-entry From | `reentry_from` | Datetime | read only |
+| Pre-harvest Interval (days) | `preharvest_interval_days` | Int |  |
+| Harvest From | `harvest_from` | Date | read only |
+| National List Status | `national_list_status` | Select | Not Checked, Allowed, Restricted, Prohibited; default `Not Checked` |
+| Applicator | `applicator` | Data |  |
+| Applicator Licence | `applicator_license` | Data |  |
+| Weather | `weather` | Small Text |  |
+| Work Instruction Run | `work_instruction_run` | Link | → Work Instruction Run |
+| Notes | `notes` | Small Text |  |
+
+### Livestock Treatment
+
+One veterinary treatment of an animal or a whole livestock group, with its milk and meat withdrawal dates
+
+| Field | Fieldname | Type | Notes |
+| --- | --- | --- | --- |
+| Livestock Group | `livestock_group` | Link | → Livestock Group; required |
+| Animal Tag | `animal_tag` | Data | blank for the whole group |
+| Treated On | `treated_on` | Date | required; default today |
+| Reason | `reason` | Data |  |
+| Product | `product_name` | Data | required |
+| Active Ingredient | `active_ingredient` | Data |  |
+| Registration Number | `registration_number` | Data |  |
+| Dose | `dose` | Data |  |
+| Route | `route` | Select | Oral, Injection, Topical, Intramammary, In Feed, In Water, Other |
+| Milk Withdrawal (days) | `milk_withdrawal_days` | Int |  |
+| Milk Withdrawal Until | `milk_until` | Date | read only |
+| Meat Withdrawal (days) | `meat_withdrawal_days` | Int |  |
+| Meat Withdrawal Until | `meat_until` | Date | read only |
+| Prescribed By | `prescribed_by` | Data |  |
+| Prescription Reference | `prescription_reference` | Data | prescription or Veterinary Feed Directive number |
+| Notes | `notes` | Small Text |  |
+
+### Agricultural Water Test
+
+One test of an agricultural water source for generic E. coli
+
+| Field | Fieldname | Type | Notes |
+| --- | --- | --- | --- |
+| Water Source | `water_source` | Link | → Facility Zone of type Water Source; required |
+| Water Use | `water_use` | Select | Growing, Harvest and Post-harvest; required |
+| Sampled On | `sampled_on` | Date | required; default today |
+| Result Date | `result_date` | Date |  |
+| Generic E. coli (CFU or MPN per 100 mL) | `e_coli_per_100ml` | Float |  |
+| Result | `result` | Data | read only; Awaiting Result, Recorded, No Detectable E. coli, Do Not Use |
+| Method | `method` | Data |  |
+| Laboratory | `laboratory` | Data |  |
 | Notes | `notes` | Small Text |  |
 
 ## FoaMES Adapters

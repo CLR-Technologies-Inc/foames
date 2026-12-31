@@ -120,6 +120,25 @@ def shapes(boundary):
 	return out
 
 
+def points(boundary):
+	"""The plain points in a boundary (not circles) as ``(lon, lat)``, for plots marked by one point."""
+	obj = _load(boundary)
+	if obj is None:
+		return []
+	out = []
+	for geometry, properties in _features(obj):
+		if properties.get("point_type") == "circle":
+			continue
+		kind, coords = geometry.get("type"), geometry.get("coordinates")
+		if kind == "Point":
+			out.append(_position(coords))
+		elif kind == "MultiPoint":
+			if not isinstance(coords, list | tuple):
+				raise BoundaryError("A MultiPoint needs a list of positions")
+			out.extend(_position(c) for c in coords)
+	return out
+
+
 def ring_area_m2(ring):
 	"""Area enclosed by one ring on the sphere, in square metres (always positive).
 
