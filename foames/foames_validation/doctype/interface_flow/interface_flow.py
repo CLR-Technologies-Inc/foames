@@ -46,7 +46,7 @@ class InterfaceFlow(Document):
 		)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def record_check(flow: str, result: str, notes: str | None = None, evidence: str | None = None) -> str:
 	"""Record one check of an interface flow today and return its new status."""
 	doc = frappe.get_doc("Interface Flow", flow)

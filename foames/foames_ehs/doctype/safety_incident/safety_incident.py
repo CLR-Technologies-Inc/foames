@@ -114,7 +114,7 @@ def close_suggestions(incident: str, resolution: str):
 		suggestion.save(ignore_permissions=True)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def report_near_miss(
 	title: str,
 	description: str,

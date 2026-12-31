@@ -43,7 +43,7 @@ class ProcessEventLog(Document):
 	def validate(self):
 		bounded_window(self.from_time, self.to_time)
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def extract(self) -> dict:
 		"""Build the log from the sources and store it on the record."""
 		frappe.has_permission(self.doctype, "write", self, throw=True)
@@ -101,7 +101,7 @@ class ProcessEventLog(Document):
 		model = discovery.discover_dfg(event_log_for_user(reference_log))
 		return conformance.check_conformance(event_log_for_user(self.load()), model).to_dict()
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def export_file(self, fmt: str = "xes") -> str:
 		"""Write the log as an XES or OCEL file attached to this record; returns the file URL."""
 		frappe.has_permission(self.doctype, "write", self, throw=True)

@@ -44,7 +44,7 @@ class OnshapeCADReference(Document):
 			configuration=self.configuration or "",
 		)
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def refresh(self):
 		"""Re-read the document from Onshape and update sync state. Read-only upstream."""
 		frappe.only_for(("System Manager", "FoaMES Engineer", "FoaMES Integration"))

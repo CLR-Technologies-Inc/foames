@@ -121,7 +121,7 @@ class PDSimulationStudy(Document):
 		return json.loads(self.model_results)["models"]
 
 	# -- actions -----------------------------------------------------------------------------
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def generate_design(self, overwrite: int | str = 0):
 		"""Replace the run grid with the chosen design, in actual units."""
 		self.check_permission("write")
@@ -163,7 +163,7 @@ class PDSimulationStudy(Document):
 		self.save()
 		return self.design_summary
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def fit_models(self):
 		"""Fit the chosen model to each response that has results."""
 		self.check_permission("write")
@@ -214,7 +214,7 @@ class PDSimulationStudy(Document):
 		self.save()
 		return self.model_summary
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def run_what_if(self):
 		"""Monte Carlo of the fitted models around the factors' nominal settings."""
 		self.check_permission("write")

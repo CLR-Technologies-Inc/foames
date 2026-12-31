@@ -84,7 +84,7 @@ class Deviation(Document):
 		}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def make_capa(deviation: str) -> str:
 	"""Create a draft CAPA for a deviation, link it back and return its name."""
 	doc = frappe.get_doc("Deviation", deviation)

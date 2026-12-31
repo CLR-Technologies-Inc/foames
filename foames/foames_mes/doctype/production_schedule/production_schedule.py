@@ -96,7 +96,7 @@ class ProductionSchedule(Document):
 	def horizon_end(self):
 		return add_days(get_datetime(self.schedule_start), cint(self.horizon_days))
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def build(self):
 		"""Plan the rows and replace this schedule's Scheduled Operations."""
 		self.check_permission("write")
@@ -194,7 +194,7 @@ class ProductionSchedule(Document):
 		)
 		return result, problems
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def get_operations(self, replace: int = 1):
 		"""Fill the rows from every registered demand source. With `replace`, rows that came from a
 		source are dropped first; rows typed in by hand or imported from a document stay."""
@@ -211,7 +211,7 @@ class ProductionSchedule(Document):
 		self.save()
 		return len(found)
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def publish(self):
 		"""Make this the schedule the floor follows; the one published before it for the same line
 		is superseded."""
@@ -235,7 +235,7 @@ class ProductionSchedule(Document):
 		self.published_by = frappe.session.user
 		self.save()
 
-	@frappe.whitelist()
+	@frappe.whitelist(methods=["POST"])
 	def copy_to_draft(self):
 		"""A new draft with the same rows and settings, starting now, to plan again."""
 		frappe.has_permission("Production Schedule", "create", throw=True)
