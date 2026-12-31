@@ -1,0 +1,55 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+id: graph-machine-learning
+version: 1.0.0
+family: graph
+description: >-
+  Predict missing links in a plant's part / operation / machine / material graph: which
+  material a part is made of, which operation it requires, or which machine runs an operation.
+  The model ranks candidate tail nodes for a query (head, relation).
+input_schema:
+  type: object
+  required: [nodes, edges, query, candidates]
+  properties:
+    nodes:
+      type: array
+      items:
+        type: object
+        required: [id, type, name]
+        properties:
+          id: {type: string}
+          type: {type: string, enum: [part, operation, machine, material]}
+          name: {type: string}
+    edges: {type: array, description: "Known links as [head, relation, tail]; relations are made_of, requires, runs_on.", items: {type: array, items: {type: string}}}
+    query:
+      type: object
+      required: [head, relation]
+      properties:
+        head: {type: string}
+        relation: {type: string, enum: [made_of, requires, runs_on]}
+    candidates: {type: array, items: {type: string}, description: "Tail nodes to rank (other known true tails are removed)."}
+output_schema:
+  type: object
+  required: [ranking]
+  properties:
+    ranking: {type: array, items: {type: string}, description: "Every candidate once, most likely first."}
+dataset: plant-process-graphs-synthetic
+split: test
+primary_metric: mrr
+secondary_metrics: [hits_at_1, hits_at_3]
+baseline: degree
+license: Apache-2.0

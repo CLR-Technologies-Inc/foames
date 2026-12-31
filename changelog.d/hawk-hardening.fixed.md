@@ -1,0 +1,1 @@
+The benchmark's Hawk and Inspect runs now record a damaged, oversized or Git-refused returned workspace as a failed sample without stopping the evaluation, and remove the host copy of each workspace when a sample errors or is cancelled.

@@ -1,0 +1,38 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+id: video-to-video
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Stabilise a shaky clip from a line camera on a vibrating mount. The output keeps the frame
+  count and size and removes the camera jitter, leaving the part's own motion.
+input_schema:
+  type: object
+  required: [video]
+  properties:
+    video: {type: string, format: path, description: "Folder of eight 32 x 32 PNG frames with video.json."}
+output_schema:
+  type: object
+  required: [video]
+  properties:
+    video: {type: string, format: path, description: "Folder of eight 32 x 32 PNG frames (000000.png ...)."}
+dataset: shaky-line-camera-synthetic
+split: test
+primary_metric: ssim
+secondary_metrics: [mae_grey]
+baseline: identity
+license: Apache-2.0

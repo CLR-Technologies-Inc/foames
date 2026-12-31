@@ -1,0 +1,38 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+id: image-segmentation
+version: 1.0.0
+family: vision-video-3d
+description: >-
+  Mark the defect area in a photo of a machined surface. The model returns a mask the size of
+  the photo with defect pixels non-zero and good surface zero.
+input_schema:
+  type: object
+  required: [image]
+  properties:
+    image: {type: string, format: path, description: "48 x 48 greyscale PNG."}
+output_schema:
+  type: object
+  required: [mask]
+  properties:
+    mask: {type: string, format: path, description: "PNG the size of the input; non-zero = defect, 0 = good surface."}
+dataset: surface-defect-masks-synthetic
+split: test
+primary_metric: mean_iou
+secondary_metrics: [defect_iou]
+baseline: all-background
+license: Apache-2.0

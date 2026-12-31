@@ -1,0 +1,1 @@
+The AI task suite in benchmarks/ai-tasks measures AI models on 52 manufacturing task types through one adapter interface, with synthetic datasets, scorers, trivial baselines, blinded rating packets for generated content, one JSON result per run and a report generator. It is a standalone development tool; installing and running FoaMES needs nothing from it.
