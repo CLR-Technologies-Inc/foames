@@ -283,6 +283,13 @@ class TestKaggle(unittest.TestCase):
 		):
 			mfgdata.fetch(ds, self.root / "cache")
 
+	def test_fetch_refuses_non_https_urls(self):
+		for url in ("http://zenodo.org/api/records/1", "file:///etc/passwd", "ftp://example.com/x.zip"):
+			with self.subTest(url=url), mock.patch("urllib.request.urlopen") as urlopen:
+				with self.assertRaises(ValueError):
+					mfgdata._get(url)
+				urlopen.assert_not_called()
+
 	def test_credentials_are_not_sent_on_redirect(self):
 		seen = {}
 

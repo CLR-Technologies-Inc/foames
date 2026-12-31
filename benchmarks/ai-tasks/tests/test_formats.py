@@ -19,7 +19,7 @@
 import typing
 import unittest
 
-from foames_ai_tasks import media, schema, yamlsub
+from foames_ai_tasks import media, schema, taskkit, yamlsub
 
 from tests import helpers
 
@@ -64,6 +64,13 @@ class YamlSubset(unittest.TestCase):
 			with self.subTest(file=str(path.relative_to(helpers.SUITE))):
 				text = path.read_text(encoding="utf-8")
 				self.assertEqual(yamlsub.loads(text), pyyaml.safe_load(text))
+
+
+class TaskKit(unittest.TestCase):
+	def test_example_refuses_an_unknown_kind(self):
+		with self.assertRaises(ValueError):
+			taskkit.example("bad", "partly-correct", [], [])
+		self.assertEqual("correct", taskkit.example("ok", "correct", [], [])["kind"])
 
 
 class SchemaSubset(unittest.TestCase):

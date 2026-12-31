@@ -49,6 +49,7 @@ import stat
 import statistics
 import sys
 import tempfile
+import urllib.parse
 import urllib.request
 import zipfile
 import zlib
@@ -95,14 +96,16 @@ class FetchRefused(Exception):
 
 
 def _get(url: str, timeout: int = 120, auth: str | None = None) -> bytes:
+	if urllib.parse.urlsplit(url).scheme != "https":
+		raise ValueError(f"refusing non-HTTPS dataset URL: {url!r}")
 	req = urllib.request.Request(url, headers={"User-Agent": "foames-bench"})
 	if auth:
 		# Unredirected: Kaggle answers a download with a redirect to signed storage, which must not
 		# receive the Kaggle credentials.
 		req.add_unredirected_header("Authorization", auth)
-	with (
-		urllib.request.urlopen(req, timeout=timeout) as resp
-	):  # skipcq: BAN-B310 -- the dataset URL is a repo constant or operator --dataset, not request input
+	with urllib.request.urlopen(  # skipcq: BAN-B310 -- the URL is refused above unless it is https
+		req, timeout=timeout
+	) as resp:
 		return resp.read()
 
 
