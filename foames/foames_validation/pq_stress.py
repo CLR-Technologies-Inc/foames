@@ -102,6 +102,9 @@ def check_target(site: str, confirm_host: str, environment: str) -> str:
 
 class Client:
 	def __init__(self, base: str, api_key: str | None, api_secret: str | None, timeout: float = 30.0):
+		parts = urllib.parse.urlsplit(base or "")
+		if parts.scheme not in ("http", "https") or not parts.hostname:
+			raise Refused(f"the site must be an http(s) URL, not {base!r}")
 		self.base, self.timeout = base, timeout
 		self.auth = f"token {api_key}:{api_secret}" if api_key and api_secret else None
 
@@ -119,9 +122,11 @@ class Client:
 			req.add_header(k, v)
 		start = time.perf_counter()
 		try:
-			with urllib.request.urlopen(
-				req, timeout=self.timeout
-			) as resp:  # skipcq: BAN-B310 -- the site URL is operator configuration, not request input
+			with (
+				urllib.request.urlopen(  # skipcq: BAN-B310 -- __init__ allows only http(s) base URLs with a host
+					req, timeout=self.timeout
+				) as resp
+			):
 				raw = resp.read()
 				status = resp.status
 		except urllib.error.HTTPError as e:

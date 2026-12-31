@@ -24,6 +24,8 @@ from typing import Any
 from foames_ai_tasks import metrics as M
 from foames_ai_tasks.task import Item
 
+EXAMPLE_KINDS = ("correct", "incorrect", "malformed")
+
 
 def item(id: str, input: dict, reference: Any, group: str = "g", split: str = "test", **meta) -> Item:
 	return Item(id=id, split=split, group=group, input=input, reference=reference, meta=meta)
@@ -32,7 +34,8 @@ def item(id: str, input: dict, reference: Any, group: str = "g", split: str = "t
 def example(
 	name: str, kind: str, items: list[Item], outputs: list, expect: dict | None = None, **extra
 ) -> dict:
-	assert kind in ("correct", "incorrect", "malformed")
+	if kind not in EXAMPLE_KINDS:
+		raise ValueError(f"example {name!r}: kind must be one of {', '.join(EXAMPLE_KINDS)}, not {kind!r}")
 	return {"name": name, "kind": kind, "items": items, "outputs": outputs, "expect": expect or {}, **extra}
 
 

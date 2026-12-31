@@ -42,6 +42,7 @@ import os
 import ssl
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 
 DEFAULT_PATH = "/api/method/foames.foames_mcp.api.mcp"
@@ -49,9 +50,17 @@ UPSTREAM_ERROR = -32000
 AUTH_ERROR = -32001
 
 
+def check_endpoint(url: str) -> str:
+	"""The site endpoint, refused unless it is an http(s) URL with a host (no file:, ftp: or custom schemes)."""
+	parts = urllib.parse.urlsplit(url or "")
+	if parts.scheme not in ("http", "https") or not parts.hostname:
+		raise ValueError(f"the FoaMES site URL must be http(s)://host, not {url!r}")
+	return url
+
+
 class Bridge:
 	def __init__(self, url: str, api_key: str, api_secret: str, timeout: float = 120.0, ca_bundle: str = ""):
-		self.endpoint = url
+		self.endpoint = check_endpoint(url)
 		self.headers = {
 			"Authorization": f"token {api_key}:{api_secret}",
 			"Content-Type": "application/json",
@@ -96,9 +105,11 @@ class Bridge:
 
 	def post(self, data: bytes) -> tuple[int, bytes]:
 		request = urllib.request.Request(self.endpoint, data=data, headers=self.headers, method="POST")
-		with urllib.request.urlopen(
-			request, timeout=self.timeout, context=self.context
-		) as response:  # skipcq: BAN-B310 -- the endpoint is operator configuration
+		with (
+			urllib.request.urlopen(  # skipcq: BAN-B310 -- check_endpoint() allows only http(s) URLs with a host
+				request, timeout=self.timeout, context=self.context
+			) as response
+		):
 			return response.status, response.read()
 
 	@staticmethod
@@ -175,7 +186,10 @@ def build(argv: list[str] | None = None) -> Bridge:
 	if missing:
 		parser.error(f"missing {', '.join(missing)} (or FOAMES_URL, FOAMES_API_KEY, FOAMES_API_SECRET)")
 	url = args.url.rstrip("/") + (args.path if args.path.startswith("/") else "/" + args.path)
-	return Bridge(url, args.api_key, args.api_secret, timeout=args.timeout, ca_bundle=args.ca_bundle)
+	try:
+		return Bridge(url, args.api_key, args.api_secret, timeout=args.timeout, ca_bundle=args.ca_bundle)
+	except ValueError as e:
+		parser.error(str(e))
 
 
 def main(argv: list[str] | None = None):

@@ -297,7 +297,8 @@ def _split_key(content: str, lineno: int) -> tuple[str, str] | None:
 	):  # a full YAML reader would keep 1 or true as non-string keys
 		raise YamlSubsetError(f"line {lineno}: quote the key {key!r} so it reads as text")
 	rest = content[m.end(1) :].lstrip()
-	assert rest.startswith(":")
+	if not rest.startswith(":"):  # _KEY only matches when a colon follows the key
+		raise YamlSubsetError(f"line {lineno}: expected ':' after the key {key!r}")
 	return key, rest[1:].strip()
 
 
