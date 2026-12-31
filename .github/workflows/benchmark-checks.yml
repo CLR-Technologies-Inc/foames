@@ -99,6 +99,40 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  ai-tasks:
+    name: AI task suite (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.14']
+    defaults:
+      run:
+        working-directory: benchmarks/ai-tasks
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Unit tests (every scorer, metrics, runner, report, suite rules)
+        run: python -m unittest discover -s tests -t . -v
+      - name: Validate all 52 tasks with the mock adapter
+        run: python -m foames_ai_tasks validate --out runs/ci-validate.json
+      - name: Secret and personal-data scan of tasks and datasets
+        run: python -m foames_ai_tasks scan
+      - name: Retain the validation report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ai-tasks-validate-${{ matrix.os }}-py${{ matrix.python }}
+          path: benchmarks/ai-tasks/runs/ci-validate.json
+          if-no-files-found: warn
+          retention-days: 7
+
   codex-cli-compatibility:
     name: Pinned Codex CLI (no model calls)
     runs-on: ubuntu-latest

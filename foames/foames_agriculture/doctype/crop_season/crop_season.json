@@ -9,16 +9,28 @@
   "title",
   "crop_plan",
   "crop",
+  "crop_use",
   "status",
   "cb_head",
   "start_date",
   "end_date",
   "lot_id",
   "total_area_ha",
+  "harvest_hold_until",
+  "eudr_commodity",
   "sb_plots",
   "plots",
   "sb_tasks",
   "tasks",
+  "sb_eudr",
+  "eudr_country",
+  "eudr_producer",
+  "eudr_land_check",
+  "eudr_legality_check",
+  "cb_eudr",
+  "eudr_reference",
+  "eudr_verification",
+  "eudr_evidence",
   "sb_notes",
   "notes"
  ],
@@ -53,6 +65,15 @@
    "fetch_from": "crop_plan.crop",
    "read_only": 1,
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "crop_use",
+   "fieldtype": "Data",
+   "label": "Use",
+   "fetch_from": "crop_plan.crop_use",
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "description": "From the plan: a forage season on a coffee plot feeds the farm's livestock"
   },
   {
    "fieldname": "status",
@@ -128,11 +149,79 @@
    "fieldname": "notes",
    "fieldtype": "Text",
    "label": "Notes"
+  },
+  {
+   "fieldname": "harvest_hold_until",
+   "fieldtype": "Date",
+   "label": "Harvest Hold Until",
+   "read_only": 1,
+   "description": "The latest Harvest From date of the season's crop input applications"
+  },
+  {
+   "fieldname": "eudr_commodity",
+   "fieldtype": "Data",
+   "label": "EUDR Commodity",
+   "read_only": 1,
+   "fetch_from": "crop_plan.eudr_commodity"
+  },
+  {
+   "fieldname": "sb_eudr",
+   "fieldtype": "Section Break",
+   "label": "Deforestation-free (EUDR)",
+   "collapsible": 1,
+   "depends_on": "eval:doc.eudr_commodity"
+  },
+  {
+   "fieldname": "eudr_country",
+   "fieldtype": "Link",
+   "label": "Country of Production",
+   "options": "Country"
+  },
+  {
+   "fieldname": "eudr_producer",
+   "fieldtype": "Data",
+   "label": "Producer"
+  },
+  {
+   "fieldname": "eudr_land_check",
+   "fieldtype": "Select",
+   "label": "Land Check",
+   "options": "Not Checked\nDeforestation-free\nDeforested After Cutoff",
+   "default": "Not Checked",
+   "description": "Whether the plots were deforested after 31 December 2020"
+  },
+  {
+   "fieldname": "eudr_legality_check",
+   "fieldtype": "Select",
+   "label": "Legality Check",
+   "options": "Not Checked\nLegally Produced\nNot Legally Produced",
+   "default": "Not Checked"
+  },
+  {
+   "fieldname": "cb_eudr",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "eudr_reference",
+   "fieldtype": "Data",
+   "label": "Statement Reference",
+   "description": "The due diligence statement reference number, or the simplified declaration identifier"
+  },
+  {
+   "fieldname": "eudr_verification",
+   "fieldtype": "Data",
+   "label": "Verification Number"
+  },
+  {
+   "fieldname": "eudr_evidence",
+   "fieldtype": "Attach",
+   "label": "Evidence",
+   "description": "Satellite imagery, land titles or other proof for the checks"
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-20 04:00:00.000000",
+ "modified": "2026-12-30 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "FoaMES Agriculture",
  "name": "Crop Season",

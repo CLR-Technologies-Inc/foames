@@ -47,14 +47,18 @@ LISTED: dict[str, str] = {}
 def _get(url: str, headers: dict | None = None, data: dict | None = None, timeout: int = 180):
 	"""(status, headers, json). A timeout or network error gives status 0 and the error as "error"."""
 	# _get is only called with fixed https URLs; remote values are quoted by the callers.
+	if urllib.parse.urlsplit(url).scheme != "https":
+		raise ValueError(f"refusing non-HTTPS provider URL: {url!r}")
 	body = json.dumps(data).encode() if data is not None else None  # NOSONAR
 	req = urllib.request.Request(
 		url, data=body, headers={"Content-Type": "application/json", "User-Agent": UA, **(headers or {})}
 	)
 	try:
-		with urllib.request.urlopen(
-			req, timeout=timeout
-		) as r:  # NOSONAR  # skipcq: BAN-B310 -- the provider endpoint is operator configuration
+		with (
+			urllib.request.urlopen(  # NOSONAR  # skipcq: BAN-B310 -- the URL is refused above unless it is https
+				req, timeout=timeout
+			) as r
+		):
 			return r.status, dict(r.headers), json.loads(r.read() or b"{}")
 	except urllib.error.HTTPError as e:
 		try:

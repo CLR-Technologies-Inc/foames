@@ -1,0 +1,83 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-30 19:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "placement_type",
+  "facility_zone",
+  "from_date",
+  "to_date",
+  "head_count",
+  "area_ha",
+  "stocking_rate"
+ ],
+ "fields": [
+  {
+   "fieldname": "placement_type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "Grazing\nHousing",
+   "default": "Grazing",
+   "in_list_view": 1,
+   "description": "A group has one grazing zone and one housing zone at a time"
+  },
+  {
+   "fieldname": "facility_zone",
+   "fieldtype": "Link",
+   "label": "Zone",
+   "options": "Facility Zone",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "A pasture, a plot it grazes between crop rows, or its housing"
+  },
+  {
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "label": "From",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "label": "To",
+   "in_list_view": 1,
+   "description": "Empty while the group is still there"
+  },
+  {
+   "fieldname": "head_count",
+   "fieldtype": "Int",
+   "label": "Head",
+   "in_list_view": 1,
+   "description": "Animals placed here; the group's head count when left empty"
+  },
+  {
+   "fieldname": "area_ha",
+   "fieldtype": "Float",
+   "label": "Area (ha)",
+   "read_only": 1,
+   "description": "From the zone's boundary, or its floor area"
+  },
+  {
+   "fieldname": "stocking_rate",
+   "fieldtype": "Float",
+   "label": "Stocking Rate (TLU/ha)",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 19:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Agriculture",
+ "name": "Livestock Placement",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

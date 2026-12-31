@@ -1,0 +1,35 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+id: assembly-step-animation-rubric
+version: 1.0.0
+instructions: >-
+  This clip will illustrate one step of an assembly work instruction. Open the input photo and
+  read the instruction in item.json, then play the output frames in order.
+scale: {min: 1, max: 5}
+criteria:
+  - id: right_component
+    description: Is the component that moves the one the instruction names?
+    anchors: {"1": "Wrong component or none.", "3": "Right kind but wrong look.", "5": "The named component."}
+  - id: right_place
+    description: Does it end seated on its own empty footprint, coming from the stated edge?
+    anchors: {"1": "Ends in the wrong place.", "3": "Right footprint but wrong path or partly seated.", "5": "Right edge, right footprint, fully seated."}
+  - id: board_unchanged
+    description: Does the rest of the board stay as in the photo?
+    anchors: {"1": "The board changes a lot.", "3": "Small unrelated changes.", "5": "Unchanged."}
+  - id: clarity
+    description: Could an assembler follow the motion at a glance?
+    anchors: {"1": "Hard to follow.", "3": "Followable with effort.", "5": "Clear at a glance."}

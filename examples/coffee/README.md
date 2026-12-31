@@ -28,7 +28,11 @@ The teaching plot is a Facility Zone of type Plot with a one-hectare boundary at
 0° latitude, 0° longitude, the conventional GIS placeholder, so it describes no real
 farm. Its dialog shows a sample Crop Plan and Crop Season that date the land, nursery,
 trellis, cultivation and harvest tasks against their work instructions with FoaMES's
-own scheduling code; no task has started. The land, nursery, cultivation and harvest
+own scheduling code; no task has started. The same dialog shows the coffee and
+livestock cycle: a Napier grass forage season between the coffee rows, a two-cow dairy
+group in a zero-grazing shed, and the Farm Transfers that carry cut forage to the cows
+and their composted manure back to the coffee, with the lots each one runs between,
+computed with FoaMES's livestock and farm-cycle code. The land, nursery, cultivation and harvest
 stages also cite Frappe's earlier [Agriculture](https://github.com/frappe/agriculture)
 app (GPL-3.0), whose record design [docs/agriculture.md](../../docs/agriculture.md)
 maps onto these FoaMES records. The demo credits its design and copies none of its code.

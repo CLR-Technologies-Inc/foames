@@ -1,0 +1,111 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-30 19:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "tag_id",
+  "national_id",
+  "id_scheme",
+  "animal_name",
+  "sex",
+  "birth_date",
+  "dam_tag",
+  "sire_tag",
+  "status",
+  "status_date",
+  "withdrawal_until",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "tag_id",
+   "fieldtype": "Data",
+   "label": "Tag",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "The ear tag, ring or other identity measurements use as the animal's unit",
+   "search_index": 1
+  },
+  {
+   "fieldname": "animal_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sex",
+   "fieldtype": "Select",
+   "label": "Sex",
+   "options": "\nFemale\nMale\nCastrated Male",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "birth_date",
+   "fieldtype": "Date",
+   "label": "Birth Date",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "dam_tag",
+   "fieldtype": "Data",
+   "label": "Dam Tag"
+  },
+  {
+   "fieldname": "sire_tag",
+   "fieldtype": "Data",
+   "label": "Sire Tag"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Active\nSold\nDied\nSlaughtered\nMoved Out",
+   "default": "Active",
+   "in_list_view": 1,
+   "description": "Only Active animals count towards the head count"
+  },
+  {
+   "fieldname": "status_date",
+   "fieldtype": "Date",
+   "label": "Status Date"
+  },
+  {
+   "fieldname": "withdrawal_until",
+   "fieldtype": "Date",
+   "label": "Withdrawal Until",
+   "description": "After a treatment, milk, eggs and meat from this animal stay out of food until this date"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "national_id",
+   "fieldtype": "Data",
+   "label": "National ID",
+   "description": "The animal's number in the national identification and traceability scheme"
+  },
+  {
+   "fieldname": "id_scheme",
+   "fieldtype": "Data",
+   "label": "ID Scheme",
+   "description": "The scheme that issued the national ID"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-30 20:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "FoaMES Agriculture",
+ "name": "Livestock Animal",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "editable_grid": 1
+}

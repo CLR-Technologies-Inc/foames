@@ -166,9 +166,15 @@ def source_values(doctype: str, name: str) -> dict:  # skipcq: TYP-003 — ends 
 			"category": category,
 			"machine": h.machine,
 			"location": h.location,
-			"risk_statement": _(
-				"If the {0} hazard{1} is not controlled, then people may be harmed. Details: {2} {3}"
-			).format(h.hazard_type or "", f" at {where}" if where else "", h.doctype, h.name),
+			"risk_statement": (
+				_(
+					"If the {0} hazard at {1} is not controlled, then people may be harmed. Details: {2} {3}"
+				).format(h.hazard_type or "", where, h.doctype, h.name)
+				if where
+				else _(
+					"If the {0} hazard is not controlled, then people may be harmed. Details: {1} {2}"
+				).format(h.hazard_type or "", h.doctype, h.name)
+			),
 			"inherent_impact": _clamp(h.severity),
 			"inherent_likelihood": _clamp(h.likelihood),
 			"residual_impact": _clamp(h.residual_severity) or None,

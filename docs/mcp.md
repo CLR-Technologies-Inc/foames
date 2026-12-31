@@ -134,6 +134,7 @@ Permissions are the DocType permissions of the user behind the key, checked by t
 | `foames_get_write_mode()` | Read-only mode, site-wide and per connector, the sign-off role, how many writes wait |
 | `foames_list_pending_writes(status, connector, work_order, job_card, process_run, machine, limit)` | Writes held for sign-off and how they were signed |
 | `foames_get_write_audit_trail(work_order, job_card, process_run, machine, pending_write, connector, limit)` | The Write Audit Log for an order, job, run, machine or connector |
+| `foames_get_write_provenance(pending_write, fmt)` | One held write as a W3C PROV document (PROV-JSON or PROV-N), from request to signature to result |
 | `foames_tulip_*` (registered by the Tulip adapter) | Tulip tables, table records and counts, machines and stations, read through Tulip's API ([vendors/tulip](vendors/tulip/README.md)) |
 | `foames_bms_*` (registered by the building management module) | Facility assets and their points, building alarms, point history, utility consumption and a per-system summary, all read-only ([building-management.md](building-management.md)) |
 | `foames_get_ome_descriptors`, `foames_check_twin_conformance` (registered by the kernel) | What each Machine, Signal Binding and Facility Asset represents as an ISO 23247 observable manufacturing element, and which ones lack a data path, fresh data or a cross-system link, read-only ([digital-twin.md](digital-twin.md)) |

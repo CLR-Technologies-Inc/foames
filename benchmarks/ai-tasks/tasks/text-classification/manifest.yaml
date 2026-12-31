@@ -1,0 +1,37 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+id: downtime-notes-synthetic
+version: 1.0.0
+title: Synthetic operator downtime notes with downtime reasons
+source:
+  type: synthetic
+  description: >-
+    Template-generated notes in the style of operator entries, written for this suite. Each
+    note is built from a reason-specific phrase bank, a machine identifier and optional
+    shorthand and noise.
+generator: generate.py
+seed: 20261201
+license: {spdx: Apache-2.0, holder: CLR Technologies Inc., redistribution: allowed}
+sha256: 07f2401cebde149c4f044a9ae30c38c1a995dd05b0ee5f45c72b51ee2aa6c187
+splits:
+  dev: {items: 64}
+  test: {items: 96}
+split_rule: group
+group_key: machine
+contains_personal_data: false
+contains_recorded_voice: false
+consent: not applicable (no people are recorded or named)
