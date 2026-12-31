@@ -187,9 +187,10 @@ def build(argv: list[str] | None = None) -> Bridge:
 		parser.error(f"missing {', '.join(missing)} (or FOAMES_URL, FOAMES_API_KEY, FOAMES_API_SECRET)")
 	url = args.url.rstrip("/") + (args.path if args.path.startswith("/") else "/" + args.path)
 	try:
-		return Bridge(url, args.api_key, args.api_secret, timeout=args.timeout, ca_bundle=args.ca_bundle)
+		check_endpoint(url)
 	except ValueError as e:
 		parser.error(str(e))
+	return Bridge(url, args.api_key, args.api_secret, timeout=args.timeout, ca_bundle=args.ca_bundle)
 
 
 def main(argv: list[str] | None = None):
