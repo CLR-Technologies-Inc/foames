@@ -25,7 +25,8 @@ The wiki pages stay the single source. This script turns them into a Zensical pr
 - pages without a top heading get one,
 - the navigation comes from ``_Sidebar.md``, with any page the sidebar leaves out
   added at the end of its section,
-- ``docs/site/zensical.toml`` is copied with the navigation written into it.
+- ``docs/site/zensical.toml`` is copied with the navigation written into it,
+- ``docs/site/assets`` is copied to ``assets/`` and the files in ``docs/site/root`` to the site root.
 
 Run from the repository root, then build with Zensical:
 
@@ -49,6 +50,7 @@ REPO = Path(__file__).resolve().parents[2]
 WIKI = REPO / "docs/wiki"
 TEMPLATE = REPO / "docs/site/zensical.toml"
 ASSETS = REPO / "docs/site/assets"
+ROOT_FILES = REPO / "docs/site/root"
 OUT = REPO / "docs/site/_build"
 
 # Wiki files that are not pages of their own.
@@ -253,7 +255,7 @@ def toml_nav(nav: list[Section | tuple[str, str]], pages: dict[str, str]) -> str
 	return "\n".join(lines)
 
 
-def build(wiki: Path, template: Path, assets: Path, out: Path) -> dict[str, str]:
+def build(wiki: Path, template: Path, assets: Path, out: Path, root_files: Path | None = None) -> dict[str, str]:
 	names = sorted(p.stem for p in wiki.glob("*.md") if p.name not in SKIP)
 	pages = {name: page_path(name) for name in names}
 	clashes = {path for path in pages.values() if list(pages.values()).count(path) > 1}
@@ -292,6 +294,11 @@ def build(wiki: Path, template: Path, assets: Path, out: Path) -> dict[str, str]
 		target.write_text(text, encoding="utf-8")
 	if assets.is_dir():
 		shutil.copytree(assets, docs / "assets")
+	# Files served from the site root, such as favicon.ico and apple-touch-icon.png.
+	if root_files is not None and root_files.is_dir():
+		for item in root_files.iterdir():
+			if item.is_file():
+				shutil.copy2(item, docs / item.name)
 
 	config = template.read_text(encoding="utf-8")
 	if not re.search(r"^\[project\]\s*$", config, re.M):
@@ -304,7 +311,7 @@ def build(wiki: Path, template: Path, assets: Path, out: Path) -> dict[str, str]
 def main() -> int:
 	"""Build from the fixed repository paths; the script takes no path arguments."""
 	try:
-		pages = build(WIKI, TEMPLATE, ASSETS, OUT)
+		pages = build(WIKI, TEMPLATE, ASSETS, OUT, ROOT_FILES)
 	except (LinkError, ValueError) as error:
 		print(f"error: {error}", file=sys.stderr)
 		return 1
