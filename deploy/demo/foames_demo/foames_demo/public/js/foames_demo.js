@@ -17,13 +17,15 @@
 // The notice every visitor to the public demo sees, on the login page and in the desk.
 (function () {
 	// Frappe's translator where the page has it; the English text otherwise.
-	const t =
-		typeof __ === "function"
-			? __
-			: (text, args) => text.replace(/\{(\d+)\}/g, (match, i) => (args && i in args ? args[i] : match));
+	function english(text, args) {
+		return text.replace(/\{(\d+)\}/g, (match, i) => (args && i in args ? args[i] : match));
+	}
+	const t = typeof __ === "function" ? __ : english;
 	const NOTICE = [
 		t("Do not upload sensitive data."),
 		t("Uploads and changes are deleted periodically."),
+		// Kept on one line so translation tools find the whole sentence.
+		// prettier-ignore
 		t("This server has limited resources and is not representative of real-world performance."),
 	].join(" ");
 
@@ -37,7 +39,8 @@
 		const title = document.createElement("strong");
 		title.textContent = t("FoaMES public demo.") + " ";
 		const login = document.createElement("span");
-		login.textContent = t("Sign in with username {0} and password {1}.", ["demo", "demo"]) + " ";
+		const credentials = ["demo", "demo"];
+		login.textContent = t("Sign in with username {0} and password {1}.", credentials) + " ";
 		bar.append(title, login, document.createTextNode(NOTICE));
 		document.body.append(bar);
 		document.body.classList.add("foames-demo");

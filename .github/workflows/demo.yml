@@ -108,7 +108,16 @@ jobs:
             docker compose logs --no-color init > /tmp/init.log 2>&1 || true
             init_id="$(docker compose ps -a -q init)"
             init_exit="$([ -n "$init_id" ] && docker inspect -f '{{.State.ExitCode}}' "$init_id" || echo none)"
-            if [ "$init_exit" != none ] && [ "$init_exit" != 0 ]; then annotate "init service" /tmp/init.log; else annotate "docker compose up" /tmp/up.log; fi
+            if [ "$init_exit" != none ] && [ "$init_exit" != 0 ]; then
+              annotate "init service" /tmp/init.log
+            else
+              annotate "docker compose up" /tmp/up.log
+              # A service that never became healthy says why in its own log.
+              for service in web frontend; do
+                docker compose logs --no-color --tail 80 "$service" > "/tmp/$service.log" 2>&1 || true
+                [ -s "/tmp/$service.log" ] && annotate "$service service" "/tmp/$service.log"
+              done
+            fi
             cat /tmp/init.log; exit 1
           fi
           if ! ./wait-ready.sh 1800 > /tmp/wait.log 2>&1; then

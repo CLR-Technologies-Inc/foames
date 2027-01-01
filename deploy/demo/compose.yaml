@@ -124,7 +124,8 @@ services:
     <<: *app
     command: ["web"]
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/method/ping"]
+      # Frappe picks the site from the Host header or X-Frappe-Site-Name; 127.0.0.1 names no site.
+      test: ["CMD-SHELL", "curl -fsS -H \"X-Frappe-Site-Name: $$SITE_NAME\" http://127.0.0.1:8000/api/method/ping"]
       interval: 10s
       timeout: 5s
       retries: 30
