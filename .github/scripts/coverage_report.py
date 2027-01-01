@@ -122,7 +122,7 @@ def build_report(files: dict[str, FileCoverage], changed: dict[str, set[int]] | 
 		"|---|---:|---:|---:|",
 		f"| Project | {covered} | {measured} | {percent(covered, measured)} |",
 	]
-	notice = f"Coverage: project {percent(covered, measured)}"
+	notice = f"Project {percent(covered, measured)}"
 	patch_rows: list[str] = []
 	if changed is not None:
 		patch_covered = patch_measured = 0

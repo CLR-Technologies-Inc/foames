@@ -104,7 +104,7 @@ class CoverageReportTest(unittest.TestCase):
 		report, notice = coverage_report.build_report(coverage_report.read_coverage(self.xml), None)
 		self.assertIn("| Project | 3 | 5 | 60.00% |", report)
 		self.assertNotIn("Patch", report)
-		self.assertEqual(notice, "Coverage: project 60.00%")
+		self.assertEqual(notice, "Project 60.00%")
 
 	def test_patch_counts_only_measured_changed_lines(self):
 		files = coverage_report.read_coverage(self.xml)
@@ -112,7 +112,7 @@ class CoverageReportTest(unittest.TestCase):
 		# Lines 5 and 6 are statements (5 missed, 6 run); line 7 is a comment and docs/ is not measured.
 		self.assertIn("| Patch (changed lines) | 1 | 2 | 50.00% |", report)
 		self.assertIn("| `foames/foames_mes/oee.py` | 1/2 | 50.00% | 5 |", report)
-		self.assertEqual(notice, "Coverage: project 60.00%, patch 50.00% of 2 changed lines")
+		self.assertEqual(notice, "Project 60.00%, patch 50.00% of 2 changed lines")
 
 	def test_patch_with_no_measured_lines(self):
 		files = coverage_report.read_coverage(self.xml)
@@ -136,7 +136,7 @@ class CoverageReportTest(unittest.TestCase):
 			sys.stdin = old
 		self.assertEqual(code, 0)
 		self.assertIn("## Test coverage", summary.read_text(encoding="utf-8"))
-		self.assertIn("::notice title=Coverage::Coverage: project 60.00%, patch 50.00%", out.getvalue())
+		self.assertIn("::notice title=Coverage::Project 60.00%, patch 50.00%", out.getvalue())
 
 	def test_missing_file_warns(self):
 		out = io.StringIO()
