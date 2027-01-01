@@ -63,12 +63,13 @@ jobs:
           python-version: "3.12"
 
       - name: Install Zensical
-        run: python -m pip install --only-binary :all: -r docs/site/requirements.txt
+        run: |
+          python -m pip install --only-binary :all: -r docs/site/requirements.txt
 
       - name: Turn the wiki pages into the site source
         run: python .github/scripts/build_docs_site.py
 
-      - name: Build the site (strict: broken links and anchors fail)
+      - name: Build the site in strict mode (broken links and anchors fail)
         run: zensical build --clean --strict -f docs/site/_build/zensical.toml
 
       - name: Keep the built site for the deploy job
