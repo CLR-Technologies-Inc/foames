@@ -30,7 +30,38 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      frappe: ${{ steps.decide.outputs.frappe }}
+      bridges: ${{ steps.decide.outputs.bridges }}
+      unit: ${{ steps.decide.outputs.unit }}
+      waft: ${{ steps.decide.outputs.waft }}
+    steps:
+      - name: Clone
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # A pull request checks out its merge commit; its first parent is the base branch,
+          # so the diff between the two is exactly what the pull request changes.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Decide which jobs run
+        id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            git diff --name-only HEAD^1 HEAD | tee changed.txt
+            python3 .github/scripts/ci_changes.py < changed.txt | tee -a "$GITHUB_OUTPUT"
+          else
+            python3 .github/scripts/ci_changes.py --all | tee -a "$GITHUB_OUTPUT"
+          fi
+
   bridges:
+    needs: changes
+    if: needs.changes.outputs.bridges == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -71,6 +102,8 @@ jobs:
         run: python -m unittest discover -s tests -v
 
   unit-tests:
+    needs: changes
+    if: needs.changes.outputs.unit == 'true'
     runs-on: ubuntu-latest
     name: Unit tests (benchmarks, smells)
     steps:
@@ -90,6 +123,8 @@ jobs:
         run: python -m unittest discover -s tests -v
 
   waft:
+    needs: changes
+    if: needs.changes.outputs.waft == 'true'
     runs-on: ubuntu-latest
     name: WAFT native bridge (Rust)
     steps:
@@ -130,6 +165,8 @@ jobs:
         run: python .github/scripts/release.py check
 
   tests:
+    needs: changes
+    if: needs.changes.outputs.frappe == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
@@ -237,3 +274,27 @@ jobs:
           bench --site test_site run-tests --app foames
         env:
           TYPE: server
+
+  gate:
+    # The one result branch protection needs. A job skipped because the pull request does not
+    # touch what it tests counts as a pass; a failed or cancelled job fails the gate.
+    name: CI gate
+    needs: [changes, bridges, unit-tests, waft, agent-skills, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the job results
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          printf '%s' "$RESULTS" | python3 -c '
+          import json, sys
+          results = {job: need["result"] for job, need in json.load(sys.stdin).items()}
+          for job, result in results.items():
+              print(f"{job}: {result}")
+          bad = [job for job, result in results.items() if result not in ("success", "skipped")]
+          if bad:
+              print("::error::CI gate failed: " + ", ".join(bad))
+              sys.exit(1)
+          '

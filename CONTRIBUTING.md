@@ -54,6 +54,10 @@ See [Installation](README.md#installation) and [Contributing](README.md#contribu
 - Add a changelog fragment under [`changelog.d/`](changelog.d/README.md) for a user-facing change, for example `changelog.d/81.added.md`. Do not edit `CHANGELOG.md` or the version: both change only at release time ([docs/versioning.md](docs/versioning.md)).
 - Credit any third-party code you include and keep its license notice with it. Only code under a license compatible with Apache-2.0 can be included, and GPL code (ERPNext included) cannot be copied into FoaMES. See [docs/licensing.md](docs/licensing.md).
 
+## Continuous integration
+
+The `CI` workflow reports one result, **CI gate**, which is the check a pull request needs to merge. A `Detect changes` job reads the files the pull request changes ([`.github/scripts/ci_changes.py`](.github/scripts/ci_changes.py)) and runs only the test jobs those files affect: a documentation-only change skips the three Frappe suites, and a bridge change runs the bridge tests. The gate passes when every job that ran passed; a skipped job counts as a pass. Pushes to `main` run every job. When a change makes a job read a new file outside its folder, add that path to `ci_changes.py` and its test.
+
 ## Translations
 
 FoaMES ships its user interface in French (`fr`), German (`de`), Japanese (`ja`), Spanish (`es`) and Portuguese (`pt`, written in Brazilian usage). The gettext catalogs live in [`foames/locale/`](foames/locale/): `main.pot` holds every user-facing string, and each `<language>.po` holds its translations. Frappe serves a regional language from its base catalog, so a user set to `pt-BR` or `es-MX` reads `pt.po` or `es.po`.
