@@ -47,7 +47,9 @@ repos:
       - id: ruff-format
         name: "Run ruff formatter"
 
-  - repo: https://github.com/pre-commit/mirrors-prettier
+  # Archived upstream, which leaves the v2.7.1 tag read-only. Frappe apps format with prettier
+  # 2.7.1, so the pin stays until FoaMES moves to a newer prettier.
+  - repo: https://github.com/pre-commit/mirrors-prettier # zizmor: ignore[archived-uses]
     rev: v2.7.1
     hooks:
       - id: prettier
