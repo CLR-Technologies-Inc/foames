@@ -159,10 +159,14 @@ class LockdownTest(unittest.TestCase):
 	def test_demo_roles_are_foames_roles_without_administration(self):
 		tree = ast.parse((REPO / "foames" / "install.py").read_text(encoding="utf-8"))
 		roles = next(
-			ast.literal_eval(node.value)
-			for node in tree.body
-			if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "ROLES"
+			(
+				ast.literal_eval(node.value)
+				for node in tree.body
+				if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "ROLES"
+			),
+			None,
 		)
+		self.assertIsNotNone(roles, "foames/install.py defines ROLES")
 		self.assertTrue(set(lockdown.DEMO_ROLES) <= set(roles))
 		self.assertFalse(set(lockdown.DEMO_ROLES) & lockdown.BLOCKED_ROLES)
 

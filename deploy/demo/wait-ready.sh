@@ -29,7 +29,7 @@ while ((SECONDS < deadline)); do
 	init_id="$(docker compose ps -a -q init)"
 	if [[ -n "$init_id" ]]; then
 		state="$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "$init_id")"
-		if [[ "$state" == exited* && "$state" != "exited 0" ]]; then
+		if [[ "$state" = exited* && "$state" != "exited 0" ]]; then
 			echo "The init service failed ($state):" >&2
 			docker compose logs --no-color --tail 200 init >&2
 			exit 1

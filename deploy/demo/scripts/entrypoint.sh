@@ -83,7 +83,7 @@ case "$role" in
 		exec bench schedule
 		;;
 	frontend)
-		export DEMO_UPLOAD_LIMIT="${DEMO_UPLOAD_LIMIT:-2m}"
+		export DEMO_UPLOAD_LIMIT="${DEMO_UPLOAD_LIMIT:-3m}"
 		export DEMO_RATE_PER_SECOND="${DEMO_RATE_PER_SECOND:-10}"
 		export DEMO_BURST="${DEMO_BURST:-40}"
 		mkdir -p /tmp/nginx

@@ -106,7 +106,9 @@ jobs:
           if ! docker compose --progress plain up -d --build > /tmp/up.log 2>&1; then
             cat /tmp/up.log
             docker compose logs --no-color init > /tmp/init.log 2>&1 || true
-            if [ -s /tmp/init.log ]; then annotate "init service" /tmp/init.log; else annotate "docker compose up" /tmp/up.log; fi
+            init_id="$(docker compose ps -a -q init)"
+            init_exit="$([ -n "$init_id" ] && docker inspect -f '{{.State.ExitCode}}' "$init_id" || echo none)"
+            if [ "$init_exit" != none ] && [ "$init_exit" != 0 ]; then annotate "init service" /tmp/init.log; else annotate "docker compose up" /tmp/up.log; fi
             cat /tmp/init.log; exit 1
           fi
           if ! ./wait-ready.sh 1800 > /tmp/wait.log 2>&1; then

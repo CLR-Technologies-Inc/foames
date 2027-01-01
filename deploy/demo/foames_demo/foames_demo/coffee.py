@@ -84,6 +84,8 @@ def load_build(directory: Path | None = None):
 		if path not in sys.path:
 			sys.path.insert(0, path)
 	spec = importlib.util.spec_from_file_location("foames_coffee_build", directory / "build.py")
+	if spec is None or spec.loader is None:
+		raise ImportError(f"Cannot load {directory / 'build.py'}")
 	module = importlib.util.module_from_spec(spec)
 	spec.loader.exec_module(module)
 	return module

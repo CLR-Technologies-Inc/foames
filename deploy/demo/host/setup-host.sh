@@ -58,7 +58,11 @@ token="${TUNNEL_TOKEN:-}"
 if [[ -z "$token" && -f "$TOKEN_FILE" ]]; then
 	token="$(tr -d '[:space:]' < "$TOKEN_FILE")"
 fi
-if [[ -z "$token" || "$token" == PASTE_* ]]; then
+if [[ -z "$token" && -f "$DEMO_DIR/.env" ]]; then
+	# An update on a running server reuses the token saved at install.
+	token="$(sed -n 's/^TUNNEL_TOKEN=//p' "$DEMO_DIR/.env" | tail -n 1)"
+fi
+if [[ -z "$token" || "$token" = PASTE_* ]]; then
 	echo "No Cloudflare Tunnel token: set TUNNEL_TOKEN or write it to $TOKEN_FILE" >&2
 	exit 1
 fi

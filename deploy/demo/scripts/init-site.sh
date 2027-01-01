@@ -29,7 +29,7 @@ REVISION="${FOAMES_DEMO_REVISION:-dev}"
 wait_for_db
 
 if [[ -f "$(site_dir)/site_config.json" && -f "$SEED_SQL" ]] \
-	&& [[ "$(cat "$SEED_REVISION" 2>/dev/null)" == "$REVISION" ]]; then
+	&& [[ "$(cat "$SEED_REVISION" 2>/dev/null)" = "$REVISION" ]]; then
 	log "Site $SITE_NAME and its seed match revision $REVISION"
 	exit 0
 fi

@@ -43,7 +43,8 @@ wait_for_db() {
 	return 1
 }
 
-SEED_DIR=/home/frappe/seed
-SEED_SQL="$SEED_DIR/seed.sql.gz"
-SEED_FILES="$SEED_DIR/files.tar.gz"
-SEED_REVISION="$SEED_DIR/revision"
+# Used by the scripts that source this file.
+export SEED_DIR=/home/frappe/seed
+export SEED_SQL="$SEED_DIR/seed.sql.gz"
+export SEED_FILES="$SEED_DIR/files.tar.gz"
+export SEED_REVISION="$SEED_DIR/revision"

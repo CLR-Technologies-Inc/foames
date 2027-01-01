@@ -20,10 +20,12 @@
 set -uo pipefail
 
 hours="${DEMO_RESET_HOURS:-6}"
-if ! [[ "$hours" =~ ^[1-9][0-9]*$ ]]; then
-	echo "DEMO_RESET_HOURS must be a whole number of hours, got '$hours'" >&2
-	exit 1
-fi
+case "$hours" in
+	'' | 0* | *[!0-9]*)
+		echo "DEMO_RESET_HOURS must be a whole number of hours, got '$hours'" >&2
+		exit 1
+		;;
+esac
 interval=$((hours * 3600))
 
 while true; do

@@ -128,7 +128,7 @@ def refuse_sign_up(*args, **kwargs):
 	)
 
 
-def protect_demo_user(doc, method=None):
+def protect_demo_user(doc, _method=None):
 	"""Only the server may change the shared account: its roles, password and profile stay fixed."""
 	import frappe
 	from frappe import _
@@ -141,7 +141,7 @@ def protect_demo_user(doc, method=None):
 		frappe.throw(_("Administrative roles cannot be granted on the public demo."), frappe.PermissionError)
 
 
-def check_upload(doc, method=None):
+def check_upload(doc, _method=None):
 	import frappe
 	from frappe import _
 

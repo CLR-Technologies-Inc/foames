@@ -186,8 +186,8 @@ def visit(base: str) -> None:
 	expect(status == 200, f"a small text upload is accepted (HTTP {status} {text[:200]})")
 	status, _, _ = client.upload("page.html", b"<script>alert(1)</script>")
 	expect(status != 200, f"an HTML upload is refused (HTTP {status})")
-	status, _, _ = client.upload("big.pdf", b"%PDF-1.4\n" + b"0" * (3 * 1024 * 1024))
-	expect(status == 413, f"an upload over 2 MB is refused (HTTP {status})")
+	status, _, _ = client.upload("big.pdf", b"%PDF-1.4\n" + b"0" * (4 * 1024 * 1024))
+	expect(status == 413, f"an upload over the request limit is refused (HTTP {status})")
 
 	statuses = [Client(base).request("GET", "/api/method/ping")[0] for _ in range(120)]
 	expect(
