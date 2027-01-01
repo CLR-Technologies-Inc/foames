@@ -88,6 +88,17 @@ class CoffeeRecordsTest(unittest.TestCase):
 				if target:
 					self.assertIn(target, names, f"{document['name']}.{field}")
 
+	def test_json_values_become_text_for_frappe(self):
+		plot = {d["name"]: d for d in self.records}["DEMO-ASSET-LAND"]
+		self.assertIsInstance(plot["boundary"], dict)
+		values = coffee.as_frappe_values(plot)
+		self.assertEqual(json.loads(values["boundary"]), plot["boundary"])
+		season = coffee.as_frappe_values({d["name"]: d for d in self.records}["DEMO-CROP-SEASON"])
+		self.assertIsInstance(season["tasks"], list)
+		for document in self.records:
+			for value in coffee.as_frappe_values(document).values():
+				self.assertNotIsInstance(value, dict)
+
 	def test_records_are_copies(self):
 		first = coffee.coffee_records(self.data)
 		first[0]["name"] = "changed"

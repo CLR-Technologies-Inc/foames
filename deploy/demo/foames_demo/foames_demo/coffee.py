@@ -119,6 +119,20 @@ def coffee_records(data: dict) -> list[dict]:
 	return [copy.deepcopy(d) for d in sorted(documents, key=lambda d: order[d["doctype"]])]
 
 
+def as_frappe_values(document: dict) -> dict:
+	"""`document` with JSON-shaped values (a GeoJSON boundary, a payload) as JSON text, the form
+	Frappe stores in Geolocation and JSON fields. Child tables stay lists of row dicts."""
+	values = {}
+	for key, value in document.items():
+		if isinstance(value, dict):
+			values[key] = json.dumps(value)
+		elif isinstance(value, list) and all(isinstance(row, dict) for row in value):
+			values[key] = [as_frappe_values(row) for row in value]
+		else:
+			values[key] = value
+	return values
+
+
 def scenario(data: dict, scenario_id: str = REPLAY_SCENARIO) -> dict:
 	return {s["id"]: s for s in data["scenarios"]}[scenario_id]
 
@@ -221,7 +235,7 @@ def _insert(document: dict) -> bool:
 
 	if frappe.db.exists(document["doctype"], document["name"]):
 		return False
-	doc = frappe.get_doc(document)
+	doc = frappe.get_doc(as_frappe_values(document))
 	# Links between the sample records are circular in places (a program names its requirements
 	# and the requirements name the program); every target exists once the whole set is in.
 	doc.insert(ignore_permissions=True, ignore_links=True, set_name=document["name"])
