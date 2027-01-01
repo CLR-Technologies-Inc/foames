@@ -25,6 +25,14 @@ port="$(sed -n 's/^DEMO_PORT=//p' .env 2>/dev/null || true)"
 url="http://127.0.0.1:${port:-8080}"
 deadline=$((SECONDS + limit))
 
+# Probes one URL with a request bounded by the time left, so a stalled connection cannot outlast
+# the deadline. Fails without a request once the deadline has passed.
+probe() {
+	local left=$((deadline - SECONDS))
+	((left > 0)) || return 1
+	curl -fsS -o /dev/null --connect-timeout $((left < 5 ? left : 5)) --max-time $((left < 20 ? left : 20)) "$1"
+}
+
 while ((SECONDS < deadline)); do
 	init_id="$(docker compose ps -a -q init)"
 	if [[ -n "$init_id" ]]; then
@@ -35,10 +43,7 @@ while ((SECONDS < deadline)); do
 			exit 1
 		fi
 	fi
-	# Each probe is bounded by the time left, so a stalled connection cannot outlast the deadline.
-	left=$((deadline - SECONDS))
-	probe=(curl -fsS -o /dev/null --connect-timeout 5 --max-time $((left < 20 ? (left > 1 ? left : 1) : 20)))
-	if "${probe[@]}" "$url/healthz" && "${probe[@]}" "$url/api/method/ping" && ((SECONDS <= deadline)); then
+	if probe "$url/healthz" && probe "$url/api/method/ping" && ((SECONDS <= deadline)); then
 		echo "The demo answers at $url"
 		exit 0
 	fi
