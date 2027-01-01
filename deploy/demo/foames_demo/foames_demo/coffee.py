@@ -124,7 +124,7 @@ def coffee_records(data: dict) -> list[dict]:
 def as_frappe_values(document: dict) -> dict:
 	"""`document` with JSON-shaped values (a GeoJSON boundary, a payload) as JSON text, the form
 	Frappe stores in Geolocation and JSON fields. Child tables stay lists of row dicts."""
-	values = {}
+	values: dict = {}
 	for key, value in document.items():
 		if isinstance(value, dict):
 			values[key] = json.dumps(value)
