@@ -1,6 +1,6 @@
 **FoaMES** (Free Open-source Agentic MES) is a manufacturing execution system built as a [Frappe](https://frappe.io/framework) app. It reads your machines, keeps an honest record of what they did, computes OEE, shows the floor live, and raises findings for people to act on. It runs with ERPNext on the same site, with SAP S/4HANA or another system through an adapter, or with no ERP at all.
 
-This wiki is for people who are new to FoaMES. It is organised the [Diátaxis](https://diataxis.fr/) way, so pick the kind of page that matches what you need right now:
+This guide is for people who are new to FoaMES. It is organised the [Diátaxis](https://diataxis.fr/) way, so pick the kind of page that matches what you need right now:
 
 | You want to... | Read | Start with |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ This wiki is for people who are new to FoaMES. It is organised the [Diátaxis](h
 
 ## What FoaMES does today
 
-Everything below is on the `main` branch and is described in this wiki.
+Everything below is on the `main` branch and is described in this guide.
 
 - **Machine data** from a signed webhook, MQTT, OPC UA (with Sign and SignAndEncrypt) or Sparkplug B, plus read-only bridges for process historians and lab instruments.
 - **Machine states and downtime**, opened and closed automatically from the machine's own signal, with reasons that operators assign.
@@ -47,7 +47,8 @@ If you are here to test AI agents, there are two paths, and neither needs a real
 
 ## Where things live
 
-- Code and the canonical documentation: [CLR-Technologies-Inc/foames](https://github.com/CLR-Technologies-Inc/foames) and its [`docs/`](https://github.com/CLR-Technologies-Inc/foames/tree/main/docs) folder. This wiki gives new users a guided path; the `docs/` pages go deeper, and when the two disagree the code and `docs/` on `main` are right.
+- Code and the canonical documentation: [CLR-Technologies-Inc/foames](https://github.com/CLR-Technologies-Inc/foames) and its [`docs/`](https://github.com/CLR-Technologies-Inc/foames/tree/main/docs) folder. This guide gives new users a guided path; the `docs/` pages go deeper, and when the two disagree the code and `docs/` on `main` are right.
+- This guide, with search: [docs.foames.ai](https://docs.foames.ai/) and the [GitHub wiki](https://github.com/CLR-Technologies-Inc/foames/wiki), both built from the [`docs/wiki`](https://github.com/CLR-Technologies-Inc/foames/tree/main/docs/wiki) folder.
 - Questions, bugs and ideas: [Issues](https://github.com/CLR-Technologies-Inc/foames/issues).
 - Contributing: [[How to contribute|How-to-Contribute]].
 

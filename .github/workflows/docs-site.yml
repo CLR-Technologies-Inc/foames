@@ -1,0 +1,96 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Builds https://docs.foames.ai/ from docs/wiki with Zensical.
+# Pull requests build the site in strict mode, which checks every link and anchor.
+# Pushes to main publish it to GitHub Pages; the custom domain is set in the
+# repository's Pages settings and a CNAME record points docs.foames.ai at GitHub Pages.
+
+name: Docs site
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/wiki/**"
+      - "docs/site/**"
+      - ".github/scripts/build_docs_site.py"
+      - ".github/workflows/docs-site.yml"
+  pull_request:
+    paths:
+      - "docs/wiki/**"
+      - "docs/site/**"
+      - ".github/scripts/build_docs_site.py"
+      - ".github/workflows/docs-site.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: docs-site-${{ github.ref }}
+  # Cancel superseded pull request builds; let a deploy from main finish.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    name: Build the docs site
+    steps:
+      - name: Clone
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install Zensical
+        run: |
+          python -m pip install --only-binary :all: --require-hashes -r docs/site/requirements.txt
+
+      - name: Turn the wiki pages into the site source
+        run: python .github/scripts/build_docs_site.py
+
+      - name: Build the site in strict mode (broken links and anchors fail)
+        run: zensical build --clean --strict -f docs/site/_build/zensical.toml
+
+      - name: Keep the built site for the deploy job
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: docs/site/_build/site
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    name: Publish to GitHub Pages
+    # Publishing to Pages is the only write; keep it on this job.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

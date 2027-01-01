@@ -1,0 +1,1 @@
+The documentation now has its own site at docs.foames.ai, built from the wiki pages with search, light and dark themes and short page addresses; every pull request that changes a page checks its links.
