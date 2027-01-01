@@ -17,7 +17,12 @@
 # Dependabot version updates, run monthly. Security updates are switched on in the
 # repository settings and cover the same manifests. Updates are grouped per
 # ecosystem and each ecosystem caps its open pull requests, so a monthly run
-# produces a handful of PRs, not a flood.
+# produces a handful of PRs.
+#
+# Every ecosystem has a 7-day cooldown: a version update is proposed once the new
+# release has been public for a week. A compromised or broken release is usually
+# found and pulled within that week. Security updates skip the cooldown and arrive
+# as soon as an advisory is published.
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 version: 2
@@ -29,8 +34,11 @@ updates:
       - "/bridges/bluesky"
       - "/bridges/historian"
       - "/benchmarks"
+      - "/.github/requirements/zizmor"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 5
     groups:
       python-minor-and-patch:
@@ -43,6 +51,8 @@ updates:
       - "/benchmarks/sandbox"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
     groups:
       docker-images:
@@ -53,6 +63,8 @@ updates:
     directory: "/docker"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
     groups:
       compose-images:
@@ -63,6 +75,8 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 3
     groups:
       github-actions:

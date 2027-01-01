@@ -62,6 +62,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       - id: plan
         env:
           AGENTS: ${{ inputs.agents || '' }}
@@ -123,6 +124,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -160,6 +162,7 @@ jobs:
       - name: Ollama and the model
         if: startsWith(matrix.agent, 'aider-ollama-')
         env:
+          AGENT: ${{ matrix.agent }}
           OLLAMA_VERSION: "v0.40.16"
           OLLAMA_SHA256: "87bfafb2acbc89b2e6a1be0a9043de6aa75fb450696f86bc426e65fc448f788d"
         run: |
@@ -173,7 +176,7 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:11434/api/version && break; sleep 2; done
           curl -fsS http://127.0.0.1:11434/api/version
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:11434/api/version && break; sleep 2; done
-          MODEL=$(python3 -c "import json;a={x['name']:x for x in json.load(open('benchmarks/agents.json'))['agents']}['${{ matrix.agent }}'];print(a['model'].split('/',1)[1])")
+          MODEL=$(python3 -c "import json,os;a={x['name']:x for x in json.load(open('benchmarks/agents.json'))['agents']}[os.environ['AGENT']];print(a['model'].split('/',1)[1])")
           # An Ollama tag can be renamed or withdrawn; say so plainly instead of failing later in aider.
           ollama pull "$MODEL" || { echo "::error::ollama pull $MODEL failed (tag not in the Ollama library today?)"; exit 1; }
           ollama --version | tee notes/ollama-version.txt
@@ -192,6 +195,7 @@ jobs:
       - name: Pick the model, with its id and date (hosted)
         if: "!startsWith(matrix.agent, 'aider-ollama-')"
         env:
+          AGENT: ${{ matrix.agent }}
           # Only this agent's own key; the script never prints it.
           GEMINI_API_KEY: ${{ startsWith(matrix.agent, 'aider-gemini-') && secrets.GEMINI_API_KEY || '' }}
           GROQ_API_KEY: ${{ startsWith(matrix.agent, 'aider-groq-') && secrets.GROQ_API_KEY || '' }}
@@ -199,9 +203,9 @@ jobs:
           NVIDIA_API_KEY: ${{ startsWith(matrix.agent, 'aider-nvidia-') && secrets.NVIDIA_API_KEY || '' }}
         run: |
           # Free catalogues change, so an agent with _model_candidates gets the first one usable today.
-          python benchmarks/scripts/pick_hosted_model.py "${{ matrix.agent }}" --notes notes
+          python benchmarks/scripts/pick_hosted_model.py "$AGENT" --notes notes
           if [ ! -f notes/model-digest.txt ]; then
-            MODEL=$(python3 -c "import json;a={x['name']:x for x in json.load(open('benchmarks/agents.json'))['agents']}['${{ matrix.agent }}'];print(a['model'])")
+            MODEL=$(python3 -c "import json,os;a={x['name']:x for x in json.load(open('benchmarks/agents.json'))['agents']}[os.environ['AGENT']];print(a['model'])")
             echo "API model id $MODEL, called $(date -u +%Y-%m-%d) (the provider may update a model behind an unversioned id)" > notes/model-digest.txt
           fi
           echo "GitHub-hosted runner, model on the provider's free API tier" > notes/environment.txt
@@ -250,6 +254,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -261,10 +266,12 @@ jobs:
         working-directory: benchmarks
         run: python -m foames_bench validate --out ../runs/calibration
       - name: Combine the runs into a dated report
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           # The folder is named after the date the runs started, so a run that crosses midnight stays together.
           python benchmarks/scripts/publish_results.py --runs runs --out-root benchmarks/results \
-            --workflow-run "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" | tee report.log
+            --workflow-run "$RUN_URL" | tee report.log
           cat "$(ls -td benchmarks/results/*/ | head -1)README.md" >> "$GITHUB_STEP_SUMMARY" || true
           # The results table in the repository README, and the website's top models page, from every dated report.
           python benchmarks/scripts/readme_status.py
