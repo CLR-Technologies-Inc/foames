@@ -159,7 +159,11 @@ jobs:
 
       - name: Resources in use
         if: always()
-        run: docker stats --no-stream --format "table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}" || true
+        run: |
+          docker stats --no-stream --format "table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}" > /tmp/stats.txt || true
+          cat /tmp/stats.txt
+          # Shown on the run's summary page, to size the host.
+          echo "::notice title=Memory in use ($(uname -m))::$(sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' /tmp/stats.txt)"
 
       - name: Service logs on failure
         if: failure()
