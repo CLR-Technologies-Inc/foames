@@ -101,8 +101,14 @@ jobs:
 
       - name: docker compose up --build
         run: |
-          docker compose up -d --build
-          ./wait-ready.sh 1800
+          # A failure's last lines become an annotation, readable on the pull request.
+          annotate() { echo "::error title=$1::$(tail -n 60 "$2" | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"; }
+          if ! docker compose --progress plain up -d --build > /tmp/up.log 2>&1; then
+            annotate "docker compose up" /tmp/up.log; cat /tmp/up.log; exit 1
+          fi
+          if ! ./wait-ready.sh 1800 > /tmp/wait.log 2>&1; then
+            annotate "demo did not become ready" /tmp/wait.log; cat /tmp/wait.log; exit 1
+          fi
 
       - name: The application containers have no route out
         run: |
