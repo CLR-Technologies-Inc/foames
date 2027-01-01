@@ -129,7 +129,6 @@ class BuildTest(unittest.TestCase):
 				self.assertTrue(site.has_heading(text), path)
 				self.assertNotIn("[[", text.replace("`[[", ""), path)
 			self.assertTrue((out / "docs/assets/foames.css").exists())
-			self.assertEqual(site.main(["--out", str(out)]), 0)
 
 	def test_refuses_to_clear_a_foreign_folder(self) -> None:
 		with tempfile.TemporaryDirectory() as tmp:

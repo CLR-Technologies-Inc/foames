@@ -37,7 +37,6 @@ The script uses the standard library only and fails on a link to a page that doe
 
 from __future__ import annotations
 
-import argparse
 import json
 import os
 import re
@@ -47,6 +46,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+WIKI = REPO / "docs/wiki"
+TEMPLATE = REPO / "docs/site/zensical.toml"
+ASSETS = REPO / "docs/site/assets"
+OUT = REPO / "docs/site/_build"
 
 # Wiki files that are not pages of their own.
 SKIP = {"README.md", "_Sidebar.md", "_Footer.md"}
@@ -298,21 +301,15 @@ def build(wiki: Path, template: Path, assets: Path, out: Path) -> dict[str, str]
 	return pages
 
 
-def main(argv: list[str] | None = None) -> int:
-	parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-	parser.add_argument("--wiki", type=Path, default=REPO / "docs/wiki")
-	parser.add_argument("--template", type=Path, default=REPO / "docs/site/zensical.toml")
-	parser.add_argument("--assets", type=Path, default=REPO / "docs/site/assets")
-	parser.add_argument("--out", type=Path, default=REPO / "docs/site/_build")
-	args = parser.parse_args(argv)
+def main() -> int:
+	"""Build from the fixed repository paths; the script takes no path arguments."""
 	try:
-		pages = build(args.wiki, args.template, args.assets, args.out)
+		pages = build(WIKI, TEMPLATE, ASSETS, OUT)
 	except (LinkError, ValueError) as error:
 		print(f"error: {error}", file=sys.stderr)
 		return 1
-	print(f"Wrote {len(pages)} pages and zensical.toml to {args.out}")
+	print(f"Wrote {len(pages)} pages and zensical.toml to {OUT.relative_to(REPO)}")
 	return 0
-
 
 if __name__ == "__main__":
 	sys.exit(main())
