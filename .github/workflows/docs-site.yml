@@ -64,17 +64,7 @@ jobs:
 
       - name: Install Zensical
         run: |
-          python -m pip install --only-binary :all: -r docs/site/requirements.txt
-
-      - name: Print the hashed lock (temporary)
-        run: |
-          python -m pip download --only-binary :all: --dest "$RUNNER_TEMP/w" -r docs/site/requirements.txt -q
-          lock=""
-          for f in "$RUNNER_TEMP"/w/*.whl; do
-            b=$(basename "$f"); n=${b%%-*}; rest=${b#*-}; v=${rest%%-*}
-            lock+="$n==$v --hash=sha256:$(sha256sum "$f" | cut -d' ' -f1)%0A"
-          done
-          echo "::notice title=lock::${lock}"
+          python -m pip install --only-binary :all: --require-hashes -r docs/site/requirements.txt
 
       - name: Turn the wiki pages into the site source
         run: python .github/scripts/build_docs_site.py

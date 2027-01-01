@@ -6,14 +6,14 @@ This folder holds the configuration of the FoaMES documentation site at [docs.fo
 | --- | --- |
 | `zensical.toml` | Site name, theme, colours, search and features for [Zensical](https://zensical.org/) (MIT licensed). The navigation is added from `docs/wiki/_Sidebar.md` at build time. |
 | `assets/foames.css` | The site colours. |
-| `requirements.txt` | The pinned Zensical version. |
+| `requirements.txt` | Zensical and its dependencies, pinned and locked with hashes for the CI runner. |
 
 `.github/scripts/build_docs_site.py` copies the wiki pages into `docs/site/_build/docs`, gives each page a folder by kind (`tutorials/`, `how-to/`, `reference/`, `explanation/`), rewrites wiki links into relative links, adds a title to pages that have none, and writes `docs/site/_build/zensical.toml` with the navigation. The `Docs site` workflow builds every pull request that touches these files in strict mode, so a broken link or anchor fails the check, and publishes `main` to GitHub Pages.
 
 ## Preview the site
 
 ```bash
-python -m pip install -r docs/site/requirements.txt
+python -m pip install zensical==0.1.8   # the version locked in requirements.txt
 python .github/scripts/build_docs_site.py
 zensical serve -f docs/site/_build/zensical.toml    # http://localhost:8000
 ```
