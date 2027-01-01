@@ -40,6 +40,7 @@ from datetime import datetime
 VISITOR_MACHINE = "VISITOR-SMOKE-TEST"
 VISITOR_FILE = "visitor-note.txt"
 PACKAGING = "DEMO-ASSET-PACKAGING"
+REPLAY_SHIFT = "Coffee demo replay"
 NOTICE = "Uploads and changes are deleted periodically"
 SEEDED = {
 	"Facility Zone": ["DEMO-ASSET-LAND", "DEMO-ZONE-SHED"],
@@ -140,7 +141,8 @@ def check_seed(client: Client) -> None:
 	query = urllib.parse.urlencode(
 		{
 			"fields": '["good_count","scrap_count","planned_downtime_minutes","oee"]',
-			"filters": json.dumps([["machine", "=", PACKAGING]]),
+			# The scheduler's daily OEE job adds its own periods for the machine over time.
+			"filters": json.dumps([["machine", "=", PACKAGING], ["shift", "=", REPLAY_SHIFT]]),
 		}
 	)
 	status, _, text = client.request("GET", f"/api/resource/OEE Period?{query}".replace(" ", "%20"))

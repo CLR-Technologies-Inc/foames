@@ -50,6 +50,8 @@ DOCTYPE_ORDER = (
 PACKAGING_MACHINE = "DEMO-ASSET-PACKAGING"
 REPLAY_SCENARIO = "normal"
 EVENT_KEY_PREFIX = "demo-coffee-replay-"
+# Names the replay's OEE Period apart from the ones the daily OEE job adds.
+REPLAY_SHIFT = "Coffee demo replay"
 # The replay's downtime: a planned changeover, then an unplanned stop.
 PLANNED_REASON = "DEMO-CHANGEOVER"
 UNPLANNED_REASON = "DEMO-STOP"
@@ -236,7 +238,7 @@ def packaging_oee_period(replay: dict, end: datetime, machine: str = PACKAGING_M
 	return {
 		"doctype": "OEE Period",
 		"machine": machine,
-		"shift": "Coffee demo replay",
+		"shift": REPLAY_SHIFT,
 		"from_time": start,
 		"to_time": end,
 		"planned_minutes": replay["oee"]["ledger"]["planned_minutes"],

@@ -27,6 +27,24 @@ site_config() {
 		"$(site_dir)/site_config.json" "$1"
 }
 
+# Turns Frappe's maintenance mode on (1) or off (0) by writing site_config.json directly, the same
+# key bench set-maintenance-mode writes. It needs no database, so it works on a half-restored site.
+maintenance_mode() {
+	python3 - "$(site_dir)/site_config.json" "$1" <<'PY'
+import json
+import os
+import sys
+
+path, value = sys.argv[1], int(sys.argv[2])
+with open(path) as handle:
+	config = json.load(handle)
+config["maintenance_mode"] = value
+with open(path + ".tmp", "w") as handle:
+	json.dump(config, handle, indent=1, sort_keys=True)
+os.replace(path + ".tmp", path)
+PY
+}
+
 db_root() {
 	MYSQL_PWD="$DB_ROOT_PASSWORD" mariadb --host "$DB_HOST" --user root --skip-ssl "$@"
 }
