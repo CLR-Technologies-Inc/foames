@@ -1,0 +1,267 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+"""The coffee example's sample records, loaded into the demo site.
+
+The public coffee replay (examples/coffee) already describes its assets, work instructions, farm
+records and new-product introduction as FoaMES documents. `seed` inserts those same documents, so a
+visitor who follows the replay can open each record in a working FoaMES. `refresh_replay` re-records
+the packaging line's 90-minute window so it ends when the demo was last reset, which keeps the floor
+view and OEE pages populated. Every record is fictional; see examples/coffee/README.md.
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+
+# Insert order: each DocType after the records its Link fields name.
+DOCTYPE_ORDER = (
+	"Facility Zone",
+	"Facility Asset",
+	"Machine",
+	"Work Instruction",
+	"Crop Plan",
+	"Crop Season",
+	"Livestock Group",
+	"Farm Transfer",
+	"NPI Program",
+	"Product Requirements Document",
+	"Tech Transfer Package",
+	"Validation Protocol",
+)
+PACKAGING_MACHINE = "DEMO-ASSET-PACKAGING"
+REPLAY_SCENARIO = "normal"
+EVENT_KEY_PREFIX = "demo-coffee-replay-"
+WORKSPACE = "Coffee Demo"
+EXAMPLE_URL = "https://github.com/CLR-Technologies-Inc/foames/tree/main/examples/coffee"
+WORKSPACE_DOCTYPES = (
+	"Facility Zone",
+	"Crop Season",
+	"Livestock Group",
+	"Farm Transfer",
+	"Machine",
+	"Work Instruction",
+	"Machine Event",
+	"Downtime Record",
+	"NPI Program",
+	"Validation Protocol",
+)
+
+
+# Pure part: no site needed ---------------------------------------------------------------------
+
+
+def example_dir() -> Path:
+	"""examples/coffee in the FoaMES checkout that the bench installed."""
+	import foames
+
+	return Path(foames.__file__).resolve().parents[1] / "examples" / "coffee"
+
+
+def load_build(directory: Path | None = None):
+	"""examples/coffee/build.py as a module. Loaded by path: a bare `import build` could find the
+	unrelated PyPA `build` package in the bench's environment."""
+	directory = directory or example_dir()
+	for path in (str(directory), str(directory.parents[1])):
+		if path not in sys.path:
+			sys.path.insert(0, path)
+	spec = importlib.util.spec_from_file_location("foames_coffee_build", directory / "build.py")
+	module = importlib.util.module_from_spec(spec)
+	spec.loader.exec_module(module)
+	return module
+
+
+def coffee_records(data: dict) -> list[dict]:
+	"""Every top-level document of the coffee explorer, in insert order, as independent copies."""
+	explorer = data["explorer"]
+	agriculture = explorer["agriculture"]
+	npi = explorer["npi"]
+	documents = [asset["document"] for asset in explorer["assets"]]
+	documents += [instruction["document"] for instruction in explorer["work_instructions"]]
+	documents += [
+		agriculture["housing"],
+		agriculture["plan"],
+		agriculture["forage_plan"],
+		agriculture["season"],
+		agriculture["forage_season"],
+		agriculture["livestock_group"],
+		*agriculture["transfers"],
+	]
+	documents += [npi["program"], npi["requirements"], npi["transfer"], npi["validation"]]
+	order = {doctype: position for position, doctype in enumerate(DOCTYPE_ORDER)}
+	unknown = sorted({d["doctype"] for d in documents} - set(order))
+	if unknown:
+		raise ValueError(f"No insert order for {', '.join(unknown)}")
+	seen = set()
+	for document in documents:
+		key = (document["doctype"], document["name"])
+		if key in seen:
+			raise ValueError(f"{key[0]} {key[1]} appears twice")
+		seen.add(key)
+	return [copy.deepcopy(d) for d in sorted(documents, key=lambda d: order[d["doctype"]])]
+
+
+def scenario(data: dict, scenario_id: str = REPLAY_SCENARIO) -> dict:
+	return {s["id"]: s for s in data["scenarios"]}[scenario_id]
+
+
+def packaging_events(replay: dict, end: datetime, machine: str = PACKAGING_MACHINE) -> list[dict]:
+	"""Machine Events that reproduce the replay's packaging window, ending at `end`.
+
+	The states follow the replay's OEE ledger (running, then planned and unplanned downtime, then
+	idle) and the counters are its running totals at the start and end of the window.
+	"""
+	ledger = replay["oee"]["ledger"]
+	start = end - timedelta(minutes=ledger["planned_minutes"])
+	down_at = start + timedelta(minutes=ledger["run_minutes"])
+	idle_at = down_at + timedelta(
+		minutes=ledger["planned_downtime_minutes"] + ledger["unplanned_downtime_minutes"]
+	)
+	rows = [
+		{"event_type": "State", "timestamp": start, "state": "Running"},
+		{"event_type": "State", "timestamp": down_at, "state": "Down"},
+	]
+	if ledger["idle_minutes"]:
+		rows.append({"event_type": "State", "timestamp": idle_at, "state": "Idle"})
+	for counter, readings in sorted(replay["counter_readings"].items()):
+		rows.append(
+			{"event_type": "Count", "timestamp": start, "counter_name": counter, "counter_value": readings[0]}
+		)
+		rows.append(
+			{"event_type": "Count", "timestamp": end, "counter_name": counter, "counter_value": readings[-1]}
+		)
+	rows.sort(key=lambda r: (r["timestamp"], r["event_type"] != "State"))
+	return [
+		{
+			"doctype": "Machine Event",
+			"machine": machine,
+			"source": "Manual",
+			"event_key": f"{EVENT_KEY_PREFIX}{index:02d}",
+			"payload": json.dumps({"demo": "coffee replay", "scenario": replay["id"]}),
+			**row,
+		}
+		for index, row in enumerate(rows, start=1)
+	]
+
+
+def workspace_document() -> dict:
+	"""A desk landing page that lists the coffee records."""
+	blocks = [
+		{
+			"id": "coffee-header",
+			"type": "header",
+			"data": {"text": '<span class="h4"><b>Coffee: from land to cup</b></span>', "col": 12},
+		},
+		{
+			"id": "coffee-intro",
+			"type": "paragraph",
+			"data": {
+				"text": (
+					"These records follow one fictional coffee lot from a teaching plot to a cup. "
+					"Open any of them, change them, record a run: the demo resets to this state periodically."
+				),
+				"col": 12,
+			},
+		},
+	]
+	shortcuts = []
+	for doctype in WORKSPACE_DOCTYPES:
+		blocks.append(
+			{
+				"id": f"coffee-{doctype.lower().replace(' ', '-')}",
+				"type": "shortcut",
+				"data": {"shortcut_name": doctype, "col": 3},
+			}
+		)
+		shortcuts.append({"type": "DocType", "link_to": doctype, "label": doctype, "doc_view": "List"})
+	blocks.append(
+		{
+			"id": "coffee-example",
+			"type": "shortcut",
+			"data": {"shortcut_name": "About the coffee example", "col": 3},
+		}
+	)
+	shortcuts.append({"type": "URL", "url": EXAMPLE_URL, "label": "About the coffee example"})
+	return {
+		"doctype": "Workspace",
+		"name": WORKSPACE,
+		"label": WORKSPACE,
+		"title": WORKSPACE,
+		"module": "FoaMES Demo",
+		"public": 1,
+		"sequence_id": 0,
+		"content": json.dumps(blocks),
+		"shortcuts": shortcuts,
+	}
+
+
+# Site part ----------------------------------------------------------------------------------------
+
+
+def _insert(document: dict) -> bool:
+	import frappe
+
+	if frappe.db.exists(document["doctype"], document["name"]):
+		return False
+	doc = frappe.get_doc(document)
+	# Links between the sample records are circular in places (a program names its requirements
+	# and the requirements name the program); every target exists once the whole set is in.
+	doc.insert(ignore_permissions=True, ignore_links=True, set_name=document["name"])
+	return True
+
+
+def refresh_replay(data: dict | None = None) -> int:
+	"""Re-record the packaging window so it ends now. Returns the number of events recorded."""
+	import frappe
+	from frappe.utils import now_datetime
+
+	data = data or load_build().build_data()
+	frappe.db.delete("Machine Event", {"machine": PACKAGING_MACHINE})
+	frappe.db.delete("Downtime Record", {"machine": PACKAGING_MACHINE})
+	frappe.db.set_value("Machine", PACKAGING_MACHINE, "status", "Unknown", update_modified=False)
+	end = now_datetime().replace(second=0, microsecond=0)
+	events = packaging_events(scenario(data), end)
+	for event in events:
+		frappe.get_doc(event).insert(ignore_permissions=True)
+	frappe.db.commit()  # nosemgrep
+	return len(events)
+
+
+def seed() -> dict:
+	"""Insert the coffee records, the landing page and the replayed packaging window, then apply
+	the demo's guard rails. Safe to run again: existing records are left as they are."""
+	import frappe
+
+	from foames_demo import lockdown
+
+	frappe.flags.foames_demo_setup = True
+	try:
+		data = load_build().build_data()
+		inserted = [d["name"] for d in coffee_records(data) if _insert(d)]
+		_insert(workspace_document())
+		events = refresh_replay(data)
+	finally:
+		frappe.flags.foames_demo_setup = False
+	lockdown.apply()
+	frappe.db.commit()  # nosemgrep
+	summary = {"records": len(inserted), "machine_events": events}
+	print(json.dumps(summary))
+	return summary

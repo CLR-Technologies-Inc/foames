@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Returns the demo to its seed: the database, uploaded files, caches, queued jobs and sessions.
+# Then re-records the packaging line's replay window so it ends now. Visitors are signed out.
+set -euo pipefail
+# shellcheck source=lib.sh
+source /usr/local/share/foames-demo/lib.sh
+
+cd "$BENCH_DIR"
+
+if [[ ! -f "$SEED_SQL" || ! -f "$(site_dir)/site_config.json" ]]; then
+	echo "No seed yet; the init service creates it" >&2
+	exit 1
+fi
+
+log "Resetting $SITE_NAME to its seed"
+bench --site "$SITE_NAME" set-maintenance-mode on
+trap 'bench --site "$SITE_NAME" set-maintenance-mode off' EXIT
+
+db_name="$(site_config db_name)"
+# The site's database user keeps its grant on the schema when the schema is dropped.
+db_root -e "DROP DATABASE IF EXISTS \`$db_name\`; CREATE DATABASE \`$db_name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+gunzip -c "$SEED_SQL" | db_root "$db_name"
+
+find "$(site_dir)/public/files" "$(site_dir)/private/files" -mindepth 1 -delete
+tar -C "$(site_dir)" -xzf "$SEED_FILES"
+
+# Caches, locks, sessions and queued jobs all live in Redis.
+redis-cli -u "$REDIS_CACHE" FLUSHALL >/dev/null
+redis-cli -u "$REDIS_QUEUE" FLUSHALL >/dev/null
+
+bench --site "$SITE_NAME" execute foames_demo.coffee.refresh_replay
+log "Reset complete at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
