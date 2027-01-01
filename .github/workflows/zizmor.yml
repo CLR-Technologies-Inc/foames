@@ -1,0 +1,82 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# Static security analysis of the GitHub Actions workflows and the Dependabot configuration,
+# with zizmor (https://docs.zizmor.sh). It finds script injection through ${{ }} expressions,
+# checkouts that leave the token on disk, broader permissions than a job needs, cache
+# poisoning in release workflows and other workflow weaknesses.
+#
+# The job fails on findings of medium or high severity. Every finding, low ones included, goes
+# to code scanning (Security > Code scanning, tool "zizmor"), and pull requests show the new
+# ones inline. zizmor runs offline, so the result depends only on the files in the commit.
+# A finding that is a deliberate choice is silenced on its line with a
+# `# zizmor: ignore[<audit>]` comment that says why.
+
+name: Workflow security
+
+on:
+  pull_request:
+    paths:
+      - ".github/**"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # A new push to a pull request cancels its older run; every run on main finishes.
+  group: zizmor-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  zizmor:
+    name: Workflow security (zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # Upload the SARIF report to code scanning.
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install zizmor
+        run: |
+          python -m pip install --only-binary :all: --no-deps --require-hashes \
+            -r .github/requirements/zizmor/requirements.txt
+      - name: Report for code scanning
+        # The SARIF report carries every finding; this step itself never fails.
+        run: zizmor --offline --format sarif . > zizmor.sarif
+      - name: Check the workflows
+        # Prints each finding with its file, line and fix, and marks it on the pull request diff.
+        # Fails on any finding of medium or high severity.
+        run: zizmor --offline --min-severity medium --format github .
+      - name: Upload to code scanning
+        # Pull requests from forks get a read-only token, so only runs from this repository upload.
+        if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          sarif_file: zizmor.sarif
+          category: zizmor

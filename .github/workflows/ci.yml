@@ -23,8 +23,11 @@ on:
   pull_request:
 
 concurrency:
-  group: ci-foames-${{ github.event.number || github.ref }}
-  cancel-in-progress: true
+  # A new push to a pull request cancels its older run. Every other run (main, a release,
+  # a schedule, a manual run) has a group of its own and always finishes, so each commit
+  # on main keeps a complete result.
+  group: ci-foames-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -41,6 +44,8 @@ jobs:
     steps:
       - name: Clone
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -72,10 +77,13 @@ jobs:
 
   unit-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     name: Unit tests (benchmarks, smells)
     steps:
       - name: Clone
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -91,10 +99,13 @@ jobs:
 
   waft:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     name: WAFT native bridge (Rust)
     steps:
       - name: Clone
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Rust toolchain
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
@@ -116,6 +127,8 @@ jobs:
     steps:
       - name: Clone
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -178,6 +191,8 @@ jobs:
     steps:
       - name: Clone
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -207,28 +222,31 @@ jobs:
           printf '[client]\nskip-ssl\n' > ~/.my.cnf
 
       - name: Setup
+        env:
+          FRAPPE_BRANCH: ${{ matrix.frappe-branch }}
         run: |
           pip install --only-binary :all: frappe-bench==5.31.1
-          bench init --skip-redis-config-generation --skip-assets --frappe-branch ${{ matrix.frappe-branch }} --python "$(which python)" ~/frappe-bench
+          bench init --skip-redis-config-generation --skip-assets --frappe-branch "$FRAPPE_BRANCH" --python "$(which python)" ~/frappe-bench
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL character_set_server = 'utf8mb4'"
           mariadb --host 127.0.0.1 --port 3306 -u root -proot -e "SET GLOBAL collation_server = 'utf8mb4_unicode_ci'"
 
       - name: Install
         working-directory: /home/runner/frappe-bench
         run: |
-          if [ -n "${{ matrix.erpnext-branch }}" ]; then
-            bench get-app --branch ${{ matrix.erpnext-branch }} erpnext
+          if [ -n "$ERPNEXT_BRANCH" ]; then
+            bench get-app --branch "$ERPNEXT_BRANCH" erpnext
           fi
           bench get-app foames $GITHUB_WORKSPACE
           bench setup requirements --dev
           bench new-site --db-root-password root --admin-password admin test_site
-          if [ -n "${{ matrix.erpnext-branch }}" ]; then
+          if [ -n "$ERPNEXT_BRANCH" ]; then
             bench --site test_site install-app erpnext
           fi
           bench --site test_site install-app foames
           bench build --app foames
         env:
           CI: 'Yes'
+          ERPNEXT_BRANCH: ${{ matrix.erpnext-branch }}
 
       - name: Run Tests
         working-directory: /home/runner/frappe-bench

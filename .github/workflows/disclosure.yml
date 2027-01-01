@@ -31,8 +31,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: disclosure-${{ github.event.number || github.ref }}
-  cancel-in-progress: true
+  # A new push to a pull request cancels its older run. Every other run (main, a release,
+  # a schedule, a manual run) has a group of its own and always finishes, so each commit
+  # on main keeps a complete result.
+  group: disclosure-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   GITLEAKS_VERSION: 8.21.2
@@ -46,6 +49,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
@@ -83,6 +87,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Install gitleaks
         run: |
           base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"

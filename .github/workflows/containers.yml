@@ -238,9 +238,10 @@ jobs:
         env:
           TAGS: ${{ steps.meta.outputs.tags }}
           DIGEST: ${{ steps.build.outputs.digest }}
+          IMAGE: ${{ matrix.image }}${{ matrix.suffix }}
         run: |
           {
-            echo "### ${{ matrix.image }}${{ matrix.suffix }}"
+            echo "### $IMAGE"
             echo
             echo "Digest: \`$DIGEST\`"
             echo

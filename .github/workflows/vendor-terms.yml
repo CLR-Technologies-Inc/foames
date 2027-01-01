@@ -40,8 +40,11 @@ on:
       - ".github/workflows/vendor-terms.yml"
 
 concurrency:
-  group: vendor-terms-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push to a pull request cancels its older run. Every other run (main, a release,
+  # a schedule, a manual run) has a group of its own and always finishes, so each commit
+  # on main keeps a complete result.
+  group: vendor-terms-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -55,6 +58,8 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -62,17 +67,22 @@ jobs:
 
       - name: Decide whether this run includes the monthly human review
         id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          INCLUDE_MANUAL: ${{ inputs.include_manual }}
         run: |
           manual=false
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$(date -u +%d)" -le 7 ]; then manual=true; fi
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.include_manual }}" = "true" ]; then manual=true; fi
+          if [ "$EVENT" = "schedule" ] && [ "$(date -u +%d)" -le 7 ]; then manual=true; fi
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$INCLUDE_MANUAL" = "true" ]; then manual=true; fi
           echo "manual=$manual" >> "$GITHUB_OUTPUT"
 
       - name: Check the terms pages
         id: check
+        env:
+          MANUAL: ${{ steps.mode.outputs.manual }}
         run: |
           flag=""
-          if [ "${{ steps.mode.outputs.manual }}" = "true" ]; then flag="--include-manual"; fi
+          if [ "$MANUAL" = "true" ]; then flag="--include-manual"; fi
           summary=$(python .github/scripts/check_vendor_terms.py --report report.md --new-state new-state.json $flag)
           echo "$summary"
           echo "attention=$(echo "$summary" | python -c 'import json,sys; print(json.load(sys.stdin)["needs_attention"])')" >> "$GITHUB_OUTPUT"
@@ -92,10 +102,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          MANUAL: ${{ steps.mode.outputs.manual }}
         run: |
           gh label create vendor-terms --color C5DEF5 --description "Vendor terms and interoperability review" --force
           printf '\n[Workflow run and new-state.json artifact](%s)\n' "$RUN_URL" >> report.md
-          if [ "${{ steps.mode.outputs.manual }}" = "true" ]; then
+          if [ "$MANUAL" = "true" ]; then
             title="Vendor terms review $(date -u +%Y-%m)"
           else
             title="Vendor terms changed or unreachable"
