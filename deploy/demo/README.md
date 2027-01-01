@@ -92,7 +92,7 @@ All commands run in `deploy/demo` on the server as root (the install keeps `.env
 
 | Task | Command |
 | --- | --- |
-| Reset now | `docker compose exec reset /usr/local/share/foames-demo/reset-site.sh` |
+| Reset now | `docker compose exec reset /usr/local/share/foames-demo/entrypoint.sh reset` |
 | Logs | `docker compose logs -f web` (or `worker`, `scheduler`, `reset`, `frontend`, `cloudflared`) |
 | Update to the latest `main` | `sudo FOAMES_REF=main bash host/setup-host.sh`, which rebuilds the image; the init service then rebuilds the site and seed for the new revision |
 | Change the reset interval | set `DEMO_RESET_HOURS` in `.env`, then `docker compose --profile tunnel up -d` |

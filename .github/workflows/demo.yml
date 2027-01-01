@@ -136,7 +136,14 @@ jobs:
         run: python3 smoke_test.py visit http://127.0.0.1:8080
 
       - name: Reset to the seed
-        run: docker compose exec -T reset /usr/local/share/foames-demo/reset-site.sh
+        run: |
+          # Through the entrypoint, which sets the environment the reset scripts read.
+          if ! docker compose exec -T reset /usr/local/share/foames-demo/entrypoint.sh reset > /tmp/reset.log 2>&1; then
+            cat /tmp/reset.log
+            echo "::error title=reset::$(tail -n 60 /tmp/reset.log | sed ':a;N;$!ba;s/%/%25/g;s/\r//g;s/\n/%0A/g')"
+            exit 1
+          fi
+          cat /tmp/reset.log
 
       - name: Visit after the reset
         run: python3 smoke_test.py after-reset http://127.0.0.1:8080
