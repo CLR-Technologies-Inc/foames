@@ -64,3 +64,6 @@ secrets/
 # AI task suite: generated datasets and local runs
 benchmarks/ai-tasks/.data/
 benchmarks/ai-tasks/runs/
+
+# Generated docs site (docs/site, built by .github/scripts/build_docs_site.py)
+docs/site/_build/
