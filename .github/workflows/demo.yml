@@ -66,6 +66,14 @@ jobs:
       - name: Seed records, replay and guard rails
         run: python -m unittest discover -s deploy/demo/foames_demo -t deploy/demo/foames_demo -v
 
+      - name: TEMP lint debug
+        continue-on-error: true
+        run: |
+          pip install --only-binary :all: pre-commit semgrep==1.185.0 >/dev/null
+          git clone -q --depth 1 https://github.com/frappe/semgrep-rules.git /tmp/fr
+          SKIP=name-guard,name-guard-commit-msg,gitleaks pre-commit run --files $(git ls-files deploy/demo .github/workflows/demo.yml changelog.d/274.added.md) 2>&1 | grep -v -E "Passed|Skipped" | head -40 | sed 's/^/::notice::precommit /'
+          semgrep --config /tmp/fr/rules --config r/python.lang.correctness deploy/demo --text 2>&1 | tail -60 | sed 's/^/::notice::semgrep /'
+
       - name: Shell scripts parse
         run: for f in deploy/demo/scripts/*.sh deploy/demo/host/setup-host.sh deploy/demo/wait-ready.sh; do bash -n "$f"; done
 
