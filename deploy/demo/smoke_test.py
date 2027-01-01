@@ -89,14 +89,13 @@ class Client:
 
 	def upload(self, name: str, content: bytes):
 		boundary = uuid.uuid4().hex
+		file_header = (
+			f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\n'
+			+ "Content-Type: application/octet-stream\r\n\r\n"
+		)
 		parts = [
 			f'--{boundary}\r\nContent-Disposition: form-data; name="is_private"\r\n\r\n0\r\n'.encode(),
-			(
-				f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\n'
-				"Content-Type: application/octet-stream\r\n\r\n"
-			).encode()
-			+ content
-			+ b"\r\n",
+			file_header.encode() + content + b"\r\n",
 			f"--{boundary}--\r\n".encode(),
 		]
 		return self.request(
