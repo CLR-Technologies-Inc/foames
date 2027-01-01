@@ -35,3 +35,14 @@
 [data-md-color-scheme="slate"][data-md-color-primary="custom"] {
 	--md-typeset-a-color: #6fb3cf;
 }
+
+/* The dark-mode logo, for the slate scheme. */
+[data-md-color-scheme="slate"] .md-header__button.md-logo img,
+[data-md-color-scheme="slate"] .md-nav__button.md-logo img {
+	content: url("brand/logo-dark.svg");
+}
+
+.md-header__button.md-logo img,
+.md-nav__button.md-logo img {
+	height: 1.8rem;
+}

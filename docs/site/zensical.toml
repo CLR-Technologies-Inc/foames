@@ -33,6 +33,10 @@ extra_css = ["assets/foames.css"]
 
 [project.theme]
 language = "en"
+# The FoaMES mark; assets/foames.css swaps in the dark-mode version.
+logo = "assets/brand/logo-light.svg"
+# Follows the browser's light or dark setting. favicon.ico and apple-touch-icon.png sit at the site root.
+favicon = "assets/brand/favicon.svg"
 features = [
   "announce.dismiss",
   "content.code.annotate",
@@ -55,7 +59,6 @@ features = [
 ]
 
 [project.theme.icon]
-logo = "lucide/factory"
 repo = "fontawesome/brands/github"
 
 # Follow the reader's system setting, with a toggle for light and dark.

@@ -119,7 +119,7 @@ class BuildTest(unittest.TestCase):
 	def test_real_wiki_builds(self) -> None:
 		with tempfile.TemporaryDirectory() as tmp:
 			out = Path(tmp) / "build"
-			pages = site.build(REPO / "docs/wiki", REPO / "docs/site/zensical.toml", REPO / "docs/site/assets", out)
+			pages = site.build(REPO / "docs/wiki", REPO / "docs/site/zensical.toml", REPO / "docs/site/assets", out, REPO / "docs/site/root")
 			config = (out / "zensical.toml").read_text(encoding="utf-8")
 			self.assertTrue(config.splitlines()[0].startswith("#"))
 			self.assertIn('nav = [\n  { "Home" = "index.md" },', config)
@@ -129,6 +129,9 @@ class BuildTest(unittest.TestCase):
 				self.assertTrue(site.has_heading(text), path)
 				self.assertNotIn("[[", text.replace("`[[", ""), path)
 			self.assertTrue((out / "docs/assets/foames.css").exists())
+			self.assertTrue((out / "docs/assets/brand/logo-light.svg").exists())
+			self.assertTrue((out / "docs/favicon.ico").exists())
+			self.assertTrue((out / "docs/apple-touch-icon.png").exists())
 
 	def test_refuses_to_clear_a_foreign_folder(self) -> None:
 		with tempfile.TemporaryDirectory() as tmp:
