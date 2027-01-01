@@ -137,6 +137,22 @@ def check_seed(client: Client) -> None:
 			abs((datetime.now() - latest).total_seconds()) < 36 * 3600,
 			f"replay window ends recently ({latest})",
 		)
+	query = urllib.parse.urlencode(
+		{
+			"fields": '["good_count","scrap_count","planned_downtime_minutes","oee"]',
+			"filters": json.dumps([["machine", "=", PACKAGING]]),
+		}
+	)
+	status, _, text = client.request("GET", f"/api/resource/OEE Period?{query}".replace(" ", "%20"))
+	expect(status == 200, f"the replay's OEE Period is readable (HTTP {status})")
+	periods = json.loads(text).get("data", []) if status == 200 else []
+	expect(len(periods) == 1, f"the replay has one OEE Period ({len(periods)})")
+	if periods:
+		period = periods[0]
+		expect(
+			period["good_count"] > 0 and period["planned_downtime_minutes"] > 0 and period["oee"] > 0,
+			f"the OEE Period carries counts, planned downtime and OEE ({period})",
+		)
 
 
 def visit(base: str) -> None:
@@ -204,7 +220,10 @@ def after_reset(base: str) -> None:
 	expect(VISITOR_MACHINE not in client.names("Machine"), "the visitor's Machine is gone")
 	query = urllib.parse.urlencode({"fields": '["file_name"]', "limit_page_length": 0})
 	status, _, text = client.request("GET", f"/api/resource/File?{query}")
-	files = {row["file_name"] for row in json.loads(text).get("data", [])} if status == 200 else set()
+	expect(status == 200, f"the File list is readable (HTTP {status} {text[:200]})")
+	rows = json.loads(text).get("data") if status == 200 else None
+	expect(isinstance(rows, list), "the File list answers with its rows")
+	files = {row["file_name"] for row in rows or []}
 	expect(VISITOR_FILE not in files, "the visitor's upload is gone")
 	status, _, _ = client.request("GET", f"/files/{VISITOR_FILE}")
 	expect(status == 404, f"the uploaded file is no longer served (HTTP {status})")

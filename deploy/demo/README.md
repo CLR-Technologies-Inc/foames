@@ -81,14 +81,14 @@ through a Cloudflare Tunnel that the server dials out to.
    installs Docker from the Ubuntu archive, adds swap, writes `.env` with a new database password
    and starts the stack with the tunnel. On a server that is already running, clone the
    repository and run `sudo TUNNEL_TOKEN=<token> bash deploy/demo/host/setup-host.sh` instead.
-3. **Watch the first start** over SSH with `cd /opt/foames/deploy/demo && docker compose logs -f init`.
+3. **Watch the first start** over SSH with `cd /opt/foames/deploy/demo && sudo docker compose logs -f init`.
    The site answers at https://demo.foames.ai when the init service finishes.
 
 A Cloudflare rate-limiting rule on `demo.foames.ai` adds a second limit in front of the server's own.
 
 ## Operate it
 
-All commands run in `deploy/demo` on the server.
+All commands run in `deploy/demo` on the server as root (the install keeps `.env` readable by root only), so prefix them with `sudo` from a normal SSH user.
 
 | Task | Command |
 | --- | --- |

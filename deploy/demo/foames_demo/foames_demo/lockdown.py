@@ -221,6 +221,10 @@ def apply() -> None:
 				"allow_login_using_user_name": 1,
 				"login_with_email_link": 0,
 				"enable_password_policy": 0,
+				# The shared password is public, so lockout only lets a visitor lock everyone out;
+				# zero turns Frappe's per-account and per-address lockout off. nginx still limits
+				# sign-in attempts per address.
+				"allow_consecutive_login_attempts": 0,
 				"allowed_file_extensions": "\n".join(ext.upper() for ext in ALLOWED_EXTENSIONS),
 				"time_zone": os.environ.get("DEMO_TIME_ZONE") or "Pacific/Honolulu",
 			},

@@ -134,6 +134,8 @@ jobs:
 
       - name: A restart keeps the site and does not rebuild it
         run: |
+          # Stop every container (volumes stay) so each service starts again from the saved site.
+          docker compose stop
           docker compose up -d
           ./wait-ready.sh 600
           docker compose logs init | grep -q "match revision"

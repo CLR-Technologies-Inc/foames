@@ -119,12 +119,13 @@ http {
 			return 404;
 		}
 
-		location = /api/method/login {
+		# Frappe serves /api/method/... under /api/v1/ and /api/v2/ as well.
+		location ~ ^/api/(v1/|v2/)?method/login$ {
 			limit_req zone=demo_login burst=5 nodelay;
 			proxy_pass http://frappe;
 		}
 
-		location = /api/method/upload_file {
+		location ~ ^/api/(v1/|v2/)?method/upload_file$ {
 			limit_req zone=demo_upload burst=5 nodelay;
 			proxy_pass http://frappe;
 		}

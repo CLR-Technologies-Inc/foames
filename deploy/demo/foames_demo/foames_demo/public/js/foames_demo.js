@@ -16,9 +16,16 @@
 
 // The notice every visitor to the public demo sees, on the login page and in the desk.
 (function () {
-	const NOTICE =
-		"Do not upload sensitive data. Uploads and changes are deleted periodically. " +
-		"This server has limited resources and is not representative of real-world performance.";
+	// Frappe's translator where the page has it; the English text otherwise.
+	const t =
+		typeof __ === "function"
+			? __
+			: (text, args) => text.replace(/\{(\d+)\}/g, (match, i) => (args && i in args ? args[i] : match));
+	const NOTICE = [
+		t("Do not upload sensitive data."),
+		t("Uploads and changes are deleted periodically."),
+		t("This server has limited resources and is not representative of real-world performance."),
+	].join(" ");
 
 	function show() {
 		if (document.getElementById("foames-demo-notice")) {
@@ -28,9 +35,9 @@
 		bar.id = "foames-demo-notice";
 		bar.setAttribute("role", "note");
 		const title = document.createElement("strong");
-		title.textContent = "FoaMES public demo. ";
+		title.textContent = t("FoaMES public demo.") + " ";
 		const login = document.createElement("span");
-		login.textContent = "Sign in with username demo and password demo. ";
+		login.textContent = t("Sign in with username {0} and password {1}.", ["demo", "demo"]) + " ";
 		bar.append(title, login, document.createTextNode(NOTICE));
 		document.body.append(bar);
 		document.body.classList.add("foames-demo");

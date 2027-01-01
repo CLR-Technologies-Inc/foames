@@ -28,9 +28,13 @@ if [[ ! -f "$SEED_SQL" || ! -f "$(site_dir)/site_config.json" ]]; then
 	exit 1
 fi
 
+# A damaged seed stops the reset before anything is dropped.
+gzip -t "$SEED_SQL" "$SEED_FILES"
+
 log "Resetting $SITE_NAME to its seed"
 bench --site "$SITE_NAME" set-maintenance-mode on
-trap 'bench --site "$SITE_NAME" set-maintenance-mode off' EXIT
+# The site stays in maintenance if any step below fails, so visitors never reach a half-restored
+# database; reset-loop.sh tries again shortly.
 
 db_name="$(site_config db_name)"
 # The site's database user keeps its grant on the schema when the schema is dropped.
@@ -45,4 +49,5 @@ redis-cli -u "$REDIS_CACHE" FLUSHALL >/dev/null
 redis-cli -u "$REDIS_QUEUE" FLUSHALL >/dev/null
 
 bench --site "$SITE_NAME" execute foames_demo.coffee.refresh_replay
+bench --site "$SITE_NAME" set-maintenance-mode off
 log "Reset complete at $(date -u +%Y-%m-%dT%H:%M:%SZ)"

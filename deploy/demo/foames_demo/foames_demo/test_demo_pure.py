@@ -127,6 +127,33 @@ class PackagingReplayTest(unittest.TestCase):
 		self.assertEqual(counts["good"][-1] - counts["good"][0], self.replay["oee"]["good_count"])
 		self.assertEqual(counts["scrap"][-1] - counts["scrap"][0], self.replay["oee"]["scrap_count"])
 
+	def test_counts_fall_inside_the_oee_window(self):
+		start = coffee.replay_times(self.replay, self.end)[0]
+		for event in self.events:
+			if event["event_type"] == "Count":
+				self.assertTrue(start <= event["timestamp"] < self.end)
+
+	def test_downtime_keeps_planned_and_unplanned_minutes(self):
+		ledger = self.replay["oee"]["ledger"]
+		records = coffee.packaging_downtime(self.replay, self.end)
+		minutes = {r["reason"]: (r["end_time"] - r["start_time"]).total_seconds() / 60 for r in records}
+		self.assertEqual(minutes[coffee.PLANNED_REASON], ledger["planned_downtime_minutes"])
+		self.assertEqual(minutes[coffee.UNPLANNED_REASON], ledger["unplanned_downtime_minutes"])
+		planned = {r["code"]: r["counts_as_planned"] for r in coffee.DOWNTIME_REASONS}
+		self.assertEqual(planned, {coffee.PLANNED_REASON: 1, coffee.UNPLANNED_REASON: 0})
+		for document in [
+			*records,
+			*coffee.DOWNTIME_REASONS,
+			coffee.packaging_oee_period(self.replay, self.end),
+		]:
+			_check_fields(self, document)
+
+	def test_oee_period_spans_the_window(self):
+		period = coffee.packaging_oee_period(self.replay, self.end)
+		self.assertEqual(period["to_time"], self.end)
+		minutes = (period["to_time"] - period["from_time"]).total_seconds() / 60
+		self.assertEqual(minutes, period["planned_minutes"])
+
 	def test_events_are_keyed_and_ordered(self):
 		keys = [e["event_key"] for e in self.events]
 		self.assertEqual(len(keys), len(set(keys)))

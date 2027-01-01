@@ -50,6 +50,25 @@ DOCTYPE_ORDER = (
 PACKAGING_MACHINE = "DEMO-ASSET-PACKAGING"
 REPLAY_SCENARIO = "normal"
 EVENT_KEY_PREFIX = "demo-coffee-replay-"
+# The replay's downtime: a planned changeover, then an unplanned stop.
+PLANNED_REASON = "DEMO-CHANGEOVER"
+UNPLANNED_REASON = "DEMO-STOP"
+DOWNTIME_REASONS = (
+	{
+		"doctype": "Downtime Reason",
+		"code": PLANNED_REASON,
+		"title": "Planned changeover (demo)",
+		"category": "Changeover",
+		"counts_as_planned": 1,
+	},
+	{
+		"doctype": "Downtime Reason",
+		"code": UNPLANNED_REASON,
+		"title": "Unplanned stop (demo)",
+		"category": "Other",
+		"counts_as_planned": 0,
+	},
+)
 WORKSPACE = "Coffee Demo"
 EXAMPLE_URL = "https://github.com/CLR-Technologies-Inc/foames/tree/main/examples/coffee"
 WORKSPACE_DOCTYPES = (
@@ -143,26 +162,28 @@ def packaging_events(replay: dict, end: datetime, machine: str = PACKAGING_MACHI
 	"""Machine Events that reproduce the replay's packaging window, ending at `end`.
 
 	The states follow the replay's OEE ledger (running, then planned and unplanned downtime, then
-	idle) and the counters are its running totals at the start and end of the window.
+	idle) and the counters are its running totals at the start and just before the end of the
+	window, since an OEE period counts readings in [start, end).
 	"""
-	ledger = replay["oee"]["ledger"]
-	start = end - timedelta(minutes=ledger["planned_minutes"])
-	down_at = start + timedelta(minutes=ledger["run_minutes"])
-	idle_at = down_at + timedelta(
-		minutes=ledger["planned_downtime_minutes"] + ledger["unplanned_downtime_minutes"]
-	)
+	start, down_at, _, idle_at = replay_times(replay, end)
+	last_reading = end - timedelta(seconds=1)
 	rows = [
 		{"event_type": "State", "timestamp": start, "state": "Running"},
 		{"event_type": "State", "timestamp": down_at, "state": "Down"},
 	]
-	if ledger["idle_minutes"]:
+	if replay["oee"]["ledger"]["idle_minutes"]:
 		rows.append({"event_type": "State", "timestamp": idle_at, "state": "Idle"})
 	for counter, readings in sorted(replay["counter_readings"].items()):
 		rows.append(
 			{"event_type": "Count", "timestamp": start, "counter_name": counter, "counter_value": readings[0]}
 		)
 		rows.append(
-			{"event_type": "Count", "timestamp": end, "counter_name": counter, "counter_value": readings[-1]}
+			{
+				"event_type": "Count",
+				"timestamp": last_reading,
+				"counter_name": counter,
+				"counter_value": readings[-1],
+			}
 		)
 	rows.sort(key=lambda r: (r["timestamp"], r["event_type"] != "State"))
 	return [
@@ -176,6 +197,50 @@ def packaging_events(replay: dict, end: datetime, machine: str = PACKAGING_MACHI
 		}
 		for index, row in enumerate(rows, start=1)
 	]
+
+
+def replay_times(replay: dict, end: datetime) -> tuple[datetime, datetime, datetime, datetime]:
+	"""(start, down, unplanned, idle): when the window starts, the planned changeover begins, the
+	unplanned stop begins and the machine goes idle, for a window ending at `end`."""
+	ledger = replay["oee"]["ledger"]
+	start = end - timedelta(minutes=ledger["planned_minutes"])
+	down_at = start + timedelta(minutes=ledger["run_minutes"])
+	unplanned_at = down_at + timedelta(minutes=ledger["planned_downtime_minutes"])
+	idle_at = unplanned_at + timedelta(minutes=ledger["unplanned_downtime_minutes"])
+	return start, down_at, unplanned_at, idle_at
+
+
+def packaging_downtime(replay: dict, end: datetime, machine: str = PACKAGING_MACHINE) -> list[dict]:
+	"""The window's Downtime Records, classified: OEE counts a minute as planned only when a record
+	with a planned reason covers it."""
+	_, down_at, unplanned_at, idle_at = replay_times(replay, end)
+	rows = [(down_at, unplanned_at, PLANNED_REASON), (unplanned_at, idle_at, UNPLANNED_REASON)]
+	return [
+		{
+			"doctype": "Downtime Record",
+			"machine": machine,
+			"reason": reason,
+			"source": "Manual",
+			"start_time": a,
+			"end_time": b,
+			"notes": "Coffee demo replay",
+		}
+		for a, b, reason in rows
+		if b > a
+	]
+
+
+def packaging_oee_period(replay: dict, end: datetime, machine: str = PACKAGING_MACHINE) -> dict:
+	"""The stored OEE Period for the window, which the floor view and OEE Trend read."""
+	start = replay_times(replay, end)[0]
+	return {
+		"doctype": "OEE Period",
+		"machine": machine,
+		"shift": "Coffee demo replay",
+		"from_time": start,
+		"to_time": end,
+		"planned_minutes": replay["oee"]["ledger"]["planned_minutes"],
+	}
 
 
 def workspace_document() -> dict:
@@ -250,13 +315,22 @@ def refresh_replay(data: dict | None = None) -> int:
 	from frappe.utils import now_datetime
 
 	data = data or load_build().build_data()
-	frappe.db.delete("Machine Event", {"machine": PACKAGING_MACHINE})
-	frappe.db.delete("Downtime Record", {"machine": PACKAGING_MACHINE})
+	replay = scenario(data)
+	for reason in DOWNTIME_REASONS:
+		if not frappe.db.exists("Downtime Reason", reason["code"]):
+			frappe.get_doc(dict(reason)).insert(ignore_permissions=True)
+	for doctype in ("Machine Event", "Downtime Record", "OEE Period"):
+		frappe.db.delete(doctype, {"machine": PACKAGING_MACHINE})
 	frappe.db.set_value("Machine", PACKAGING_MACHINE, "status", "Unknown", update_modified=False)
 	end = now_datetime().replace(second=0, microsecond=0)
-	events = packaging_events(scenario(data), end)
+	events = packaging_events(replay, end)
 	for event in events:
 		frappe.get_doc(event).insert(ignore_permissions=True)
+	# The state events open one unclassified stoppage; record it as its planned and unplanned parts.
+	frappe.db.delete("Downtime Record", {"machine": PACKAGING_MACHINE})
+	for record in packaging_downtime(replay, end):
+		frappe.get_doc(record).insert(ignore_permissions=True)
+	frappe.get_doc(packaging_oee_period(replay, end)).insert(ignore_permissions=True)
 	frappe.db.commit()  # nosemgrep
 	return len(events)
 

@@ -35,7 +35,10 @@ while ((SECONDS < deadline)); do
 			exit 1
 		fi
 	fi
-	if curl -fsS -o /dev/null "$url/healthz" && curl -fsS -o /dev/null "$url/api/method/ping"; then
+	# Each probe is bounded by the time left, so a stalled connection cannot outlast the deadline.
+	left=$((deadline - SECONDS))
+	probe=(curl -fsS -o /dev/null --connect-timeout 5 --max-time $((left < 20 ? (left > 1 ? left : 1) : 20)))
+	if "${probe[@]}" "$url/healthz" && "${probe[@]}" "$url/api/method/ping" && ((SECONDS <= deadline)); then
 		echo "The demo answers at $url"
 		exit 0
 	fi

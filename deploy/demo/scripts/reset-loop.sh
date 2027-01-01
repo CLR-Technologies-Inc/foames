@@ -16,7 +16,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Resets the demo every DEMO_RESET_HOURS hours, on the hour in UTC (every 6 hours: 00:00, 06:00,
-# 12:00 and 18:00 UTC). A failed reset is logged and tried again at the next slot.
+# 12:00 and 18:00 UTC). A failed reset is retried every five minutes, up to six attempts.
 set -uo pipefail
 
 hours="${DEMO_RESET_HOURS:-6}"
@@ -33,5 +33,12 @@ while true; do
 	next=$(((now / interval + 1) * interval))
 	echo "Next reset at $(date -u -d "@$next" +%Y-%m-%dT%H:%M:%SZ)"
 	sleep $((next - now))
-	/usr/local/share/foames-demo/reset-site.sh || echo "Reset failed; trying again at the next slot" >&2
+	# A failed reset leaves the site in maintenance; try again every five minutes, up to six times.
+	for attempt in 1 2 3 4 5 6; do
+		if /usr/local/share/foames-demo/reset-site.sh; then
+			break
+		fi
+		echo "Reset attempt $attempt failed" >&2
+		[[ "$attempt" -lt 6 ]] && sleep 300
+	done
 done
