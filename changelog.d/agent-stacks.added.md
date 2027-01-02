@@ -1,0 +1,1 @@
+The agent stacks comparison in benchmarks/agent-stacks asks the same questions about the coffee demo of Google Gemini, Cohere, OpenAI, IBM watsonx.ai, Anthropic and other vendor APIs through the FoaMES MCP tools, and writes a side-by-side page with checks against the site's own values.

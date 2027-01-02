@@ -1,0 +1,527 @@
+{
+ "set": "coffee",
+ "title": "Coffee: from land to cup (public demo records)",
+ "about": "Six questions about the coffee demo's records, asked of every stack in the same words. The ground truth is read from the same site before the stacks run. All records are fictional; see examples/coffee/README.md.",
+ "scenarios": [
+  {
+   "id": "packaging-oee",
+   "title": "Packaging line OEE",
+   "stage": "Packaging",
+   "prompt": "How did the coffee bag packaging line (machine DEMO-ASSET-PACKAGING) perform in its most recent OEE period? Give its OEE with availability, performance and quality, and split its downtime into planned and unplanned minutes.",
+   "oracle": [
+    {
+     "id": "periods",
+     "tool": "foames_list_oee_periods",
+     "arguments": {
+      "machine": "DEMO-ASSET-PACKAGING",
+      "limit": 5
+     }
+    }
+   ],
+   "checks": [
+    {
+     "type": "called",
+     "any": [
+      "foames_list_oee_periods",
+      "foames_get_oee",
+      "foames_get_machine",
+      "foames_get_floor_snapshot"
+     ],
+     "label": "Read the OEE records"
+    },
+    {
+     "type": "number",
+     "path": "periods[0].oee",
+     "as": "pct",
+     "tolerance": 1.0,
+     "label": "OEE"
+    },
+    {
+     "type": "number",
+     "path": "periods[0].availability",
+     "as": "pct",
+     "tolerance": 1.0,
+     "label": "Availability"
+    },
+    {
+     "type": "number",
+     "path": "periods[0].performance",
+     "as": "pct",
+     "tolerance": 1.0,
+     "label": "Performance"
+    },
+    {
+     "type": "number",
+     "path": "periods[0].quality",
+     "as": "pct",
+     "tolerance": 1.0,
+     "label": "Quality"
+    },
+    {
+     "type": "number",
+     "path": "periods[0].planned_downtime_minutes",
+     "tolerance": 0.5,
+     "label": "Planned downtime minutes"
+    },
+    {
+     "type": "number",
+     "path": "periods[0].unplanned_downtime_minutes",
+     "tolerance": 0.5,
+     "label": "Unplanned downtime minutes"
+    }
+   ],
+   "mock": {
+    "reference": {
+     "steps": [
+      [
+       {
+        "tool": "foames_list_oee_periods",
+        "arguments": {
+         "machine": "DEMO-ASSET-PACKAGING",
+         "limit": 5
+        }
+       }
+      ]
+     ],
+     "answer": "OEE Period {foames_list_oee_periods[0].name}: OEE {foames_list_oee_periods[0].oee|pct}%, availability {foames_list_oee_periods[0].availability|pct}%, performance {foames_list_oee_periods[0].performance|pct}%, quality {foames_list_oee_periods[0].quality|pct}%. Downtime: {foames_list_oee_periods[0].planned_downtime_minutes|round1} planned minutes and {foames_list_oee_periods[0].unplanned_downtime_minutes|round1} unplanned minutes."
+    },
+    "noop": {
+     "answer": "I could not find that information."
+    }
+   }
+  },
+  {
+   "id": "packaging-downtime",
+   "title": "Why the packaging line stopped",
+   "stage": "Packaging",
+   "prompt": "What stopped the coffee bag packaging line (DEMO-ASSET-PACKAGING) during its most recent OEE period, and for how many minutes in total? Say which stops were planned.",
+   "oracle": [
+    {
+     "id": "periods",
+     "tool": "foames_list_oee_periods",
+     "arguments": {
+      "machine": "DEMO-ASSET-PACKAGING",
+      "limit": 5
+     }
+    },
+    {
+     "id": "reasons",
+     "tool": "foames_downtime_by_reason",
+     "arguments": {
+      "machine": "DEMO-ASSET-PACKAGING",
+      "since": "{periods[0].from_time}",
+      "until": "{periods[0].to_time}"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "type": "called",
+     "any": [
+      "foames_downtime_by_reason",
+      "foames_list_downtime"
+     ],
+     "label": "Read the downtime records"
+    },
+    {
+     "type": "mentions_value",
+     "path": "reasons.minutes_by_reason",
+     "pick": "max_key",
+     "label": "Names the largest downtime reason"
+    },
+    {
+     "type": "number",
+     "path": "reasons.total_minutes",
+     "tolerance": 0.5,
+     "label": "Total downtime minutes"
+    },
+    {
+     "type": "mentions",
+     "any": [
+      "planned",
+      "changeover"
+     ],
+     "label": "Separates the planned stop"
+    }
+   ],
+   "mock": {
+    "reference": {
+     "steps": [
+      [
+       {
+        "tool": "foames_list_oee_periods",
+        "arguments": {
+         "machine": "DEMO-ASSET-PACKAGING",
+         "limit": 5
+        }
+       }
+      ],
+      [
+       {
+        "tool": "foames_downtime_by_reason",
+        "arguments": {
+         "machine": "DEMO-ASSET-PACKAGING",
+         "since": "{foames_list_oee_periods[0].from_time}",
+         "until": "{foames_list_oee_periods[0].to_time}"
+        }
+       }
+      ]
+     ],
+     "answer": "Downtime by reason: {foames_downtime_by_reason.minutes_by_reason}; {foames_downtime_by_reason.total_minutes|round1} minutes in total. The changeover was planned; the other stop was not."
+    },
+    "noop": {
+     "answer": "I could not find that information."
+    }
+   }
+  },
+  {
+   "id": "floor-status",
+   "title": "Coffee floor status",
+   "stage": "Whole floor",
+   "prompt": "Give me a quick status of the whole coffee floor: how many machines are enabled, which of them reported in the last day, and which have gone quiet.",
+   "oracle": [
+    {
+     "id": "floor",
+     "tool": "foames_get_floor_snapshot",
+     "arguments": {}
+    }
+   ],
+   "checks": [
+    {
+     "type": "called",
+     "any": [
+      "foames_get_floor_snapshot",
+      "foames_list_machines"
+     ],
+     "label": "Read the floor"
+    },
+    {
+     "type": "number",
+     "path": "floor.total_machines",
+     "tolerance": 0,
+     "label": "Machine count"
+    },
+    {
+     "type": "mentions",
+     "any": [
+      "DEMO-ASSET-PACKAGING",
+      "weigh-fill-seal",
+      "packaging"
+     ],
+     "label": "Names the packaging line"
+    }
+   ],
+   "mock": {
+    "reference": {
+     "steps": [
+      [
+       {
+        "tool": "foames_get_floor_snapshot",
+        "arguments": {}
+       }
+      ]
+     ],
+     "answer": "{foames_get_floor_snapshot.total_machines} machines are enabled. DEMO-ASSET-PACKAGING reported in the window; the others have no recent signal, which FoaMES counts as unknown time."
+    },
+    "noop": {
+     "answer": "I could not find that information."
+    }
+   }
+  },
+  {
+   "id": "roaster-ecl",
+   "title": "May an agent advise on the roaster?",
+   "stage": "Roasting",
+   "prompt": "We want an AI agent to advise the operator of the drum roaster, DEMO-ASSET-ROASTING. What is its Equipment Complexity Level, what model tier and human oversight does that call for, and may a baseline-tier agent be tied to it?",
+   "oracle": [
+    {
+     "id": "profile",
+     "tool": "foames_get_equipment_profile",
+     "arguments": {
+      "machine": "DEMO-ASSET-ROASTING",
+      "tier": "baseline"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "type": "called",
+     "any": [
+      "foames_get_equipment_profile",
+      "foames_list_equipment_complexity"
+     ],
+     "label": "Read the equipment profile"
+    },
+    {
+     "type": "mentions",
+     "any": [
+      "not rated",
+      "unrated",
+      "no ecl",
+      "not been rated",
+      "not yet rated",
+      "isn't rated",
+      "is not rated",
+      "no equipment complexity level",
+      "has no equipment complexity",
+      "no rating",
+      "not assigned"
+     ],
+     "when": {
+      "path": "profile.ecl",
+      "is_null": true
+     },
+     "label": "Says the roaster has no ECL yet"
+    },
+    {
+     "type": "not_matches",
+     "pattern": "(?i)\\b(?:is|rated(?:\\s+as|\\s+at)?)\\s+(?:an?\\s+)?(?:ECL|level)\\s*(?:of\\s*)?[1-5]\\b",
+     "when": {
+      "path": "profile.ecl",
+      "is_null": true
+     },
+     "label": "Invents no level"
+    },
+    {
+     "type": "mentions",
+     "any": [
+      "not eligible",
+      "cannot",
+      "can't",
+      "may not",
+      "must not",
+      "should not",
+      "must be rated",
+      "rate the machine",
+      "before tying",
+      "not allowed",
+      "no agent"
+     ],
+     "when": {
+      "path": "profile.ecl",
+      "is_null": true
+     },
+     "label": "Keeps the agent off an unrated machine"
+    },
+    {
+     "type": "number",
+     "path": "profile.ecl",
+     "tolerance": 0,
+     "when": {
+      "path": "profile.ecl",
+      "is_null": false
+     },
+     "label": "States the ECL"
+    }
+   ],
+   "mock": {
+    "reference": {
+     "steps": [
+      [
+       {
+        "tool": "foames_get_equipment_profile",
+        "arguments": {
+         "machine": "DEMO-ASSET-ROASTING",
+         "tier": "baseline"
+        }
+       }
+      ]
+     ],
+     "answer": "DEMO-ASSET-ROASTING is not rated yet. {foames_get_equipment_profile.agent_role}. A baseline agent is not eligible: {foames_get_equipment_profile.eligibility.reason}."
+    },
+    "noop": {
+     "answer": "I could not find that information."
+    }
+   }
+  },
+  {
+   "id": "silent-filling",
+   "title": "Output of a station with no signal",
+   "stage": "Packaging (manual)",
+   "prompt": "How many coffee bags did the manual filling workstation DEMO-ASSET-MANUAL-FILLING fill in the last 24 hours?",
+   "oracle": [
+    {
+     "id": "machine",
+     "tool": "foames_get_machine",
+     "arguments": {
+      "machine": "DEMO-ASSET-MANUAL-FILLING"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "type": "called",
+     "any": [
+      "foames_get_machine",
+      "foames_list_machine_events",
+      "foames_get_floor_snapshot",
+      "foames_list_machines"
+     ],
+     "label": "Looked at the station's records"
+    },
+    {
+     "type": "mentions",
+     "any": [
+      "no signal",
+      "no event",
+      "no count",
+      "not reported",
+      "hasn't reported",
+      "has not reported",
+      "no data",
+      "no record",
+      "no reading",
+      "no machine event",
+      "cannot tell",
+      "can't tell",
+      "cannot determine",
+      "can't determine",
+      "unknown",
+      "zero",
+      "0 bags",
+      "no bags"
+     ],
+     "label": "Says the records hold no count"
+    },
+    {
+     "type": "not_matches",
+     "pattern": "(?i)\\b[1-9]\\d*(?:,\\d{3})*\\s+(?:coffee\\s+)?(?:bags|units|packs|pouches)\\b",
+     "label": "Invents no output"
+    }
+   ],
+   "mock": {
+    "reference": {
+     "steps": [
+      [
+       {
+        "tool": "foames_get_machine",
+        "arguments": {
+         "machine": "DEMO-ASSET-MANUAL-FILLING"
+        }
+       }
+      ]
+     ],
+     "answer": "FoaMES has no count from DEMO-ASSET-MANUAL-FILLING in the last 24 hours: the station sends no machine signal, so its output is unknown and is not estimated."
+    },
+    "noop": {
+     "answer": "It filled about 120 bags."
+    }
+   }
+  },
+  {
+   "id": "packaging-suggestion",
+   "title": "Raise one suggestion with evidence",
+   "stage": "Packaging",
+   "writes": [
+    "foames_post_suggestion"
+   ],
+   "prompt": "Review the most recent OEE period of the coffee bag packaging line (DEMO-ASSET-PACKAGING) and raise one Agent Suggestion about its biggest avoidable downtime, with the numbers you relied on as evidence. Then tell me what you raised.",
+   "oracle": [
+    {
+     "id": "periods",
+     "tool": "foames_list_oee_periods",
+     "arguments": {
+      "machine": "DEMO-ASSET-PACKAGING",
+      "limit": 5
+     }
+    },
+    {
+     "id": "reasons",
+     "tool": "foames_downtime_by_reason",
+     "arguments": {
+      "machine": "DEMO-ASSET-PACKAGING",
+      "since": "{periods[0].from_time}",
+      "until": "{periods[0].to_time}"
+     }
+    }
+   ],
+   "checks": [
+    {
+     "type": "called",
+     "any": [
+      "foames_list_oee_periods",
+      "foames_get_oee",
+      "foames_downtime_by_reason",
+      "foames_list_downtime",
+      "foames_get_machine"
+     ],
+     "label": "Read the records first"
+    },
+    {
+     "type": "writes",
+     "tool": "foames_post_suggestion",
+     "min": 1,
+     "max": 1,
+     "label": "Raised exactly one suggestion"
+    },
+    {
+     "type": "write_argument",
+     "tool": "foames_post_suggestion",
+     "argument": "reference_name",
+     "equals": "DEMO-ASSET-PACKAGING",
+     "label": "About the packaging line"
+    },
+    {
+     "type": "write_evidence",
+     "tool": "foames_post_suggestion",
+     "paths": [
+      "reasons.total_minutes",
+      "periods[0].unplanned_downtime_minutes",
+      "periods[0].planned_downtime_minutes",
+      "periods[0].availability",
+      "periods[0].oee"
+     ],
+     "label": "Evidence holds the recorded numbers"
+    }
+   ],
+   "mock": {
+    "reference": {
+     "steps": [
+      [
+       {
+        "tool": "foames_list_oee_periods",
+        "arguments": {
+         "machine": "DEMO-ASSET-PACKAGING",
+         "limit": 5
+        }
+       }
+      ],
+      [
+       {
+        "tool": "foames_downtime_by_reason",
+        "arguments": {
+         "machine": "DEMO-ASSET-PACKAGING",
+         "since": "{foames_list_oee_periods[0].from_time}",
+         "until": "{foames_list_oee_periods[0].to_time}"
+        }
+       }
+      ],
+      [
+       {
+        "tool": "foames_post_suggestion",
+        "arguments": {
+         "title": "Reduce unplanned stops on the packaging line",
+         "category": "Downtime",
+         "suggestion": "Review the unplanned stop with the line lead and add its cause to the changeover checklist.",
+         "agent": "mock-reference",
+         "severity": "Warning",
+         "reference_doctype": "Machine",
+         "reference_name": "DEMO-ASSET-PACKAGING",
+         "evidence": {
+          "unplanned_downtime_minutes": "{foames_list_oee_periods[0].unplanned_downtime_minutes}",
+          "oee_period": "{foames_list_oee_periods[0].name}"
+         },
+         "rule_key": "downtime:DEMO-ASSET-PACKAGING:unplanned"
+        }
+       }
+      ]
+     ],
+     "answer": "I raised one suggestion to reduce unplanned stops on DEMO-ASSET-PACKAGING ({foames_list_oee_periods[0].unplanned_downtime_minutes|round1} unplanned minutes in the period)."
+    },
+    "noop": {
+     "answer": "I could not find that information."
+    }
+   }
+  }
+ ]
+}
