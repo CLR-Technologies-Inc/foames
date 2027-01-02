@@ -44,14 +44,16 @@ log "Resetting $SITE_NAME to its seed"
 # visitors never reach a half-restored database; reset-loop.sh tries again shortly.
 touch "$(reset_gate)"
 maintenance_mode 1
+db_name="$(site_config db_name)"
+# From here on the site's database account opens no new connection, so nothing that the steps
+# below miss can reach the database until the seed is back.
+site_db_account "$db_name" lock
 # The worker and scheduler containers check the gate every second, kill their job processes
 # (outside-resets.sh) and report back; the drop waits for that, so no job, one waiting to retry
 # included, outlives this point. If one does not report, the reset stops with the gate closed.
 wait_for_jobs_paused 60
-
-db_name="$(site_config db_name)"
-# Statements already running finish, then the site's database account is locked and its
-# connections are ended, so no request or job touches the database while it is replaced.
+# Statements already running finish, then the account's remaining connections are ended, so no
+# request or job touches the database while it is replaced.
 drain_db "$db_name" 130
 # The site's database user keeps its grant on the schema when the schema is dropped.
 db_root -e "DROP DATABASE IF EXISTS \`$db_name\`; CREATE DATABASE \`$db_name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
