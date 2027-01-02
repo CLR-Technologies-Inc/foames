@@ -18,8 +18,9 @@
 
 # Runs a background-job process (worker or scheduler) only while no reset is in progress. When
 # reset-site.sh closes the gate, the process and everything it started (its whole session, RQ work
-# horses and jobs waiting to retry included) are killed at once, and it starts again once the gate opens. So no job from before a reset
-# can touch the restored seed. Redis is flushed during the reset, so a killed job is not re-run.
+# horses and jobs waiting to retry included) are killed at once and the reset is told so; the
+# process starts again once the gate opens. So no job from before a reset can touch the restored
+# seed. Redis is flushed during the reset, so a killed job is not re-run.
 set -uo pipefail
 # shellcheck source=lib.sh
 source /usr/local/share/foames-demo/lib.sh
@@ -32,46 +33,74 @@ import os
 import signal
 import sys
 
-session, sig = int(sys.argv[1]), getattr(signal, "SIG" + sys.argv[2])
+session, sig = int(sys.argv[1]), int(getattr(signal, "SIG" + sys.argv[2], 0))
+alive = 0
 for entry in os.listdir("/proc"):
 	if not entry.isdigit():
 		continue
 	try:
 		with open("/proc/%s/stat" % entry) as handle:
 			fields = handle.read().rsplit(")", 1)[1].split()
-		if int(fields[3]) == session:
+		if int(fields[3]) == session and fields[0] != "Z":
 			os.kill(int(entry), sig)
+			alive += 1
 	except (OSError, IndexError, ValueError):
 		pass
+print(alive)
 PY
+}
+
+# Kills the whole session and returns once none of it is left.
+stop_session() {
+	signal_session "$1" KILL >/dev/null
+	while [[ "$(signal_session "$1" 0)" != 0 ]]; do
+		sleep 0.2
+	done
+}
+
+# reset-site.sh reads this file to learn that this service has no job running: "paused" once the
+# session is gone, "running" (refreshed every second) otherwise. A container that is down leaves
+# a stale file, which the reset ignores.
+name="${2:-$1}"
+state_file="$(site_dir)/locks/jobs-$name"
+mkdir -p "$(site_dir)/locks"
+report() {
+	printf '%s\n' "$1" > "$state_file.tmp.$$" && mv -f "$state_file.tmp.$$" "$state_file"
 }
 
 child=""
 stop() {
-	[[ -n "$child" ]] && signal_session "$child" TERM
+	[[ -n "$child" ]] && signal_session "$child" TERM >/dev/null
 	wait
 	exit 0
 }
 trap stop TERM INT
 
 while true; do
-	while [[ -f "$(reset_gate)" ]]; do
+	# "running" is written before the gate is checked, so a reset that closes the gate in between
+	# waits for the next "paused" rather than trusting an older one.
+	report running
+	if [[ -f "$(reset_gate)" ]]; then
+		report paused
 		sleep 1
-	done
+		continue
+	fi
 	setsid "$@" &
 	child=$!
 	while kill -0 "$child" 2>/dev/null; do
 		if [[ -f "$(reset_gate)" ]]; then
-			log "Reset in progress: stopping $1"
-			signal_session "$child" KILL
+			log "Reset in progress: stopping $name"
 			break
 		fi
+		report running
 		sleep 1
 	done
+	# The leader and whatever of its session outlived it (a work horse, say) are gone before the
+	# reset hears "paused".
+	stop_session "$child"
 	wait "$child" 2>/dev/null
-	# Whatever of the session outlived its leader (a work horse, say) goes too.
-	signal_session "$child" KILL
 	child=""
+	report paused
 	# A process that ended on its own (not for a reset) is restarted after a pause.
 	[[ -f "$(reset_gate)" ]] || sleep 5
 done

@@ -92,6 +92,26 @@ drain_db() {
 	fi
 }
 
+# Waits up to $1 seconds until every background-job service that is up (its state file refreshed
+# in the last 10 seconds, see outside-resets.sh) reports that its jobs are stopped.
+wait_for_jobs_paused() {
+	local limit="$1" waiting f
+	for _ in $(seq 1 "$limit"); do
+		waiting=""
+		for f in "$(site_dir)"/locks/jobs-*; do
+			[[ -f "$f" && "$f" != *.tmp.* ]] || continue
+			if [[ "$(cat "$f" 2>/dev/null)" != paused ]] \
+				&& (($(date +%s) - $(stat -c %Y "$f") <= 10)); then
+				waiting+=" ${f##*/jobs-}"
+			fi
+		done
+		[[ -z "$waiting" ]] && return 0
+		sleep 1
+	done
+	echo "Background jobs still running after ${limit}s:$waiting" >&2
+	return 1
+}
+
 wait_for_db() {
 	log "Waiting for MariaDB at $DB_HOST"
 	for _ in $(seq 1 90); do
