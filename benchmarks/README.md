@@ -18,6 +18,14 @@ simulation and graphs), with synthetic datasets, scorers, trivial baselines and 
 interface for any model. It shares no code with the agent benchmark below and runs on the
 standard library alone: `cd ai-tasks && python -m foames_ai_tasks validate`.
 
+## Agent stacks side by side
+
+[agent-stacks/](agent-stacks/README.md) asks the same questions about the coffee demo's records of
+each AI vendor's own API (Google Gemini, Cohere, OpenAI, IBM watsonx.ai, Anthropic, Mistral, NVIDIA,
+OpenRouter, and open-weight models on Ollama), through the same FoaMES MCP tools, and writes one
+page that shows the answers side by side with checks against the site's own values:
+`cd agent-stacks && python -m foames_agent_stacks validate`.
+
 ## Install
 
 ```bash

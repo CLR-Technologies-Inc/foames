@@ -1,0 +1,116 @@
+{
+ "_about": "Vendor columns for visitor runs (python -m foames_agent_stacks serve). free: the column's free sources, tried in order; each is a stack (see stacks.json) plus host, plan (free, local, or trial, which needs --allow-trial), daily_requests, daily_tokens, rpm, budget_group (shares the allowance in budgets), not_for_regions (EEA, CH, GB or country codes) and guard (zero-price: the host's model list must state a price of zero and the id must end in :free). {VARIABLE} in base_url is filled from the server's environment; a source whose key or variable is missing is skipped. simulated: stacks.json ids whose recorded runs (recorded/*.jsonl) replay when the column is run in Simulated mode or has no free source. Free plans and model names change often: `python -m foames_agent_stacks free` shows what each column would use today.",
+ "limits": {
+  "visitor_runs_per_hour": 6,
+  "visitor_runs_per_day": 20,
+  "columns_per_run": 8,
+  "workers": 2,
+  "queue": 24,
+  "cache_minutes": 10,
+  "max_turns": 8,
+  "max_tool_calls": 16,
+  "time_limit_seconds": 240
+ },
+ "budgets": {
+  "openrouter": {"daily_requests": 45, "rpm": 15, "_about": "OpenRouter :free models: 50 requests a day on an account with under 10 credits bought, 20 a minute"},
+  "cloudflare": {"daily_requests": 150, "rpm": 30, "_about": "Workers AI on the Workers Free plan: 10,000 neurons a day, then requests fail"},
+  "groq": {"rpm": 20},
+  "gemini": {"rpm": 8}
+ },
+ "notice": "Live answers come from free inference plans and free open-weight hosts, chosen when you press Run. Each answer names the model and host that wrote it. The questions are fixed and the records are the demo's fictional coffee plant, so nothing you type is sent to a model. Google's free tier may use prompts and answers to improve its products. Simulated answers replay a recorded run of the vendor's own model against the same data.",
+ "columns": [
+  {"id": "google", "vendor": "Google", "label": "Google", "family": "Gemini and Gemma",
+   "free": [
+    {"id": "gemini-free", "host": "Gemini API free tier", "api": "gemini", "plan": "free", "key_env": "GEMINI_FREE_API_KEY",
+     "model_candidates": ["gemini-*-flash", "gemini-*-flash-lite"], "model_exclude": ["*preview*", "*image*", "*tts*", "*audio*", "*live*", "*embedding*", "*exp*"],
+     "daily_requests": 200, "budget_group": "gemini", "not_for_regions": ["EEA", "CH", "GB"],
+     "terms": "https://ai.google.dev/gemini-api/terms", "notes": "Free-tier prompts and answers may be used to improve Google's products and read by reviewers. Offered only to visitors outside the EEA, Switzerland and the UK, where the terms ask for paid services. Use a key from a project with no billing account, so usage stops at the free quota."},
+    {"id": "cloudflare-gemma", "host": "Cloudflare Workers AI (Free plan)", "api": "openai", "plan": "free", "key_env": "CLOUDFLARE_AI_TOKEN",
+     "base_url": "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1", "max_tokens_field": "max_tokens", "schema": "basic",
+     "model_candidates": ["@cf/google/gemma-4-26b-a4b-it"], "budget_group": "cloudflare", "open_weights": true,
+     "notes": "Gemma, Google's open-weight model family."},
+    {"id": "openrouter-gemma", "host": "OpenRouter free models", "api": "openai", "plan": "free", "key_env": "OPENROUTER_FREE_API_KEY", "guard": "zero-price",
+     "base_url": "https://openrouter.ai/api/v1", "max_tokens_field": "max_tokens", "schema": "basic", "require_tools": true, "require_free": true,
+     "model_candidates": ["google/gemma-*:free"], "budget_group": "openrouter", "open_weights": true}
+   ],
+   "simulated": ["google-gemini-flash", "google-gemini-pro"]},
+  {"id": "openai", "vendor": "OpenAI", "label": "OpenAI", "family": "gpt-oss open weights (live) and GPT (simulated)",
+   "free": [
+    {"id": "cloudflare-gpt-oss", "host": "Cloudflare Workers AI (Free plan)", "api": "openai", "plan": "free", "key_env": "CLOUDFLARE_AI_TOKEN",
+     "base_url": "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1", "max_tokens_field": "max_tokens", "schema": "basic",
+     "model_candidates": ["@cf/openai/gpt-oss-120b", "@cf/openai/gpt-oss-20b"], "budget_group": "cloudflare", "open_weights": true},
+    {"id": "openrouter-gpt-oss", "host": "OpenRouter free models", "api": "openai", "plan": "free", "key_env": "OPENROUTER_FREE_API_KEY", "guard": "zero-price",
+     "base_url": "https://openrouter.ai/api/v1", "max_tokens_field": "max_tokens", "schema": "basic", "require_tools": true, "require_free": true,
+     "model_candidates": ["openai/gpt-oss-*:free"], "budget_group": "openrouter", "open_weights": true},
+    {"id": "groq-gpt-oss", "host": "Groq (Free plan)", "api": "openai", "plan": "free", "key_env": "GROQ_API_KEY",
+     "base_url": "https://api.groq.com/openai/v1", "max_tokens_field": "max_tokens", "schema": "basic",
+     "model_candidates": ["openai/gpt-oss-120b", "openai/gpt-oss-20b"], "daily_requests": 90, "budget_group": "groq", "open_weights": true,
+     "notes": "Backup source for gpt-oss, OpenAI's Apache-2.0 open-weight model, used when the hosts above have no room."}
+   ],
+   "simulated": ["openai-gpt", "openai-gpt-mini"]},
+  {"id": "ibm", "vendor": "IBM", "label": "IBM", "family": "Granite",
+   "free": [
+    {"id": "watsonx-lite", "host": "IBM watsonx.ai (Lite plan)", "api": "watsonx", "plan": "free", "key_env": "WATSONX_LITE_API_KEY", "project_id_env": "WATSONX_LITE_PROJECT_ID", "region_env": "WATSONX_LITE_REGION", "region": "us-south", "schema": "basic",
+     "model_candidates": ["ibm/granite-4*", "ibm/granite-3-3-8b-instruct", "ibm/granite-3*-instruct"],
+     "model_exclude": ["*vision*", "*guardian*", "*embedding*", "*code*", "*ttm*", "*timeseries*", "*base*"],
+     "daily_requests": 60, "daily_tokens": 9000,
+     "notes": "The Lite plan carries a monthly token allowance; the daily cap spreads it over the month."},
+    {"id": "cloudflare-granite", "host": "Cloudflare Workers AI (Free plan)", "api": "openai", "plan": "free", "key_env": "CLOUDFLARE_AI_TOKEN",
+     "base_url": "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1", "max_tokens_field": "max_tokens", "schema": "basic",
+     "model_candidates": ["@cf/ibm-granite/granite-4.0-h-micro"], "budget_group": "cloudflare", "open_weights": true,
+     "notes": "Granite, IBM's Apache-2.0 open-weight family."},
+    {"id": "openrouter-granite", "host": "OpenRouter free models", "api": "openai", "plan": "free", "key_env": "OPENROUTER_FREE_API_KEY", "guard": "zero-price",
+     "base_url": "https://openrouter.ai/api/v1", "max_tokens_field": "max_tokens", "schema": "basic", "require_tools": true, "require_free": true,
+     "model_candidates": ["ibm-granite/*:free"], "budget_group": "openrouter", "open_weights": true},
+    {"id": "ollama-granite", "host": "Granite on the demo server (Ollama)", "api": "openai", "plan": "local",
+     "base_url": "{OLLAMA_URL}/v1", "model": "granite4:tiny-h", "max_tokens_field": "max_tokens", "schema": "basic",
+     "daily_requests": 60, "rpm": 2, "timeout_seconds": 600, "open_weights": true,
+     "notes": "Runs on the demo server's own CPUs when OLLAMA_URL is set. Slow, and free of any quota."}
+   ],
+   "simulated": ["ibm-watsonx-granite"]},
+  {"id": "mistral", "vendor": "Mistral AI", "label": "Mistral AI", "family": "Mistral",
+   "free": [
+    {"id": "cloudflare-mistral", "host": "Cloudflare Workers AI (Free plan)", "api": "openai", "plan": "free", "key_env": "CLOUDFLARE_AI_TOKEN",
+     "base_url": "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1", "max_tokens_field": "max_tokens", "schema": "basic",
+     "model_candidates": ["@cf/mistralai/mistral-small-3.1-24b-instruct"], "budget_group": "cloudflare", "open_weights": true},
+    {"id": "openrouter-mistral", "host": "OpenRouter free models", "api": "openai", "plan": "free", "key_env": "OPENROUTER_FREE_API_KEY", "guard": "zero-price",
+     "base_url": "https://openrouter.ai/api/v1", "max_tokens_field": "max_tokens", "schema": "basic", "require_tools": true, "require_free": true,
+     "model_candidates": ["mistralai/*:free"], "budget_group": "openrouter", "open_weights": true},
+    {"id": "mistral-experiment", "host": "Mistral La Plateforme (Experiment plan)", "api": "openai", "plan": "free", "key_env": "MISTRAL_FREE_API_KEY",
+     "base_url": "https://api.mistral.ai/v1", "max_tokens_field": "max_tokens", "schema": "basic",
+     "model_candidates": ["mistral-small-latest", "mistral-medium-latest"], "daily_requests": 100, "rpm": 30,
+     "notes": "The free Experiment plan asks the account holder to let Mistral use requests for training."}
+   ],
+   "simulated": ["mistral-large"]},
+  {"id": "nvidia", "vendor": "NVIDIA", "label": "NVIDIA", "family": "Nemotron",
+   "free": [
+    {"id": "cloudflare-nemotron", "host": "Cloudflare Workers AI (Free plan)", "api": "openai", "plan": "free", "key_env": "CLOUDFLARE_AI_TOKEN",
+     "base_url": "https://api.cloudflare.com/client/v4/accounts/{CLOUDFLARE_ACCOUNT_ID}/ai/v1", "max_tokens_field": "max_tokens", "schema": "basic",
+     "model_candidates": ["@cf/nvidia/nemotron-3-120b-a12b"], "budget_group": "cloudflare", "open_weights": true},
+    {"id": "openrouter-nemotron", "host": "OpenRouter free models", "api": "openai", "plan": "free", "key_env": "OPENROUTER_FREE_API_KEY", "guard": "zero-price",
+     "base_url": "https://openrouter.ai/api/v1", "max_tokens_field": "max_tokens", "schema": "basic", "require_tools": true, "require_free": true,
+     "model_candidates": ["nvidia/*nemotron*:free"], "budget_group": "openrouter", "open_weights": true}
+   ],
+   "simulated": ["nvidia-nim"]},
+  {"id": "cohere", "vendor": "Cohere", "label": "Cohere", "family": "Command",
+   "free": [],
+   "why_no_free": "Cohere's trial keys are for testing and proofs of concept and its open weights are licensed for non-commercial use, so this column replays a recorded run.",
+   "simulated": ["cohere-command"]},
+  {"id": "anthropic", "vendor": "Anthropic", "label": "Anthropic", "family": "Claude",
+   "free": [],
+   "why_no_free": "Anthropic's API has no free plan and Claude has no open weights, so this column replays a recorded run.",
+   "simulated": ["anthropic-claude"]},
+  {"id": "any-free", "vendor": "Any vendor", "label": "Best free model now", "family": "whatever OpenRouter lists as free with tool support",
+   "free": [
+    {"id": "openrouter-any", "host": "OpenRouter free models", "api": "openai", "plan": "free", "key_env": "OPENROUTER_FREE_API_KEY", "guard": "zero-price",
+     "base_url": "https://openrouter.ai/api/v1", "max_tokens_field": "max_tokens", "schema": "basic", "require_tools": true, "require_free": true,
+     "model_candidates": ["*:free"], "budget_group": "openrouter"}
+   ],
+   "simulated": ["openrouter-free"]},
+  {"id": "reference", "vendor": "No model", "label": "Scripted reference", "family": "follows each question's reference steps",
+   "free": [
+    {"id": "reference-script", "host": "FoaMES (no model)", "api": "mock", "plan": "local", "script": "reference"}
+   ],
+   "simulated": []}
+ ]
+}

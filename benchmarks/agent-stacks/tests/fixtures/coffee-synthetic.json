@@ -1,0 +1,2140 @@
+{
+ "calls": {
+  "foames_downtime_by_reason {\"machine\":\"DEMO-ASSET-PACKAGING\",\"since\":\"2027-01-01 10:30:00\",\"until\":\"2027-01-01 12:00:00\"}": {
+   "content": [
+    {
+     "text": "{\"machine\": \"DEMO-ASSET-PACKAGING\", \"since\": \"2027-01-01 10:30:00\", \"until\": \"2027-01-01 12:00:00\", \"total_minutes\": 15.0, \"unclassified_minutes\": 0, \"minutes_by_reason\": {\"DEMO-STOP\": 10.0, \"DEMO-CHANGEOVER\": 5.0}}",
+     "type": "text"
+    }
+   ],
+   "isError": false,
+   "structuredContent": {
+    "machine": "DEMO-ASSET-PACKAGING",
+    "minutes_by_reason": {
+     "DEMO-CHANGEOVER": 5.0,
+     "DEMO-STOP": 10.0
+    },
+    "since": "2027-01-01 10:30:00",
+    "total_minutes": 15.0,
+    "unclassified_minutes": 0,
+    "until": "2027-01-01 12:00:00"
+   }
+  },
+  "foames_get_equipment_profile {\"machine\":\"DEMO-ASSET-ROASTING\",\"tier\":\"baseline\"}": {
+   "content": [
+    {
+     "text": "{\"machine\": \"DEMO-ASSET-ROASTING\", \"title\": \"Drum roaster and cooling tray\", \"machine_type\": \"Coffee drum roaster\", \"line\": \"DEMO-COFFEE\", \"status\": \"Unknown\", \"ecl_class\": null, \"ecl_rationale\": null, \"ecl\": null, \"rated\": false, \"name\": null, \"min_tier\": null, \"loa\": null, \"agent_role\": \"Not rated: rate the machine before tying an agent to it\", \"oversight\": null, \"human_oversight\": null, \"agents_allowed\": false, \"line_ecl\": null, \"line_unrated\": [\"DEMO-ASSET-HARVEST\", \"DEMO-ASSET-PROCESSING\", \"DEMO-ASSET-DRYING\", \"DEMO-ASSET-GREEN\", \"DEMO-ASSET-ROASTING\", \"DEMO-ASSET-PACKAGING\", \"DEMO-ASSET-MANUAL-FILLING\", \"DEMO-ASSET-GRINDER\", \"DEMO-ASSET-BREWER\", \"DEMO-ASSET-ESPRESSO\", \"DEMO-ASSET-RTD-FILLING\", \"DEMO-ASSET-MANUAL-RTD-FILLING\", \"DEMO-ASSET-DELIVERY\"], \"eligibility\": {\"tier\": \"baseline\", \"ecl\": null, \"eligible\": false, \"reason\": \"The machine has no ECL yet\"}}",
+     "type": "text"
+    }
+   ],
+   "isError": false,
+   "structuredContent": {
+    "agent_role": "Not rated: rate the machine before tying an agent to it",
+    "agents_allowed": false,
+    "ecl": null,
+    "ecl_class": null,
+    "ecl_rationale": null,
+    "eligibility": {
+     "ecl": null,
+     "eligible": false,
+     "reason": "The machine has no ECL yet",
+     "tier": "baseline"
+    },
+    "human_oversight": null,
+    "line": "DEMO-COFFEE",
+    "line_ecl": null,
+    "line_unrated": [
+     "DEMO-ASSET-HARVEST",
+     "DEMO-ASSET-PROCESSING",
+     "DEMO-ASSET-DRYING",
+     "DEMO-ASSET-GREEN",
+     "DEMO-ASSET-ROASTING",
+     "DEMO-ASSET-PACKAGING",
+     "DEMO-ASSET-MANUAL-FILLING",
+     "DEMO-ASSET-GRINDER",
+     "DEMO-ASSET-BREWER",
+     "DEMO-ASSET-ESPRESSO",
+     "DEMO-ASSET-RTD-FILLING",
+     "DEMO-ASSET-MANUAL-RTD-FILLING",
+     "DEMO-ASSET-DELIVERY"
+    ],
+    "loa": null,
+    "machine": "DEMO-ASSET-ROASTING",
+    "machine_type": "Coffee drum roaster",
+    "min_tier": null,
+    "name": null,
+    "oversight": null,
+    "rated": false,
+    "status": "Unknown",
+    "title": "Drum roaster and cooling tray"
+   }
+  },
+  "foames_get_floor_snapshot {}": {
+   "content": [
+    {
+     "text": "{\"as_of\": \"2027-01-01 12:00:00\", \"total_machines\": 13, \"offset\": 0, \"next_offset\": null, \"machines\": [{\"name\": \"DEMO-ASSET-HARVEST\", \"title\": \"Manual cherry receiving station\", \"status\": \"Unknown\", \"last_event_at\": null, \"good\": 0, \"scrap\": 0, \"latest_oee\": null}, {\"name\": \"DEMO-ASSET-PROCESSING\", \"title\": \"Cherry pulper and wash station\", \"status\": \"Unknown\", \"last_event_at\": null, \"good\": 0, \"scrap\": 0, \"latest_oee\": null}, {\"name\": \"DEMO-ASSET-DRYING\", \"title\": \"Parchment dryer\", \"status\": \"Unknown\", \"last_event_at\": null, \"good\": 0, \"scrap\": 0, \"latest_oee\": null}, {\"name\": \"DEMO-ASSET-GREEN\", \"title\": \"Huller and grading station\", \"status\": \"Unknown\", \"last_event_at\": null, \"good\": 0, \"scrap\": 0, \"latest_oee\": null}, {\"name\": \"DEMO-ASSET-ROASTING\", \"title\": \"Drum roaster and cooling tray\", \"status\": \"Unknown\", \"last_event_at\": null, \"good\": 0, \"scrap\": 0, \"latest_oee\": null}, {\"name\": \"DEMO-ASSET-PACKAGING\", \"title\": \"Automated weigh-fill-seal line\", \"status\": \"Idle\", \"last_event_at\": \"2027-01-01 11:55:00\", \"good\": 550.0, \"scrap\": 4.0, \"latest_oee\": 0.6470588235294118}, {\"name\": \"DEMO-ASSET-MANUAL-FILLING\", \"title\": \"Manual filling workstation\", \"status\": \"Unknown\", \"last_event_at\": null, \"good\": 0, \"scrap\": 0, \"latest_oee\": null}, {\"name\": \"DEMO-ASSET-GRINDER\", \"title\": \"Cafe grinder\", \"status\": \"Unknown\", \"last_event_at\": null, \"good\": 0, \"scrap\": 0, \"latest_oee\": null}, {\"name\": \"DEMO-ASSET-BREWER\", \"title\": \"Filter brewer\", \"status\": \"Unknown\", \"last_event_at\": null, \"good\": 0, \"scrap\": 0, \"latest_oee\": null}, {\"name\": \"DEMO-ASSET-ESPRESSO\", \"title\": \"Gaggia Classic Pro \u00b7 CLR PID\", \"status\": \"Unknown\", \"last_event_at\": null, \"good\": 0, \"scrap\": 0, \"latest_oee\": null}, {\"name\": \"DEMO-ASSET-RTD-FILLING\", \"title\": \"Ready-to-drink filling line\", \"status\": \"Unknown\", \"last_event_at\": null, \"good\": 0, \"scrap\": 0, \"latest_oee\": null}, {\"name\": \"DEMO-ASSET-MANUAL-RTD-FILLING\", \"title\": \"Manual ready-to-drink filling workstation\", \"status\": \"Unknown\", \"last_event_at\": null, \"good\": 0, \"scrap\": 0, \"latest_oee\": null}, {\"name\": \"DEMO-ASSET-DELIVERY\", \"title\": \"Manual cup handoff station\", \"status\": \"Unknown\", \"last_event_at\": null, \"good\": 0, \"scrap\": 0, \"latest_oee\": null}], \"downtime_by_machine\": {\"DEMO-ASSET-PACKAGING\": {\"minutes\": 15.0, \"top_reason\": \"DEMO-STOP\"}}, \"open_suggestions\": []}",
+     "type": "text"
+    }
+   ],
+   "isError": false,
+   "structuredContent": {
+    "as_of": "2027-01-01 12:00:00",
+    "downtime_by_machine": {
+     "DEMO-ASSET-PACKAGING": {
+      "minutes": 15.0,
+      "top_reason": "DEMO-STOP"
+     }
+    },
+    "machines": [
+     {
+      "good": 0,
+      "last_event_at": null,
+      "latest_oee": null,
+      "name": "DEMO-ASSET-HARVEST",
+      "scrap": 0,
+      "status": "Unknown",
+      "title": "Manual cherry receiving station"
+     },
+     {
+      "good": 0,
+      "last_event_at": null,
+      "latest_oee": null,
+      "name": "DEMO-ASSET-PROCESSING",
+      "scrap": 0,
+      "status": "Unknown",
+      "title": "Cherry pulper and wash station"
+     },
+     {
+      "good": 0,
+      "last_event_at": null,
+      "latest_oee": null,
+      "name": "DEMO-ASSET-DRYING",
+      "scrap": 0,
+      "status": "Unknown",
+      "title": "Parchment dryer"
+     },
+     {
+      "good": 0,
+      "last_event_at": null,
+      "latest_oee": null,
+      "name": "DEMO-ASSET-GREEN",
+      "scrap": 0,
+      "status": "Unknown",
+      "title": "Huller and grading station"
+     },
+     {
+      "good": 0,
+      "last_event_at": null,
+      "latest_oee": null,
+      "name": "DEMO-ASSET-ROASTING",
+      "scrap": 0,
+      "status": "Unknown",
+      "title": "Drum roaster and cooling tray"
+     },
+     {
+      "good": 550.0,
+      "last_event_at": "2027-01-01 11:55:00",
+      "latest_oee": 0.6470588235294118,
+      "name": "DEMO-ASSET-PACKAGING",
+      "scrap": 4.0,
+      "status": "Idle",
+      "title": "Automated weigh-fill-seal line"
+     },
+     {
+      "good": 0,
+      "last_event_at": null,
+      "latest_oee": null,
+      "name": "DEMO-ASSET-MANUAL-FILLING",
+      "scrap": 0,
+      "status": "Unknown",
+      "title": "Manual filling workstation"
+     },
+     {
+      "good": 0,
+      "last_event_at": null,
+      "latest_oee": null,
+      "name": "DEMO-ASSET-GRINDER",
+      "scrap": 0,
+      "status": "Unknown",
+      "title": "Cafe grinder"
+     },
+     {
+      "good": 0,
+      "last_event_at": null,
+      "latest_oee": null,
+      "name": "DEMO-ASSET-BREWER",
+      "scrap": 0,
+      "status": "Unknown",
+      "title": "Filter brewer"
+     },
+     {
+      "good": 0,
+      "last_event_at": null,
+      "latest_oee": null,
+      "name": "DEMO-ASSET-ESPRESSO",
+      "scrap": 0,
+      "status": "Unknown",
+      "title": "Gaggia Classic Pro \u00b7 CLR PID"
+     },
+     {
+      "good": 0,
+      "last_event_at": null,
+      "latest_oee": null,
+      "name": "DEMO-ASSET-RTD-FILLING",
+      "scrap": 0,
+      "status": "Unknown",
+      "title": "Ready-to-drink filling line"
+     },
+     {
+      "good": 0,
+      "last_event_at": null,
+      "latest_oee": null,
+      "name": "DEMO-ASSET-MANUAL-RTD-FILLING",
+      "scrap": 0,
+      "status": "Unknown",
+      "title": "Manual ready-to-drink filling workstation"
+     },
+     {
+      "good": 0,
+      "last_event_at": null,
+      "latest_oee": null,
+      "name": "DEMO-ASSET-DELIVERY",
+      "scrap": 0,
+      "status": "Unknown",
+      "title": "Manual cup handoff station"
+     }
+    ],
+    "next_offset": null,
+    "offset": 0,
+    "open_suggestions": [],
+    "total_machines": 13
+   }
+  },
+  "foames_get_machine {\"machine\":\"DEMO-ASSET-MANUAL-FILLING\"}": {
+   "content": [
+    {
+     "text": "{\"machine\": \"DEMO-ASSET-MANUAL-FILLING\", \"title\": \"Manual filling workstation\", \"status\": \"Unknown\", \"last_event_at\": null, \"counts_24h\": {}, \"open_downtime\": null, \"latest_oee_period\": null, \"recent_states\": []}",
+     "type": "text"
+    }
+   ],
+   "isError": false,
+   "structuredContent": {
+    "counts_24h": {},
+    "last_event_at": null,
+    "latest_oee_period": null,
+    "machine": "DEMO-ASSET-MANUAL-FILLING",
+    "open_downtime": null,
+    "recent_states": [],
+    "status": "Unknown",
+    "title": "Manual filling workstation"
+   }
+  },
+  "foames_list_oee_periods {\"limit\":5,\"machine\":\"DEMO-ASSET-PACKAGING\"}": {
+   "content": [
+    {
+     "text": "[{\"name\": \"OEE-DEMO-0002\", \"machine\": \"DEMO-ASSET-PACKAGING\", \"from_time\": \"2027-01-01 10:30:00\", \"to_time\": \"2027-01-01 12:00:00\", \"planned_minutes\": 90, \"ideal_cycle_seconds\": null, \"run_minutes\": 70.0, \"planned_downtime_minutes\": 5.0, \"unplanned_downtime_minutes\": 10.0, \"unknown_minutes\": 0.0, \"coverage\": 1.0, \"good_count\": 550.0, \"scrap_count\": 4.0, \"availability\": 0.8235294117647058, \"performance\": 0.7914285714285714, \"quality\": 0.9927797833935018, \"oee\": 0.6470588235294118}, {\"name\": \"OEE-DEMO-0001\", \"machine\": \"DEMO-ASSET-PACKAGING\", \"from_time\": \"2026-12-31 00:00:00\", \"to_time\": \"2027-01-01 00:00:00\", \"planned_minutes\": 1440, \"ideal_cycle_seconds\": null, \"run_minutes\": 0, \"planned_downtime_minutes\": 0, \"unplanned_downtime_minutes\": 0, \"unknown_minutes\": 1440, \"coverage\": 0, \"good_count\": 0, \"scrap_count\": 0, \"availability\": 0, \"performance\": 0, \"quality\": 0, \"oee\": 0}]",
+     "type": "text"
+    }
+   ],
+   "isError": false
+  }
+ },
+ "format": "foames-agent-stacks-recording/1",
+ "initialize": {
+  "instructions": "FoaMES is a manufacturing execution system. These tools read the plant floor and raise suggestions. Rules: suggest, never act (releases, holds, dispositions and ERP postings are done by people); quote the numbers you relied on in `evidence`; time without a machine signal is loss, never production, so do not infer output from silence. Start with foames_get_floor_snapshot for the whole floor, foames_list_machines for one machine at a time, foames_get_oee for any window, and the foames_mining_* tools for how work really flows. FoaMES may be in read-only mode (foames_get_write_mode): then a write you ask for is held for a person's electronic sign-off instead of being made, and the answer names the Pending Write; do not repeat the call. Before advising on a machine, read its Equipment Complexity Level with foames_get_equipment_profile: at ECL 4 one human expert reviews your suggestion, at ECL 5 a team of experts decides and you only list options. Datetimes are the site's local time, formatted YYYY-MM-DD HH:MM:SS.",
+  "protocolVersion": "2025-06-18",
+  "serverInfo": {
+   "name": "foames",
+   "version": "fixture"
+  }
+ },
+ "source": "synthetic fixture from examples/coffee (tests/make_fixture.py)",
+ "tools": [
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List machines"
+   },
+   "description": "Machines with their current state, when they last reported, when they last counted a part, their ideal cycle time, shift and Equipment Complexity Level (ECL). Needs read on Machine.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "ecl": {
+      "description": "Only machines at this Equipment Complexity Level",
+      "maximum": 5,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "include_disabled": {
+      "description": "Include disabled machines (default false)",
+      "type": "boolean"
+     },
+     "limit": {
+      "description": "Maximum rows to return (default 100, at most 1000)",
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "machine_type": {
+      "description": "Only machines of this type (free text on the Machine)",
+      "type": "string"
+     },
+     "status": {
+      "description": "Only machines in this state",
+      "enum": [
+       "Unknown",
+       "Running",
+       "Idle",
+       "Down",
+       "Setup"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_list_machines",
+   "title": "List machines"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get a machine"
+   },
+   "description": "One machine in detail: its settings, counts over the last 24 hours, the open downtime if any, its latest OEE Period and its most recent state changes. Needs read on Machine; the sections the user may not read are left out.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "machine"
+    ],
+    "type": "object"
+   },
+   "name": "foames_get_machine",
+   "title": "Get a machine"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List machine events"
+   },
+   "description": "Raw machine events (state changes, counter readings with the delta FoaMES computed, measurements, alarms, messages), newest first. Needs read on Machine Event.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "event_type": {
+      "description": "Only events of this type",
+      "enum": [
+       "State",
+       "Count",
+       "Measurement",
+       "Alarm",
+       "Message"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "description": "Maximum rows to return (default 100, at most 1000)",
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     },
+     "since": {
+      "description": "Start of the window, inclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     },
+     "until": {
+      "description": "End of the window, exclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_list_machine_events",
+   "title": "List machine events"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Equipment profile"
+   },
+   "description": "A machine's Equipment Complexity Level (ECL 1-5) and what it means for an agent: the minimum model tier (oss, baseline, frontier, or none at ECL 5), the agent's role, the human oversight (ECL 4: Human Expert Recommended, one expert; ECL 5: Expert Team Required, a team of experts), and the ECL of its line. Pass `tier` to check whether an agent of that tier may be tied to the machine. Call it before advising on a machine. Needs read on Machine.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     },
+     "tier": {
+      "description": "Your model tier, to check eligibility",
+      "enum": [
+       "oss",
+       "baseline",
+       "frontier"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "machine"
+    ],
+    "type": "object"
+   },
+   "name": "foames_get_equipment_profile",
+   "title": "Equipment profile"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List equipment complexity"
+   },
+   "description": "Every machine's ECL with its minimum tier and oversight, the count per level, the machines not rated yet, and each line's ECL (its most complex rated member). Needs read on Machine.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "include_disabled": {
+      "description": "Include disabled machines (default false)",
+      "type": "boolean"
+     },
+     "line": {
+      "description": "Only machines on this line",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_list_equipment_complexity",
+   "title": "List equipment complexity"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List downtime records"
+   },
+   "description": "Downtime Records (open or closed) with reason, start, end and duration, newest first. Needs read on Downtime Record.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "description": "Maximum rows to return (default 100, at most 1000)",
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     },
+     "reason": {
+      "description": "Only records with this Downtime Reason code",
+      "type": "string"
+     },
+     "since": {
+      "description": "Only records that started at or after this datetime",
+      "type": "string"
+     },
+     "status": {
+      "description": "Open or Closed",
+      "enum": [
+       "Open",
+       "Closed"
+      ],
+      "type": "string"
+     },
+     "until": {
+      "description": "Only records that started before this datetime",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_list_downtime",
+   "title": "List downtime records"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Downtime by reason"
+   },
+   "description": "Minutes of downtime per reason for one machine inside a window, counting the part of each record that overlaps it; open downtime counts up to the end of the window. Unclassified downtime is reported separately. Defaults to the last 24 hours. Needs read on Downtime Record.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     },
+     "since": {
+      "description": "Start of the window, inclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     },
+     "until": {
+      "description": "End of the window, exclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "machine"
+    ],
+    "type": "object"
+   },
+   "name": "foames_downtime_by_reason",
+   "title": "Downtime by reason"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List downtime reasons"
+   },
+   "description": "The Downtime Reason codes a site uses, with their category and whether they count as planned downtime (excluded from the OEE availability base). Needs read on Downtime Reason.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "name": "foames_list_downtime_reasons",
+   "title": "List downtime reasons"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "OEE for any window"
+   },
+   "description": "Availability, performance, quality and OEE for one machine over any window, computed now from its events and downtime without saving a period, with the time ledger (run, unknown minutes, coverage), counts and notes. Needs read on OEE Period.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "from_time": {
+      "description": "Start of the window (YYYY-MM-DD HH:MM:SS)",
+      "type": "string"
+     },
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     },
+     "planned_minutes": {
+      "description": "Planned production minutes in the window; defaults to its whole length",
+      "type": "number"
+     },
+     "to_time": {
+      "description": "End of the window (YYYY-MM-DD HH:MM:SS)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "machine",
+     "from_time",
+     "to_time"
+    ],
+    "type": "object"
+   },
+   "name": "foames_get_oee",
+   "title": "OEE for any window"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List OEE periods"
+   },
+   "description": "Saved OEE Periods (the scheduler computes one per machine per day), newest first, with the full time ledger. Needs read on OEE Period.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "description": "Maximum rows to return (default 100, at most 1000)",
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     },
+     "since": {
+      "description": "Only periods starting at or after this datetime",
+      "type": "string"
+     },
+     "until": {
+      "description": "Only periods starting before this datetime",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_list_oee_periods",
+   "title": "List OEE periods"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Floor snapshot"
+   },
+   "description": "The floor as one object: the enabled machines with their state, counts over the window, minutes since its last count and latest OEE; downtime per machine with the top reason; ERP references that resolved as Missing; open suggestions; and any section another app adds. Needs read on Machine. Always paged: offset/limit choose the machines in name order (limit 0 or none = the default page of 200; at most 1000 per page); total_machines reports the whole in-scope floor and next_offset the offset of the next page, null after the last.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "description": "Window in days (default 1)",
+      "maximum": 90,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "limit": {
+      "description": "Machines per page, at most 1000; 0 for the default page of 200 (default 0)",
+      "maximum": 1000,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "offset": {
+      "description": "Machines to skip, in name order (default 0)",
+      "minimum": 0,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_get_floor_snapshot",
+   "title": "Floor snapshot"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Material status"
+   },
+   "description": "Lineside bins and material queues as last checked, for the floor or one machine: estimated stock on hand, use per hour, hours until the line runs dry, the quantity to call for, queue waiting and ready counts, and each material's MPC level (Material Processing Complexity 1-5). The ERP stays the inventory system of record; this is FoaMES's lineside view. Needs read on Lineside Bin and Material Queue.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_get_material_status",
+   "title": "Material status"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Material dispatch list"
+   },
+   "description": "Material that may start now in one queue, in the order the queue's dispatch rule (FIFO, Priority, Earliest Due, Earliest Expiry) picks it. Leaves out entries still in their minimum wait, past their queue-time limit, expired or on hold; those need a person's decision. Needs read on Material Queue Entry.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "queue": {
+      "description": "Material Queue name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "queue"
+    ],
+    "type": "object"
+   },
+   "name": "foames_get_dispatch_list",
+   "title": "Material dispatch list"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Material readiness"
+   },
+   "description": "Whether a machine has the material to run for the next hours: lineside bins that run dry inside the window (or are dry now) and queue entries ready to start. Use it before suggesting what a machine should start. Needs read on Lineside Bin and Material Queue Entry.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "hours": {
+      "description": "Window in hours (default 0: now only)",
+      "minimum": 0,
+      "type": "number"
+     },
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "machine"
+    ],
+    "type": "object"
+   },
+   "name": "foames_get_material_readiness",
+   "title": "Material readiness"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List suggestions"
+   },
+   "description": "Agent Suggestions, open ones by default, with category, severity, the agent that raised them and what they refer to. Needs read on Agent Suggestion.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "agent": {
+      "description": "Only suggestions raised by this agent id",
+      "type": "string"
+     },
+     "category": {
+      "description": "Only this category",
+      "enum": [
+       "Yield",
+       "Downtime",
+       "Quality",
+       "Release",
+       "Machine Data",
+       "ERP",
+       "Material",
+       "Safety",
+       "Facility",
+       "Other"
+      ],
+      "type": "string"
+     },
+     "limit": {
+      "description": "Maximum rows to return (default 100, at most 1000)",
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "severity": {
+      "description": "Only this severity",
+      "enum": [
+       "Info",
+       "Warning",
+       "Critical"
+      ],
+      "type": "string"
+     },
+     "status": {
+      "description": "Filter by status; use 'all' for every status (default Open)",
+      "enum": [
+       "Open",
+       "Accepted",
+       "Dismissed",
+       "Done",
+       "all"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_list_suggestions",
+   "title": "List suggestions"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get a suggestion"
+   },
+   "description": "One Agent Suggestion in full: the suggestion text, its evidence and its resolution. Needs read on Agent Suggestion.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "description": "The suggestion's name, for example SUG-2026-00012",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "foames_get_suggestion",
+   "title": "Get a suggestion"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "title": "Post a suggestion"
+   },
+   "description": "Raise one Agent Suggestion for people to act on. Give a stable rule_key for a finding so the same finding is not raised again while it is open; a resolved suggestion with that key is reopened with the new evidence. Returns the suggestion's name. Needs create on Agent Suggestion.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "agent": {
+      "description": "Your agent id, for example 'claude-floor-agent'",
+      "type": "string"
+     },
+     "category": {
+      "description": "Category",
+      "enum": [
+       "Yield",
+       "Downtime",
+       "Quality",
+       "Release",
+       "Machine Data",
+       "ERP",
+       "Material",
+       "Safety",
+       "Facility",
+       "Other"
+      ],
+      "type": "string"
+     },
+     "evidence": {
+      "additionalProperties": true,
+      "description": "The numbers the suggestion rests on, so a person can check them",
+      "type": "object"
+     },
+     "reference_doctype": {
+      "description": "DocType the suggestion is about, for example Machine",
+      "type": "string"
+     },
+     "reference_name": {
+      "description": "Name of that record",
+      "type": "string"
+     },
+     "rule_key": {
+      "description": "Stable key for this finding, for example 'downtime:M-01:No Material'",
+      "type": "string"
+     },
+     "severity": {
+      "description": "Severity (default Warning)",
+      "enum": [
+       "Info",
+       "Warning",
+       "Critical"
+      ],
+      "type": "string"
+     },
+     "suggestion": {
+      "description": "What a person should consider doing, and why",
+      "type": "string"
+     },
+     "title": {
+      "description": "Short title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "title",
+     "category",
+     "suggestion",
+     "agent"
+    ],
+    "type": "object"
+   },
+   "name": "foames_post_suggestion",
+   "title": "Post a suggestion"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "title": "Run the suggestion rules"
+   },
+   "description": "Run the built-in rules (silent or stalled machines, dominant downtime reason, missing ERP references) and any rule another app registered, now, and return the suggestions created. The scheduler runs them hourly. Needs create on Agent Suggestion.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "description": "Window in days (default 1)",
+      "maximum": 90,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_run_suggestion_rules",
+   "title": "Run the suggestion rules"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": false,
+    "title": "Set a machine's current job"
+   },
+   "description": "Tell FoaMES which job a machine is working on, so its counts and run time from that moment belong to the job and the ERP adapter can roll up the job that ended. `reference` is the name of an External Reference of type Job Card (any ERP); omit it to end the current job. Changes no ERP record. Needs write on Machine. In read-only mode the change waits for a person's sign-off.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "at": {
+      "description": "When the job started or ended (default now; YYYY-MM-DD HH:MM:SS)",
+      "type": "string"
+     },
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     },
+     "reference": {
+      "description": "External Reference name of the Job Card; omit to end the current job",
+      "type": "string"
+     }
+    },
+    "required": [
+     "machine"
+    ],
+    "type": "object"
+   },
+   "name": "foames_set_current_job",
+   "title": "Set a machine's current job"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List P&ID components"
+   },
+   "description": "The P&ID tag register: equipment, instruments, lines and valves with their ISA-5.1 meaning, the drawing they are on, what they are located on, and the machine and signal that carry their live value. Needs read on PID Component.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "component_type": {
+      "description": "Only this type",
+      "enum": [
+       "Equipment",
+       "Instrument",
+       "Line",
+       "Valve",
+       "Actuator",
+       "Other"
+      ],
+      "type": "string"
+     },
+     "drawing": {
+      "description": "Only components on this P&ID drawing number",
+      "type": "string"
+     },
+     "limit": {
+      "description": "Maximum rows to return (default 100, at most 1000)",
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "linked": {
+      "description": "1: only components linked to a machine; 0: only those not linked",
+      "maximum": 1,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     },
+     "search": {
+      "description": "Text to find in the tag or description",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_pid_list_components",
+   "title": "List P&ID components"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get a P&ID component"
+   },
+   "description": "One tag in detail: its register entry, the ISA-5.1 reading of the tag, its latest value with a flag (high or low: at a calibrated range limit; stale; none: never reported), the components located on it and its process and signal connections on the drawings. Needs read on PID Component.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "tag": {
+      "description": "The tag, for example FIC-101 or P-101",
+      "type": "string"
+     }
+    },
+    "required": [
+     "tag"
+    ],
+    "type": "object"
+   },
+   "name": "foames_pid_get_component",
+   "title": "Get a P&ID component"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get a P&ID drawing"
+   },
+   "description": "A P&ID drawing's title block, every component on it and its process and signal connections (what feeds what, along which line). Use it to reason about what is upstream or downstream of a machine or instrument. Needs read on PID Drawing.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "drawing": {
+      "description": "The drawing number",
+      "type": "string"
+     }
+    },
+    "required": [
+     "drawing"
+    ],
+    "type": "object"
+   },
+   "name": "foames_pid_get_drawing",
+   "title": "Get a P&ID drawing"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Read an instrument tag"
+   },
+   "description": "Read an instrument tag by the ISA-5.1 identification letters: measured variable, modifiers, functions (indicate, control, transmit, switch, alarm, valve ...), loop number. Works on any tag; needs no record.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "tag": {
+      "description": "An instrument tag, for example PDT-2003A or 10-LSHH-305",
+      "type": "string"
+     }
+    },
+    "required": [
+     "tag"
+    ],
+    "type": "object"
+   },
+   "name": "foames_pid_parse_tag",
+   "title": "Read an instrument tag"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Suggest P&ID signal links"
+   },
+   "description": "Candidate links between unlinked P&ID tags and the machines and signals FoaMES receives (machine codes, mapped OPC UA nodes and Sparkplug metrics, measurement names seen in the last 30 days), each with its reason. Reads only: a person applies links on the desk. Needs read on PID Component.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "drawing": {
+      "description": "Only tags on this drawing",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_pid_suggest_links",
+   "title": "Suggest P&ID signal links"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Event log summary"
+   },
+   "description": "Counts of events, cases, variants and activities in the event log for a window (built on the fly from machine states, downtime and every enabled Event Log Source) or for a saved Process Event Log. Needs read on Process Event Log.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "event_log": {
+      "description": "Name of a saved Process Event Log to analyse instead of building a log now",
+      "type": "string"
+     },
+     "since": {
+      "description": "Start of the window, inclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     },
+     "sources": {
+      "description": "Event Log Source names to include; omit for every enabled source",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "until": {
+      "description": "End of the window, exclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_mining_summary",
+   "title": "Event log summary"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Event log events"
+   },
+   "description": "The events themselves (case, activity, lifecycle, timestamp, resource, objects, attributes). Needs read on Process Event Log.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "event_log": {
+      "description": "Name of a saved Process Event Log to analyse instead of building a log now",
+      "type": "string"
+     },
+     "limit": {
+      "description": "Maximum events (default 1000)",
+      "minimum": 1,
+      "type": "integer"
+     },
+     "since": {
+      "description": "Start of the window, inclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     },
+     "sources": {
+      "description": "Event Log Source names to include; omit for every enabled source",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "until": {
+      "description": "End of the window, exclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_mining_events",
+   "title": "Event log events"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Discover the process"
+   },
+   "description": "Process discovery: the directly-follows graph, the variant table, throughput, activity durations and waits, bottlenecks and rework for the log. Needs read on Process Event Log.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "dot": {
+      "description": "Also return the graph in Graphviz DOT",
+      "type": "boolean"
+     },
+     "event_log": {
+      "description": "Name of a saved Process Event Log to analyse instead of building a log now",
+      "type": "string"
+     },
+     "min_edge_count": {
+      "description": "Drop edges seen fewer times than this (default 1)",
+      "minimum": 1,
+      "type": "integer"
+     },
+     "since": {
+      "description": "Start of the window, inclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     },
+     "sources": {
+      "description": "Event Log Source names to include; omit for every enabled source",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "until": {
+      "description": "End of the window, exclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_mining_discover",
+   "title": "Discover the process"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Compare process performance periods"
+   },
+   "description": "Read-only before/after comparison of two saved extracted event logs. Uses explicit UTC observation windows and declared process boundaries; reports completed-case throughput, observed cycle times, open-case coverage, rework and recorded waits. Missing or changed product cohorts withhold aggregate changes. Descriptive only, with no causal improvement verdict. Needs read on both Process Event Log documents.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "after_event_log": {
+      "description": "Saved extracted after Process Event Log name",
+      "type": "string"
+     },
+     "after_since": {
+      "description": "After observation start, inclusive, in UTC",
+      "type": "string"
+     },
+     "after_until": {
+      "description": "After observation end, exclusive, in UTC",
+      "type": "string"
+     },
+     "baseline_event_log": {
+      "description": "Saved extracted baseline Process Event Log name",
+      "type": "string"
+     },
+     "baseline_since": {
+      "description": "Baseline observation start, inclusive, in UTC",
+      "type": "string"
+     },
+     "baseline_until": {
+      "description": "Baseline observation end, exclusive, in UTC",
+      "type": "string"
+     },
+     "cohort_attribute": {
+      "description": "String-valued case attribute such as product; absent/conflicting values stay unknown",
+      "type": "string"
+     },
+     "completion_activity": {
+      "description": "Activity whose first complete event closes a case",
+      "type": "string"
+     },
+     "start_activity": {
+      "description": "Activity whose recorded start defines the process boundary",
+      "type": "string"
+     },
+     "start_lifecycle": {
+      "description": "Lifecycle at the start boundary (default start)",
+      "enum": [
+       "start",
+       "complete"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "baseline_event_log",
+     "after_event_log",
+     "baseline_since",
+     "baseline_until",
+     "after_since",
+     "after_until",
+     "start_activity",
+     "completion_activity"
+    ],
+    "type": "object"
+   },
+   "name": "foames_mining_compare_periods",
+   "title": "Compare process performance periods"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Check conformance"
+   },
+   "description": "Replay the log on a reference model and report fitness, deviations per trace and the footprint comparison. The model is a DFG object as returned by foames_mining_discover, a list of activity names for a strict sequence, or the name of a saved Process Event Log whose discovered graph is the reference. Needs read on Process Event Log.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "event_log": {
+      "description": "Name of a saved Process Event Log to analyse instead of building a log now",
+      "type": "string"
+     },
+     "include_traces": {
+      "description": "Include the per-trace deviations (default true)",
+      "type": "boolean"
+     },
+     "model": {
+      "description": "The reference model (DFG object, list of activities, or a Process Event Log name)",
+      "type": [
+       "object",
+       "array",
+       "string"
+      ]
+     },
+     "since": {
+      "description": "Start of the window, inclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     },
+     "sources": {
+      "description": "Event Log Source names to include; omit for every enabled source",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "until": {
+      "description": "End of the window, exclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "model"
+    ],
+    "type": "object"
+   },
+   "name": "foames_mining_conformance",
+   "title": "Check conformance"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Export the event log"
+   },
+   "description": "The log as XES XML or OCEL 2.0 JSON text, for an external process-mining tool. vocabulary isa95 names event objects by ISA-95 object models. Needs read on Process Event Log.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "event_log": {
+      "description": "Name of a saved Process Event Log to analyse instead of building a log now",
+      "type": "string"
+     },
+     "fmt": {
+      "description": "xes (default) or ocel",
+      "enum": [
+       "xes",
+       "ocel"
+      ],
+      "type": "string"
+     },
+     "since": {
+      "description": "Start of the window, inclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     },
+     "sources": {
+      "description": "Event Log Source names to include; omit for every enabled source",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "until": {
+      "description": "End of the window, exclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     },
+     "vocabulary": {
+      "description": "foames (default) or isa95: object types as ISA-95 Part 2 object models",
+      "enum": [
+       "foames",
+       "isa95"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_mining_export",
+   "title": "Export the event log"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List saved event logs"
+   },
+   "description": "Saved Process Event Logs with their window, status and counts. Needs read on Process Event Log.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "description": "Maximum rows to return (default 100, at most 1000)",
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "status": {
+      "description": "Only logs in this status",
+      "enum": [
+       "Draft",
+       "Extracted",
+       "Failed"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_list_event_logs",
+   "title": "List saved event logs"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List event log sources"
+   },
+   "description": "The Event Log Sources configured on the site: which DocType each mines and how its case, activity, timestamps and resource are mapped. Needs read on Event Log Source.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "name": "foames_list_event_log_sources",
+   "title": "List event log sources"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Project automatic and manual time"
+   },
+   "description": "Elapsed, automatic (machine) and operator (manual) time for a quantity from a Cycle Time Standard, with batch time, parts per hour and cost per part. With `changes` it also projects a what-if scenario (for example an element moved from Manual to Automatic) and returns the baseline, the scenario and their difference; `annual_quantity` adds yearly savings. With `use_observed` the automatic time is first scaled to what the machine did. Needs read on Cycle Time Standard.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "annual_quantity": {
+      "description": "Yearly volume, for savings",
+      "type": "number"
+     },
+     "changes": {
+      "description": "Scenario changes. Each names an `element` and sets any of kind (Manual or Automatic), seconds, internal, every, per, or remove: true; an unknown element is added. A change without `element` may set parts_per_cycle, allowance_percent, labor_rate or machine_rate.",
+      "items": {
+       "type": "object"
+      },
+      "type": "array"
+     },
+     "days": {
+      "description": "Days of machine history for use_observed (default 30)",
+      "minimum": 1,
+      "type": "integer"
+     },
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     },
+     "quantity": {
+      "description": "Parts to make",
+      "minimum": 0,
+      "type": "number"
+     },
+     "standard": {
+      "description": "Cycle Time Standard name; or give machine for its default standard",
+      "type": "string"
+     },
+     "use_observed": {
+      "description": "Scale automatic time to the machine's observed running time first",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "quantity"
+    ],
+    "type": "object"
+   },
+   "name": "foames_project_time",
+   "title": "Project automatic and manual time"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Compare a cycle standard with the machine"
+   },
+   "description": "A Cycle Time Standard's one-cycle automatic and total time next to what its machine did in the window (Running time per cycle; Running plus Idle per cycle), with variances in percent. Idle includes waiting for material, so it is an upper bound on manual time. Needs read on Cycle Time Standard and Machine Event.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "days": {
+      "description": "Window length in days when since is not given (default 30)",
+      "minimum": 1,
+      "type": "integer"
+     },
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     },
+     "since": {
+      "description": "Start of the window, inclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     },
+     "standard": {
+      "description": "Cycle Time Standard name; or give machine for its default standard",
+      "type": "string"
+     },
+     "until": {
+      "description": "End of the window, exclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_compare_cycle_with_machine",
+   "title": "Compare a cycle standard with the machine"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Export ISA-95 objects as B2MML"
+   },
+   "description": "One ISA-95 Part 2 information type as B2MML XML (MESA International): equipment (lines and machines, machine types as equipment classes), material (handling profiles as classes, ERP items, open lots in material queues), personnel (FoaMES roles and their users; System Manager only), process_segment (cycle time standards) or operations_schedule (a Production Schedule: one operations request per job, one segment requirement per operation). Needs read on the records exported.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "information": {
+      "description": "The information type",
+      "enum": [
+       "equipment",
+       "material",
+       "personnel",
+       "process_segment",
+       "operations_schedule"
+      ],
+      "type": "string"
+     },
+     "line": {
+      "description": "Only this line's machines, material and process segments",
+      "type": "string"
+     },
+     "schedule": {
+      "description": "Production Schedule name for operations_schedule (default: latest published)",
+      "type": "string"
+     },
+     "verb": {
+      "description": "Transaction verb to wrap the data in (default Sync); empty for the bare data element",
+      "type": "string"
+     }
+    },
+    "required": [
+     "information"
+    ],
+    "type": "object"
+   },
+   "name": "foames_export_b2mml",
+   "title": "Export ISA-95 objects as B2MML"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List ERP systems"
+   },
+   "description": "The ERP adapters registered on the site (for example ERPNext, S/4HANA), whether each can be reached, the default system, and the reference types the kernel understands.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "name": "foames_list_erp_systems",
+   "title": "List ERP systems"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List ERP references"
+   },
+   "description": "External References: the ERP records FoaMES points at (items, work orders, workstations and so on), with their resolution status and label. Needs read on External Reference.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "erp_system": {
+      "description": "Only references into this ERP system key",
+      "type": "string"
+     },
+     "limit": {
+      "description": "Maximum rows to return (default 100, at most 1000)",
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "reference_type": {
+      "description": "Only this kernel reference type, for example Work Order",
+      "type": "string"
+     },
+     "status": {
+      "description": "Only this status",
+      "enum": [
+       "Unverified",
+       "Resolved",
+       "Missing"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_list_external_references",
+   "title": "List ERP references"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Look up an ERP record"
+   },
+   "description": "Read one record from an ERP through its adapter (ERPNext on the same site, or S/4HANA over OData) and return its label and the data the adapter exposes. Reads only; creates no External Reference and changes nothing in the ERP. Needs read on External Reference.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "erp_system": {
+      "description": "ERP system key; defaults to the site's default ERP system",
+      "type": "string"
+     },
+     "external_id": {
+      "description": "The record's id in the ERP",
+      "type": "string"
+     },
+     "reference_type": {
+      "description": "Kernel reference type, for example Item, Work Order, Workstation",
+      "type": "string"
+     }
+    },
+    "required": [
+     "reference_type",
+     "external_id"
+    ],
+    "type": "object"
+   },
+   "name": "foames_lookup_erp_record",
+   "title": "Look up an ERP record"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get NPI program status"
+   },
+   "description": "New product introduction programs: current stage (Concept, Feasibility, Development, Verification & Validation, Transfer, Launch), status, the next gate and its target date, required deliverables and phase review entry and exit criteria of the current stage still open, the phase review board and the phase reviews held (Phase Review Discipline), open Conditional Go conditions and the decisions so far. Active and on-hold programs unless include_closed. Gate decisions are made by people (the board's Chair where a board governs the program); report readiness, do not decide. Needs read on NPI Program.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "include_closed": {
+      "description": "Include launched and cancelled programs (default false)",
+      "type": "boolean"
+     },
+     "program": {
+      "description": "Only this NPI Program (its name, for example NPI-2026-00001)",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_get_npi_status",
+   "title": "Get NPI program status"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get the requirements trace matrix"
+   },
+   "description": "The trace matrix of a product requirements document: each user need, design input, QTPP element or CQA with what it refines, its design output, verification and validation, the gaps (no acceptance criteria, not verified, failed) and the coverage figures. Needs read on Product Requirements Document.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "document": {
+      "description": "The Product Requirements Document name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "document"
+    ],
+    "type": "object"
+   },
+   "name": "foames_get_requirements_trace",
+   "title": "Get the requirements trace matrix"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get a tech transfer package"
+   },
+   "description": "An MSAT tech transfer package: sending and receiving site, scale, every process parameter with criticality (CPP, KPP), set point, NOR and PAR and scale rule, every quality attribute with limits and comparability approach and the latest comparability outcome, the transfer deliverables and, for a draft, what still blocks approval. Needs read on Tech Transfer Package.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "package": {
+      "description": "The Tech Transfer Package name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "package"
+    ],
+    "type": "object"
+   },
+   "name": "foames_get_tech_transfer_package",
+   "title": "Get a tech transfer package"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get a PD simulation study"
+   },
+   "description": "A process development study: factors with ranges and operating distributions, responses with limits, the runs and their results, the fitted response-surface models (coefficients in coded units, R squared, RMSE) and the last Monte Carlo what-if. Needs read on PD Simulation Study.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "study": {
+      "description": "The PD Simulation Study name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "study"
+    ],
+    "type": "object"
+   },
+   "name": "foames_get_pd_study",
+   "title": "Get a PD simulation study"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Scale up a stirred vessel"
+   },
+   "description": "Stirred, aerated vessel scale-up under geometric similarity: for constant P/V, tip speed, Reynolds number and mixing time, the large-scale impeller speed, power, P/V, tip speed, Re, vvm, superficial gas velocity and kLa (van 't Riet), with ratios to the small scale. Arithmetic only; an estimate for engineering judgment.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "density": {
+      "description": "Broth density, kg/m3 (default 1000)",
+      "type": "number"
+     },
+     "gas_l_min": {
+      "description": "Small-scale gas flow, L/min",
+      "type": "number"
+     },
+     "gas_rule": {
+      "description": "How gas flow scales",
+      "enum": [
+       "Constant vvm",
+       "Constant Superficial Gas Velocity"
+      ],
+      "type": "string"
+     },
+     "impeller_diameter_m": {
+      "description": "Small-scale impeller diameter, metres",
+      "type": "number"
+     },
+     "kla_correlation": {
+      "description": "kLa correlation",
+      "enum": [
+       "Coalescing (van 't Riet)",
+       "Non-coalescing (van 't Riet)"
+      ],
+      "type": "string"
+     },
+     "large_volume_l": {
+      "description": "Large-scale working volume, litres",
+      "type": "number"
+     },
+     "power_number": {
+      "description": "Impeller power number (default 5, Rushton turbine)",
+      "type": "number"
+     },
+     "rpm": {
+      "description": "Small-scale impeller speed, rpm",
+      "type": "number"
+     },
+     "small_volume_l": {
+      "description": "Small-scale working volume, litres",
+      "type": "number"
+     },
+     "tank_diameter_m": {
+      "description": "Small-scale vessel diameter, metres (for gas velocity and kLa)",
+      "type": "number"
+     },
+     "viscosity": {
+      "description": "Broth viscosity, Pa s (default 0.001)",
+      "type": "number"
+     }
+    },
+    "required": [
+     "small_volume_l",
+     "large_volume_l",
+     "impeller_diameter_m",
+     "rpm"
+    ],
+    "type": "object"
+   },
+   "name": "foames_scale_up",
+   "title": "Scale up a stirred vessel"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get the read-only mode"
+   },
+   "description": "Whether FoaMES is in read-only mode, site-wide and per connector (adapter, MES connection, bridge, this MCP server), what happens to a write (held for sign-off or blocked), the role that signs, and how many writes wait. Needs read on Connector Write Policy.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "name": "foames_get_write_mode",
+   "title": "Get the read-only mode"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "List pending writes"
+   },
+   "description": "Writes held by read-only mode, newest first: what would be written, by which connector, for which work order, Job Card, process run or machine, who asked, and who signed it off with what meaning and reason. Needs read on Pending Write.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "connector": {
+      "description": "Only writes of this connector key",
+      "type": "string"
+     },
+     "job_card": {
+      "description": "Only writes logged against this Job Card",
+      "type": "string"
+     },
+     "limit": {
+      "description": "Maximum rows to return (default 100, at most 1000)",
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     },
+     "process_run": {
+      "description": "Only writes logged against this process run",
+      "type": "string"
+     },
+     "status": {
+      "description": "Only writes in this status",
+      "enum": [
+       "Awaiting Sign-off",
+       "Approved",
+       "Released",
+       "Executed",
+       "Rejected",
+       "Blocked",
+       "Failed",
+       "Withdrawn"
+      ],
+      "type": "string"
+     },
+     "work_order": {
+      "description": "Only writes logged against this work order",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_list_pending_writes",
+   "title": "List pending writes"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get the write audit trail"
+   },
+   "description": "The Write Audit Log, oldest first: every write requested, held, blocked, signed, rejected, released or executed, and every change to read-only mode, with user, time and reason. Filter by work order, Job Card, process run, machine, Pending Write or connector. Needs read on Write Audit Log.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "connector": {
+      "description": "Connector key",
+      "type": "string"
+     },
+     "job_card": {
+      "description": "Job Card the entries are logged against",
+      "type": "string"
+     },
+     "limit": {
+      "description": "Maximum rows to return (default 100, at most 1000)",
+      "maximum": 1000,
+      "minimum": 1,
+      "type": "integer"
+     },
+     "machine": {
+      "description": "Machine code (the name of the Machine record)",
+      "type": "string"
+     },
+     "pending_write": {
+      "description": "Name of a Pending Write",
+      "type": "string"
+     },
+     "process_run": {
+      "description": "Process run the entries are logged against",
+      "type": "string"
+     },
+     "work_order": {
+      "description": "Work order the entries are logged against",
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_get_write_audit_trail",
+   "title": "Get the write audit trail"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get a write's provenance"
+   },
+   "description": "One Pending Write as a W3C PROV document: who asked for it, through which connector, who signed it with what meaning and reason, and what ran, with the payload, signature and audit entry hashes to check it against the Write Audit Log. PROV-JSON by default, PROV-N on request. Needs read on Pending Write; the audit entries are included when you may read the Write Audit Log.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "fmt": {
+      "description": "Serialisation",
+      "enum": [
+       "prov-json",
+       "prov-n"
+      ],
+      "type": "string"
+     },
+     "pending_write": {
+      "description": "Name of a Pending Write",
+      "type": "string"
+     }
+    },
+    "required": [
+     "pending_write"
+    ],
+    "type": "object"
+   },
+   "name": "foames_get_write_provenance",
+   "title": "Get a write's provenance"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get qualification status"
+   },
+   "description": "Where each machine and process stands on its equipment qualifications (IQ, OQ, PQ) and process validation (PPQ, CPV): Qualified, Due Soon, Expired, Runs Pending or Not Qualified, with the date it lapses and the approved execution it rests on. Check this before relying on a machine's output for a validated process. Needs read on Validation Execution.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "machine": {
+      "description": "Only this machine",
+      "type": "string"
+     },
+     "process": {
+      "description": "Only this process",
+      "type": "string"
+     },
+     "protocol_type": {
+      "description": "Only this protocol type",
+      "enum": [
+       "IQ",
+       "OQ",
+       "PQ",
+       "PPQ",
+       "CPV"
+      ],
+      "type": "string"
+     }
+    },
+    "type": "object"
+   },
+   "name": "foames_get_qualification_status",
+   "title": "Get qualification status"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Get an implicit validation run"
+   },
+   "description": "One implicit validation run by ID: Pass, Fail, Indeterminate or Manual Review, the configuration revision it is pinned to, the dataset and its source, the input and result hashes, whether the stored evidence still verifies, and each requirement, metrology and statistical check. A Pass is engineering evidence, not a qualification, a sign-off or permission to write. Needs read on Implicit Validation Run.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "include_checks": {
+      "description": "Include every check's result (default true)",
+      "type": "boolean"
+     },
+     "name": {
+      "description": "The run ID (IVR-...)",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "foames_get_implicit_validation",
+   "title": "Get an implicit validation run"
+  },
+  {
+   "annotations": {
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false,
+    "readOnlyHint": true,
+    "title": "Dry-run implicit validation"
+   },
+   "description": "Evaluate an implicit validation definition (schema foames.implicit-validation/1.0: requirement, metrology, statistical and manual checks) against a configuration and data, and return the evidence bundle without storing anything or changing the plant. Data is a machine's Measurement events in a since/until window, or a supplied dataset (not for Production). Missing or untrustworthy evidence is Indeterminate, never Pass. Needs the Engineer, Quality, Supervisor or Integration role.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "configuration": {
+      "description": "The configuration the requirement checks read",
+      "type": "object"
+     },
+     "configuration_revision": {
+      "description": "The configuration or feature-set revision under test",
+      "type": "string"
+     },
+     "dataset": {
+      "description": "A supplied dataset: {id, measurements: {name: {unit, instrument, uncertainty, points: [{t, v}]}}}",
+      "type": "object"
+     },
+     "definition": {
+      "description": "The definition: {schema, name, version, checks}",
+      "type": "object"
+     },
+     "environment": {
+      "description": "Where it runs",
+      "enum": [
+       "Sandbox",
+       "Integration",
+       "Production Candidate",
+       "Production"
+      ],
+      "type": "string"
+     },
+     "machine": {
+      "description": "Read this machine's Measurement events",
+      "type": "string"
+     },
+     "measurements": {
+      "description": "Unit, instrument and uncertainty per measurement for site data, recorded as declared",
+      "type": "object"
+     },
+     "since": {
+      "description": "Start of the window, inclusive (YYYY-MM-DD HH:MM:SS or an ISO 8601 datetime)",
+      "type": "string"
+     },
+     "until": {
+      "description": "End of the window, inclusive",
+      "type": "string"
+     }
+    },
+    "required": [
+     "definition",
+     "configuration_revision",
+     "environment"
+    ],
+    "type": "object"
+   },
+   "name": "foames_dry_run_implicit_validation",
+   "title": "Dry-run implicit validation"
+  }
+ ]
+}

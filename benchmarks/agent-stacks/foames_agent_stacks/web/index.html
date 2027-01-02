@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!--
+  Copyright 2026 CLR Technologies Inc.
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+
+  SPDX-License-Identifier: Apache-2.0
+-->
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>FoaMES agents side by side</title>
+		<link rel="stylesheet" href="static/app.css" />
+		<script src="static/app.js" defer></script>
+	</head>
+	<body>
+		<header>
+			<h1>One question, every AI vendor</h1>
+			<p class="lede">
+				Each column answers the same question about the coffee demo plant through the same
+				FoaMES tools. Pick a question and the vendors, then press Run.
+			</p>
+			<p class="demo-notice">
+				Do not upload sensitive data. Uploads and changes are deleted periodically. This server
+				has limited resources and is not representative of real-world performance.
+			</p>
+		</header>
+		<main>
+			<section aria-labelledby="q-title">
+				<h2 id="q-title">1. Question</h2>
+				<div id="questions" class="questions" role="radiogroup" aria-labelledby="q-title"></div>
+			</section>
+			<section aria-labelledby="c-title">
+				<h2 id="c-title">2. Vendors</h2>
+				<div id="columns" class="columns"></div>
+			</section>
+			<section aria-labelledby="m-title" class="run-bar">
+				<h2 id="m-title">3. Mode</h2>
+				<label
+					><input type="radio" name="mode" value="auto" checked /> Free where possible,
+					simulated otherwise</label
+				>
+				<label><input type="radio" name="mode" value="free" /> Free only</label>
+				<label><input type="radio" name="mode" value="simulated" /> Simulated only</label>
+				<button id="run" type="button">Run</button>
+				<span id="status" role="status" aria-live="polite"></span>
+			</section>
+			<section aria-labelledby="r-title">
+				<h2 id="r-title" hidden>Answers</h2>
+				<div id="results" class="results"></div>
+			</section>
+		</main>
+		<footer>
+			<p id="notice"></p>
+			<p id="limits"></p>
+			<p>
+				Writes an agent proposes are held and shown here; the site is not changed. Source:
+				<a href="https://github.com/CLR-Technologies-Inc/foames/tree/main/benchmarks/agent-stacks"
+					>benchmarks/agent-stacks</a
+				>.
+			</p>
+		</footer>
+	</body>
+</html>
