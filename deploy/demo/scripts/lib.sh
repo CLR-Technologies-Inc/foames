@@ -53,24 +53,43 @@ db_root() {
 	MYSQL_PWD="$DB_ROOT_PASSWORD" mariadb --host "$DB_HOST" --user root --skip-ssl "$@"
 }
 
-# Waits until no connection is running a statement in database $1 (up to $2 seconds), then ends
-# every connection still open on it, idle ones with open transactions included. With the gate
-# closed no new request arrives, so this drains requests and jobs already at work before a drop.
+# Locks (lock) or unlocks (unlock) the site's database account. A locked account opens no new
+# connections, so no request or background job can reach the database while a reset replaces it.
+# Frappe creates the account with the database's name, for any host ('%').
+site_db_account() {
+	local db="$1" action
+	case "$2" in
+		lock) action="ACCOUNT LOCK" ;;
+		unlock) action="ACCOUNT UNLOCK" ;;
+		*) echo "site_db_account: lock or unlock, got '$2'" >&2; return 2 ;;
+	esac
+	db_root -e "ALTER USER IF EXISTS '$db'@'%' $action;"
+}
+
+# Stops all application work on the site database before a reset replaces it: waits up to $2
+# seconds for statements already running to finish, locks the site's account so nothing connects
+# again, then ends every connection the account still holds. A request or job paused between
+# statements fails at its next one; with the nginx gate and maintenance mode on, nothing retries.
 drain_db() {
-	local db="$1" limit="$2" busy ids
-	local where="DB = '$db' AND ID <> CONNECTION_ID()"
+	local db="$1" limit="$2" busy=0 ids
+	local mine="USER = '$db' AND ID <> CONNECTION_ID()"
 	for _ in $(seq 1 "$limit"); do
-		busy="$(db_root -N -e "SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE $where AND COMMAND <> 'Sleep'")"
+		busy="$(db_root -N -e "SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE $mine AND COMMAND <> 'Sleep'")"
 		[[ "$busy" == 0 ]] && break
 		sleep 1
 	done
 	if [[ "$busy" != 0 ]]; then
 		log "$busy statement(s) still running on $db after ${limit}s; ending them"
 	fi
-	ids="$(db_root -N -e "SELECT ID FROM information_schema.PROCESSLIST WHERE $where")"
+	site_db_account "$db" lock
+	ids="$(db_root -N -e "SELECT ID FROM information_schema.PROCESSLIST WHERE $mine")"
 	for id in $ids; do
 		db_root -e "KILL CONNECTION $id" 2>/dev/null || true
 	done
+	if [[ -n "$(db_root -N -e "SELECT ID FROM information_schema.PROCESSLIST WHERE $mine")" ]]; then
+		echo "Connections to $db remain after the drain" >&2
+		return 1
+	fi
 }
 
 wait_for_db() {

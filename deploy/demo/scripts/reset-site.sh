@@ -40,14 +40,14 @@ log "Resetting $SITE_NAME to its seed"
 # The gate file makes nginx answer visitors with 503 at once; Frappe's maintenance flag covers
 # anything that reaches the app while its configuration cache catches up. Both are written
 # straight to disk, since a retry after a failed restore has no working database to boot the
-# site from. They stay in place if any step below fails, so visitors never reach a half-restored
-# database; reset-loop.sh tries again shortly.
+# site from. They stay in place if any step below fails, as does the database account lock, so
+# visitors never reach a half-restored database; reset-loop.sh tries again shortly.
 touch "$(reset_gate)"
 maintenance_mode 1
 
 db_name="$(site_config db_name)"
-# Requests and jobs already inside the app finish (gunicorn ends a request after 120 s) before the
-# database goes away; whatever still holds a connection after that is ended.
+# Statements already running finish, then the site's database account is locked and its
+# connections are ended, so no request or job touches the database while it is replaced.
 drain_db "$db_name" 130
 # The site's database user keeps its grant on the schema when the schema is dropped.
 db_root -e "DROP DATABASE IF EXISTS \`$db_name\`; CREATE DATABASE \`$db_name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
@@ -59,6 +59,9 @@ tar -C "$(site_dir)" -xzf "$SEED_FILES"
 # Caches, locks, sessions and queued jobs all live in Redis.
 redis-cli -u "$REDIS_CACHE" FLUSHALL >/dev/null
 redis-cli -u "$REDIS_QUEUE" FLUSHALL >/dev/null
+
+# The seed is in place and no job is queued; the app may connect again (the gate stays closed).
+site_db_account "$db_name" unlock
 
 bench --site "$SITE_NAME" execute foames_demo.coffee.refresh_replay
 maintenance_mode 0

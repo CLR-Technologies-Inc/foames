@@ -28,17 +28,32 @@ case "$hours" in
 esac
 interval=$((hours * 3600))
 
+# shellcheck source=lib.sh
+source /usr/local/share/foames-demo/lib.sh
+
+# Runs a reset, retrying every five minutes up to six times. A failed reset leaves the site gated,
+# in maintenance and with its database account locked until one succeeds.
+reset_with_retries() {
+	for attempt in 1 2 3 4 5 6; do
+		if /usr/local/share/foames-demo/reset-site.sh; then
+			return 0
+		fi
+		echo "Reset attempt $attempt failed" >&2
+		[[ "$attempt" -lt 6 ]] && sleep 300
+	done
+	return 1
+}
+
+# A reset that failed before the stack restarted left the gate closed: finish it now.
+if [[ -f "$(reset_gate)" ]]; then
+	echo "The last reset did not finish; resetting now"
+	reset_with_retries || true
+fi
+
 while true; do
 	now="$(date +%s)"
 	next=$(((now / interval + 1) * interval))
 	echo "Next reset at $(date -u -d "@$next" +%Y-%m-%dT%H:%M:%SZ)"
 	sleep $((next - now))
-	# A failed reset leaves the site in maintenance; try again every five minutes, up to six times.
-	for attempt in 1 2 3 4 5 6; do
-		if /usr/local/share/foames-demo/reset-site.sh; then
-			break
-		fi
-		echo "Reset attempt $attempt failed" >&2
-		[[ "$attempt" -lt 6 ]] && sleep 300
-	done
+	reset_with_retries || true
 done
