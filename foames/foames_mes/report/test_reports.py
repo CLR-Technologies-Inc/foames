@@ -201,7 +201,8 @@ class TestReports(IntegrationTestCase):
 			).insert()
 		self.filters = {"from_date": str(add_days(self.day, -1)), "to_date": str(self.day)}
 
-	def execute(self, report, **filters):
+	@staticmethod
+	def execute(report, **filters):
 		return run_report(report, filters, ignore_prepared_report=True)
 
 	def test_oee_trend_by_machine_and_line(self):
@@ -372,7 +373,8 @@ class TestRoleAccess(IntegrationTestCase):
 		frappe.set_user("Administrator")
 		super().tearDown()
 
-	def visible_pages(self):
+	@staticmethod
+	def visible_pages():
 		# Frappe v16 lists the sidebar through get_workspaces and memoises it per request, so the
 		# memo is dropped between users.
 		try:

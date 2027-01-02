@@ -49,7 +49,8 @@ class GatewayTestCase(IntegrationTestCase):
 		frappe.db.delete("Downtime Record", {"machine": MACHINE})
 		frappe.db.delete("Machine", {"name": MACHINE})
 
-	def events(self):
+	@staticmethod
+	def events():
 		return frappe.get_all(
 			"Machine Event",
 			{"machine": MACHINE},
@@ -86,7 +87,8 @@ class TestMQTT(GatewayTestCase):
 
 
 class TestOPCUA(GatewayTestCase):
-	def row(self, **overrides):
+	@staticmethod
+	def row(**overrides):
 		values = {
 			"machine": MACHINE,
 			"source": "OPC UA",

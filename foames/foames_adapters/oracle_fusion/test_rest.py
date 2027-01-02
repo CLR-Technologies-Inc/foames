@@ -133,7 +133,8 @@ class TestFind(unittest.TestCase):
 
 	def test_server_error_is_transient(self):
 		class Down(FakeFusion):
-			def _resource(self, resource, query):
+			@staticmethod
+			def _resource(resource, query):
 				return Response(503, {}, b"")
 
 		with self.assertRaises(FusionError) as ctx:

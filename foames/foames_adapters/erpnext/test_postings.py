@@ -83,7 +83,8 @@ class TestOperations(unittest.TestCase):
 
 
 class TestPrepare(unittest.TestCase):
-	def prepare(self, operation, payload):
+	@staticmethod
+	def prepare(operation, payload):
 		return postings.prepare(postings.OPERATIONS[operation], payload)
 
 	def test_missing_required_field(self):
@@ -270,7 +271,8 @@ class TestPrepare(unittest.TestCase):
 
 
 class TestFinishedGoodIdentity(unittest.TestCase):
-	def prepare(self, operation, payload):
+	@staticmethod
+	def prepare(operation, payload):
 		return postings.prepare(postings.OPERATIONS[operation], payload)
 
 	def test_time_log_operators_take_any_shape(self):

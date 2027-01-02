@@ -56,10 +56,12 @@ class ERPNextTestCase(IntegrationTestCase):
 		# References are resolved on save here; an earlier test may have committed the skip flag.
 		frappe.db.set_single_value("FoaMES Settings", "skip_resolution_on_save", 0)
 
-	def run_outbox(self):
+	@staticmethod
+	def run_outbox():
 		return process_outbox()
 
-	def outbox(self, name):
+	@staticmethod
+	def outbox(name):
 		return frappe.get_doc("ERPNext Outbox", name)
 
 
@@ -457,12 +459,14 @@ class TestFollowJobCards(ERPNextTestCase):
 		frappe.get_single("ERPNext Adapter Settings").update(self.restore).save()
 		frappe.db.commit()  # nosemgrep
 
-	def current_job(self, machine):
+	@staticmethod
+	def current_job(machine):
 		return frappe.db.get_value(
 			"Machine", machine, ["current_job_reference", "current_job_since"], as_dict=True
 		)
 
-	def release(self, job_card):
+	@staticmethod
+	def release(job_card):
 		"""Machines other tests left idle at the workstation follow the card too; put them back."""
 		reference = get_reference("Job Card", job_card, ADAPTER_KEY)
 		for name in frappe.get_all("Machine", {"current_job_reference": reference}, pluck="name"):
@@ -757,7 +761,8 @@ class TestAssetRepairs(ERPNextTestCase):
 			{"doctype": "Maintenance Work Order", "maintenance_plan": self.plan.name, **values}
 		).insert()
 
-	def queued(self):
+	@staticmethod
+	def queued():
 		return frappe.get_all(
 			"ERPNext Outbox", {"operation": "Asset Repair"}, pluck="name", order_by="creation"
 		)

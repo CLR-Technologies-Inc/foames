@@ -85,7 +85,8 @@ class TestSilentMachines(unittest.TestCase):
 
 
 class TestDominantDowntime(unittest.TestCase):
-	def row(self, total=100, top_minutes=50, top_reason="JAM", machine="M1", period="last 1 day(s)"):
+	@staticmethod
+	def row(total=100, top_minutes=50, top_reason="JAM", machine="M1", period="last 1 day(s)"):
 		return {
 			"machine": machine,
 			"period": period,
@@ -122,7 +123,8 @@ class TestDominantDowntime(unittest.TestCase):
 
 
 class TestUnresolvedERPReferences(unittest.TestCase):
-	def ref(self, n, status="Missing"):
+	@staticmethod
+	def ref(n, status="Missing"):
 		return {"name": f"REF-{n}", "reference_type": "Item", "external_id": f"I-{n}", "status": status}
 
 	def test_nothing_missing(self):
@@ -149,7 +151,8 @@ class TestUnresolvedERPReferences(unittest.TestCase):
 
 
 class TestResourceWithoutOutput(unittest.TestCase):
-	def snapshot(self, counts, status="Idle"):
+	@staticmethod
+	def snapshot(counts, status="Idle"):
 		return {
 			"as_of": "2026-10-30 14:02:11",
 			"machines": [{"name": "reactor-1", "status": status, "counts": counts}],

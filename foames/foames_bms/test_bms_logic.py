@@ -236,7 +236,8 @@ class TestTags(unittest.TestCase):
 
 
 class TestFindings(unittest.TestCase):
-	def alarm(self, **overrides):
+	@staticmethod
+	def alarm(**overrides):
 		values = {
 			"name": "BAL-2026-00001",
 			"point": "SRV-1.TEMP",

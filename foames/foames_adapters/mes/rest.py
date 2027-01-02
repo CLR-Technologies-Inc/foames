@@ -167,7 +167,8 @@ def _origin(parts: urllib.parse.SplitResult) -> tuple[str, str, int | None]:
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
 	"""Never forward connection credentials or fixed headers to a redirect target."""
 
-	def redirect_request(self, req, fp, code, msg, headers, newurl):
+	@staticmethod
+	def redirect_request(req, fp, code, msg, headers, newurl):
 		raise urllib.error.HTTPError(
 			req.full_url, code, f"redirected to {newurl}; configure the final URL instead", headers, fp
 		)

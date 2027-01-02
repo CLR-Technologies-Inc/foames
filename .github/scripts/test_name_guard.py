@@ -213,7 +213,8 @@ class TestModes(unittest.TestCase):
 		os.environ.pop("NAME_GUARD_WORDS", None)
 		self.tmp.cleanup()
 
-	def check(self):
+	@staticmethod
+	def check():
 		return ng.run_range("base..HEAD", ng.load_list(), [])
 
 	def test_own_address_trailers_and_references_pass(self):

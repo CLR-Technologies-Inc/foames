@@ -157,7 +157,8 @@ class TestSync(IntegrationTestCase):
 
 
 class TestIngestAndIsolation(IntegrationTestCase):
-	def report(self, provider="t-topo-collector", tenant_name=None):
+	@staticmethod
+	def report(provider="t-topo-collector", tenant_name=None):
 		return {
 			"provider": provider,
 			"tenant": tenant_name,

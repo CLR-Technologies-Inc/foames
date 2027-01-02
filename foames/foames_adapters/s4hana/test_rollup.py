@@ -63,7 +63,8 @@ class TestConfirmationRollUp(IntegrationTestCase):
 		frappe.db.commit()  # nosemgrep
 		self.addCleanup(self.clean_up)
 
-	def clean_up(self):
+	@staticmethod
+	def clean_up():
 		# The outbox commits after each posting, so a rollback alone does not undo a test.
 		frappe.db.rollback()
 		frappe.db.delete("S4HANA Outbox")
@@ -79,10 +80,12 @@ class TestConfirmationRollUp(IntegrationTestCase):
 		result = record_events([{"machine": self.machine.name, **row} for row in rows], source="Manual")
 		self.assertFalse(result["rejected"], result["rejected"])
 
-	def outbox(self, name):
+	@staticmethod
+	def outbox(name):
 		return frappe.get_doc("S4HANA Outbox", name)
 
-	def operation_reference(self):
+	@staticmethod
+	def operation_reference():
 		return get_reference("Job Card", f"{ORDER}|{OPERATION}", ADAPTER_KEY)
 
 	def test_window_rolls_counts_and_run_time_into_a_confirmation(self):

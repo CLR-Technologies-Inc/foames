@@ -56,7 +56,8 @@ class TestParseJob(unittest.TestCase):
 
 
 class TestConfirmationPayload(unittest.TestCase):
-	def payload(self, totals, intervals, **options):
+	@staticmethod
+	def payload(totals, intervals, **options):
 		return confirmation_payload(
 			"1000123", "0010", at(0), at(30), totals, intervals, RollUpOptions(**{"unit": "PC", **options})
 		)

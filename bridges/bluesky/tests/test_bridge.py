@@ -422,7 +422,8 @@ class TestSources(unittest.TestCase):
 
 	def test_tiled_runs_replay_their_documents(self):
 		class Run:
-			def documents(self):
+			@staticmethod
+			def documents():
 				yield from documents()
 
 		catalog = {RUN: Run()}

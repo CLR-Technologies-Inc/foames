@@ -73,7 +73,8 @@ class NPIProgram(Document):
 			if row.document_name and not row.document_type:
 				frappe.throw(_("Deliverable {0} names a document without its type").format(row.idx))
 
-	def clear_decision(self, gate):
+	@staticmethod
+	def clear_decision(gate):
 		for field in GATE_SYSTEM_FIELDS:
 			gate.set(field, None)
 

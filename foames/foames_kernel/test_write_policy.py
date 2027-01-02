@@ -140,7 +140,8 @@ class TestHashes(unittest.TestCase):
 
 
 class TestSignature(unittest.TestCase):
-	def rules(self, **overrides):
+	@staticmethod
+	def rules(**overrides):
 		values = {
 			"signer": "qa@example.com",
 			"requester": "agent@example.com",

@@ -360,7 +360,8 @@ class TestWireGuardCli(unittest.TestCase):
 				self.end_headers()
 				self.wfile.write(b'{"message":{"inserted":2}}')
 
-			def log_message(self, *args):
+			@staticmethod
+			def log_message(*args):
 				# silenced: request logs are noise in tests
 				pass
 

@@ -77,7 +77,8 @@ class TestSpcMonitor(IntegrationTestCase):
 			measure(10 if i % 2 else 11, 24 * 60 + 30 - i)
 		self.spike = measure(30, 30)
 
-	def keys(self, findings):
+	@staticmethod
+	def keys(findings):
 		return {f["rule_key"] for f in findings}
 
 	def test_settings_defaults_fill_unsaved_values(self):

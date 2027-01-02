@@ -113,7 +113,8 @@ class TestAdapter(unittest.TestCase):
 
 	def test_rejected_credentials_leave_the_reference_unverified(self):
 		class Rejecting(FakeFusion):
-			def _resource(self, resource, query):
+			@staticmethod
+			def _resource(resource, query):
 				return Response(403, {}, b'{"title": "Forbidden"}')
 
 		with self.assertRaises(AdapterUnavailable):

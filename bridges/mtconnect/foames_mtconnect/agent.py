@@ -250,7 +250,8 @@ def _observation(item, category, device, uuid, component, known: Device | None):
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
-	def redirect_request(self, req, fp, code, msg, headers, newurl):
+	@staticmethod
+	def redirect_request(req, fp, code, msg, headers, newurl):
 		raise urllib.error.HTTPError(
 			req.full_url, code, f"redirected to {newurl}; give the agent's own address", headers, fp
 		)

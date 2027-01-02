@@ -30,7 +30,8 @@ def make_machine(code="T-PRESS", **overrides):
 
 
 class TestOEEPeriod(IntegrationTestCase):
-	def setUp(self):
+	@staticmethod
+	def setUp():
 		make_machine("T-OEE", ideal_cycle_seconds=60, scheduled_minutes_per_day=480, shift_start="06:00:00")
 		if not frappe.db.exists("Downtime Reason", "T-PM"):
 			frappe.get_doc({"doctype": "Downtime Reason", "code": "T-PM", "category": "Planned"}).insert()

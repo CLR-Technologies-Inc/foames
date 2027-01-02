@@ -40,7 +40,8 @@ class TestExternalReference(IntegrationTestCase):
 		patcher.start()
 		self.addCleanup(patcher.stop)
 
-	def make(self, external_id="I-1", erp_system="Fake", reference_type="Item"):
+	@staticmethod
+	def make(external_id="I-1", erp_system="Fake", reference_type="Item"):
 		return frappe.get_doc(
 			{
 				"doctype": "External Reference",

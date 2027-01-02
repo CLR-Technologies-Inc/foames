@@ -121,7 +121,8 @@ class TestPFMEA(IntegrationTestCase):
 
 	# Observation
 
-	def produce(self):
+	@staticmethod
+	def produce():
 		"""1,000 units in the window, 5 of them rejected on the row's own counter (5 per thousand)."""
 		events = []
 		for counter, first, last in (("good", 0, 995), ("scrap", 0, 5), ("reject_unseated", 0, 5)):

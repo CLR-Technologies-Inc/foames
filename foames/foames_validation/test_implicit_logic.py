@@ -169,11 +169,13 @@ class TestRequirements(unittest.TestCase):
 
 
 class TestMetrology(unittest.TestCase):
-	def judge(self, check=None, data=None, as_of=AS_OF):
+	@staticmethod
+	def judge(check=None, data=None, as_of=AS_OF):
 		check = iv.validate_definition(definition(check or metrology()))["checks"][0]
 		return iv.evaluate_metrology(check, data or dataset(), as_of)
 
-	def parts(self, result):
+	@staticmethod
+	def parts(result):
 		return {p["part"]: p["outcome"] for p in result["evidence"]["parts"]}
 
 	def test_a_calibrated_traceable_measurement_passes(self):
@@ -259,7 +261,8 @@ class TestMetrology(unittest.TestCase):
 
 
 class TestStatistics(unittest.TestCase):
-	def judge(self, check=None, data=None):
+	@staticmethod
+	def judge(check=None, data=None):
 		check = iv.validate_definition(definition(check or capability()))["checks"][0]
 		return iv.evaluate_statistical(check, data or dataset())
 

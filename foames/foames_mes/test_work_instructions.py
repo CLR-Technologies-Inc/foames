@@ -153,7 +153,8 @@ class TestTemplateSteps(unittest.TestCase):
 
 
 class TestOrderAndSignOff(unittest.TestCase):
-	def steps(self):
+	@staticmethod
+	def steps():
 		return [
 			step(1, result="Done", completed_by="op@x"),
 			torque(sign_off_role="FoaMES Quality"),

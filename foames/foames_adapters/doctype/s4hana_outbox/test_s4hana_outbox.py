@@ -55,7 +55,8 @@ def confirmation_posted(group="77"):
 
 
 class TestS4HANAOutbox(IntegrationTestCase):
-	def restore_resolution_flag(self):
+	@staticmethod
+	def restore_resolution_flag():
 		frappe.db.set_single_value("FoaMES Settings", "skip_resolution_on_save", 0)
 		frappe.db.commit()  # nosemgrep
 
@@ -64,7 +65,8 @@ class TestS4HANAOutbox(IntegrationTestCase):
 		frappe.db.delete("S4HANA Outbox")
 		self.addCleanup(self.clean_up)
 
-	def clean_up(self):
+	@staticmethod
+	def clean_up():
 		# The outbox commits after each posting, so a rollback alone does not undo a test.
 		frappe.db.rollback()
 		frappe.db.delete("S4HANA Outbox")

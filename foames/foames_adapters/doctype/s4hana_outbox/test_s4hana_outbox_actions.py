@@ -32,7 +32,8 @@ class TestS4HANAOutboxActions(IntegrationTestCase):
 		frappe.db.delete("S4HANA Outbox")
 		self.addCleanup(self.clean_up)
 
-	def clean_up(self):
+	@staticmethod
+	def clean_up():
 		frappe.db.rollback()
 		frappe.db.delete("S4HANA Outbox")
 		settings = frappe.get_single("S4HANA Settings")

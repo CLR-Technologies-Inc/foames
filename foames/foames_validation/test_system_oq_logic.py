@@ -51,7 +51,8 @@ class TestFlows(unittest.TestCase):
 
 
 class TestAccess(unittest.TestCase):
-	def user(self, **values):
+	@staticmethod
+	def user(**values):
 		base = {
 			"name": "ana@example.com",
 			"enabled": 1,

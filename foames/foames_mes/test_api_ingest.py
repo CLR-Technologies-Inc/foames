@@ -66,13 +66,15 @@ class TestWebhook(IntegrationTestCase):
 		settings.save()
 		make_collector("test-machine-collector", SECRET, ["wh-press"])
 
-	def post(self, body, headers=None, user="Guest"):
+	@staticmethod
+	def post(body, headers=None, user="Guest"):
 		if not isinstance(body, bytes):
 			body = json.dumps(body).encode()
 		with as_user(user), fake_request(body, headers):
 			return ingest_machine_events()
 
-	def events_of(self, machine="T-WH"):
+	@staticmethod
+	def events_of(machine="T-WH"):
 		return frappe.get_all(
 			"Machine Event",
 			{"machine": machine},

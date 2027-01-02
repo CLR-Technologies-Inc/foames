@@ -54,7 +54,8 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 	handler a 3xx comes back to the client as an HTTP error response, so a credential only ever
 	reaches the URL the site configured."""
 
-	def redirect_request(self, *_args, **_kwargs):
+	@staticmethod
+	def redirect_request(*_args, **_kwargs):
 		"""No new request: urllib then raises the 3xx as an HTTPError."""
 		return None
 

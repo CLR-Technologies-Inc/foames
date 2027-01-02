@@ -61,5 +61,6 @@ class ImplicitValidationRun(Document):
 				frappe.PermissionError,
 			)
 
-	def on_trash(self):
+	@staticmethod
+	def on_trash():
 		frappe.throw(_("Implicit validation evidence is kept; it cannot be deleted"), frappe.PermissionError)

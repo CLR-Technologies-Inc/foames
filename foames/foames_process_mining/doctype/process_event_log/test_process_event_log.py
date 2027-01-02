@@ -55,7 +55,8 @@ class TestProcessEventLog(IntegrationTestCase):
 		"""Only the events on this test's machine."""
 		return log.filter(lambda e: self.machine in e.objects.get("machine", []))
 
-	def make_log(self, **values):
+	@staticmethod
+	def make_log(**values):
 		doc = frappe.get_doc(
 			{
 				"doctype": "Process Event Log",

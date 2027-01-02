@@ -167,7 +167,8 @@ class TestNormaliseEvent(unittest.TestCase):
 class TestEventUnit(unittest.TestCase):
 	"""A sender may name the produced unit an event concerns (docs/unit-trace.md)."""
 
-	def base(self, **extra):
+	@staticmethod
+	def base(**extra):
 		return {"machine": "M1", "type": "Measurement", "name": "diameter", "value": 10.0, **extra}
 
 	def test_unit_key_and_split_fields(self):

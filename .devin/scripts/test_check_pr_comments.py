@@ -114,7 +114,8 @@ class CommentHookTests(unittest.TestCase):
 		self.save()
 		return subprocess.run(["bash", str(HOOK)], env=self.env, capture_output=True, check=True, **kwargs)
 
-	def output_activity(self, result):
+	@staticmethod
+	def output_activity(result):
 		context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
 		return context, json.loads(context.split("\n\n", 1)[1])
 

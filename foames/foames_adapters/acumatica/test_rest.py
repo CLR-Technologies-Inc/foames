@@ -132,7 +132,8 @@ class TestEntity(unittest.TestCase):
 
 	def test_server_error_is_transient(self):
 		class Down(FakeAcumatica):
-			def _entity(self, endpoint, entity, query):
+			@staticmethod
+			def _entity(endpoint, entity, query):
 				return Response(503, {}, b"")
 
 		with self.assertRaises(AcumaticaError) as ctx:

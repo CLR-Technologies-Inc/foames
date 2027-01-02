@@ -39,7 +39,8 @@ def finding(rule_key="t-sug:one", **overrides):
 
 
 class TestAgentSuggestion(IntegrationTestCase):
-	def make(self, **overrides):
+	@staticmethod
+	def make(**overrides):
 		values = {"doctype": "Agent Suggestion", "title": "T", "category": "Other", "suggestion": "S"}
 		values.update(overrides)
 		return frappe.get_doc(values).insert()
@@ -121,7 +122,8 @@ class TestRaiseSuggestions(IntegrationTestCase):
 
 
 class TestPostSuggestion(IntegrationTestCase):
-	def scoped_operator(self):
+	@staticmethod
+	def scoped_operator():
 		suffix = frappe.generate_hash(length=8).upper()
 		allowed = make_machine(f"T-SUG-ALLOWED-{suffix}").name
 		denied = make_machine(f"T-SUG-DENIED-{suffix}").name

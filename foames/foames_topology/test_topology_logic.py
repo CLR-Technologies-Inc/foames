@@ -233,7 +233,8 @@ class TestFilter(unittest.TestCase):
 
 
 class TestFindings(unittest.TestCase):
-	def rules(self, g):
+	@staticmethod
+	def rules(g):
 		return {(f["rule"], f["asset"]) for f in topo.findings(g)}
 
 	def test_unbound_and_stale(self):
@@ -385,7 +386,8 @@ class TestExports(unittest.TestCase):
 
 
 class TestIngest(unittest.TestCase):
-	def report(self, **kw):
+	@staticmethod
+	def report(**kw):
 		r = {
 			"provider": "network-collector",
 			"tenant": "Plant A",

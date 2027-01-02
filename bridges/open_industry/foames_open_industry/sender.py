@@ -84,7 +84,8 @@ def ingest_url(site: str) -> str:
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
 	"""Follow no redirect: a POST carrying a signature or a token goes only where it was sent."""
 
-	def redirect_request(self, req, fp, code, msg, headers, newurl):
+	@staticmethod
+	def redirect_request(req, fp, code, msg, headers, newurl):
 		raise urllib.error.HTTPError(
 			req.full_url, code, f"redirected to {newurl}; give the final address instead", headers, fp
 		)

@@ -156,7 +156,8 @@ SECRET = "s3cret"
 class FakeSite(BaseHTTPRequestHandler):
 	events: ClassVar[list] = []
 
-	def log_message(self, *args):
+	@staticmethod
+	def log_message(*args):
 		pass  # silence request logging in tests
 
 	def reply(self, payload, status=200):

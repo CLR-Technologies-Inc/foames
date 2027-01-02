@@ -64,7 +64,8 @@ class ERPAdapter:
 	label: str = ""
 	reference_map: dict[str, str] = {}  # noqa: RUF012
 
-	def is_available(self) -> bool:
+	@staticmethod
+	def is_available() -> bool:
 		"""Whether this ERP can be reached from the current site."""
 		raise NotImplementedError
 
@@ -79,7 +80,8 @@ class ERPAdapter:
 			raise AdapterUnavailable(f"{self.label} is not available on this site")
 		return self.fetch(self.reference_map[reference_type], reference_type, external_id)
 
-	def fetch(self, erp_type: str, reference_type: str, external_id: str) -> ResolvedReference | None:
+	@staticmethod
+	def fetch(erp_type: str, reference_type: str, external_id: str) -> ResolvedReference | None:
 		raise NotImplementedError
 
 

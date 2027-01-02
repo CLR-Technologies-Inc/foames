@@ -165,7 +165,8 @@ class CommissioningPackage(Document):
 		):
 			self.db_set(field, self.get(field), update_modified=False)
 
-	def acceptance_blockers(self, result: dict) -> list[dict]:
+	@staticmethod
+	def acceptance_blockers(result: dict) -> list[dict]:
 		"""Blockers other than the acceptors' own sign-off."""
 		return [b for b in result["blockers"] if b["kind"] != "Acceptance"]
 

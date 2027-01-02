@@ -51,7 +51,8 @@ class StudyBase(unittest.TestCase):  # skipcq: PTC-W0046 — base class; tests l
 		folder = mfgdata.synthetic(ds_id, self.root / ds_id)
 		return mfgdata.validate(ds, folder, self.m["stages"][stage], stage, True)
 
-	def failed(self, res):
+	@staticmethod
+	def failed(res):
 		return {c.id for c in res.checks if not c.passed}
 
 
@@ -245,7 +246,8 @@ class TestKaggle(unittest.TestCase):
 		self.assertTrue(mfgdata.kaggle_auth({"KAGGLE_CONFIG_DIR": str(cfg)}).startswith("Basic "))
 		self.assertIsNone(mfgdata.kaggle_auth({"KAGGLE_CONFIG_DIR": str(self.root / "none")}))
 
-	def fake(self, license_name, archive):
+	@staticmethod
+	def fake(license_name, archive):
 		calls = []
 
 		def getter(url):

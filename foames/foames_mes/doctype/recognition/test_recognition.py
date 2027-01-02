@@ -52,7 +52,8 @@ class TestRecognition(IntegrationTestCase):
 		settings.flags.ignore_permissions = True
 		settings.save()
 
-	def give(self, giver, **values):
+	@staticmethod
+	def give(giver, **values):
 		with as_user(giver):
 			return give_recognition(**{"message": "Thanks for the help", **values})["name"]
 
@@ -210,7 +211,8 @@ class TestRecognition(IntegrationTestCase):
 		recognize_team_highlights()
 		self.assertFalse(frappe.db.exists("Recognition", {"team": "T-REC-LINE-2"}))
 
-	def period(self, machine, day, oee, good, scrap, planned=600):
+	@staticmethod
+	def period(machine, day, oee, good, scrap, planned=600):
 		"""An OEE Period with fixed figures, stored without recomputing it from machine events."""
 		start = add_to_date(get_datetime(day), hours=6)
 		doc = frappe.get_doc(

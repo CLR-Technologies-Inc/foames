@@ -55,7 +55,8 @@ class TestTransitions(unittest.TestCase):
 
 
 class TestEscalation(unittest.TestCase):
-	def keys(self, *calls):
+	@staticmethod
+	def keys(*calls):
 		return [s["rule_key"] for s in overdue_andon_calls({"andon_calls": list(calls)})]
 
 	def test_within_targets_nothing(self):

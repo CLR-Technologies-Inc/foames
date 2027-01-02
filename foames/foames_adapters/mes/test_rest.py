@@ -281,7 +281,8 @@ class TestWrites(unittest.TestCase):
 
 
 class TestErrorBodies(unittest.TestCase):
-	def read(self, body, status=400):
+	@staticmethod
+	def read(body, status=400):
 		return rest.error_from_response(Response(status, {}, body))
 
 	def test_variants(self):

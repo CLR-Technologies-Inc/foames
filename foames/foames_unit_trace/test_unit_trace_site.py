@@ -82,7 +82,8 @@ class TestUnitTraceSite(IntegrationTestCase):
 		}.items():
 			frappe.db.set_single_value("Unit Trace Settings", field, value)
 
-	def visit(self, unit_id, machine=MACHINE, start=60, end=None, unit_type="Serial"):
+	@staticmethod
+	def visit(unit_id, machine=MACHINE, start=60, end=None, unit_type="Serial"):
 		return frappe.get_doc(
 			{
 				"doctype": "Unit Visit",
@@ -94,7 +95,8 @@ class TestUnitTraceSite(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 
-	def call(self, call_id):
+	@staticmethod
+	def call(call_id):
 		return frappe.get_doc("AI Call Record", {"call_id": call_id})
 
 	def test_explicit_unit_counts_cost_and_no_text(self):

@@ -79,7 +79,8 @@ class TestProductionPayload(unittest.TestCase):
 
 
 class TestProductionLogRule(unittest.TestCase):
-	def prepare(self, payload):
+	@staticmethod
+	def prepare(payload):
 		return postings.prepare(postings.OPERATIONS["Job Card Production Log"], payload)
 
 	def test_window_must_run_forwards(self):

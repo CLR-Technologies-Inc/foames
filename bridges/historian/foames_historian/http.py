@@ -78,7 +78,8 @@ def _origin(url: str) -> tuple[str, str | None, int | None]:
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
 	"""Follow no redirect: credentials and historian queries stay on the configured origin."""
 
-	def redirect_request(self, req, fp, code, msg, headers, newurl):
+	@staticmethod
+	def redirect_request(req, fp, code, msg, headers, newurl):
 		raise urllib.error.HTTPError(
 			req.full_url, code, f"redirected to {newurl}; give the final address instead", headers, fp
 		)

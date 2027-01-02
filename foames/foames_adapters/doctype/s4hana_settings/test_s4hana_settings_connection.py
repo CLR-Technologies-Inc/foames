@@ -27,7 +27,8 @@ from foames.tests_helpers import as_user, enforcing_roles, make_user
 
 
 class TestS4HANASettingsConnection(IntegrationTestCase):
-	def settings(self, **values):
+	@staticmethod
+	def settings(**values):
 		settings = frappe.get_single("S4HANA Settings")
 		settings.update(
 			{
@@ -135,7 +136,8 @@ class TestConnectionCheck(IntegrationTestCase):
 		)
 		self.settings.save()
 
-	def client_with(self, fake):
+	@staticmethod
+	def client_with(fake):
 		return patch.object(
 			S4HANASettings, "client", lambda s, transport=None: ODataClient(s.connection(), transport=fake)
 		)

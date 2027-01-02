@@ -27,7 +27,8 @@ class TestDowntimeRecord(IntegrationTestCase):
 		super().setUp()
 		make_machine("T-DT")
 
-	def record(self, start="2026-10-20 08:00:00", end=None, **overrides):
+	@staticmethod
+	def record(start="2026-10-20 08:00:00", end=None, **overrides):
 		values = {"doctype": "Downtime Record", "machine": "T-DT", "start_time": start, "end_time": end}
 		values.update(overrides)
 		return frappe.get_doc(values).insert()

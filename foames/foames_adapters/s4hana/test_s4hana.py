@@ -328,15 +328,18 @@ class TestIDoc(unittest.TestCase):
 
 
 class FakeSettings(SimpleNamespace):
-	def entity_specs(self):
+	@staticmethod
+	def entity_specs():
 		return dict(DEFAULT_ENTITIES)
 
-	def client(self, transport=None):
+	@staticmethod
+	def client(transport=None):
 		return client(transport)
 
 
 class TestAdapter(unittest.TestCase):
-	def adapter(self, fake, enabled=1):
+	@staticmethod
+	def adapter(fake, enabled=1):
 		return S4HANAAdapter(
 			FakeSettings(enabled=enabled, base_url="https://s4", language="EN"), transport=fake
 		)

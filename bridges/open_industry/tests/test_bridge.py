@@ -203,7 +203,8 @@ class ConfigTests(unittest.TestCase):
 
 
 class MapperTests(unittest.TestCase):
-	def mapper(self, entries, **kw):
+	@staticmethod
+	def mapper(entries, **kw):
 		return Mapper("test-sim", load_tag_map(entries), **kw)
 
 	def test_nothing_while_stopped_and_unknown_once_on_stop(self):
@@ -364,8 +365,9 @@ class ReplayTests(unittest.TestCase):
 			ids, [e["id"] for e in second], "a replay gives the same ids, so FoaMES drops repeats"
 		)
 
+	@staticmethod
 	@unittest.skipIf(normalise_event is None, "the FoaMES app is not importable")
-	def test_events_pass_foames_validation(self):
+	def test_events_pass_foames_validation():
 		events, _ = replay_events()
 		for e in events:
 			normalise_event(e, source="Webhook")
@@ -433,13 +435,16 @@ class FakeMqttClient:
 			if any(_matches(f, topic) for f in self.subscribed):
 				self.on_message(self, None, type("M", (), {"topic": topic, "payload": payload})())
 
-	def loop_stop(self):
+	@staticmethod
+	def loop_stop():
 		"""Nothing to stop: the fake delivers everything in loop_start."""
 
-	def disconnect(self):
+	@staticmethod
+	def disconnect():
 		"""Nothing to close."""
 
-	def publish(self, *args, **kwargs):
+	@staticmethod
+	def publish(*args, **kwargs):
 		raise AssertionError("the bridge must never publish")
 
 
@@ -571,7 +576,8 @@ class FakeOpcServer:
 			async def disconnect(self):
 				pass
 
-			def get_node(self, node_id):
+			@staticmethod
+			def get_node(node_id):
 				return FakeNode(server, node_id)
 
 		return Client()
@@ -722,7 +728,8 @@ class SenderAndCliTests(unittest.TestCase):
 				self.send_response(200)
 				self.end_headers()
 
-			def log_message(self, *args):
+			@staticmethod
+			def log_message(*args):
 				"""Keep the test output quiet."""
 
 		server = HTTPServer(("127.0.0.1", 0), Handler)
@@ -857,7 +864,8 @@ class SenderAndCliTests(unittest.TestCase):
 				reached.append("closed")
 
 		class Sender:
-			def send(self, events):
+			@staticmethod
+			def send(events):
 				threading.Timer(0.1, os.kill, (os.getpid(), signal.SIGINT)).start()
 				time_module.sleep(1)  # the retry wait the Ctrl+C lands in
 				reached.append("post went on")

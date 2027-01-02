@@ -110,7 +110,8 @@ class TestVarintsAndWireTypes(unittest.TestCase):
 
 
 class TestMetricValues(unittest.TestCase):
-	def decode_one(self, data: bytes) -> Metric:
+	@staticmethod
+	def decode_one(data: bytes) -> Metric:
 		return decode_payload(data).metrics[0]
 
 	def test_signed_integers(self):

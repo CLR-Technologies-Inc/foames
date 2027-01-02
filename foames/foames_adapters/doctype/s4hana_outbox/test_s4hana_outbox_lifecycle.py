@@ -57,7 +57,8 @@ class OutboxLifecycleTestCase(IntegrationTestCase):
 		frappe.db.commit()  # nosemgrep
 		self.addCleanup(self.clean_up)
 
-	def clean_up(self):
+	@staticmethod
+	def clean_up():
 		# The outbox commits after each posting, so a rollback alone does not undo a test.
 		frappe.db.rollback()
 		frappe.db.delete("S4HANA Outbox")
@@ -67,10 +68,12 @@ class OutboxLifecycleTestCase(IntegrationTestCase):
 		settings.save()
 		frappe.db.commit()  # nosemgrep
 
-	def queue(self, key, group=None):
+	@staticmethod
+	def queue(key, group=None):
 		return enqueue("Production Order Confirmation", CONFIRMATION, key, sequence_group=group)
 
-	def status(self, name):
+	@staticmethod
+	def status(name):
 		return frappe.db.get_value("S4HANA Outbox", name, "status")
 
 
