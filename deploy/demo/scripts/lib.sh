@@ -53,6 +53,26 @@ db_root() {
 	MYSQL_PWD="$DB_ROOT_PASSWORD" mariadb --host "$DB_HOST" --user root --skip-ssl "$@"
 }
 
+# Waits until no connection is running a statement in database $1 (up to $2 seconds), then ends
+# every connection still open on it, idle ones with open transactions included. With the gate
+# closed no new request arrives, so this drains requests and jobs already at work before a drop.
+drain_db() {
+	local db="$1" limit="$2" busy ids
+	local where="DB = '$db' AND ID <> CONNECTION_ID()"
+	for _ in $(seq 1 "$limit"); do
+		busy="$(db_root -N -e "SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE $where AND COMMAND <> 'Sleep'")"
+		[[ "$busy" == 0 ]] && break
+		sleep 1
+	done
+	if [[ "$busy" != 0 ]]; then
+		log "$busy statement(s) still running on $db after ${limit}s; ending them"
+	fi
+	ids="$(db_root -N -e "SELECT ID FROM information_schema.PROCESSLIST WHERE $where")"
+	for id in $ids; do
+		db_root -e "KILL CONNECTION $id" 2>/dev/null || true
+	done
+}
+
 wait_for_db() {
 	log "Waiting for MariaDB at $DB_HOST"
 	for _ in $(seq 1 90); do

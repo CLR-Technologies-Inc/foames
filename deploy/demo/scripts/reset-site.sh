@@ -44,10 +44,11 @@ log "Resetting $SITE_NAME to its seed"
 # database; reset-loop.sh tries again shortly.
 touch "$(reset_gate)"
 maintenance_mode 1
-# Requests already inside the app finish before the database goes away.
-sleep 5
 
 db_name="$(site_config db_name)"
+# Requests and jobs already inside the app finish (gunicorn ends a request after 120 s) before the
+# database goes away; whatever still holds a connection after that is ended.
+drain_db "$db_name" 130
 # The site's database user keeps its grant on the schema when the schema is dropped.
 db_root -e "DROP DATABASE IF EXISTS \`$db_name\`; CREATE DATABASE \`$db_name\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 gunzip -c "$SEED_SQL" | db_root "$db_name"
