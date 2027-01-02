@@ -86,7 +86,8 @@ def check_credentialed_url(url: str) -> str:
 	"""A URL that credentials may be sent to: https, or plain http only to a local host."""
 	check_url(url)
 	parts = urllib.parse.urlsplit(url)
-	if parts.scheme != "https" and not is_local_host(parts.hostname or ""):
+	host = parts.hostname or ""
+	if parts.scheme != "https" and not is_local_host(host):
 		raise ValueError(f"credentials go only over https to {parts.hostname}; got {_strip_query(url)!r}")
 	return url
 
@@ -106,13 +107,13 @@ class SafeRedirects(urllib.request.HTTPRedirectHandler):
 			raise urllib.error.HTTPError(newurl, code, "refused a redirect from https to http", headers, fp)
 		follow = super().redirect_request(req, fp, code, msg, headers, newurl)
 		if follow is not None and old != new:
-			for name in list(follow.headers):
-				if name.lower() in CREDENTIAL_HEADERS:
-					del follow.headers[name]
-			for name in list(follow.unredirected_hdrs):
-				if name.lower() in CREDENTIAL_HEADERS:
-					del follow.unredirected_hdrs[name]
+			follow.headers = _without_credentials(follow.headers)
+			follow.unredirected_hdrs = _without_credentials(follow.unredirected_hdrs)
 		return follow
+
+
+def _without_credentials(headers: dict) -> dict:
+	return {k: v for k, v in headers.items() if k.lower() not in CREDENTIAL_HEADERS}
 
 
 def _retry_after(value: str | None) -> float | None:

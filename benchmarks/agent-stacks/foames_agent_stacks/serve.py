@@ -269,7 +269,7 @@ class Service:
 		if len(columns) > int(self.limits.get("columns_per_run", 8)):
 			return 400, {"error": f"choose at most {self.limits.get('columns_per_run', 8)} columns"}
 		with self.admitting:  # one visitor at a time checks room, is admitted and queues
-			return self._admit(visitor, country, scenario, mode, columns)
+			return self._admit(visitor, country, str(scenario), str(mode), columns)
 
 	def _admit(
 		self, visitor: str, country: str | None, scenario: str, mode: str, columns: list
@@ -554,9 +554,11 @@ def make_handler(service: Service, trusted_proxies: frozenset[str]):
 			if self.path.split("?", 1)[0] != "/api/runs":
 				return self.send_json(404, {"error": "not found"})
 			origin = self.headers.get("Origin")
-			if origin and origin.split("://", 1)[-1] != (self.headers.get("Host") or ""):
+			host = self.headers.get("Host", "")
+			if origin and origin.split("://", 1)[-1] != host:
 				return self.send_json(403, {"error": "cross-site request"})
-			if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
+			content_type = self.headers.get("Content-Type", "")
+			if content_type.split(";")[0].strip() != "application/json":
 				return self.send_json(415, {"error": "send application/json"})
 			try:
 				length = int(self.headers.get("Content-Length") or 0)

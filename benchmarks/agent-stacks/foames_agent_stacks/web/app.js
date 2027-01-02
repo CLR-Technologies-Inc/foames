@@ -79,7 +79,7 @@
 		for (const column of catalog.columns) {
 			let on = ticked.has(column.id);
 			if (first && room > 0) {
-				on = !!(column.free.ready || column.simulated.scenarios.length);
+				on = Boolean(column.free.ready || column.simulated.scenarios.length);
 				if (on) room -= 1;
 			}
 			const label = option("checkbox", "column", column.id, column.label, column.family, on);
