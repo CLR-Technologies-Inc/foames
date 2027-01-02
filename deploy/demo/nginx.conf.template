@@ -1,0 +1,160 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The demo's front door: static assets and public files from disk, everything else to gunicorn.
+# Rendered by entrypoint.sh with envsubst; only ${SITE_NAME}, ${DEMO_UPLOAD_LIMIT},
+# ${DEMO_RATE_PER_SECOND} and ${DEMO_BURST} are replaced. Runs as the unprivileged frappe user.
+
+worker_processes 1;
+pid /tmp/nginx/nginx.pid;
+error_log /dev/stderr warn;
+
+events {
+	worker_connections 512;
+}
+
+http {
+	include /etc/nginx/mime.types;
+	default_type application/octet-stream;
+	access_log /dev/stdout;
+	server_tokens off;
+	sendfile on;
+	keepalive_timeout 30s;
+
+	client_body_temp_path /tmp/nginx/client_body;
+	proxy_temp_path /tmp/nginx/proxy;
+	fastcgi_temp_path /tmp/nginx/fastcgi;
+	uwsgi_temp_path /tmp/nginx/uwsgi;
+	scgi_temp_path /tmp/nginx/scgi;
+
+	# Uploads are small in a shared demo.
+	client_max_body_size ${DEMO_UPLOAD_LIMIT};
+
+	# The visitor's address comes from the tunnel (Cloudflare sets CF-Connecting-IP). Only the tunnel
+	# connector's fixed address is trusted to set it; every other client is limited by its own address.
+	set_real_ip_from ${DEMO_TUNNEL_IP};
+	real_ip_header CF-Connecting-IP;
+
+	# Per-visitor limits: requests, sign-in attempts, uploads and open connections.
+	limit_req_zone $binary_remote_addr zone=demo_requests:10m rate=${DEMO_RATE_PER_SECOND}r/s;
+	limit_req_zone $binary_remote_addr zone=demo_login:10m rate=10r/m;
+	limit_req_zone $binary_remote_addr zone=demo_upload:10m rate=10r/m;
+	limit_conn_zone $binary_remote_addr zone=demo_connections:10m;
+	limit_req_status 429;
+	limit_conn_status 429;
+
+	map $http_x_forwarded_proto $forwarded_proto {
+		default $http_x_forwarded_proto;
+		"" $scheme;
+	}
+
+	upstream frappe {
+		server web:8000;
+		keepalive 8;
+	}
+
+	server {
+		listen 8080;
+		server_name _;
+		root /home/frappe/frappe-bench/sites;
+
+		limit_conn demo_connections 30;
+
+		add_header X-Robots-Tag "noindex, nofollow" always;
+		add_header X-Content-Type-Options "nosniff" always;
+		add_header X-Frame-Options "SAMEORIGIN" always;
+		add_header Referrer-Policy "same-origin" always;
+
+		proxy_http_version 1.1;
+		proxy_set_header Connection "";
+		proxy_set_header Host $host;
+		proxy_set_header X-Frappe-Site-Name ${SITE_NAME};
+		proxy_set_header X-Forwarded-For $remote_addr;
+		proxy_set_header X-Forwarded-Proto $forwarded_proto;
+		proxy_set_header X-Real-IP $remote_addr;
+		proxy_read_timeout 120s;
+		proxy_redirect off;
+
+		error_page 503 @resetting;
+		location @resetting {
+			default_type text/plain;
+			add_header Retry-After 120 always;
+			add_header X-Robots-Tag "noindex, nofollow" always;
+			return 503 "The demo is resetting to its starting data. Please try again in a minute or two.\n";
+		}
+
+		location = /healthz {
+			access_log off;
+			default_type text/plain;
+			return 200 "ok\n";
+		}
+
+		location = /robots.txt {
+			default_type text/plain;
+			return 200 "User-agent: *\nDisallow: /\n";
+		}
+
+		location /assets/ {
+			try_files $uri =404;
+			expires 1h;
+		}
+
+		# Public files are served as downloads, so nothing uploaded runs in a visitor's browser.
+		location /files/ {
+			# During a reset (scripts/reset-site.sh) visitors get a short notice in place of the app.
+			if (-f /home/frappe/frappe-bench/sites/${SITE_NAME}/demo-resetting) {
+				return 503;
+			}
+			try_files /${SITE_NAME}/public$uri =404;
+			add_header Content-Disposition "attachment" always;
+			add_header X-Robots-Tag "noindex, nofollow" always;
+			add_header X-Content-Type-Options "nosniff" always;
+		}
+
+		# Live updates (Socket.IO) are not part of the demo; pages refresh when opened.
+		location /socket.io {
+			return 404;
+		}
+
+		# Frappe serves /api/method/... under /api/v1/ and /api/v2/ as well.
+		location ~ ^/api/(v1/|v2/)?method/login$ {
+			# During a reset (scripts/reset-site.sh) visitors get a short notice in place of the app.
+			if (-f /home/frappe/frappe-bench/sites/${SITE_NAME}/demo-resetting) {
+				return 503;
+			}
+			limit_req zone=demo_login burst=5 nodelay;
+			proxy_pass http://frappe;
+		}
+
+		location ~ ^/api/(v1/|v2/)?method/upload_file$ {
+			# During a reset (scripts/reset-site.sh) visitors get a short notice in place of the app.
+			if (-f /home/frappe/frappe-bench/sites/${SITE_NAME}/demo-resetting) {
+				return 503;
+			}
+			limit_req zone=demo_upload burst=5 nodelay;
+			proxy_pass http://frappe;
+		}
+
+		location / {
+			# During a reset (scripts/reset-site.sh) visitors get a short notice in place of the app.
+			if (-f /home/frappe/frappe-bench/sites/${SITE_NAME}/demo-resetting) {
+				return 503;
+			}
+			limit_req zone=demo_requests burst=${DEMO_BURST} nodelay;
+			proxy_pass http://frappe;
+		}
+	}
+}

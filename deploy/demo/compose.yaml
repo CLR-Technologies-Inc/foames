@@ -1,0 +1,200 @@
+# Copyright 2026 CLR Technologies Inc.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+
+# The public FoaMES demo (deploy/demo/README.md).
+#
+#   cp .env.example .env     # set DB_ROOT_PASSWORD (host/setup-host.sh does this on a server)
+#   docker compose up -d --build
+#   open http://127.0.0.1:8080 and sign in as demo / demo
+#
+# With a Cloudflare Tunnel token in .env, `docker compose --profile tunnel up -d --build` also
+# publishes it at the tunnel's hostname without opening a port on the host.
+#
+# Every application container sits on the internal "backend" network, which has no route out of
+# the host: the demo cannot send email, call an ERP or reach any other system. Only the frontend
+# joins "edge", where the tunnel connector and the local port reach it.
+
+name: foames-demo
+
+x-app: &app
+  image: foames-demo:${FOAMES_DEMO_REVISION:-dev}
+  pull_policy: never
+  init: true
+  restart: unless-stopped
+  environment: &app-env
+    SITE_NAME: demo.foames.ai
+    DB_HOST: mariadb
+    DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+    REDIS_CACHE: redis://redis-cache:6379
+    REDIS_QUEUE: redis://redis-queue:6379
+    DEMO_URL: ${DEMO_URL:-http://127.0.0.1:8080}
+    DEMO_RESET_HOURS: ${DEMO_RESET_HOURS:-6}
+    DEMO_TIME_ZONE: ${DEMO_TIME_ZONE:-Pacific/Honolulu}
+    DEMO_TUNNEL_IP: ${DEMO_TUNNEL_IP:-172.30.53.10}
+  volumes:
+    - site-data:/home/frappe/frappe-bench/sites/demo.foames.ai
+    - seed-data:/home/frappe/seed
+  networks:
+    - backend
+  depends_on:
+    init:
+      condition: service_completed_successfully
+
+services:
+  mariadb:
+    image: ${MARIADB_IMAGE:-mariadb:11.8}
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --innodb-buffer-pool-size=512M
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set DB_ROOT_PASSWORD in .env}
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - db-data:/var/lib/mysql
+    networks:
+      - backend
+    mem_limit: 1g
+
+  redis-cache:
+    image: ${REDIS_IMAGE:-redis:8-alpine}
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+    networks:
+      - backend
+    mem_limit: 320m
+
+  redis-queue:
+    image: ${REDIS_IMAGE:-redis:8-alpine}
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+    networks:
+      - backend
+    mem_limit: 256m
+
+  # Creates the site and its seed on first start, and again after an image update.
+  init:
+    <<: *app
+    build:
+      context: ../..
+      dockerfile: deploy/demo/Dockerfile
+      args:
+        FOAMES_DEMO_REVISION: ${FOAMES_DEMO_REVISION:-dev}
+        FRAPPE_BRANCH: ${FRAPPE_BRANCH:-version-16}
+    pull_policy: build
+    command: ["init"]
+    restart: "no"
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      redis-cache:
+        condition: service_healthy
+      redis-queue:
+        condition: service_healthy
+
+  web:
+    <<: *app
+    command: ["web"]
+    healthcheck:
+      # Frappe picks the site from the Host header or X-Frappe-Site-Name; 127.0.0.1 names no site.
+      test: ["CMD-SHELL", "curl -fsS -H \"X-Frappe-Site-Name: $$SITE_NAME\" http://127.0.0.1:8000/api/method/ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    mem_limit: 1500m
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    mem_limit: 768m
+
+  scheduler:
+    <<: *app
+    command: ["scheduler"]
+    mem_limit: 384m
+
+  # Returns the site to its seed every DEMO_RESET_HOURS hours.
+  reset:
+    <<: *app
+    command: ["reset-loop"]
+    mem_limit: 512m
+
+  frontend:
+    <<: *app
+    command: ["frontend"]
+    volumes:
+      - site-data:/home/frappe/frappe-bench/sites/demo.foames.ai:ro
+    networks:
+      - backend
+      - edge
+    ports:
+      - "${DEMO_BIND:-127.0.0.1}:${DEMO_PORT:-8080}:8080"
+    depends_on:
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    mem_limit: 128m
+
+  # Cloudflare Tunnel connector: outbound-only, so the host needs no open port.
+  cloudflared:
+    image: ${CLOUDFLARED_IMAGE:-cloudflare/cloudflared:latest}
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    networks:
+      edge:
+        # nginx trusts CF-Connecting-IP from this address only.
+        ipv4_address: ${DEMO_TUNNEL_IP:-172.30.53.10}
+    depends_on:
+      frontend:
+        condition: service_healthy
+    mem_limit: 128m
+
+networks:
+  backend:
+    internal: true
+  edge:
+    ipam:
+      config:
+        - subnet: ${DEMO_EDGE_SUBNET:-172.30.53.0/24}
+
+volumes:
+  db-data:
+  site-data:
+  seed-data:

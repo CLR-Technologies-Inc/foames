@@ -1,0 +1,13 @@
+# Only what the demo image copies from the repository root.
+*
+!pyproject.toml
+!README.md
+!LICENSE
+!NOTICE
+!foames
+!examples/coffee
+!deploy/demo/foames_demo
+!deploy/demo/scripts
+!deploy/demo/nginx.conf.template
+**/__pycache__
+**/*.pyc
