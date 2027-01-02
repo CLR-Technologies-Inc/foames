@@ -77,10 +77,10 @@ case "$role" in
 			frappe.app:application
 		;;
 	worker)
-		exec bench worker --queue short,default,long
+		exec "$HERE/outside-resets.sh" bench worker --queue short,default,long
 		;;
 	scheduler)
-		exec bench schedule
+		exec "$HERE/outside-resets.sh" bench schedule
 		;;
 	frontend)
 		export DEMO_UPLOAD_LIMIT="${DEMO_UPLOAD_LIMIT:-3m}"

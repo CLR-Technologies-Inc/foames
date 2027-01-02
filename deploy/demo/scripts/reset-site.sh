@@ -44,6 +44,9 @@ log "Resetting $SITE_NAME to its seed"
 # visitors never reach a half-restored database; reset-loop.sh tries again shortly.
 touch "$(reset_gate)"
 maintenance_mode 1
+# The worker and scheduler containers check the gate every second and kill their job processes
+# (outside-resets.sh), so no job, one waiting to retry included, outlives this point.
+sleep 3
 
 db_name="$(site_config db_name)"
 # Statements already running finish, then the site's database account is locked and its
