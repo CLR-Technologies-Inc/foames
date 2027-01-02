@@ -16,7 +16,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # Prepares a fresh Ubuntu 24.04 server (x86-64 or Arm) and starts the public demo on it.
-# Run as root, from a clone of the foames repository (host/cloud-init.yaml does both):
+# Run as root, from a clone of the foames repository (host/cloud-init.cfg does both):
 #
 #   sudo TUNNEL_TOKEN=<token> bash deploy/demo/host/setup-host.sh
 #

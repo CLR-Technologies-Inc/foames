@@ -79,10 +79,36 @@ through a Cloudflare Tunnel that the server dials out to.
 2. **Create the server** with [host/cloud-init.cfg](host/cloud-init.cfg) as its user data, after
    replacing `PASTE_TUNNEL_TOKEN_HERE` with the token. On first boot it clones this repository,
    installs Docker from the Ubuntu archive, adds swap, writes `.env` with a new database password
-   and starts the stack with the tunnel. On a server that is already running, clone the
-   repository and run `sudo TUNNEL_TOKEN=<token> bash deploy/demo/host/setup-host.sh` instead.
+   and starts the stack with the tunnel. On a server that already runs, see the next section.
 3. **Watch the first start** over SSH with `cd /opt/foames/deploy/demo && sudo docker compose logs -f init`.
    The site answers at https://demo.foames.ai when the init service finishes.
+
+### On a server that already runs
+
+Check the server first: `lsb_release -ds` shows Ubuntu 24.04, `uname -m` shows `x86_64` or
+`aarch64`, `nproc` shows 2 or more, `free -h` shows at least 4 GB, and `df -h /` shows at least
+20 GB free. Then, over SSH:
+
+```sh
+sudo apt-get update && sudo apt-get install -y git
+sudo git clone --depth 1 --branch main https://github.com/CLR-Technologies-Inc/foames.git /opt/foames
+sudo install -d -m 700 /etc/foames-demo
+sudo sh -c 'umask 077; cat > /etc/foames-demo/tunnel-token'   # paste the token, Enter, then Ctrl-D
+sudo bash /opt/foames/deploy/demo/host/setup-host.sh
+```
+
+Reading the token from a file keeps it out of the shell history and the process list. When the
+init service has finished, these show the demo working from the server itself:
+
+```sh
+cd /opt/foames/deploy/demo
+sudo docker compose --profile tunnel ps                  # every service up; init exited 0
+sudo ./wait-ready.sh 60                                  # frontend and web answer
+sudo python3 smoke_test.py visit http://127.0.0.1:8080   # the visitor checks from CI
+sudo docker compose logs cloudflared | grep -i registered   # the tunnel is connected
+```
+
+`smoke_test.py visit` leaves a record and an upload behind, which the next reset removes.
 
 A Cloudflare rate-limiting rule on `demo.foames.ai` adds a second limit in front of the server's own.
 
