@@ -141,7 +141,7 @@ def protect_demo_user(doc, _method=None):
 		frappe.throw(_("Administrative roles cannot be granted on the public demo."), frappe.PermissionError)
 
 
-def refuse_user_rename(doc, _method=None, *_args, **_kwargs):
+def refuse_user_rename(*_args, **_kwargs):
 	"""Renaming would move an account out from under protect_demo_user, so only the server renames."""
 	import frappe
 	from frappe import _
