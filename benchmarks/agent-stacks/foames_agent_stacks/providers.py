@@ -111,6 +111,19 @@ def parse_arguments(raw) -> tuple[dict | None, str | None]:
 	return (value, None) if isinstance(value, dict) else (None, str(raw))
 
 
+def zero_priced(item: dict) -> bool:
+	"""True only when a model listing states a price of zero for prompts and completions (the
+	OpenRouter shape: `pricing: {"prompt": "0", "completion": "0"}`). A listing without prices is not
+	proof that a model is free."""
+	pricing = item.get("pricing")
+	if not isinstance(pricing, dict):
+		return False
+	try:
+		return all(float(pricing.get(k)) == 0 for k in ("prompt", "completion"))
+	except (TypeError, ValueError):
+		return False
+
+
 def result_payload(text: str):
 	"""A tool result as JSON where it is JSON, for APIs that take an object."""
 	try:
@@ -219,6 +232,8 @@ class OpenAIChat(Provider):
 		for item in data.get("data") or []:
 			supported = item.get("supported_parameters")
 			if self.stack.get("require_tools") and supported is not None and "tools" not in supported:
+				continue
+			if self.stack.get("require_free") and not zero_priced(item):
 				continue
 			models.append(item.get("id"))
 		return [m for m in models if m]

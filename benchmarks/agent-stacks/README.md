@@ -8,6 +8,7 @@ The questions come from the coffee example ([examples/coffee](../../examples/cof
 - **Outside the app.** Nothing in the `foames` app imports this folder.
 - **Writes stay held.** Read tools run. An agent sees the suggestion tool only in the scenario that asks for a suggestion, and its call is recorded for the page while the site stays unchanged (`--writes dry-run`, the default).
 - **Replayable.** A live run keeps every tool answer in `recording.json`. Any stack can later run against that recording with no site at all.
+- **Open to visitors.** `serve` puts the comparison beside the public demo: visitors press Run and each vendor column answers live on whatever free inference serves it that day, or replays a recorded run of the vendor's own model. See [Visitor runs](#visitor-runs).
 
 ## Stacks
 
@@ -84,10 +85,29 @@ Each run writes `runs/<run id>/`: `manifest.json` (site, FoaMES version, stacks 
 
 `report.html` is one file with inline styles, no scripts and no outside requests, so it can be served as a static page (for example beside the public demo) or opened from disk. It shows a pass table with one row per stack, then each question with one card per stack: the checks, the answer as received, and every tool call with its arguments and result. The banner states the run, the site and whether any rows are scripted baselines.
 
+## Visitor runs
+
+`python -m foames_agent_stacks serve` is a small web service (standard library, no scripts from other sites) that lets visitors of the public demo run the comparison themselves. A visitor picks one of the fixed questions and the vendor columns; each column answers through the same MCP tools on the demo site in one of two modes, and every answer names the mode, model and host that produced it.
+
+- **Free**: a live run on the free source that serves the column right now. [free.json](free.json) lists each column's sources in order of preference: the vendor's own free plan, then the vendor's open-weight models on free hosts (Gemma for Google, gpt-oss for OpenAI, Granite for IBM, Mistral's and NVIDIA's open models). Models are picked from each host's own model list when the service starts and every half hour, so the column follows whatever is free that day. `python -m foames_agent_stacks free` prints what each column would use.
+- **Simulated**: the newest recorded run of the vendor's own commercial model for that question (`recorded/*.jsonl`, published from the `live` job below), checked again against the visitor's site. Columns without a free source (Anthropic; Cohere, whose trial keys are for testing) use this mode.
+- **Auto**, the default, runs Free where a source has room and Simulated otherwise.
+
+What keeps it free and safe to open to anyone:
+
+- Visitors send a question id and column ids. No visitor text reaches a model, so nothing sensitive can be sent and the service cannot be used as a general chatbot.
+- Only sources whose plan is `free` (or `local`) are offered; `trial` plans need `--allow-trial`. OpenRouter sources carry the `zero-price` guard: the host's model list must state a price of zero and the id must end in `:free`. The keys belong to accounts that stop at the free allowance (see [deploy/agent-stacks.env.example](deploy/agent-stacks.env.example)).
+- Each source and host has a daily request allowance, an optional token allowance and a per-minute cap, set below the host's free quota and kept on disk across restarts. A source that answers 429, 402, 401 or 404 rests before it is tried again, and the run moves to the next source.
+- Each visitor can run 6 comparisons an hour and 20 a day, one at a time, with at most 8 columns; two workers and a queue of 24 protect the server. An answer to the same question and column is reused for 10 minutes.
+- Sources whose free terms exclude some regions (Gemini's unpaid tier for the EEA, Switzerland and the UK) are offered only to visitors whose country, from Cloudflare's `CF-IPCountry`, is outside them.
+- Writes stay held, the page sets a strict Content-Security-Policy and renders every answer as text, and visitor addresses are used only in memory for the limits.
+
+**On the demo server.** [deploy/compose.yaml](deploy/compose.yaml) runs the service as its own Compose project next to the demo (after `deploy/demo` is up): it joins the demo's internal network to reach the site, signs in with the demo's shared account, and reads the keys from `/etc/foames-demo/agent-stacks.env` on the host. To publish it, add a public hostname to the demo's Cloudflare Tunnel (for example `agents.foames.ai`) pointing at `http://agent-stacks:8090`. The container is read-only, drops every capability and is capped at 192 MB and half a CPU.
+
 ## In GitHub Actions
 
-[.github/workflows/agent-stacks.yml](../../.github/workflows/agent-stacks.yml) runs the tests and `validate` on every pull request that touches this folder. Its `live` job, started by hand from the Actions tab on the default branch, builds the demo stack on the runner, signs in with the demo's shared account, runs every stack whose key is an Actions secret (the variable names in the table above), and uploads the run directory as an artifact. `demo_ref` builds the demo from another branch; `with_local` adds the Ollama stacks.
+[.github/workflows/agent-stacks.yml](../../.github/workflows/agent-stacks.yml) runs the tests and `validate` on every pull request that touches this folder. Its `live` job, started by hand from the Actions tab on the default branch, builds the demo stack on the runner, signs in with the demo's shared account, runs every stack whose key is an Actions secret (the variable names in the table above), and uploads the run directory as an artifact. `demo_ref` builds the demo from another branch; `with_local` adds the Ollama stacks. With `publish_recordings` (on by default) the `publish` job pushes the answers that finished to a branch `agent-stacks/recorded-<run id>`; merging it adds them to Simulated mode.
 
 ## Data sent to vendors
 
-Each stack sends the site's tool descriptions and the answers to its tool calls to that vendor. The demo's records are fictional and public. Before running against a real site, check that its records may go to each vendor you select, under your agreements with them and with your customers; free tiers in particular may keep prompts to improve their models. See [AGENTS.md](../../AGENTS.md#oem-terms-and-ai-assisted-development).
+Each stack sends the site's tool descriptions and the answers to its tool calls to that vendor. The demo's records are fictional and public. Before running against a real site, check that its records may go to each vendor you select, under your agreements with them and with your customers; free tiers in particular may keep prompts to improve their models. On the public demo only the fixed questions and the demo's fictional records are sent. See [AGENTS.md](../../AGENTS.md#oem-terms-and-ai-assisted-development).

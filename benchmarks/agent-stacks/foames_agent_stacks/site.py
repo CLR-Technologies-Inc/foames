@@ -73,11 +73,15 @@ class McpSite(Site):
 		login: tuple[str, str] | None = None,
 		client: Client | None = None,
 		path: str = MCP_PATH,
+		site_name: str | None = None,
 	):
 		self.base = check_url(url).rstrip("/")
 		self.endpoint = self.base + path
 		self.client = client or Client(cookies=login is not None)
-		self.headers: dict[str, str] = {"MCP-Protocol-Version": PROTOCOL_VERSION}
+		# Frappe picks the site from the Host header; a container address names none, so a caller on
+		# the demo's internal network names the site instead.
+		self.site_headers = {"X-Frappe-Site-Name": site_name} if site_name else {}
+		self.headers: dict[str, str] = {"MCP-Protocol-Version": PROTOCOL_VERSION, **self.site_headers}
 		self._next_id = 0
 		if api_key and api_secret:
 			self.headers["Authorization"] = f"token {api_key}:{api_secret}"
@@ -88,8 +92,15 @@ class McpSite(Site):
 
 	def _login(self, user: str, password: str) -> None:
 		try:
-			self.client.request("POST", self.base + "/api/method/login", form={"usr": user, "pwd": password})
-			_, _, page = self.client.request("GET", self.base + "/app", headers={"Accept": "text/html"})
+			self.client.request(
+				"POST",
+				self.base + "/api/method/login",
+				headers=self.site_headers,
+				form={"usr": user, "pwd": password},
+			)
+			_, _, page = self.client.request(
+				"GET", self.base + "/app", headers={"Accept": "text/html", **self.site_headers}
+			)
 		except HttpError as e:
 			raise SiteError(f"login failed: HTTP {e.status}") from None
 		match = CSRF.search(page.decode("utf-8", "replace"))

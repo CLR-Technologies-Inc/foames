@@ -26,7 +26,10 @@ name: Agent stacks
 #     runner, signs in with its shared demo account, and runs every stack whose key is set as an
 #     Actions secret against it. The application containers keep no route out; only the runner
 #     talks to the vendors. The run directory (report.html, results.jsonl, recording.json) is
-#     uploaded as an artifact; serve report.html as the demo's side-by-side page.
+#     uploaded as an artifact.
+#   - publish: after a live run with publish_recordings set, the answers that finished go to a branch
+#     agent-stacks/recorded-<run id> as benchmarks/agent-stacks/recorded/<run id>.jsonl, ready for a
+#     pull request. Merged recordings are what the demo's Simulated mode replays.
 # Which secret each stack needs: benchmarks/agent-stacks/README.md.
 
 on:
@@ -52,6 +55,10 @@ on:
       demo_ref:
         description: Branch or commit whose deploy/demo builds the demo site (empty for this commit)
         default: ""
+      publish_recordings:
+        description: Push the finished answers to a branch for the demo's Simulated mode
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -218,3 +225,49 @@ jobs:
       - name: Remove the demo stack
         if: always()
         run: cd "$DEMO_DIR" && docker compose down -v || true
+
+  publish:
+    name: Recordings for Simulated mode
+    needs: live
+    if: inputs.publish_recordings && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: agent-stacks-run-${{ github.run_id }}
+          path: run
+
+      - name: Push the finished answers to a branch
+        env:
+          RUN_ID: run-${{ github.run_id }}
+        run: |
+          src="run/$RUN_ID/results.jsonl"
+          [ -f "$src" ] || { echo "no results.jsonl in the run"; exit 0; }
+          out="benchmarks/agent-stacks/recorded/$RUN_ID.jsonl"
+          python3 - "$src" "$out" <<'PY'
+          import json, sys
+          keep = []
+          for line in open(sys.argv[1], encoding="utf-8"):
+              record = json.loads(line)
+              if record.get("stop") == "answer" and record.get("site") == "live" and record.get("api") != "mock":
+                  keep.append(json.dumps(record, sort_keys=True))
+          with open(sys.argv[2], "w", encoding="utf-8") as f:
+              f.write("\n".join(keep) + ("\n" if keep else ""))
+          print(f"{len(keep)} finished answers")
+          PY
+          [ -s "$out" ] || { echo "nothing to publish"; exit 0; }
+          branch="agent-stacks/recorded-${{ github.run_id }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add "$out"
+          git commit -m "Agent stacks: recorded answers from run ${{ github.run_id }}"
+          git push origin "$branch"
+          echo "Recorded answers pushed to \`$branch\`; open a pull request from it to publish them." >> "$GITHUB_STEP_SUMMARY"

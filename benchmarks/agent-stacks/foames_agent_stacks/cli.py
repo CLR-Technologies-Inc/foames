@@ -27,8 +27,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from foames_agent_stacks import __version__
+from foames_agent_stacks.free import Budget, FreeCatalog, load_free
 from foames_agent_stacks.http import HttpError
 from foames_agent_stacks.providers import MissingCredential, ProviderError, make_provider
+from foames_agent_stacks.recorded import load_recorded
 from foames_agent_stacks.report import write_report
 from foames_agent_stacks.runner import run_scenario
 from foames_agent_stacks.scenarios import ground_truth, load_scenarios
@@ -37,6 +39,8 @@ from foames_agent_stacks.toolbox import Toolbox
 
 ROOT = Path(__file__).resolve().parents[1]
 STACKS = ROOT / "stacks.json"
+FREE = ROOT / "free.json"
+RECORDED = ROOT / "recorded"
 SCENARIOS = ROOT / "scenarios"
 FIXTURE = ROOT / "tests" / "fixtures" / "coffee-synthetic.json"
 
@@ -185,6 +189,67 @@ def cmd_run(opts) -> int:
 	return 0
 
 
+def cmd_free(opts) -> int:
+	"""What each visitor column would use right now, asking each free host for its model list."""
+	config = load_free(opts.free_file)
+	catalog = FreeCatalog(
+		config, os.environ, Budget(config.get("budgets") or {}), allow_trial=opts.allow_trial
+	)
+	recorded = load_recorded(RECORDED, *(Path(d) for d in opts.recorded or []))
+	for column in config["columns"]:
+		ready, seen = catalog.candidates(column["id"], opts.country)
+		sims = sorted({sc for (stack, sc) in recorded if stack in (column.get("simulated") or [])})
+		print(f"{column['id']:10} free: {ready[0]['model'] + ' on ' + ready[0]['host'] if ready else 'none'}")
+		for state in seen:
+			mark = "ready" if state["ready"] else state["reason"]
+			print(f"{'':10}   {state['id']:22} {state.get('model') or '-':40} {mark}")
+		print(f"{'':10} simulated: {len(sims)} recorded question(s)")
+	return 0
+
+
+def cmd_serve(opts) -> int:
+	from foames_agent_stacks.serve import Service, serve
+
+	config = load_free(opts.free_file)
+	scenarios = load_scenarios(opts.scenarios_dir)
+	login = os.environ.get(opts.login_env or "", "") or ""
+	key, secret = os.environ.get(opts.api_key_env), os.environ.get(opts.api_secret_env)
+	if not (key and secret) and ":" not in login:
+		print(
+			f"serve: set {opts.api_key_env} and {opts.api_secret_env}, or {opts.login_env}", file=sys.stderr
+		)
+		return 2
+
+	def site_factory():
+		return McpSite(
+			opts.site,
+			api_key=key,
+			api_secret=secret,
+			login=tuple(login.split(":", 1)) if not (key and secret) else None,
+			site_name=opts.site_name,
+		)
+
+	state = Path(opts.state) if opts.state else None
+	budget = Budget(config.get("budgets") or {}, state / "allowances.json" if state else None)
+	service = Service(
+		config,
+		scenarios,
+		site_factory,
+		os.environ,
+		budget,
+		recorded=load_recorded(RECORDED, *(Path(d) for d in opts.recorded or [])),
+		allow_trial=opts.allow_trial,
+	)
+	trusted = frozenset(p.strip() for p in (opts.trusted_proxies or "").split(",") if p.strip())
+	httpd = serve(service, opts.host, opts.port, trusted)
+	print(f"serving on http://{opts.host}:{opts.port} for {opts.site}", flush=True)
+	try:
+		httpd.serve_forever()
+	except KeyboardInterrupt:
+		pass
+	return 0
+
+
 def cmd_report(opts) -> int:
 	print(write_report(Path(opts.run), Path(opts.out) if opts.out else None))
 	return 0
@@ -256,8 +321,34 @@ def main(argv: list[str] | None = None) -> int:
 	validate = sub.add_parser("validate", help="scripted reference passes and no-op fails, on the fixture")
 	validate.add_argument("--fixture", type=Path, default=FIXTURE)
 	validate.add_argument("--out")
+	free = sub.add_parser("free", help="the free source and model each visitor column would use now")
+	free.add_argument("--free-file", type=Path, default=FREE)
+	free.add_argument("--recorded", action="append", help="another directory of recorded *.jsonl runs")
+	free.add_argument("--country", default="US", help="visitor country code for region rules")
+	free.add_argument("--allow-trial", action="store_true")
+	srv = sub.add_parser("serve", help="the visitor-run comparison page and API")
+	srv.add_argument("--site", required=True, help="FoaMES site URL, for example http://web:8000")
+	srv.add_argument("--site-name", help="Frappe site name, when the URL's host names no site")
+	srv.add_argument("--api-key-env", default="FOAMES_API_KEY")
+	srv.add_argument("--api-secret-env", default="FOAMES_API_SECRET")
+	srv.add_argument("--login-env", default="FOAMES_LOGIN")
+	srv.add_argument("--free-file", type=Path, default=FREE)
+	srv.add_argument("--recorded", action="append", help="another directory of recorded *.jsonl runs")
+	srv.add_argument("--state", help="directory for the daily allowance counts")
+	srv.add_argument("--host", default="127.0.0.1")
+	srv.add_argument("--port", type=int, default=8090)
+	srv.add_argument(
+		"--trusted-proxies",
+		default="",
+		help="comma-separated addresses whose CF-Connecting-IP and CF-IPCountry headers are believed",
+	)
+	srv.add_argument(
+		"--allow-trial", action="store_true", help="offer trial plans too (check the vendor's terms first)"
+	)
 	opts = parser.parse_args(argv)
 	return {
+		"free": cmd_free,
+		"serve": cmd_serve,
 		"list": cmd_list,
 		"models": cmd_models,
 		"run": cmd_run,
