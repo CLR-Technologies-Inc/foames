@@ -20,13 +20,13 @@
 	function english(text, args) {
 		return text.replace(/\{(\d+)\}/g, (match, i) => (args && i in args ? args[i] : match));
 	}
-	const t = typeof __ === "function" ? __ : english;
+	const translate = typeof __ === "function" ? __ : english;
 	const NOTICE = [
-		t("Do not upload sensitive data."),
-		t("Uploads and changes are deleted periodically."),
+		translate("Do not upload sensitive data."),
+		translate("Uploads and changes are deleted periodically."),
 		// Kept on one line so translation tools find the whole sentence.
 		// prettier-ignore
-		t("This server has limited resources and is not representative of real-world performance."),
+		translate("This server has limited resources and is not representative of real-world performance."),
 	].join(" ");
 
 	function show() {
@@ -37,10 +37,11 @@
 		bar.id = "foames-demo-notice";
 		bar.setAttribute("role", "note");
 		const title = document.createElement("strong");
-		title.textContent = t("FoaMES public demo.") + " ";
+		title.textContent = `${translate("FoaMES public demo.")} `;
 		const login = document.createElement("span");
 		const credentials = ["demo", "demo"];
-		login.textContent = t("Sign in with username {0} and password {1}.", credentials) + " ";
+		const signIn = translate("Sign in with username {0} and password {1}.", credentials);
+		login.textContent = `${signIn} `;
 		bar.append(title, login, document.createTextNode(NOTICE));
 		document.body.append(bar);
 		document.body.classList.add("foames-demo");
