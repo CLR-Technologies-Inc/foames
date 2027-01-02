@@ -33,6 +33,7 @@
 - [[Contribute|How-to-Contribute]]
 
 **[[Reference|Reference]]** (look up)
+- [[System requirements|Reference-System-requirements]]
 - [[DocTypes|Reference-DocTypes]]
 - [[Settings|Reference-Settings]]
 - [[Roles and permissions|Reference-Roles-and-permissions]]

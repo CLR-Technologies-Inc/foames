@@ -1,6 +1,6 @@
 In this tutorial you will set up a Frappe development bench, create a site, install FoaMES on it, and check that it is running. At the end you will have a site you can use for the other tutorials.
 
-**You need:** a Linux or macOS machine (or WSL2 on Windows) where you can install software, about 4 GB of free memory, and an internet connection. You do **not** need ERPNext.
+**You need:** a Linux or macOS machine (or WSL2 on Windows) where you can install software, about 4 GB of free memory ([system requirements](Reference-System-requirements)), and an internet connection. You do **not** need ERPNext.
 
 > If you would rather not install Frappe's prerequisites on your machine, the repository has a [Docker dev bench](https://github.com/CLR-Technologies-Inc/foames/blob/main/docs/dev-bench.md) that runs the same setup in containers. Follow that page, then continue from step 4 below.
 
