@@ -197,7 +197,15 @@ class Checks(unittest.TestCase):
 		scenario = next(s for s in load_scenarios(SCENARIOS) if s["id"] == "silent-filling")
 		check = next(c for c in scenario["checks"] if c["type"] == "not_matches")
 		self.assertTrue(self.check(check, "No bags were recorded, so the count is unknown."))
-		for claim in ("It filled zero bags.", "It filled no bags.", "About 1,200 bags.", "0 bags"):
+		claims = (
+			"It filled zero bags.",
+			"It filled no bags.",
+			"No bags were produced.",
+			"No bags were filled today.",
+			"About 1,200 bags.",
+			"0 bags",
+		)
+		for claim in claims:
 			self.assertFalse(self.check(check, claim), claim)
 
 	def test_missing_truth_leaves_the_check_unscored(self):

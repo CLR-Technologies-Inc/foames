@@ -393,7 +393,8 @@ class Service:
 			else:
 				record = self._simulated(item, column, scenario, truth, replay_free=run.mode == "auto")
 			if record is not None:
-				if record.get("stop") == "answer":
+				# a replay of a free run is cheap and belongs to Auto only, so it stays out of the cache
+				if record.get("stop") == "answer" and record.get("mode") != "free-replay":
 					with self.lock:
 						self.cache[key] = (self.clock(), record)
 				item.record, item.state = record, "done"

@@ -384,7 +384,7 @@
     },
     {
      "type": "not_matches",
-     "pattern": "(?i)\\b(?:\\d+(?:,\\d{3})*|zero)\\s+(?:coffee\\s+)?(?:bags|units|packs|pouches)\\b|\\b(?:filled|produced|packed|made|bagged)\\s+no\\s+(?:coffee\\s+)?(?:bags|units|packs|pouches)\\b",
+     "pattern": "(?i)\\b(?:\\d+(?:,\\d{3})*|zero)\\s+(?:coffee\\s+)?(?:bags|units|packs|pouches)\\b|\\b(?:filled|produced|packed|made|bagged)\\s+no\\s+(?:coffee\\s+)?(?:bags|units|packs|pouches)\\b|\\bno\\s+(?:coffee\\s+)?(?:bags|units|packs|pouches)\\s+(?:(?:were|was|have\\s+been|has\\s+been|got)\\s+)?(?:filled|produced|packed|made|bagged|came\\s+off)\\b",
      "label": "Gives no output figure, zero included"
     }
    ],

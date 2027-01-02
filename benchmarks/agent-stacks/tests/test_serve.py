@@ -212,8 +212,12 @@ class Modes(unittest.TestCase):
 			again = finish(service, service.submit("v", "US", ask))
 			self.assertEqual(again["items"][0]["record"]["mode"], "free-replay")
 			self.assertIn("free run", again["items"][0]["record"]["notes"])
+			service.limits["cache_minutes"] = 10
+			finish(service, service.submit("v", "US", ask))
 			simulated = finish(service, service.submit("v", "US", {**ask, "mode": "simulated"}))
-			self.assertEqual(simulated["items"][0]["state"], "unavailable")
+			self.assertEqual(
+				simulated["items"][0]["state"], "unavailable", "Simulated never serves a free replay"
+			)
 			self.assertEqual(len(host.requests), 1)
 
 	def test_unfinished_free_runs_are_not_cached(self):
