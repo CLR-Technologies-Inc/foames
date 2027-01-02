@@ -23,13 +23,14 @@ import json
 import os
 import sys
 import urllib.parse
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from pathlib import Path
 
 from foames_agent_stacks import __version__
 from foames_agent_stacks.free import Budget, FreeCatalog, load_free
 from foames_agent_stacks.http import HttpError, check_credentialed_url
-from foames_agent_stacks.providers import MissingCredential, ProviderError, make_provider
+from foames_agent_stacks.providers import ProviderError, make_provider
 from foames_agent_stacks.recorded import load_recorded
 from foames_agent_stacks.report import write_report
 from foames_agent_stacks.runner import run_scenario
@@ -64,15 +65,16 @@ def choose(items: list[dict], wanted: str | None, default) -> list[dict]:
 	return [known[n] for n in names]
 
 
-def missing_env(stack: dict, env=os.environ) -> list[str]:
+def missing_env(stack: dict, env: Mapping[str, str] | None = None) -> list[str]:
 	"""The environment variables a stack needs before it can run, that are not set."""
+	env = os.environ if env is None else env
 	if stack["api"] == "mock":
 		return []
 	needed = [stack.get("key_env"), stack.get("project_id_env"), *(stack.get("required_env") or [])]
 	return [name for name in needed if name and not env.get(name)]
 
 
-def has_key(stack: dict, env=os.environ) -> bool:
+def has_key(stack: dict, env: Mapping[str, str] | None = None) -> bool:
 	return not missing_env(stack, env)
 
 
@@ -168,7 +170,7 @@ def cmd_run(opts) -> int:
 			continue
 		try:
 			model = provider.resolve_model()
-		except (MissingCredential, ProviderError, HttpError) as e:
+		except (ProviderError, HttpError) as e:  # MissingCredential is a ProviderError
 			manifest["skipped"].append({**skip, "reason": str(e)[:300]})
 			continue
 		manifest["stacks"].append(

@@ -52,6 +52,7 @@ EEA = frozenset(
 )
 REGIONS = {"EEA": EEA, "CH": frozenset({"CH"}), "GB": frozenset({"GB"})}
 MODEL_TTL = 3600.0
+MODEL_RETRY_SECONDS = 300.0  # a failed model lookup is tried again sooner
 PLACEHOLDER = re.compile(r"\{([A-Z][A-Z0-9_]*)\}")
 
 
@@ -82,8 +83,8 @@ def expand(source: dict, env: Mapping[str, str]) -> tuple[dict | None, str]:
 	"""The source with `{VARIABLE}` placeholders filled from the environment, or None and why."""
 	if source.get("key_env") and not env.get(source["key_env"]):
 		return None, f"no {source['key_env']} on the server"
-	for name in source.get("required_env") or []:
-		if not env.get(name):
+	for name in [source.get("project_id_env"), *(source.get("required_env") or [])]:
+		if name and not env.get(name):
 			return None, f"no {name} on the server"
 	filled = dict(source)
 	for field in ("base_url",):
@@ -263,7 +264,9 @@ class FreeCatalog:
 		self.allow_trial = allow_trial
 		self.clock = clock
 		self.client_factory = client_factory or (
-			lambda s: Client(timeout=float(s.get("timeout_seconds", 90)), retries=1)
+			# no client retries: each attempt has to draw on the free allowance, and the
+			# next source takes over when a host refuses
+			lambda s: Client(timeout=float(s.get("timeout_seconds", 90)), retries=0)
 		)
 		self.columns = {c["id"]: c for c in config["columns"]}
 		self.lock = threading.Lock()
@@ -287,7 +290,7 @@ class FreeCatalog:
 		now = self.clock()
 		with self.lock:
 			cached = self.models.get(source["id"])
-			if cached and now - cached[0] < MODEL_TTL:
+			if cached and now - cached[0] < (MODEL_TTL if cached[1] else MODEL_RETRY_SECONDS):
 				return cached[1], cached[2]
 		provider = self.provider(source)
 		try:

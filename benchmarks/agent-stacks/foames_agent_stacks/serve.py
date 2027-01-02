@@ -42,9 +42,8 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 
-from foames_agent_stacks.free import Budget, BudgetedProvider, FreeCatalog, VisitorLimits
+from foames_agent_stacks.free import Budget, BudgetedProvider, FreeCatalog, VisitorLimits, blocked_for
 from foames_agent_stacks.http import HttpError
-from foames_agent_stacks.providers import ProviderError
 from foames_agent_stacks.recorded import rescore
 from foames_agent_stacks.runner import run_scenario
 from foames_agent_stacks.scenarios import ground_truth
@@ -62,11 +61,20 @@ STATIC = {
 	"/static/app.js": ("app.js", "text/javascript; charset=utf-8"),
 	"/static/app.css": ("app.css", "text/css; charset=utf-8"),
 }
+CONTENT_SECURITY_POLICY = "; ".join(
+	(
+		"default-src 'none'",
+		"script-src 'self'",
+		"style-src 'self'",
+		"connect-src 'self'",
+		"img-src 'self'",
+		"base-uri 'none'",
+		"form-action 'none'",
+		"frame-ancestors 'none'",
+	)
+)
 SECURITY_HEADERS = {
-	"Content-Security-Policy": (
-		"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; "
-		"base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-	),
+	"Content-Security-Policy": CONTENT_SECURITY_POLICY,
 	"X-Content-Type-Options": "nosniff",
 	"Referrer-Policy": "no-referrer",
 	"Permissions-Policy": "camera=(), microphone=(), geolocation=()",
@@ -166,7 +174,8 @@ class Service:
 		self.runs: dict[str, Run] = {}
 		self.lock = threading.Lock()
 		self.truths: dict[str, tuple[float, dict]] = {}
-		self.cache: dict[tuple[str, str, str], tuple[float, dict]] = {}
+		self.cache: dict[tuple, tuple[float, dict]] = {}
+		self.admitting = threading.Lock()
 		self.last_live: dict[tuple[str, str], dict] = {}
 		self.workers: list[threading.Thread] = []
 
@@ -259,6 +268,12 @@ class Service:
 		columns = list(dict.fromkeys(columns))
 		if len(columns) > int(self.limits.get("columns_per_run", 8)):
 			return 400, {"error": f"choose at most {self.limits.get('columns_per_run', 8)} columns"}
+		with self.admitting:  # one visitor at a time checks room, is admitted and queues
+			return self._admit(visitor, country, scenario, mode, columns)
+
+	def _admit(
+		self, visitor: str, country: str | None, scenario: str, mode: str, columns: list
+	) -> tuple[int, dict]:
 		if self.queue.qsize() + len(columns) > self.queue.maxsize:
 			return 503, {"error": "The comparison is busy with other visitors. Try again in a minute."}
 		ok, why = self.visitors.admit(visitor)
@@ -335,9 +350,10 @@ class Service:
 			cached = self.truths.get(scenario["id"])
 		if cached and now - cached[0] < TRUTH_TTL:
 			return cached[1]
-		truth, _problems = ground_truth(site, scenario)
-		with self.lock:
-			self.truths[scenario["id"]] = (now, truth)
+		truth, problems = ground_truth(site, scenario)
+		if not problems:  # partial truth is used once and asked again next time
+			with self.lock:
+				self.truths[scenario["id"]] = (now, truth)
 		return truth
 
 	def _visitor_scenario(self, scenario: dict) -> dict:
@@ -357,8 +373,9 @@ class Service:
 		cache_for = float(self.limits.get("cache_minutes", 10)) * 60
 		now = self.clock()
 		for mode in ("free", "simulated") if run.mode == "auto" else (run.mode,):
+			key = self._cache_key(item.column, run.scenario, mode, run.country)
 			with self.lock:
-				hit = self.cache.get((item.column, run.scenario, mode))
+				hit = self.cache.get(key)
 			if hit and now - hit[0] < cache_for:
 				item.record = {**hit[1], "cached_seconds": round(now - hit[0])}
 				item.state = "done"
@@ -371,19 +388,27 @@ class Service:
 			except (SiteError, HttpError) as e:
 				item.state, item.message = "error", f"the demo site did not answer ({str(e)[:120]})"
 				return
-			record = (
-				self._free(item, column, scenario, site, info, tools, truth, run.country)
-				if mode == "free"
-				else self._simulated(item, column, scenario, truth)
-			)
+			if mode == "free":
+				record = self._free(item, column, scenario, site, info, tools, truth, run.country)
+			else:
+				record = self._simulated(item, column, scenario, truth, replay_free=run.mode == "auto")
 			if record is not None:
-				with self.lock:
-					self.cache[(item.column, run.scenario, mode)] = (self.clock(), record)
+				if record.get("stop") == "answer":
+					with self.lock:
+						self.cache[key] = (self.clock(), record)
 				item.record, item.state = record, "done"
 				return
 		item.state = "unavailable"
 		if not item.message:
 			item.message = "no free source has room and no recording exists for this question yet"
+
+	def _cache_key(self, column_id: str, scenario_id: str, mode: str, country: str | None) -> tuple:
+		"""Free answers are shared only between visitors who may use the same sources."""
+		if mode != "free":
+			return (column_id, scenario_id, mode)
+		sources = self.columns[column_id].get("free") or []
+		allowed = tuple(s["id"] for s in sources if not blocked_for(s, country))
+		return (column_id, scenario_id, mode, allowed)
 
 	def _free(self, item, column, scenario, site, info, tools, truth, country) -> dict | None:
 		ready, seen = self.catalog.candidates(column["id"], country)
@@ -428,27 +453,31 @@ class Service:
 		)
 		return None
 
-	def _simulated(self, item, column, scenario, truth) -> dict | None:
-		for stack_id in column.get("simulated") or []:
-			recorded = self.recorded.get((stack_id, scenario["id"]))
-			if recorded:
-				record = rescore(recorded, scenario, truth)
-				record.update(
-					mode="simulated",
-					column=column["id"],
-					host=f"{column.get('vendor', '')} API (recorded run)",
-					recorded_stack=stack_id,
-					notes=f"Replays the answer {recorded.get('model')} gave on {recorded.get('started_at', '')[:10]}, "
-					"checked again against this site's data.",
-				)
-				return record
+	def _simulated(self, item, column, scenario, truth, replay_free: bool = False) -> dict | None:
+		found = [
+			(stack_id, self.recorded[(stack_id, scenario["id"])])
+			for stack_id in column.get("simulated") or []
+			if self.recorded.get((stack_id, scenario["id"]))
+		]
+		if found:  # the newest recording across the column's stacks
+			stack_id, recorded = max(found, key=lambda pair: pair[1].get("started_at") or "")
+			record = rescore(recorded, scenario, truth)
+			record.update(
+				mode="simulated",
+				column=column["id"],
+				host=f"{column.get('vendor', '')} API (recorded run)",
+				recorded_stack=stack_id,
+				notes=f"Replays the answer {recorded.get('model')} gave on {recorded.get('started_at', '')[:10]}, "
+				"checked again against this site's data.",
+			)
+			return record
 		with self.lock:
-			live = self.last_live.get((column["id"], scenario["id"]))
-		if live:
+			live = self.last_live.get((column["id"], scenario["id"])) if replay_free else None
+		if live:  # Auto only: the last live free answer, labelled as a replay of that free run
 			return {
 				**rescore(live, scenario, truth),
-				"mode": "simulated",
-				"notes": f"Replays a free run from {live.get('started_at', '')}, checked again against this site's data.",
+				"mode": "free-replay",
+				"notes": f"Replays the free run from {live.get('started_at', '')}, checked again against this site's data.",
 			}
 		why = "no recorded run of this vendor's model exists for this question yet"
 		item.message = f"{item.message} Simulated: {why}." if item.message else why
@@ -467,8 +496,8 @@ def make_handler(service: Service, trusted_proxies: frozenset[str]):
 		server_version = "foames-agent-stacks"
 		sys_version = ""
 
-		def log_message(self, fmt, *args):  # no visitor addresses in the logs
-			pass
+		def log_message(self, fmt, *args):
+			"""Keep visitor addresses out of the logs: the access log stays off."""
 
 		def _peer_trusted(self) -> bool:
 			return self.client_address[0] in trusted_proxies
@@ -511,7 +540,10 @@ def make_handler(service: Service, trusted_proxies: frozenset[str]):
 				self.send_json(200, service.catalog_view(self.country()))
 			elif path.startswith("/api/runs/") and RUN_ID.match(path[len("/api/runs/") :]):
 				view = service.view(path[len("/api/runs/") :])
-				self.send_json(200, view) if view else self.send_json(404, {"error": "unknown run"})
+				if view:
+					self.send_json(200, view)
+				else:
+					self.send_json(404, {"error": "unknown run"})
 			else:
 				self.send_json(404, {"error": "not found"})
 

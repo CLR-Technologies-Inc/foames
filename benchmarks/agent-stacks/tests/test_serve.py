@@ -180,6 +180,85 @@ class Modes(unittest.TestCase):
 		)
 		self.assertIn("no recorded run", none_yet["items"][0]["message"])
 
+	def test_newest_recording_wins(self):
+		def recording(model, day):
+			return {
+				"model": model,
+				"answer": "OEE is 64.7%.",
+				"stop": "answer",
+				"started_at": f"2027-01-0{day}T00:00:00+00:00",
+				"turns": [],
+			}
+
+		recorded = {
+			("old-stack", "packaging-oee"): recording("old-model", 1),
+			("new-stack", "packaging-oee"): recording("new-model", 2),
+		}
+		column = {"id": "v", "free": [], "simulated": ["old-stack", "new-stack"]}
+		service = make_service([column], recorded=recorded)
+		service.start()
+		view = finish(service, service.submit("v", "US", {"scenario": "packaging-oee", "columns": ["v"]}))
+		self.assertEqual(view["items"][0]["record"]["model"], "new-model")
+
+	def test_auto_replays_the_last_free_answer_and_says_so(self):
+		with FakeServer({("POST", "/v1/chat/completions"): [chat("The OEE is 64.7%.")]}) as host:
+			source = openai_source("one", host.url + "/v1", daily_requests=1)
+			column = {"id": "c", "free": [source], "simulated": []}
+			service = make_service([column], limits={"cache_minutes": 0})
+			service.start()
+			ask = {"scenario": "packaging-oee", "columns": ["c"]}
+			first = finish(service, service.submit("v", "US", ask))
+			self.assertEqual(first["items"][0]["record"]["mode"], "free")
+			again = finish(service, service.submit("v", "US", ask))
+			self.assertEqual(again["items"][0]["record"]["mode"], "free-replay")
+			self.assertIn("free run", again["items"][0]["record"]["notes"])
+			simulated = finish(service, service.submit("v", "US", {**ask, "mode": "simulated"}))
+			self.assertEqual(simulated["items"][0]["state"], "unavailable")
+			self.assertEqual(len(host.requests), 1)
+
+	def test_unfinished_free_runs_are_not_cached(self):
+		call = {
+			"choices": [
+				{
+					"message": {
+						"role": "assistant",
+						"content": None,
+						"tool_calls": [
+							{
+								"id": "t1",
+								"type": "function",
+								"function": {"name": "foames_list_oee_periods", "arguments": "{}"},
+							}
+						],
+					},
+					"finish_reason": "tool_calls",
+				}
+			],
+			"usage": {"prompt_tokens": 10, "completion_tokens": 5},
+		}
+		with FakeServer({("POST", "/v1/chat/completions"): [call]}) as host:
+			source = openai_source("loop", host.url + "/v1")
+			service = make_service([{"id": "c", "free": [source], "simulated": []}], limits={"max_turns": 1})
+			service.start()
+			ask = {"scenario": "packaging-oee", "columns": ["c"], "mode": "free"}
+			first = finish(service, service.submit("v", "US", ask))
+			self.assertNotEqual(first["items"][0]["record"]["stop"], "answer")
+			again = finish(service, service.submit("w", "US", ask))
+			self.assertNotIn("cached_seconds", again["items"][0]["record"])
+			self.assertEqual(len(host.requests), 2)
+
+	def test_free_cache_is_kept_per_region_rule(self):
+		source = openai_source("gem", "https://h/v1", not_for_regions=["EEA"])
+		service = make_service([{"id": "g", "free": [source], "simulated": []}])
+		self.assertNotEqual(
+			service._cache_key("g", "packaging-oee", "free", "US"),
+			service._cache_key("g", "packaging-oee", "free", "DE"),
+		)
+		self.assertEqual(
+			service._cache_key("g", "packaging-oee", "simulated", "US"),
+			service._cache_key("g", "packaging-oee", "simulated", "DE"),
+		)
+
 	def test_region_rule_skips_a_source(self):
 		with FakeServer({("POST", "/v1/chat/completions"): [chat("ok")]}) as host:
 			source = openai_source("gem", host.url + "/v1", not_for_regions=["EEA"])

@@ -91,7 +91,7 @@ Each run writes `runs/<run id>/`: `manifest.json` (site, FoaMES version, stacks 
 
 - **Free**: a live run on the free source that serves the column right now. [free.json](free.json) lists each column's sources in order of preference: the vendor's own free plan, then the vendor's open-weight models on free hosts (Gemma for Google, gpt-oss for OpenAI, Granite for IBM, Mistral's and NVIDIA's open models). Models are picked from each host's own model list when the service starts and every half hour, so the column follows whatever is free that day. `python -m foames_agent_stacks free` prints what each column would use.
 - **Simulated**: the newest recorded run of the vendor's own commercial model for that question (`recorded/*.jsonl`, published from the `live` job below), checked again against the visitor's site. Columns without a free source (Anthropic and Cohere) use this mode.
-- **Auto**, the default, runs Free where a source has room and Simulated otherwise.
+- **Auto**, the default, runs Free where a source has room and Simulated otherwise. With neither, it replays the column's last live free answer to that question, labelled as a replay of that free run.
 
 What keeps it free and safe to open to anyone:
 

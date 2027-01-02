@@ -73,18 +73,16 @@
 		const scenario = selected("scenario");
 		const box = $("columns");
 		const ticked = new Set(checkedValues(box));
+		const first = !ticked.size;
+		let room = catalog.limits.columns_per_run || catalog.columns.length;
 		box.replaceChildren();
 		for (const column of catalog.columns) {
-			const label = option(
-				"checkbox",
-				"column",
-				column.id,
-				column.label,
-				column.family,
-				ticked.size
-					? ticked.has(column.id)
-					: column.free.ready || column.simulated.scenarios.length
-			);
+			let on = ticked.has(column.id);
+			if (first && room > 0) {
+				on = !!(column.free.ready || column.simulated.scenarios.length);
+				if (on) room -= 1;
+			}
+			const label = option("checkbox", "column", column.id, column.label, column.family, on);
 			label.append(freeChip(column), simChip(column, scenario));
 			if (!column.free.ready && column.free.reason) {
 				label.append(el("span", "detail", column.free.reason));
@@ -151,6 +149,7 @@
 		const modes = {
 			free: "Live, free",
 			simulated: "Simulated",
+			"free-replay": "Replay of a free run",
 			reference: "Scripted, no model",
 		};
 		let who = (modes[record.mode] || record.mode) + " · " + record.model + " · " + record.host;

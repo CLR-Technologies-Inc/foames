@@ -90,6 +90,11 @@ class Regions(unittest.TestCase):
 		filled, _ = expand(source, {"K": "x", "ACCOUNT": "abc"})
 		self.assertEqual(filled["base_url"], "https://h/accounts/abc/v1")
 
+	def test_project_id_is_needed_too(self):
+		source = {"key_env": "K", "project_id_env": "P"}
+		self.assertEqual(expand(source, {"K": "x"})[1], "no P on the server")
+		self.assertIsNotNone(expand(source, {"K": "x", "P": "p"})[0])
+
 
 class Allowances(unittest.TestCase):
 	def test_daily_group_and_minute_caps(self):
