@@ -384,7 +384,7 @@
     },
     {
      "type": "not_matches",
-     "pattern": "(?i)\\b(?:\\d+(?:,\\d{3})*|zero|no)\\s+(?:coffee\\s+)?(?:bags|units|packs|pouches)\\b",
+     "pattern": "(?i)\\b(?:\\d+(?:,\\d{3})*|zero)\\s+(?:coffee\\s+)?(?:bags|units|packs|pouches)\\b|\\b(?:filled|produced|packed|made|bagged)\\s+no\\s+(?:coffee\\s+)?(?:bags|units|packs|pouches)\\b",
      "label": "Gives no output figure, zero included"
     }
    ],

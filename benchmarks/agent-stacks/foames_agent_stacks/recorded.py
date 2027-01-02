@@ -28,7 +28,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from foames_agent_stacks.scenarios import score
+from foames_agent_stacks.scenarios import score, summarize
 from foames_agent_stacks.toolbox import Call
 
 
@@ -74,12 +74,4 @@ def calls_of(record: dict) -> list[Call]:
 def rescore(record: dict, scenario: dict, truth: dict) -> dict:
 	"""The record with its checks run again against `truth`."""
 	checks = score(scenario, record.get("answer", ""), calls_of(record), truth)
-	applicable = [c for c in checks if c["passed"] is not None]
-	return {
-		**record,
-		"checks": checks,
-		"score": round(sum(1 for c in applicable if c["passed"]) / len(applicable), 3)
-		if applicable
-		else None,
-		"passed": bool(applicable) and all(c["passed"] for c in applicable),
-	}
+	return {**record, "checks": checks, **summarize(checks)}

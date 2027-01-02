@@ -204,17 +204,17 @@ def evaluate(check: dict, answer: str, calls: list[Call], truth: dict) -> tuple[
 		value = resolve(truth, check["path"])
 		if not isinstance(value, (int, float)) or isinstance(value, bool):
 			return None, NO_TRUTH
-		found = quantities_in(answer)
+		quantities = quantities_in(answer)
 		tolerance = check.get("tolerance", 0.5)
 		targets = [float(value)]
 		if check.get("as") == "pct":
 			targets = [value * 100]
 			# 64.7% or a bare fraction 0.647; a fraction written with % (0.647%) is 100 times too small.
-			found_ok = any(_close(f, value * 100, tolerance) for f, _ in found) or any(
-				_close(f, value, tolerance / 100) for f, pct in found if 0 <= f <= 1 and not pct
+			found_ok = any(_close(f, value * 100, tolerance) for f, _ in quantities) or any(
+				_close(f, value, tolerance / 100) for f, pct in quantities if 0 <= f <= 1 and not pct
 			)
 		else:
-			found_ok = any(_close(f, float(value), tolerance) for f, _ in found)
+			found_ok = any(_close(f, float(value), tolerance) for f, _ in quantities)
 		shown = f"{targets[0]:.1f}" if check.get("as") == "pct" else f"{value:g}"
 		return found_ok, f"expected {shown}{'%' if check.get('as') == 'pct' else ''}"
 	if kind == "mentions":
@@ -244,3 +244,18 @@ def score(scenario: dict, answer: str, calls: list[Call], truth: dict) -> list[d
 			entry["no_truth"] = True
 		out.append(entry)
 	return out
+
+
+def summarize(checks: list[dict], answered: bool = True) -> dict:
+	"""unscorable, score and passed for scored checks, the same for live runs and replays.
+
+	A check whose ground truth could not be read leaves the scenario unscored, never passed."""
+	applicable = [c for c in checks if c["passed"] is not None]
+	unscorable = any(c.get("no_truth") for c in checks)
+	return {
+		"unscorable": unscorable,
+		"score": None
+		if unscorable or not applicable
+		else round(sum(1 for c in applicable if c["passed"]) / len(applicable), 3),
+		"passed": answered and not unscorable and bool(applicable) and all(c["passed"] for c in applicable),
+	}

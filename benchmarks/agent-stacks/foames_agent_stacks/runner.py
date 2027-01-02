@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 
 from foames_agent_stacks.http import HttpError
 from foames_agent_stacks.providers import Provider, ProviderError
-from foames_agent_stacks.scenarios import score
+from foames_agent_stacks.scenarios import score, summarize
 from foames_agent_stacks.site import SiteError
 from foames_agent_stacks.toolbox import Call, Toolbox
 
@@ -176,19 +176,9 @@ def run_scenario(
 	if not record["answer"] and record["turns"]:
 		record["answer"] = record["turns"][-1]["text"]
 	checks = score(scenario, record["answer"] if record["stop"] == "answer" else "", toolbox.calls, truth)
-	applicable = [c for c in checks if c["passed"] is not None]
-	# A check whose ground truth could not be read leaves the scenario unscored, never passed.
-	unscorable = any(c.get("no_truth") for c in checks)
 	record.update(
 		checks=checks,
-		unscorable=unscorable,
-		score=None
-		if unscorable or not applicable
-		else round(sum(1 for c in applicable if c["passed"]) / len(applicable), 3),
-		passed=record["stop"] == "answer"
-		and not unscorable
-		and bool(applicable)
-		and all(c["passed"] for c in applicable),
+		**summarize(checks, answered=record["stop"] == "answer"),
 		tool_calls=len(toolbox.calls),
 		writes_held=sum(1 for c in toolbox.calls if c.write and not c.sent),
 		input_tokens=input_tokens,

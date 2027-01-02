@@ -189,7 +189,7 @@
 		$("r-title").hidden = false;
 	}
 
-	function poll(id) {
+	function poll(id, misses = 0) {
 		const polled = api("api/runs/" + encodeURIComponent(id)).then(({ status, body }) => {
 			if (status !== 200) {
 				$("status").textContent = body.error || "The run was lost.";
@@ -205,7 +205,15 @@
 				polling = setTimeout(() => poll(id), 2000);
 			}
 		});
-		polled.catch(failed("The page lost touch with the run. Reload to try again."));
+		polled.catch(() => {
+			// the server keeps working: ride out a few dropped polls before giving up
+			if (misses < 5) {
+				$("status").textContent = "Reconnecting…";
+				polling = setTimeout(() => poll(id, misses + 1), 2000 * (misses + 1));
+			} else {
+				failed("The page lost touch with the run. Press Run to ask again.")();
+			}
+		});
 	}
 
 	function run() {

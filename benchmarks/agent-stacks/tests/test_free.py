@@ -247,7 +247,11 @@ class Shipped(unittest.TestCase):
 
 class Recorded(unittest.TestCase):
 	def test_newest_answer_wins_and_is_checked_again(self):
-		scenario = next(s for s in load_scenarios(SCENARIOS) if s["id"] == "packaging-oee")
+		full = next(s for s in load_scenarios(SCENARIOS) if s["id"] == "packaging-oee")
+		scenario = {
+			**full,
+			"checks": [c for c in full["checks"] if c.get("path") in (None, "periods[0].oee")],
+		}
 		base = {
 			"stack": "openai-gpt",
 			"scenario": "packaging-oee",
@@ -271,6 +275,10 @@ class Recorded(unittest.TestCase):
 		truth = {"periods": [{"oee": 0.647}]}
 		self.assertTrue(rescore(record, scenario, truth)["passed"])
 		self.assertFalse(rescore(record, scenario, {"periods": [{"oee": 0.2}]})["passed"])
+		missing = rescore(record, scenario, {})
+		self.assertTrue(missing["unscorable"])
+		self.assertFalse(missing["passed"], "a replay with no ground truth is never shown as correct")
+		self.assertIsNone(missing["score"])
 
 
 if __name__ == "__main__":

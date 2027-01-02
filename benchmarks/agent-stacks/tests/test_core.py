@@ -193,6 +193,13 @@ class Checks(unittest.TestCase):
 		minutes = {"type": "number", "path": "r.minutes_by_reason.STOP", "tolerance": 0}
 		self.assertFalse(self.check(minutes, "Logged on 2027-01-10 at 10:10."))
 
+	def test_silent_filling_output_check(self):
+		scenario = next(s for s in load_scenarios(SCENARIOS) if s["id"] == "silent-filling")
+		check = next(c for c in scenario["checks"] if c["type"] == "not_matches")
+		self.assertTrue(self.check(check, "No bags were recorded, so the count is unknown."))
+		for claim in ("It filled zero bags.", "It filled no bags.", "About 1,200 bags.", "0 bags"):
+			self.assertFalse(self.check(check, claim), claim)
+
 	def test_missing_truth_leaves_the_check_unscored(self):
 		check = {"type": "mentions", "any": ["x"], "when": {"path": "gone.ecl", "is_null": True}}
 		self.assertEqual(evaluate(check, "x", [], self.truth), (None, NO_TRUTH))
