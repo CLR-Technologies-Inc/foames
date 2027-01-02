@@ -50,10 +50,11 @@ print(alive)
 PY
 }
 
-# Kills the whole session and returns once none of it is left.
+# Kills the whole session and returns once none of it is left. Each pass kills every member it
+# finds, so a process that joins the session after a pass (a work horse being forked) dies on the
+# next one.
 stop_session() {
-	signal_session "$1" KILL >/dev/null
-	while [[ "$(signal_session "$1" 0)" != 0 ]]; do
+	while [[ "$(signal_session "$1" KILL)" != 0 ]]; do
 		sleep 0.2
 	done
 }
