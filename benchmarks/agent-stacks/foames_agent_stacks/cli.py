@@ -28,7 +28,7 @@ from pathlib import Path
 
 from foames_agent_stacks import __version__
 from foames_agent_stacks.free import Budget, FreeCatalog, load_free
-from foames_agent_stacks.http import HttpError
+from foames_agent_stacks.http import HttpError, check_credentialed_url
 from foames_agent_stacks.providers import MissingCredential, ProviderError, make_provider
 from foames_agent_stacks.recorded import load_recorded
 from foames_agent_stacks.report import write_report
@@ -64,8 +64,16 @@ def choose(items: list[dict], wanted: str | None, default) -> list[dict]:
 	return [known[n] for n in names]
 
 
+def missing_env(stack: dict, env=os.environ) -> list[str]:
+	"""The environment variables a stack needs before it can run, that are not set."""
+	if stack["api"] == "mock":
+		return []
+	needed = [stack.get("key_env"), stack.get("project_id_env"), *(stack.get("required_env") or [])]
+	return [name for name in needed if name and not env.get(name)]
+
+
 def has_key(stack: dict, env=os.environ) -> bool:
-	return stack["api"] == "mock" or not stack.get("key_env") or bool(env.get(stack["key_env"]))
+	return not missing_env(stack, env)
 
 
 def cmd_list(opts) -> int:
@@ -121,7 +129,7 @@ def cmd_run(opts) -> int:
 		site, source = open_site(opts)
 		info = site.initialize()
 		tools = site.list_tools()
-	except SiteError as e:
+	except (SiteError, ValueError) as e:
 		print(f"site: {e}", file=sys.stderr)
 		return 2
 	truths, problems = {}, {}
@@ -154,8 +162,9 @@ def cmd_run(opts) -> int:
 			"label": stack.get("label", stack["id"]),
 			"vendor": stack.get("vendor", ""),
 		}
-		if not has_key(stack):
-			manifest["skipped"].append({**skip, "reason": f"no {stack['key_env']} in the environment"})
+		missing = missing_env(stack)
+		if missing:
+			manifest["skipped"].append({**skip, "reason": f"no {' or '.join(missing)} in the environment"})
 			continue
 		try:
 			model = provider.resolve_model()
@@ -216,8 +225,15 @@ def cmd_serve(opts) -> int:
 	key, secret = os.environ.get(opts.api_key_env), os.environ.get(opts.api_secret_env)
 	if not (key and secret) and ":" not in login:
 		print(
-			f"serve: set {opts.api_key_env} and {opts.api_secret_env}, or {opts.login_env}", file=sys.stderr
+			"serve: give the site's API key and secret (see --api-key-env and --api-secret-env) "
+			"or a desk login as user:password (see --login-env)",
+			file=sys.stderr,
 		)
+		return 2
+	try:
+		check_credentialed_url(opts.site)
+	except ValueError as e:
+		print(f"serve: {e}", file=sys.stderr)
 		return 2
 
 	def site_factory():

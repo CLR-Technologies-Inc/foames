@@ -22,6 +22,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from foames_agent_stacks.cli import FREE, SCENARIOS, load_stacks
 from foames_agent_stacks.free import (
@@ -226,13 +227,15 @@ class Shipped(unittest.TestCase):
 			for source in column.get("free") or []:
 				self.assertIn(source.get("plan"), ("free", "local", "trial"), source["id"])
 				self.assertIn("host", source, source["id"])
-				if source.get("base_url", "").startswith("https://openrouter.ai"):
+				if urlsplit(source.get("base_url", "")).hostname == "openrouter.ai":
 					self.assertEqual(source.get("guard"), "zero-price", source["id"])
 					self.assertTrue(all(c.endswith(":free") for c in source["model_candidates"]))
 			if not column.get("free"):
 				self.assertTrue(column.get("why_no_free"), column["id"])
 		cohere = next(c for c in config["columns"] if c["id"] == "cohere")
-		self.assertTrue(all(s["plan"] == "trial" for s in cohere["free"]))
+		self.assertEqual(cohere["free"], [])
+		hosts = {urlsplit(s.get("base_url", "")).hostname for c in config["columns"] for s in c["free"]}
+		self.assertFalse(hosts & {"api.cerebras.ai", "integrate.api.nvidia.com", "api.cohere.com"})
 		gemini = next(s for c in config["columns"] for s in c["free"] if s["id"] == "gemini-free")
 		self.assertEqual(gemini["not_for_regions"], ["EEA", "CH", "GB"])
 

@@ -29,7 +29,7 @@ import json
 import re
 from pathlib import Path
 
-from foames_agent_stacks.http import Client, HttpError, check_url
+from foames_agent_stacks.http import Client, HttpError, check_credentialed_url
 
 MCP_PATH = "/api/method/foames.foames_mcp.api.mcp"
 PROTOCOL_VERSION = "2025-06-18"
@@ -55,7 +55,8 @@ class Site:
 	def list_tools(self) -> list[dict]:
 		raise NotImplementedError
 
-	def call_tool(self, name: str, arguments: dict) -> dict:
+	def call_tool(self, name: str, arguments: dict, idempotent: bool = True) -> dict:
+		"""`idempotent=False` (a write) keeps the client from resending after an unclear failure."""
 		raise NotImplementedError
 
 
@@ -75,7 +76,7 @@ class McpSite(Site):
 		path: str = MCP_PATH,
 		site_name: str | None = None,
 	):
-		self.base = check_url(url).rstrip("/")
+		self.base = check_credentialed_url(url).rstrip("/")
 		self.endpoint = self.base + path
 		self.client = client or Client(cookies=login is not None)
 		# Frappe picks the site from the Host header; a container address names none, so a caller on
@@ -108,7 +109,7 @@ class McpSite(Site):
 			# A desk session must send its CSRF token with every POST.
 			self.headers["X-Frappe-CSRF-Token"] = match.group(1)
 
-	def _rpc(self, method: str, params: dict | None = None, notify: bool = False):
+	def _rpc(self, method: str, params: dict | None = None, notify: bool = False, idempotent: bool = True):
 		message: dict = {"jsonrpc": "2.0", "method": method}
 		if params is not None:
 			message["params"] = params
@@ -116,7 +117,9 @@ class McpSite(Site):
 			self._next_id += 1
 			message["id"] = self._next_id
 		try:
-			answer = self.client.json("POST", self.endpoint, headers=self.headers, json_body=message)
+			answer = self.client.json(
+				"POST", self.endpoint, headers=self.headers, json_body=message, idempotent=idempotent
+			)
 		except HttpError as e:
 			raise SiteError(f"{method}: HTTP {e.status}: {e.body[:300]}") from None
 		if notify:
@@ -124,8 +127,15 @@ class McpSite(Site):
 		if not isinstance(answer, dict):
 			raise SiteError(f"{method}: the site sent no JSON-RPC response")
 		if "error" in answer:
-			raise SiteError(f"{method}: {answer['error'].get('message', answer['error'])}")
-		return answer.get("result")
+			error = answer["error"]
+			text = error.get("message", error) if isinstance(error, dict) else error
+			raise SiteError(f"{method}: {str(text)[:300]}")
+		if "result" not in answer:
+			raise SiteError(f"{method}: the response has neither a result nor an error")
+		result = answer["result"]
+		if result is not None and not isinstance(result, dict):
+			raise SiteError(f"{method}: expected an object as the result, got {type(result).__name__}")
+		return result
 
 	def initialize(self) -> dict:
 		result = self._rpc(
@@ -144,13 +154,16 @@ class McpSite(Site):
 		cursor = None
 		while True:
 			result = self._rpc("tools/list", {"cursor": cursor} if cursor else {}) or {}
-			tools += result.get("tools", [])
+			page = result.get("tools")
+			if not isinstance(page, list) or not all(isinstance(t, dict) and t.get("name") for t in page):
+				raise SiteError("tools/list: the result holds no list of named tools")
+			tools += page
 			cursor = result.get("nextCursor")
 			if not cursor:
 				return tools
 
-	def call_tool(self, name: str, arguments: dict) -> dict:
-		return self._rpc("tools/call", {"name": name, "arguments": arguments}) or {}
+	def call_tool(self, name: str, arguments: dict, idempotent: bool = True) -> dict:
+		return self._rpc("tools/call", {"name": name, "arguments": arguments}, idempotent=idempotent) or {}
 
 
 class Recorder(Site):
@@ -171,9 +184,10 @@ class Recorder(Site):
 		self.recording["tools"] = tools
 		return tools
 
-	def call_tool(self, name: str, arguments: dict) -> dict:
-		result = self.site.call_tool(name, arguments)
-		self.recording["calls"][canonical(name, arguments)] = result
+	def call_tool(self, name: str, arguments: dict, idempotent: bool = True) -> dict:
+		result = self.site.call_tool(name, arguments, idempotent=idempotent)
+		# The first answer stays: ground truth is read first, and a replay must see what scored the run.
+		self.recording["calls"].setdefault(canonical(name, arguments), result)
 		return result
 
 	def save(self, path: Path) -> None:
@@ -202,7 +216,7 @@ class ReplaySite(Site):
 	def list_tools(self) -> list[dict]:
 		return self.recording.get("tools") or []
 
-	def call_tool(self, name: str, arguments: dict) -> dict:
+	def call_tool(self, name: str, arguments: dict, idempotent: bool = True) -> dict:
 		key = canonical(name, arguments)
 		calls = self.recording.get("calls") or {}
 		if key in calls:

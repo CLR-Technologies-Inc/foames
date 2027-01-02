@@ -72,13 +72,24 @@ class Turn:
 	finish: str = ""
 
 
+# Keywords whose value maps names (property names, definition names) to schemas.
+SCHEMA_MAPS = {"properties", "patternProperties", "$defs", "definitions", "dependentSchemas"}
+
+
 def basic_schema(schema):
-	"""`schema` without the keywords some tool-calling APIs reject; the toolbox still checks them."""
-	if isinstance(schema, dict):
-		return {k: basic_schema(v) for k, v in schema.items() if k not in BASIC_SCHEMA_DROP}
+	"""`schema` without the keywords some tool-calling APIs reject; the toolbox still checks them.
+	Names under `properties` and the like are the tool's own (a property may be called `title`)."""
 	if isinstance(schema, list):
 		return [basic_schema(v) for v in schema]
-	return schema
+	if not isinstance(schema, dict):
+		return schema
+	out = {}
+	for key, value in schema.items():
+		if key in SCHEMA_MAPS and isinstance(value, dict):
+			out[key] = {name: basic_schema(sub) for name, sub in value.items()}
+		elif key not in BASIC_SCHEMA_DROP:
+			out[key] = basic_schema(value)
+	return out
 
 
 def natural_key(text: str):

@@ -24,6 +24,7 @@ from datetime import datetime, timezone
 from foames_agent_stacks.http import HttpError
 from foames_agent_stacks.providers import Provider, ProviderError
 from foames_agent_stacks.scenarios import score
+from foames_agent_stacks.site import SiteError
 from foames_agent_stacks.toolbox import Call, Toolbox
 
 TRANSCRIPT_RESULT_LIMIT = 4000
@@ -115,6 +116,10 @@ def run_scenario(
 		except (HttpError, ProviderError) as e:
 			record["stop"], record["error"] = "error", str(e)[:600]
 			break
+		except (AttributeError, IndexError, KeyError, TypeError, ValueError) as e:
+			# A reply in a shape the adapter does not expect ends this scenario, not the comparison.
+			record["stop"], record["error"] = "error", f"unexpected reply from the vendor: {e!r}"[:600]
+			break
 		input_tokens += turn.input_tokens or 0
 		output_tokens += turn.output_tokens or 0
 		entry = {
@@ -126,6 +131,10 @@ def run_scenario(
 			"calls": [],
 		}
 		record["turns"].append(entry)
+		if clock() - started > time_limit:
+			# The reply came after the deadline: it is kept in the transcript but not scored.
+			record["stop"] = "time_limit"
+			break
 		if not turn.calls:
 			record["answer"], record["stop"] = turn.text, "answer"
 			break
@@ -149,9 +158,15 @@ def run_scenario(
 				)
 				toolbox.calls.append(done)
 			else:
-				done = toolbox.call(call.name, call.arguments)
+				try:
+					done = toolbox.call(call.name, call.arguments)
+				except SiteError as e:
+					record["stop"], record["error"] = "site_error", str(e)[:600]
+					break
 			results.append((call, done.text, done.is_error))
 			entry["calls"].append({**done.as_dict(), "result": _trim(done.text)})
+		if record["stop"] == "site_error":
+			break
 		provider.answer(turn, results)
 		if len(toolbox.calls) >= max_calls:
 			record["stop"] = "tool_limit"
@@ -162,10 +177,18 @@ def run_scenario(
 		record["answer"] = record["turns"][-1]["text"]
 	checks = score(scenario, record["answer"] if record["stop"] == "answer" else "", toolbox.calls, truth)
 	applicable = [c for c in checks if c["passed"] is not None]
+	# A check whose ground truth could not be read leaves the scenario unscored, never passed.
+	unscorable = any(c.get("no_truth") for c in checks)
 	record.update(
 		checks=checks,
-		score=round(sum(1 for c in applicable if c["passed"]) / len(applicable), 3) if applicable else None,
-		passed=record["stop"] == "answer" and bool(applicable) and all(c["passed"] for c in applicable),
+		unscorable=unscorable,
+		score=None
+		if unscorable or not applicable
+		else round(sum(1 for c in applicable if c["passed"]) / len(applicable), 3),
+		passed=record["stop"] == "answer"
+		and not unscorable
+		and bool(applicable)
+		and all(c["passed"] for c in applicable),
 		tool_calls=len(toolbox.calls),
 		writes_held=sum(1 for c in toolbox.calls if c.write and not c.sent),
 		input_tokens=input_tokens,

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import unittest
 
+from foames_agent_stacks.cli import missing_env
 from foames_agent_stacks.http import Client
 from foames_agent_stacks.providers import (
 	MissingCredential,
@@ -77,6 +78,28 @@ class ModelChoice(unittest.TestCase):
 		self.assertNotIn("additionalProperties", schema)
 		self.assertNotIn("minimum", schema["properties"]["machine"])
 		self.assertEqual(schema["required"], ["machine"])
+
+	def test_basic_schema_keeps_property_names(self):
+		schema = {
+			"type": "object",
+			"title": "Suggestion",
+			"properties": {"title": {"type": "string", "title": "Title"}, "body": {"type": "string"}},
+			"required": ["title"],
+		}
+		self.assertEqual(
+			basic_schema(schema),
+			{
+				"type": "object",
+				"properties": {"title": {"type": "string"}, "body": {"type": "string"}},
+				"required": ["title"],
+			},
+		)
+
+	def test_missing_env_names_every_variable(self):
+		stack = {"id": "w", "api": "watsonx", "key_env": "WX_KEY", "project_id_env": "WX_PROJECT"}
+		self.assertEqual(missing_env(stack, {"WX_KEY": "k"}), ["WX_PROJECT"])
+		self.assertEqual(missing_env(stack, {"WX_KEY": "k", "WX_PROJECT": "p"}), [])
+		self.assertEqual(missing_env({"id": "m", "api": "mock"}, {}), [])
 
 	def test_missing_key(self):
 		provider = make_provider({"id": "x", "api": "cohere", "key_env": "NOPE", "model": "m"}, {}, client())

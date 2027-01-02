@@ -20,6 +20,7 @@ messages that never carry request headers, so an API key cannot end up in a log 
 from __future__ import annotations
 
 import http.cookiejar
+import ipaddress
 import json
 import time
 import urllib.error
@@ -28,6 +29,17 @@ import urllib.request
 from collections.abc import Callable
 
 RETRY_STATUSES = {408, 409, 425, 429, 500, 502, 503, 504, 529}
+# Statuses that say the request was not processed, so even a non-idempotent call may be sent again.
+NOT_PROCESSED = {425, 429, 503, 529}
+# Header names that carry a credential; they never follow a redirect to another origin.
+CREDENTIAL_HEADERS = {
+	"authorization",
+	"cookie",
+	"x-api-key",
+	"api-key",
+	"x-goog-api-key",
+	"x-frappe-csrf-token",
+}
 MAX_RETRY_AFTER = 60.0
 BODY_LIMIT = 2000
 
@@ -56,6 +68,53 @@ def check_url(url: str) -> str:
 	return url
 
 
+def is_local_host(host: str) -> bool:
+	"""Loopback, a private address, or a single-label name such as a compose service (`web`)."""
+	host = (host or "").strip("[]").lower()
+	if not host:
+		return False
+	if host == "localhost" or ("." not in host and ":" not in host):
+		return True
+	try:
+		address = ipaddress.ip_address(host)
+	except ValueError:
+		return host.endswith(".localhost")
+	return address.is_loopback or address.is_private
+
+
+def check_credentialed_url(url: str) -> str:
+	"""A URL that credentials may be sent to: https, or plain http only to a local host."""
+	check_url(url)
+	parts = urllib.parse.urlsplit(url)
+	if parts.scheme != "https" and not is_local_host(parts.hostname or ""):
+		raise ValueError(f"credentials go only over https to {parts.hostname}; got {_strip_query(url)!r}")
+	return url
+
+
+def _origin(url: str) -> tuple[str, str, int | None]:
+	parts = urllib.parse.urlsplit(url)
+	return parts.scheme, (parts.hostname or "").lower(), parts.port
+
+
+class SafeRedirects(urllib.request.HTTPRedirectHandler):
+	"""Follow a redirect only within https (never down to http), and drop credential headers when the
+	redirect leaves the origin."""
+
+	def redirect_request(self, req, fp, code, msg, headers, newurl):
+		old, new = _origin(req.full_url), _origin(newurl)
+		if old[0] == "https" and new[0] != "https":
+			raise urllib.error.HTTPError(newurl, code, "refused a redirect from https to http", headers, fp)
+		follow = super().redirect_request(req, fp, code, msg, headers, newurl)
+		if follow is not None and old != new:
+			for name in list(follow.headers):
+				if name.lower() in CREDENTIAL_HEADERS:
+					del follow.headers[name]
+			for name in list(follow.unredirected_hdrs):
+				if name.lower() in CREDENTIAL_HEADERS:
+					del follow.unredirected_hdrs[name]
+		return follow
+
+
 def _retry_after(value: str | None) -> float | None:
 	if not value:
 		return None
@@ -78,7 +137,7 @@ class Client:
 		self.timeout = timeout
 		self.retries = retries
 		self.sleep = sleep
-		handlers: list = []
+		handlers: list = [SafeRedirects()]
 		if cookies:
 			self.jar = http.cookiejar.CookieJar()
 			handlers.append(urllib.request.HTTPCookieProcessor(self.jar))
@@ -92,8 +151,12 @@ class Client:
 		headers: dict | None = None,
 		json_body=None,
 		form: dict | None = None,
+		idempotent: bool = True,
 	) -> tuple[int, dict, bytes]:
-		"""(status, response headers, body). Raises HttpError for a 4xx/5xx after retries."""
+		"""(status, response headers, body). Raises HttpError for a 4xx/5xx after retries.
+
+		A call that is not idempotent (a write) is sent again only when the server said it did not
+		process it (429, 503 and the like); a timeout or a 500 may mean it already took effect."""
 		check_url(url)
 		data = None
 		all_headers = {"Accept": "application/json", "User-Agent": "foames-agent-stacks/0.1"}
@@ -114,11 +177,12 @@ class Client:
 			except urllib.error.HTTPError as e:
 				body = e.read().decode("utf-8", "replace")
 				error = HttpError(url, e.code, body, _retry_after(e.headers.get("Retry-After")))
-				if e.code not in RETRY_STATUSES or attempt > self.retries:
+				retryable = e.code in (RETRY_STATUSES if idempotent else NOT_PROCESSED)
+				if not retryable or attempt > self.retries:
 					raise error from None
 			except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
 				error = HttpError(url, None, str(getattr(e, "reason", e)))
-				if attempt > self.retries:
+				if not idempotent or attempt > self.retries:
 					raise error from None
 			self.sleep(error.retry_after if error.retry_after is not None else min(2.0**attempt, 30.0))
 

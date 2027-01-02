@@ -17,7 +17,7 @@ A stack is one vendor API and one model, defined in [stacks.json](stacks.json). 
 | Stack id | Vendor | API (adapter) | Key variables | Notes |
 | --- | --- | --- | --- | --- |
 | `google-gemini-flash`, `google-gemini-pro` | Google | Gemini API `generateContent`, function declarations (`gemini`) | `GEMINI_API_KEY` | Google AI Studio key |
-| `cohere-command` | Cohere | Chat v2 with tools (`cohere`) | `COHERE_API_KEY` | A free trial key works for evaluation |
+| `cohere-command` | Cohere | Chat v2 with tools (`cohere`) | `COHERE_API_KEY` | A production key; publish results with Cohere's written agreement |
 | `openai-gpt`, `openai-gpt-mini` | OpenAI | Chat Completions with function tools (`openai`) | `OPENAI_API_KEY` | |
 | `ibm-watsonx-granite` | IBM | watsonx.ai `text/chat` with tools, IAM token (`watsonx`) | `WATSONX_API_KEY`, `WATSONX_PROJECT_ID`, optional `WATSONX_REGION` (default `us-south`) | IBM Cloud API key and a watsonx.ai project |
 | `anthropic-claude` | Anthropic | Messages with tools (`anthropic`) | `ANTHROPIC_API_KEY` | |
@@ -58,7 +58,7 @@ python -m foames_agent_stacks validate    # scripted reference passes, no-op fai
 python -m unittest discover -s tests -t . # adapters, site client, guard, checks, loop, page
 ```
 
-Against the demo on your own machine (start it with `docker compose up -d` in `deploy/demo`):
+Against the demo on your own machine (start it with `docker compose up -d` in `deploy/demo`, on a checkout that has the public demo):
 
 ```bash
 export GEMINI_API_KEY=... COHERE_API_KEY=...          # any subset; stacks without a key are listed as not run
@@ -90,7 +90,7 @@ Each run writes `runs/<run id>/`: `manifest.json` (site, FoaMES version, stacks 
 `python -m foames_agent_stacks serve` is a small web service (standard library, no scripts from other sites) that lets visitors of the public demo run the comparison themselves. A visitor picks one of the fixed questions and the vendor columns; each column answers through the same MCP tools on the demo site in one of two modes, and every answer names the mode, model and host that produced it.
 
 - **Free**: a live run on the free source that serves the column right now. [free.json](free.json) lists each column's sources in order of preference: the vendor's own free plan, then the vendor's open-weight models on free hosts (Gemma for Google, gpt-oss for OpenAI, Granite for IBM, Mistral's and NVIDIA's open models). Models are picked from each host's own model list when the service starts and every half hour, so the column follows whatever is free that day. `python -m foames_agent_stacks free` prints what each column would use.
-- **Simulated**: the newest recorded run of the vendor's own commercial model for that question (`recorded/*.jsonl`, published from the `live` job below), checked again against the visitor's site. Columns without a free source (Anthropic; Cohere, whose trial keys are for testing) use this mode.
+- **Simulated**: the newest recorded run of the vendor's own commercial model for that question (`recorded/*.jsonl`, published from the `live` job below), checked again against the visitor's site. Columns without a free source (Anthropic and Cohere) use this mode.
 - **Auto**, the default, runs Free where a source has room and Simulated otherwise.
 
 What keeps it free and safe to open to anyone:
@@ -106,7 +106,7 @@ What keeps it free and safe to open to anyone:
 
 ## In GitHub Actions
 
-[.github/workflows/agent-stacks.yml](../../.github/workflows/agent-stacks.yml) runs the tests and `validate` on every pull request that touches this folder. Its `live` job, started by hand from the Actions tab on the default branch, builds the demo stack on the runner, signs in with the demo's shared account, runs every stack whose key is an Actions secret (the variable names in the table above), and uploads the run directory as an artifact. `demo_ref` builds the demo from another branch; `with_local` adds the Ollama stacks. With `publish_recordings` (on by default) the `publish` job pushes the answers that finished to a branch `agent-stacks/recorded-<run id>`; merging it adds them to Simulated mode.
+[.github/workflows/agent-stacks.yml](../../.github/workflows/agent-stacks.yml) runs the tests and `validate` on every pull request that touches this folder. Its `live` job, started by hand from the Actions tab on the default branch, builds the demo stack on the runner, signs in with the demo's shared account, runs every stack whose key is an Actions secret (the variable names in the table above), and uploads the run directory as an artifact. `demo_ref` builds the demo from another branch: until the public demo (`deploy/demo`) is on the default branch, set it to the demo's branch; `with_local` adds the Ollama stacks. With `publish_recordings` (on by default) the `publish` job pushes the answers that finished to a branch `agent-stacks/recorded-<run id>`; merging it adds them to Simulated mode.
 
 ## Data sent to vendors
 

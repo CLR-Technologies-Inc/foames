@@ -64,8 +64,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: agent-stacks-${{ github.event.number || github.ref }}
-  cancel-in-progress: true
+  # Pull request checks replace each other; each manual live run gets its own group and runs to the end.
+  group: agent-stacks-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.event.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:

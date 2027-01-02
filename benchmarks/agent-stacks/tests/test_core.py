@@ -29,8 +29,15 @@ from foames_agent_stacks.paths import MISSING, fill, resolve
 from foames_agent_stacks.providers import PROVIDERS, Provider, ProviderError, ToolCall, Turn
 from foames_agent_stacks.report import render
 from foames_agent_stacks.runner import run_scenario
-from foames_agent_stacks.scenarios import CHECK_TYPES, evaluate, load_scenarios, numbers_in
-from foames_agent_stacks.site import ReplaySite
+from foames_agent_stacks.scenarios import (
+	CHECK_TYPES,
+	NO_TRUTH,
+	evaluate,
+	load_scenarios,
+	numbers_in,
+	quantities_in,
+)
+from foames_agent_stacks.site import ReplaySite, SiteError
 from foames_agent_stacks.toolbox import Call, Toolbox, is_write, schema_problems
 
 
@@ -156,6 +163,40 @@ class Checks(unittest.TestCase):
 			)
 		)
 
+	def test_refused_writes_do_not_count(self):
+		refused = Call("foames_post_suggestion", {"reference_name": "M"}, "denied", True, write=True)
+		for check in (
+			{"type": "writes", "tool": "foames_post_suggestion", "min": 1},
+			{"type": "called", "any": ["foames_post_suggestion"]},
+			{
+				"type": "write_argument",
+				"tool": "foames_post_suggestion",
+				"argument": "reference_name",
+				"equals": "M",
+			},
+		):
+			self.assertFalse(self.check(check, calls=[refused]), check["type"])
+		self.assertFalse(
+			self.check({"type": "not_called", "tools": ["foames_post_suggestion"]}, calls=[refused])
+		)
+
+	def test_percent_and_fraction(self):
+		pct = {"type": "number", "path": "p[0].oee", "as": "pct", "tolerance": 1.0}
+		self.assertFalse(self.check(pct, "OEE was 0.65%"))
+		self.assertTrue(self.check(pct, "OEE was 0.647 (as a fraction)"))
+
+	def test_dates_times_and_names_are_not_quantities(self):
+		self.assertEqual(
+			quantities_in("At 2027-01-02T10:00:00Z (10:05 local) M-1 and L2 ran 64.7% for 10 min"),
+			[(64.7, True), (10.0, False)],
+		)
+		minutes = {"type": "number", "path": "r.minutes_by_reason.STOP", "tolerance": 0}
+		self.assertFalse(self.check(minutes, "Logged on 2027-01-10 at 10:10."))
+
+	def test_missing_truth_leaves_the_check_unscored(self):
+		check = {"type": "mentions", "any": ["x"], "when": {"path": "gone.ecl", "is_null": True}}
+		self.assertEqual(evaluate(check, "x", [], self.truth), (None, NO_TRUTH))
+
 
 class Stuck(Provider):
 	"""Calls a tool forever, or fails on the first step."""
@@ -176,6 +217,24 @@ class Stuck(Provider):
 
 	def answer(self, turn, results):
 		pass
+
+
+class Answers(Stuck):
+	"""Answers at once, after moving the clock by `late` seconds."""
+
+	def __init__(self, clock=None, late=0.0):
+		super().__init__()
+		self.clock, self.late = clock, late
+
+	def step(self):
+		if self.clock is not None:
+			self.clock["now"] += self.late
+		return Turn(text="All good.", input_tokens=1, output_tokens=1)
+
+
+class BrokenSite(ReplaySite):
+	def call_tool(self, name, arguments, idempotent=True):
+		raise SiteError("tools/call: HTTP 502: bad gateway")
 
 
 class Loop(unittest.TestCase):
@@ -203,6 +262,47 @@ class Loop(unittest.TestCase):
 	def test_vendor_error_is_recorded(self):
 		record = self.run_with(Stuck(fail=True))
 		self.assertEqual((record["stop"], record["error"]), ("error", "quota exceeded"))
+		self.assertFalse(record["passed"])
+
+	def test_site_error_stops_the_run(self):
+		site = BrokenSite(replay().recording)
+		box = Toolbox(site, site.list_tools())
+		record = run_scenario(Stuck().stack, Stuck(), box, self.scenario, {}, "rules", "replay")
+		self.assertEqual(record["stop"], "site_error")
+		self.assertIn("502", record["error"])
+		self.assertFalse(record["passed"])
+
+	def test_late_reply_is_not_scored(self):
+		clock = {"now": 0.0}
+		site = replay()
+		box = Toolbox(site, site.list_tools())
+		scenario = {
+			**self.scenario,
+			"time_limit_seconds": 5,
+			"checks": [{"type": "mentions", "any": ["good"]}],
+		}
+		provider = Answers(clock, late=60)
+		record = run_scenario(
+			provider.stack, provider, box, scenario, {}, "rules", "replay", clock=lambda: clock["now"]
+		)
+		self.assertEqual(record["stop"], "time_limit")
+		self.assertFalse(record["passed"])
+
+	def test_missing_truth_makes_the_scenario_unscorable(self):
+		scenario = {
+			**self.scenario,
+			"checks": [
+				{"type": "mentions", "any": ["good"]},
+				{"type": "mentions", "any": ["x"], "when": {"path": "gone.ecl", "is_null": True}},
+			],
+		}
+		site = replay()
+		box = Toolbox(site, site.list_tools())
+		provider = Answers()
+		record = run_scenario(provider.stack, provider, box, scenario, {}, "rules", "replay")
+		self.assertEqual(record["stop"], "answer")
+		self.assertTrue(record["unscorable"])
+		self.assertIsNone(record["score"])
 		self.assertFalse(record["passed"])
 
 	def test_system_prompt_is_shared(self):

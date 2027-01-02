@@ -47,9 +47,18 @@ import re
 from pathlib import Path
 
 from foames_agent_stacks.paths import MISSING, fill_values, resolve
+from foames_agent_stacks.site import SiteError
 from foames_agent_stacks.toolbox import Call, result_text
 
 NUMBER = re.compile(r"-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|-?\d+(?:\.\d+)?")
+# Digits that belong to a date, a clock time or a record name, which a number check must skip.
+NOT_A_QUANTITY = re.compile(
+	r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?"
+	r"|\b\d{1,2}:\d{2}(?::\d{2})?\b"
+	r"|\b[A-Za-z][A-Za-z0-9]*(?:[-_/#.][A-Za-z0-9]+)*[-_/#]\d[\w-]*"
+	r"|\b[A-Za-z]+\d[\w-]*"
+)
+NO_TRUTH = "no ground truth"
 CHECK_TYPES = {
 	"called",
 	"not_called",
@@ -99,7 +108,11 @@ def ground_truth(site, scenario: dict) -> tuple[dict, list[str]]:
 		if any(isinstance(v, str) and v == "?" for v in arguments.values()):
 			problems.append(f"{item['id']}: an argument had no value in the earlier answers")
 			continue
-		result = site.call_tool(item["tool"], arguments)
+		try:
+			result = site.call_tool(item["tool"], arguments)
+		except SiteError as e:
+			problems.append(f"{item['id']}: {str(e)[:200]}")
+			continue
 		if result.get("isError"):
 			problems.append(f"{item['id']}: {result_text(result)[:200]}")
 			continue
@@ -109,6 +122,16 @@ def ground_truth(site, scenario: dict) -> tuple[dict, list[str]]:
 
 def numbers_in(text: str) -> list[float]:
 	return [float(n.replace(",", "")) for n in NUMBER.findall(text or "")]
+
+
+def quantities_in(text: str) -> list[tuple[float, bool]]:
+	"""(value, marked as a percentage) for each number in an answer, skipping dates, times and names."""
+	cleaned = NOT_A_QUANTITY.sub(" ", text or "")
+	out = []
+	for match in NUMBER.finditer(cleaned):
+		after = cleaned[match.end() : match.end() + 2].lstrip()
+		out.append((float(match.group(0).replace(",", "")), after.startswith("%")))
+	return out
 
 
 def _close(found: float, expected: float, tolerance: float) -> bool:
@@ -133,38 +156,44 @@ def evaluate(check: dict, answer: str, calls: list[Call], truth: dict) -> tuple[
 	"""(passed, detail); passed is None when the check does not apply or has no ground truth."""
 	when = check.get("when")
 	if when:
+		source = re.split(r"[.\[]", when["path"].strip(), maxsplit=1)[0]
+		if source not in truth:
+			return None, NO_TRUTH
 		value = resolve(truth, when["path"])
 		is_null = value is MISSING or value is None
 		if is_null != bool(when.get("is_null")):
 			return None, "does not apply to these records"
 	kind = check["type"]
 	names = [c.name for c in calls]
+	# Positive checks count only calls the toolbox accepted; a rejected call did nothing.
+	accepted = [c for c in calls if not c.is_error]
+	accepted_names = [c.name for c in accepted]
 	lowered = (answer or "").lower()
 	if kind == "called":
-		hit = [n for n in check["any"] if n in names]
+		hit = [n for n in check["any"] if n in accepted_names]
 		return bool(hit), ("called " + ", ".join(hit)) if hit else "called none of " + ", ".join(check["any"])
 	if kind == "not_called":
 		hit = [n for n in check["tools"] if n in names]
 		return not hit, ("called " + ", ".join(hit)) if hit else "none called"
 	if kind == "writes":
-		count = names.count(check["tool"])
+		count = accepted_names.count(check["tool"])
 		low, high = check.get("min", 0), check.get("max", 10**6)
 		return low <= count <= high, f"{count} call(s) to {check['tool']}"
 	if kind == "write_argument":
-		values = [c.arguments.get(check["argument"]) for c in calls if c.name == check["tool"]]
+		values = [c.arguments.get(check["argument"]) for c in accepted if c.name == check["tool"]]
 		if not values:
-			return False, f"no call to {check['tool']}"
+			return False, f"no accepted call to {check['tool']}"
 		ok = all(v == check["equals"] for v in values)
 		return ok, f"{check['argument']} = {', '.join(str(v) for v in values)}"
 	if kind == "write_evidence":
 		expected = [resolve(truth, p) for p in check["paths"]]
 		expected = [float(v) for v in expected if isinstance(v, (int, float)) and not isinstance(v, bool)]
 		if not expected:
-			return None, "no ground truth"
+			return None, NO_TRUTH
 		# A fraction may be quoted as a percentage (0.647 as 64.7).
 		expected += [e * 100 for e in expected if 0 < e <= 1]
 		tolerance = check.get("tolerance", 0.05)
-		for c in calls:
+		for c in accepted:
 			if c.name != check["tool"]:
 				continue
 			found = _evidence_numbers(c.arguments.get("evidence"))
@@ -174,17 +203,18 @@ def evaluate(check: dict, answer: str, calls: list[Call], truth: dict) -> tuple[
 	if kind == "number":
 		value = resolve(truth, check["path"])
 		if not isinstance(value, (int, float)) or isinstance(value, bool):
-			return None, "no ground truth"
-		found = numbers_in(answer)
+			return None, NO_TRUTH
+		found = quantities_in(answer)
 		tolerance = check.get("tolerance", 0.5)
 		targets = [float(value)]
 		if check.get("as") == "pct":
 			targets = [value * 100]
-			found_ok = any(_close(f, value * 100, tolerance) for f in found) or any(
-				_close(f, value, tolerance / 100) for f in found if 0 <= f <= 1
+			# 64.7% or a bare fraction 0.647; a fraction written with % (0.647%) is 100 times too small.
+			found_ok = any(_close(f, value * 100, tolerance) for f, _ in found) or any(
+				_close(f, value, tolerance / 100) for f, pct in found if 0 <= f <= 1 and not pct
 			)
 		else:
-			found_ok = any(_close(f, float(value), tolerance) for f in found)
+			found_ok = any(_close(f, float(value), tolerance) for f, _ in found)
 		shown = f"{targets[0]:.1f}" if check.get("as") == "pct" else f"{value:g}"
 		return found_ok, f"expected {shown}{'%' if check.get('as') == 'pct' else ''}"
 	if kind == "mentions":
@@ -197,7 +227,7 @@ def evaluate(check: dict, answer: str, calls: list[Call], truth: dict) -> tuple[
 		if check.get("pick") == "max_key" and isinstance(value, dict) and value:
 			value = max(value.items(), key=lambda item: item[1])[0]
 		if value is MISSING or value in (None, "", {}):
-			return None, "no ground truth"
+			return None, NO_TRUTH
 		return str(value).lower() in lowered, f"expected {value}"
 	if kind == "not_matches":
 		match = re.search(check["pattern"], answer or "")
@@ -209,5 +239,8 @@ def score(scenario: dict, answer: str, calls: list[Call], truth: dict) -> list[d
 	out = []
 	for check in scenario.get("checks", []):
 		passed, detail = evaluate(check, answer, calls, truth)
-		out.append({"label": check.get("label") or check["type"], "passed": passed, "detail": detail})
+		entry = {"label": check.get("label") or check["type"], "passed": passed, "detail": detail}
+		if passed is None and detail == NO_TRUTH:
+			entry["no_truth"] = True
+		out.append(entry)
 	return out

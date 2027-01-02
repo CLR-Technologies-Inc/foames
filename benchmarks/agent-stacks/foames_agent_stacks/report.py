@@ -146,7 +146,7 @@ through the same FoaMES MCP tools, with the same instructions and limits. The ch
 values the site itself returns.</p>
 <div class="banner">Run {e(manifest.get("run_id"))} on {e(manifest.get("started_at"))} against a {e(site)}
 (FoaMES {e(manifest.get("foames_version") or "?")}, {e(manifest.get("tool_count"))} tools offered).
-Suggestions an agent raised were recorded for this page and held back from the site.
+{_write_note(manifest, results)}
 {"Rows marked “no model” are scripted baselines that show what passing and doing nothing look like." if scripted else ""}
 All records are fictional.</div></header>
 <main><table><tr><th>Stack</th>{head}<th>Passed</th><th>Tokens</th></tr>{"".join(rows)}</table>
@@ -155,6 +155,26 @@ All records are fictional.</div></header>
 <p class="note">Made with benchmarks/agent-stacks in the FoaMES repository. Answers are model output, shown as
 received.</p></main></body></html>
 """
+
+
+def _write_note(manifest: dict, results: list[dict]) -> str:
+	"""What happened to the suggestions agents raised, from the run's write policy and its calls."""
+	writes = [
+		c
+		for r in results
+		for turn in r.get("turns", [])
+		for c in turn.get("calls", [])
+		if c.get("write") and not c.get("is_error")
+	]
+	sent = sum(1 for c in writes if c.get("sent"))
+	held = len(writes) - sent
+	if manifest.get("writes") == "forward" or sent:
+		return (
+			f"Suggestions were sent to the site in this run ({sent} sent, {held} held back)."
+			if writes
+			else "Suggestions would have been sent to the site in this run; none were raised."
+		)
+	return "Suggestions an agent raised were recorded for this page and held back from the site."
 
 
 def write_report(directory: Path, out: Path | None = None) -> Path:

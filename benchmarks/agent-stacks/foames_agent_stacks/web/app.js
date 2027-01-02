@@ -20,8 +20,17 @@
 	const api = (path, options) =>
 		fetch(path, options).then((r) => r.json().then((body) => ({ status: r.status, body })));
 	const $ = (id) => document.getElementById(id);
+	const checkedValues = (box) =>
+		Array.from(box.querySelectorAll("input:checked"), (i) => i.value);
 	let catalog = null;
 	let polling = null;
+
+	function failed(message) {
+		return () => {
+			$("status").textContent = message;
+			$("run").disabled = false;
+		};
+	}
 
 	function el(tag, className, text) {
 		const node = document.createElement(tag);
@@ -63,9 +72,7 @@
 	function drawColumns() {
 		const scenario = selected("scenario");
 		const box = $("columns");
-		const ticked = new Set(
-			Array.from(box.querySelectorAll("input:checked")).map((i) => i.value)
-		);
+		const ticked = new Set(checkedValues(box));
 		box.replaceChildren();
 		for (const column of catalog.columns) {
 			const label = option(
@@ -92,7 +99,7 @@
 	}
 
 	function load(first) {
-		api("api/catalog").then(({ body }) => {
+		const loaded = api("api/catalog").then(({ body }) => {
 			catalog = body;
 			if (first) {
 				const questions = $("questions");
@@ -113,6 +120,18 @@
 				l.visitor_runs_per_day +
 				" a day.";
 		});
+		loaded.catch(failed("The page could not load the list of vendors. Reload to try again."));
+	}
+
+	function verdictOf(record) {
+		if (record.passed) return "Correct";
+		if (record.stop === "answer") return "Not correct";
+		return "Stopped: " + record.stop;
+	}
+
+	function markOf(check) {
+		if (check.passed === null) return "–";
+		return check.passed ? "✓" : "✗";
 	}
 
 	function card(item) {
@@ -140,17 +159,12 @@
 			who += " · answered " + Math.round(record.cached_seconds / 60) + " min ago";
 		}
 		box.append(el("div", "who", who));
-		const verdict = record.passed
-			? "Correct"
-			: record.stop === "answer"
-				? "Not correct"
-				: "Stopped: " + record.stop;
-		box.append(el("p", "verdict " + (record.passed ? "pass" : "fail"), verdict));
+		box.append(el("p", "verdict " + (record.passed ? "pass" : "fail"), verdictOf(record)));
 		if (record.error) box.append(el("p", "note", record.error));
 		box.append(el("div", "answer", record.answer || "(no answer)"));
 		const checks = el("ul", "checks");
 		for (const c of record.checks || []) {
-			const mark = c.passed === null ? "–" : c.passed ? "✓" : "✗";
+			const mark = markOf(c);
 			checks.append(
 				el("li", null, mark + " " + c.label + (c.detail ? " (" + c.detail + ")" : ""))
 			);
@@ -177,7 +191,7 @@
 	}
 
 	function poll(id) {
-		api("api/runs/" + encodeURIComponent(id)).then(({ status, body }) => {
+		const polled = api("api/runs/" + encodeURIComponent(id)).then(({ status, body }) => {
 			if (status !== 200) {
 				$("status").textContent = body.error || "The run was lost.";
 				$("run").disabled = false;
@@ -192,12 +206,11 @@
 				polling = setTimeout(() => poll(id), 2000);
 			}
 		});
+		polled.catch(failed("The page lost touch with the run. Reload to try again."));
 	}
 
 	function run() {
-		const columns = Array.from($("columns").querySelectorAll("input:checked")).map(
-			(i) => i.value
-		);
+		const columns = checkedValues($("columns"));
 		if (!columns.length) {
 			$("status").textContent = "Choose at least one vendor.";
 			return;
@@ -205,7 +218,7 @@
 		clearTimeout(polling);
 		$("run").disabled = true;
 		$("status").textContent = "Running…";
-		api("api/runs", {
+		const sent = api("api/runs", {
 			method: "POST",
 			headers: { "Content-Type": "application/json" },
 			body: JSON.stringify({
@@ -221,6 +234,7 @@
 			}
 			poll(body.id);
 		});
+		sent.catch(failed("The run could not be started. Try again in a moment."));
 	}
 
 	document.addEventListener("DOMContentLoaded", () => {

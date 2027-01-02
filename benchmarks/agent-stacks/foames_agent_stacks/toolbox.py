@@ -159,7 +159,7 @@ class Toolbox:
 			)
 			call = Call(name, arguments, text, False, write=True, sent=False)
 		else:
-			result = self.site.call_tool(name, arguments)
+			result = self.site.call_tool(name, arguments, idempotent=not is_write(tool))
 			text = result_text(result)
 			if len(text) > RESULT_LIMIT:
 				text = text[:RESULT_LIMIT] + f"\n[cut at {RESULT_LIMIT} characters; ask for fewer rows]"
