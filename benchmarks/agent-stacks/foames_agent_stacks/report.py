@@ -79,14 +79,17 @@ def _n(count: int, noun: str) -> str:
 	return f"{count} {noun}{'' if count == 1 else 's'}"
 
 
+def _call(call: dict) -> str:
+	held = " (held, not sent)" if call["write"] and not call["sent"] else ""
+	error = " (error)" if call["is_error"] else ""
+	arguments = e(json.dumps(call["arguments"], indent=1))
+	summary = f"<summary>{e(call['name'])}{held}{error}</summary>"
+	return f"<details>{summary}<pre>{arguments}</pre><pre>{e(call['result'])}</pre></details>"
+
+
 def _card(record: dict) -> str:
 	calls = [c for turn in record["turns"] for c in turn["calls"]]
-	call_html = "".join(
-		f"<details><summary>{e(c['name'])}{' (held, not sent)' if c['write'] and not c['sent'] else ''}"
-		f"{' (error)' if c['is_error'] else ''}</summary><pre>{e(json.dumps(c['arguments'], indent=1))}</pre>"
-		f"<pre>{e(c['result'])}</pre></details>"
-		for c in calls
-	)
+	call_html = "".join(_call(c) for c in calls)
 	error = f'<p class="bad">{e(record["error"])}</p>' if record.get("error") else ""
 	cost = "" if record.get("cost_usd") is None else f", ${record['cost_usd']:.4f}"
 	return (

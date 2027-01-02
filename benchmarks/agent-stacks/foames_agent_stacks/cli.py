@@ -64,20 +64,20 @@ def has_key(stack: dict, env=os.environ) -> bool:
 	return stack["api"] == "mock" or not stack.get("key_env") or bool(env.get(stack["key_env"]))
 
 
-def cmd_list(args) -> int:
-	for stack in load_stacks(args.stacks_file):
+def cmd_list(opts) -> int:
+	for stack in load_stacks(opts.stacks_file):
 		key = stack.get("key_env") or "no key"
 		state = "ready" if has_key(stack) else "key missing"
 		print(f"{stack['id']:24} {stack['vendor']:26} api={stack['api']:9} {key:20} {state}")
 	print()
-	for scenario in load_scenarios(args.scenarios_dir):
+	for scenario in load_scenarios(opts.scenarios_dir):
 		print(f"{scenario['id']:22} {scenario['title']}")
 	return 0
 
 
-def cmd_models(args) -> int:
+def cmd_models(opts) -> int:
 	status = 0
-	for stack in choose(load_stacks(args.stacks_file), args.stacks, lambda s: s["api"] != "mock"):
+	for stack in choose(load_stacks(opts.stacks_file), opts.stacks, lambda s: s["api"] != "mock"):
 		provider = make_provider(stack, os.environ)
 		try:
 			print(f"{stack['id']:24} {provider.resolve_model()}")
@@ -87,34 +87,34 @@ def cmd_models(args) -> int:
 	return status
 
 
-def open_site(args):
-	if args.replay:
-		return ReplaySite.load(Path(args.replay)), f"recording {Path(args.replay).name}"
-	login = args.login or os.environ.get(args.login_env or "", "")
-	key, secret = os.environ.get(args.api_key_env), os.environ.get(args.api_secret_env)
+def open_site(opts):
+	if opts.replay:
+		return ReplaySite.load(Path(opts.replay)), f"recording {Path(opts.replay).name}"
+	login = opts.login or os.environ.get(opts.login_env or "", "")
+	key, secret = os.environ.get(opts.api_key_env), os.environ.get(opts.api_secret_env)
 	site = McpSite(
-		args.site,
+		opts.site,
 		api_key=key,
 		api_secret=secret,
 		login=tuple(login.split(":", 1)) if login and not (key and secret) else None,
 	)
-	host = urllib.parse.urlsplit(args.site).hostname or ""
+	host = urllib.parse.urlsplit(opts.site).hostname or ""
 	return Recorder(site, source=host), host
 
 
-def cmd_run(args) -> int:
-	scenarios = choose(load_scenarios(args.scenarios_dir), args.scenarios, lambda s: True)
+def cmd_run(opts) -> int:
+	scenarios = choose(load_scenarios(opts.scenarios_dir), opts.scenarios, lambda s: True)
 	stacks = choose(
-		load_stacks(args.stacks_file),
-		args.stacks,
-		lambda s: s["api"] != "mock" and (args.with_local or s.get("runs_on") != "ollama"),
+		load_stacks(opts.stacks_file),
+		opts.stacks,
+		lambda s: s["api"] != "mock" and (opts.with_local or s.get("runs_on") != "ollama"),
 	)
 	started = datetime.now(timezone.utc)
-	run_id = args.run_id or started.strftime("%Y%m%dT%H%M%SZ")
-	out = Path(args.out or ROOT / "runs" / run_id)
+	run_id = opts.run_id or started.strftime("%Y%m%dT%H%M%SZ")
+	out = Path(opts.out or ROOT / "runs" / run_id)
 	out.mkdir(parents=True, exist_ok=True)
 	try:
-		site, source = open_site(args)
+		site, source = open_site(opts)
 		info = site.initialize()
 		tools = site.list_tools()
 	except SiteError as e:
@@ -134,7 +134,7 @@ def cmd_run(args) -> int:
 		"site": source,
 		"foames_version": (info.get("serverInfo") or {}).get("version"),
 		"tool_count": len(tools),
-		"writes": args.writes,
+		"writes": opts.writes,
 		"scenarios": [{k: s.get(k) for k in ("id", "title", "stage", "prompt", "writes")} for s in scenarios],
 		"stacks": [],
 		"skipped": [],
@@ -163,7 +163,7 @@ def cmd_run(args) -> int:
 		)
 		for scenario in scenarios:
 			toolbox = Toolbox(
-				site, tools, allowed_writes=tuple(scenario.get("writes") or ()), writes=args.writes
+				site, tools, allowed_writes=tuple(scenario.get("writes") or ()), writes=opts.writes
 			)
 			record = run_scenario(
 				stack, provider, toolbox, scenario, truths[scenario["id"]], instructions, site.kind
@@ -185,19 +185,19 @@ def cmd_run(args) -> int:
 	return 0
 
 
-def cmd_report(args) -> int:
-	print(write_report(Path(args.run), Path(args.out) if args.out else None))
+def cmd_report(opts) -> int:
+	print(write_report(Path(opts.run), Path(opts.out) if opts.out else None))
 	return 0
 
 
-def cmd_validate(args) -> int:
+def cmd_validate(opts) -> int:
 	"""Replay the bundled fixture with the scripted agents: the reference must pass every scenario
 	and the no-op must fail every one. Proves each scenario can be passed and is not free."""
-	out = Path(args.out or ROOT / "runs" / "validate")
+	out = Path(opts.out or ROOT / "runs" / "validate")
 	run = argparse.Namespace(
 		**{
-			**vars(args),
-			"replay": str(args.fixture),
+			**vars(opts),
+			"replay": str(opts.fixture),
 			"site": None,
 			"stacks": "mock-reference,mock-noop",
 			"scenarios": None,
@@ -256,11 +256,11 @@ def main(argv: list[str] | None = None) -> int:
 	validate = sub.add_parser("validate", help="scripted reference passes and no-op fails, on the fixture")
 	validate.add_argument("--fixture", type=Path, default=FIXTURE)
 	validate.add_argument("--out")
-	args = parser.parse_args(argv)
+	opts = parser.parse_args(argv)
 	return {
 		"list": cmd_list,
 		"models": cmd_models,
 		"run": cmd_run,
 		"report": cmd_report,
 		"validate": cmd_validate,
-	}[args.command](args)
+	}[opts.command](opts)

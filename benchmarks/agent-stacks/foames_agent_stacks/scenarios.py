@@ -155,7 +155,7 @@ def evaluate(check: dict, answer: str, calls: list[Call], truth: dict) -> tuple[
 		if not values:
 			return False, f"no call to {check['tool']}"
 		ok = all(v == check["equals"] for v in values)
-		return ok, f"{check['argument']} = {', '.join(map(str, values))}"
+		return ok, f"{check['argument']} = {', '.join(str(v) for v in values)}"
 	if kind == "write_evidence":
 		expected = [resolve(truth, p) for p in check["paths"]]
 		expected = [float(v) for v in expected if isinstance(v, (int, float)) and not isinstance(v, bool)]

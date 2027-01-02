@@ -72,7 +72,7 @@ def schema_problems(schema: dict, arguments) -> list[str]:
 		):
 			problems.append(f"argument {key!r} must be {expected}")
 		elif "enum" in spec and value not in spec["enum"]:
-			problems.append(f"argument {key!r} must be one of {', '.join(map(str, spec['enum']))}")
+			problems.append(f"argument {key!r} must be one of {', '.join(str(v) for v in spec['enum'])}")
 	return problems
 
 
