@@ -2,6 +2,7 @@ Reference pages describe FoaMES as it is on `main`: names, fields, parameters an
 
 | Page | Describes |
 | --- | --- |
+| [System requirements](Reference-System-requirements) | Minimum and recommended CPU, memory and disk for a development bench and a single-server site, with measured memory per service |
 | [DocTypes](Reference-DocTypes) | Every record type, by module, with its fields (generated from the app) |
 | [Settings](Reference-Settings) | FoaMES Settings, Machine Data Settings and each adapter's settings, field by field |
 | [Roles and permissions](Reference-Roles-and-permissions) | The six FoaMES roles and what each may do |
