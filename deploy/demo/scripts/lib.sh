@@ -39,11 +39,15 @@ path, value = sys.argv[1], int(sys.argv[2])
 with open(path) as handle:
 	config = json.load(handle)
 config["maintenance_mode"] = value
-with open(path + ".tmp", "w") as handle:
+tmp = "%s.%d.tmp" % (path, os.getpid())
+with open(tmp, "w") as handle:
 	json.dump(config, handle, indent=1, sort_keys=True)
-os.replace(path + ".tmp", path)
+os.replace(tmp, path)
 PY
 }
+
+# While this file exists, nginx answers visitors with 503 at once (see nginx.conf.template).
+reset_gate() { printf '%s/demo-resetting' "$(site_dir)"; }
 
 db_root() {
 	MYSQL_PWD="$DB_ROOT_PASSWORD" mariadb --host "$DB_HOST" --user root --skip-ssl "$@"

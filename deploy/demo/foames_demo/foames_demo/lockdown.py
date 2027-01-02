@@ -81,8 +81,8 @@ def demo_site_config() -> dict:
 		"max_file_size": MAX_UPLOAD_BYTES,
 		"developer_mode": 0,
 		"allow_tests": 0,
-		# Seconds of request processing one address may use per hour (Frappe's own rate limiter).
-		"rate_limit": {"limit": 900, "window": 3600},
+		# Per-visitor request limits live in nginx, keyed on each visitor's address. Frappe's own
+		# rate_limit is one budget for the whole site, so the demo leaves it unset.
 		"foames_demo": 1,
 	}
 
@@ -139,6 +139,16 @@ def protect_demo_user(doc, _method=None):
 		frappe.throw(_("User accounts cannot be changed on the public demo."), frappe.PermissionError)
 	if BLOCKED_ROLES & {row.role for row in doc.get("roles") or []}:
 		frappe.throw(_("Administrative roles cannot be granted on the public demo."), frappe.PermissionError)
+
+
+def refuse_user_rename(doc, _method=None, *_args, **_kwargs):
+	"""Renaming would move an account out from under protect_demo_user, so only the server renames."""
+	import frappe
+	from frappe import _
+
+	if _is_privileged_session():
+		return
+	frappe.throw(_("User accounts cannot be renamed on the public demo."), frappe.PermissionError)
 
 
 def check_upload(doc, _method=None):

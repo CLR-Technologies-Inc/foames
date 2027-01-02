@@ -31,6 +31,24 @@ TOKEN_FILE=/etc/foames-demo/tunnel-token
 
 log() { printf '\n==> %s\n' "$*"; }
 
+# Sets KEY=value in .env, reading the value from the environment variable VALUE. Secrets then
+# never appear in a process's arguments, which any local user can read.
+set_env() {
+	KEY="$1" python3 - .env <<'PY'
+import os
+import sys
+
+path, key, value = sys.argv[1], os.environ["KEY"], os.environ["VALUE"]
+with open(path, encoding="utf-8") as handle:
+	lines = handle.read().splitlines()
+lines = [line for line in lines if not line.startswith(key + "=")] + [key + "=" + value]
+with open(path + ".tmp", "w", encoding="utf-8") as handle:
+	handle.write("\n".join(lines) + "\n")
+os.chmod(path + ".tmp", 0o600)
+os.replace(path + ".tmp", path)
+PY
+}
+
 log "Installing Docker from the Ubuntu archive"
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
@@ -72,12 +90,12 @@ if [[ ! -f .env ]]; then
 	log "Writing .env with a new database password"
 	umask 077
 	cp .env.example .env
-	sed -i "s|^DB_ROOT_PASSWORD=.*|DB_ROOT_PASSWORD=$(openssl rand -hex 32)|" .env
-	sed -i "s|^DEMO_URL=.*|DEMO_URL=${DEMO_URL:-https://demo.foames.ai}|" .env
+	VALUE="$(openssl rand -hex 32)" set_env DB_ROOT_PASSWORD
+	VALUE="${DEMO_URL:-https://demo.foames.ai}" set_env DEMO_URL
 fi
 chmod 600 .env
-sed -i "s|^FOAMES_DEMO_REVISION=.*|FOAMES_DEMO_REVISION=$revision|" .env
-sed -i "s|^TUNNEL_TOKEN=.*|TUNNEL_TOKEN=$token|" .env
+VALUE="$revision" set_env FOAMES_DEMO_REVISION
+VALUE="$token" set_env TUNNEL_TOKEN
 
 log "Building and starting the demo at revision $revision (the first build takes a while)"
 docker compose --profile tunnel up -d --build --remove-orphans

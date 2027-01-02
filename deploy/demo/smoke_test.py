@@ -37,7 +37,10 @@ import urllib.request
 import uuid
 from datetime import datetime
 
+# Each visit's Machine gets a fresh suffix (codes are unique), so the visit can run again before
+# a reset. Frappe accepts the same upload again, so the file keeps one name.
 VISITOR_MACHINE = "VISITOR-SMOKE-TEST"
+DEMO_USER = "demo@example.com"
 VISITOR_FILE = "visitor-note.txt"
 PACKAGING = "DEMO-ASSET-PACKAGING"
 REPLAY_SHIFT = "Coffee demo replay"
@@ -195,8 +198,20 @@ def visit(base: str) -> None:
 
 	status, _, text = client.request(
 		"POST",
+		"/api/method/frappe.client.rename_doc",
+		json.dumps({"doctype": "User", "old_name": DEMO_USER, "new_name": "renamed@example.com"}).encode(),
+		{"Content-Type": "application/json"},
+	)
+	expect(status != 200, f"the shared account cannot be renamed (HTTP {status} {text[:200]})")
+	expect(Client(base).login()[0] == 200, "demo / demo still signs in after the rename attempt")
+
+	suffix = uuid.uuid4().hex[:8]
+	status, _, text = client.request(
+		"POST",
 		"/api/resource/Machine",
-		json.dumps({"code": VISITOR_MACHINE, "title": "Left behind by the smoke test"}).encode(),
+		json.dumps(
+			{"code": f"{VISITOR_MACHINE}-{suffix}", "title": "Left behind by the smoke test"}
+		).encode(),
 		{"Content-Type": "application/json"},
 	)
 	expect(status == 200, f"a visitor can create a Machine (HTTP {status} {text[:200]})")
@@ -219,7 +234,8 @@ def after_reset(base: str) -> None:
 	status, _, _ = client.login()
 	expect(status == 200, f"demo / demo signs in after the reset (HTTP {status})")
 	check_seed(client)
-	expect(VISITOR_MACHINE not in client.names("Machine"), "the visitor's Machine is gone")
+	machines = client.names("Machine")
+	expect(not any(name.startswith(VISITOR_MACHINE) for name in machines), "the visitor's Machines are gone")
 	query = urllib.parse.urlencode({"fields": '["file_name"]', "limit_page_length": 0})
 	status, _, text = client.request("GET", f"/api/resource/File?{query}")
 	expect(status == 200, f"the File list is readable (HTTP {status} {text[:200]})")

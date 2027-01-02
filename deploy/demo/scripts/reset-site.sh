@@ -28,14 +28,24 @@ if [[ ! -f "$SEED_SQL" || ! -f "$(site_dir)/site_config.json" ]]; then
 	exit 1
 fi
 
+# One reset at a time: a manual reset waits for a scheduled one (or its retry) to finish.
+mkdir -p "$(site_dir)/locks"
+exec 9>"$(site_dir)/locks/demo-reset.lock"
+flock -w 1800 9
+
 # A damaged seed stops the reset before anything is dropped.
 gzip -t "$SEED_SQL" "$SEED_FILES"
 
 log "Resetting $SITE_NAME to its seed"
-# Written straight to site_config.json: a retry after a failed restore has no working database
-# to boot the site from. The site stays in maintenance if any step below fails, so visitors never
-# reach a half-restored database; reset-loop.sh tries again shortly.
+# The gate file makes nginx answer visitors with 503 at once; Frappe's maintenance flag covers
+# anything that reaches the app while its configuration cache catches up. Both are written
+# straight to disk, since a retry after a failed restore has no working database to boot the
+# site from. They stay in place if any step below fails, so visitors never reach a half-restored
+# database; reset-loop.sh tries again shortly.
+touch "$(reset_gate)"
 maintenance_mode 1
+# Requests already inside the app finish before the database goes away.
+sleep 5
 
 db_name="$(site_config db_name)"
 # The site's database user keeps its grant on the schema when the schema is dropped.
@@ -51,4 +61,5 @@ redis-cli -u "$REDIS_QUEUE" FLUSHALL >/dev/null
 
 bench --site "$SITE_NAME" execute foames_demo.coffee.refresh_replay
 maintenance_mode 0
+rm -f "$(reset_gate)"
 log "Reset complete at $(date -u +%Y-%m-%dT%H:%M:%SZ)"

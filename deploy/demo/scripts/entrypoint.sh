@@ -86,10 +86,11 @@ case "$role" in
 		export DEMO_UPLOAD_LIMIT="${DEMO_UPLOAD_LIMIT:-3m}"
 		export DEMO_RATE_PER_SECOND="${DEMO_RATE_PER_SECOND:-10}"
 		export DEMO_BURST="${DEMO_BURST:-40}"
+		export DEMO_TUNNEL_IP="${DEMO_TUNNEL_IP:-172.30.53.10}"
 		mkdir -p /tmp/nginx
 		# Only these variables are replaced; nginx's own $variables stay as they are.
 		# shellcheck disable=SC2016
-		envsubst '${SITE_NAME} ${DEMO_UPLOAD_LIMIT} ${DEMO_RATE_PER_SECOND} ${DEMO_BURST}' \
+		envsubst '${SITE_NAME} ${DEMO_UPLOAD_LIMIT} ${DEMO_RATE_PER_SECOND} ${DEMO_BURST} ${DEMO_TUNNEL_IP}' \
 			< "$HERE/nginx.conf.template" > /tmp/nginx/nginx.conf
 		nginx -t -c /tmp/nginx/nginx.conf
 		exec nginx -g 'daemon off;' -c /tmp/nginx/nginx.conf

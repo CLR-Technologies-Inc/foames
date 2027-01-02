@@ -42,6 +42,9 @@ override_whitelisted_methods = {
 }
 
 doc_events = {
-	"User": {"validate": "foames_demo.lockdown.protect_demo_user"},
+	"User": {
+		"validate": "foames_demo.lockdown.protect_demo_user",
+		"before_rename": "foames_demo.lockdown.refuse_user_rename",
+	},
 	"File": {"validate": "foames_demo.lockdown.check_upload"},
 }

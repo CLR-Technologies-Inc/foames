@@ -43,6 +43,7 @@ x-app: &app
     DEMO_URL: ${DEMO_URL:-http://127.0.0.1:8080}
     DEMO_RESET_HOURS: ${DEMO_RESET_HOURS:-6}
     DEMO_TIME_ZONE: ${DEMO_TIME_ZONE:-Pacific/Honolulu}
+    DEMO_TUNNEL_IP: ${DEMO_TUNNEL_IP:-172.30.53.10}
   volumes:
     - site-data:/home/frappe/frappe-bench/sites/demo.foames.ai
     - seed-data:/home/frappe/seed
@@ -177,7 +178,9 @@ services:
     environment:
       TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
     networks:
-      - edge
+      edge:
+        # nginx trusts CF-Connecting-IP from this address only.
+        ipv4_address: ${DEMO_TUNNEL_IP:-172.30.53.10}
     depends_on:
       frontend:
         condition: service_healthy
@@ -186,7 +189,10 @@ services:
 networks:
   backend:
     internal: true
-  edge: {}
+  edge:
+    ipam:
+      config:
+        - subnet: ${DEMO_EDGE_SUBNET:-172.30.53.0/24}
 
 volumes:
   db-data:
