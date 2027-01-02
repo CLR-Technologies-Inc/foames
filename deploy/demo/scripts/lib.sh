@@ -75,7 +75,7 @@ drain_db() {
 	local mine="USER = '$db' AND ID <> CONNECTION_ID()"
 	for _ in $(seq 1 "$limit"); do
 		busy="$(db_root -N -e "SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE $mine AND COMMAND <> 'Sleep'")"
-		[[ "$busy" == 0 ]] && break
+		[[ "$busy" = 0 ]] && break
 		sleep 1
 	done
 	if [[ "$busy" != 0 ]]; then
