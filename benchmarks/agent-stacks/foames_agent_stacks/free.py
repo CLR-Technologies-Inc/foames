@@ -245,6 +245,12 @@ def cooldown_for(error: Exception) -> tuple[float, str]:
 	return 600.0, "the host did not answer"
 
 
+def free_client(source: dict) -> Client:
+	"""No client retries: each attempt has to draw on the free allowance, and the next source takes
+	over when a host refuses."""
+	return Client(timeout=float(source.get("timeout_seconds", 90)), retries=0)
+
+
 class FreeCatalog:
 	"""Chooses the free source for a column, resolves its model from the host's model list and keeps
 	the allowances."""
@@ -263,11 +269,7 @@ class FreeCatalog:
 		self.budget = budget
 		self.allow_trial = allow_trial
 		self.clock = clock
-		self.client_factory = client_factory or (
-			# no client retries: each attempt has to draw on the free allowance, and the
-			# next source takes over when a host refuses
-			lambda s: Client(timeout=float(s.get("timeout_seconds", 90)), retries=0)
-		)
+		self.client_factory = client_factory or free_client
 		self.columns = {c["id"]: c for c in config["columns"]}
 		self.lock = threading.Lock()
 		self.models: dict[str, tuple[float, str | None, str]] = {}

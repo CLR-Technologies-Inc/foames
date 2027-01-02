@@ -69,33 +69,6 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # TEMPORARY: shows the Frappe Linter's Semgrep findings for this folder as annotations.
-  semgrep-findings:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.14'
-      - name: Semgrep findings as annotations
-        run: |
-          git clone --depth 1 https://github.com/frappe/semgrep-rules.git /tmp/frappe-semgrep-rules
-          pip install --only-binary :all: semgrep==1.185.0
-          semgrep scan --metrics off --json --output /tmp/semgrep.json \
-            --config /tmp/frappe-semgrep-rules/rules --config r/python.lang.correctness \
-            benchmarks/agent-stacks .github/workflows/agent-stacks.yml || true
-          python3 - <<'PY'
-          import json
-          data = json.load(open("/tmp/semgrep.json"))
-          for r in data.get("results", []):
-              print(f"::warning file={r['path']},line={r['start']['line']}::{r['check_id']} {r['extra'].get('severity')}")
-          for e in data.get("errors", []):
-              print(f"::warning::semgrep error {str(e)[:300]}")
-          print(f"::notice::{len(data.get('results', []))} findings")
-          PY
-
   checks:
     name: Agent stacks checks (${{ matrix.os }}, Python ${{ matrix.python }})
     if: github.event_name == 'pull_request'
